@@ -23,7 +23,7 @@ const putJ=(k,o)=>putB(k,te.encode(JSON.stringify(o))),getJ=async k=>{const b=aw
 let saveQ=Promise.resolve();const queue=fn=>(saveQ=saveQ.then(fn).catch(e=>$('secMsg').textContent='Speichern fehlgeschlagen: '+e.message));
 
 // ---------- Zustand ----------
-const fresh=()=>({tplName:null,points:[],ans:{},idx:0,set:{speak:true,rec:false,norm:true},job:{kind:null,name:''},extra:{fa:[],ec:[]}});
+const fresh=()=>({tplName:null,points:[],ans:{},idx:0,set:{speak:true,rec:false,norm:true,wh:false,whSmall:false},job:{kind:null,name:''},extra:{fa:[],ec:[]}});
 let S=fresh(),tplBytes=null;const urls={};
 let mt;function saveMeta(){schedPrev();clearTimeout(mt);mt=setTimeout(()=>{if(KEY){const snap=JSON.parse(JSON.stringify(S));queue(()=>putJ('meta',snap))}},400)}
 const A=pid=>S.ans[pid]||(S.ans[pid]={text:'',check:null,files:[]});
@@ -31,7 +31,7 @@ const cur=()=>S.points[S.idx];
 
 // ---------- Sperre ----------
 async function showLock(msg){
-  KEY=null;stopRec();try{speechSynthesis.cancel()}catch(e){}
+  KEY=null;stopRec();if(window.IMSWhisper)IMSWhisper.lock();try{speechSynthesis.cancel()}catch(e){}
   S=fresh();tplBytes=null;for(const k in urls){URL.revokeObjectURL(urls[k]);delete urls[k]}
   ['thumbs','plist','pwBox','newBox','cleanBox','cleanHint','docView'].forEach(i=>$(i).innerHTML='');for(const k in rowsCache)delete rowsCache[k];for(const k in tplUrls){if(tplUrls[k])URL.revokeObjectURL(tplUrls[k]);delete tplUrls[k]}$('ans').value='';$('tpl').value='';
   document.body.classList.add('locked');
@@ -50,7 +50,7 @@ $('lockForm').onsubmit=async ev=>{ev.preventDefault();const pw=$('pw1').value,er
       const s=crypto.getRandomValues(new Uint8Array(16));KEY=await derive(pw,s);await kput('salt',s);await putJ('meta',S)}
     else{const k=await derive(pw,salt);let m;try{const o=await kget('meta');m=JSON.parse(td.decode(await decB(o,k)))}catch(e){throw new Error('Falsches Passwort.')}
       KEY=k;S={...fresh(),...m,set:{...fresh().set,...m.set},job:{...fresh().job,...m.job},extra:{...fresh().extra,...m.extra}};if(S.tplName){tplBytes=await getB('tpl');try{const f=findPoints((await openDocx(tplBytes)).xml);for(const p of S.points){const q=f.find(x=>x.id===p.id);if(q)p.ctx=q.ctx}}catch(e){}}}
-    $('pw1').value='';$('pw2').value='';err.textContent='';document.body.classList.remove('locked');renderAll();poke();
+    $('pw1').value='';$('pw2').value='';err.textContent='';document.body.classList.remove('locked');if(window.IMSWhisper)IMSWhisper.unlock({getB,putB});renderAll();poke();if(window.IMSWhisper)whRefresh();
   }catch(e){err.textContent=e.message}
   $('lockBtn').disabled=false};
 function poke(){clearTimeout(lockT);if(KEY)lockT=setTimeout(()=>{saveMeta();saveQ.then(()=>showLock('Nach 15 Minuten ohne Eingabe automatisch gesperrt.'))},15*60000)}
@@ -190,7 +190,7 @@ function renderStep(){
   $('fileTxt').textContent=p.type==='img'?'Bilder hinzufügen (Kamera oder Galerie)':'Messwert-Dateien (CSV, TXT, XLSX) oder Bilder hinzufügen';
   $('fIn').accept=p.type==='img'?'image/*':'.csv,.txt,.tsv,.xlsx,text/csv,text/plain,image/*';
   $('bPrev').disabled=S.idx===0;$('bNext').textContent=S.idx===S.points.length-1?'Fertig ›':'Weiter ›';
-  $('bMic').hidden=!(S.set.rec&&SR());
+  $('bMic').hidden=!(whOn()||(S.set.rec&&SR()));
   renderFiles();markCur();
 }
 async function fileURL(f){if(urls[f.id])return urls[f.id];const b=await getB('f:'+f.id);if(!b)return'';return urls[f.id]=URL.createObjectURL(new Blob([b],{type:'image/jpeg'}))}
@@ -243,7 +243,7 @@ $('fIn').onchange=async ev=>{const p=cur(),a=A(p.id),msg=$('fileMsg');const fs=[
 function voice(){const vs=speechSynthesis.getVoices().filter(v=>/^de/i.test(v.lang));return vs.find(v=>v.localService&&/de-DE/i.test(v.lang))||vs.find(v=>v.localService)||null}
 function say(){if(!S.set.speak||!window.speechSynthesis||!cur())return;const p=cur();
   const cx=p.ctx&&p.ctx!==p.label?' Im Dokument steht: '+p.ctx.replace(/…/g,', Lücke, ')+'.':'';const u=new SpeechSynthesisUtterance('Punkt '+(S.idx+1)+' von '+S.points.length+'. '+p.label+'.'+cx+' '+TYPE_Q[p.type]);u.lang='de-DE';const v=voice();if(v)u.voice=v;else if(speechSynthesis.getVoices().length&&!speechSynthesis.getVoices().some(x=>x.localService))return;
-  u.onend=()=>{if(S.set.rec&&p.type!=='img'&&cur()===p)startRec()};speechSynthesis.cancel();speechSynthesis.speak(u)}
+  u.onend=()=>{if((whOn()||S.set.rec)&&p.type!=='img'&&cur()===p)startRec()};speechSynthesis.cancel();speechSynthesis.speak(u)}
 $('bSpeak').onclick=()=>{const s=S.set.speak;S.set.speak=true;say();S.set.speak=s};
 // ---------- Gesprochene Zahlen und Satzzeichen umwandeln ----------
 const NU={null:0,eins:1,ein:1,eine:1,zwei:2,zwo:2,drei:3,vier:4,'fünf':5,sechs:6,sieben:7,acht:8,neun:9};
@@ -289,8 +289,8 @@ function normSpeech(text){
 const SR=()=>window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null,recWant=false,recBase='',recRestarts=0;
 const joinT=(a,b)=>!b?a:!a?b:(a.endsWith('\n')||b.startsWith('\n')||a.endsWith(' ')?a+b:a+' '+b);
-function stopRec(){recWant=false;if(rec){const r=rec;rec=null;try{r.abort()}catch(e){}}$('bMic').setAttribute('aria-pressed','false');$('recState').textContent='';$('recLive').textContent=''}
-function startRec(){const C=SR();if(!C||!S.set.rec)return;stopRec();try{speechSynthesis.cancel()}catch(e){}
+function stopRec(flush){if(WH&&WH.listening){WH.stop(!!flush);return}recWant=false;if(rec){const r=rec;rec=null;try{r.abort()}catch(e){}}$('bMic').setAttribute('aria-pressed','false');$('recState').textContent='';$('recLive').textContent=''}
+function startRec(){if(whOn()){whStart();return}const C=SR();if(!C||!S.set.rec)return;stopRec();try{speechSynthesis.cancel()}catch(e){}
   recWant=true;recRestarts=0;recBase=$('ans').value.replace(/\s+$/,'');openRec()}
 function openRec(){const C=SR(),p=cur();if(!p)return;const r=new C();rec=r;r.lang='de-DE';r.interimResults=true;r.continuous=true;r.maxAlternatives=1;const done=new Set();
   r.onresult=e=>{if(rec!==r)return;const fin=[];let inter='',cmd=null;
@@ -308,7 +308,46 @@ function openRec(){const C=SR(),p=cur();if(!p)return;const r=new C();rec=r;r.lan
     $('recState').textContent=e.error==='not-allowed'||e.error==='service-not-allowed'?'Mikrofon nicht erlaubt – bitte in den Browser-Einstellungen freigeben, oder das Mikrofon der Tastatur nutzen.':e.error==='network'?'Die Spracherkennung dieses Browsers braucht Internet – nutze das Mikrofon der Tastatur.':'Spracherkennung: '+e.error};
   r.onend=()=>{if(rec!==r)return;if(recWant&&recRestarts<40&&cur()===p){recRestarts++;recBase=$('ans').value.replace(/\s+$/,'');setTimeout(()=>{if(recWant&&rec===r)openRec()},150)}else{rec=null;recWant=false;$('bMic').setAttribute('aria-pressed','false');$('recState').textContent='';$('recLive').textContent=''}};
   try{r.start();$('bMic').setAttribute('aria-pressed','true');$('recState').textContent='🎤 Ich höre zu – sprich ganz normal. Befehle: „weiter“, „zurück“, „neue Zeile“, „stopp“.'}catch(e){recWant=false;$('recState').textContent='Spracherkennung nicht verfügbar.'}}
-$('bMic').onclick=()=>rec?stopRec():startRec();
+$('bMic').onclick=()=>(rec||(WH&&WH.listening))?stopRec(true):startRec();
+
+// ---------- Offline-Spracherkennung (Whisper, läuft auf dem Gerät) ----------
+const WH=window.IMSWhisper||null;let whHave={base:false,small:false};
+const whModel=()=>S.set.whSmall?'small':'base';
+const whOn=()=>!!(WH&&WH.available&&S.set.wh&&whHave[whModel()]);
+const getAns=p=>A(p.id).text||'';
+function setAns(p,t){A(p.id).text=t;if(cur()===p)$('ans').value=t;saveMeta();renderList()}
+// Whisper hängt an jeden Abschnitt selbst einen Punkt an. Mit „Zahlen und Satzzeichen umwandeln“ gilt nur der gesprochene („… Punkt“).
+const whClean=t=>S.set.norm?t.replace(/\s*[.!?…]+$/,'').trim():t;
+function whText(p,t){poke();const c=t.toLowerCase().replace(/[.!?,;:…]+/g,'').trim();
+  if(/^(neue zeile|neuer absatz|absatz)$/.test(c)){if(p.type!=='check')setAns(p,getAns(p).replace(/[ \t]+$/,'')+'\n');return}
+  if(/^(weiter|nächster punkt|zurück|stopp|stop|fertig)$/.test(c)||(p.type==='check'&&/^(ja|nein)$/.test(c))){if(cur()!==p)return;
+    if(/^(stopp|stop|fertig)$/.test(c)){stopRec();return}
+    if(c==='ja'||c==='nein'){stopRec();setCheck(c==='ja');return}
+    const keep=!S.set.speak;if(c==='zurück')prev();else next();if(keep&&cur()!==p&&cur().type!=='img')startRec();return}
+  if(p.type==='check')return;
+  let text=joinT(getAns(p).replace(/[ \t]+$/,''),whClean(t));if(S.set.norm)text=normSpeech(text);setAns(p,text)}
+function whStart(){const p=cur();if(!p)return;try{speechSynthesis.cancel()}catch(e){}
+  WH.start(whModel(),{text:t=>whText(p,t),state:(st,n,msg)=>{const on=st==='listen'||(st==='busy'&&WH.listening);$('bMic').setAttribute('aria-pressed',String(on||st==='load'));
+    $('recState').textContent=st==='load'?'⏳ '+msg:st==='listen'?'🎤 Ich höre zu (offline) – sprich normal, kurze Pause nach jedem Satz. Befehle: „weiter“, „zurück“, „neue Zeile“, „stopp“.':st==='error'?msg:WH.listening?$('recState').textContent:'';
+    $('recLive').textContent=n?'… erkenne Sprache':''}})}
+async function whRefresh(){if(!WH||!WH.available){$('whBox').hidden=true;return}
+  try{whHave.base=(await WH.status('base')).ok;whHave.small=(await WH.status('small')).ok}catch(e){}
+  const m=whModel(),have=whHave[m];$('whLoad').hidden=have;$('whDel').hidden=!(whHave.base||whHave.small);
+  $('whLoad').textContent='Sprachmodell „'+m+'“ laden ('+WH.mb(WH.sizes[m])+')';
+  if(!$('whProg').hidden)return;
+  $('whMsg').textContent=have?'Modell „'+m+'“ ist auf dem Gerät (verschlüsselt). 🎤 tippen zum Sprechen.':S.set.wh?'Modell „'+m+'“ fehlt noch – einmal laden (WLAN empfohlen), danach geht alles offline.':'';
+  renderStep()}
+async function whGet(){const m=whModel(),bar=$('whProg'),msg=$('whMsg');$('whLoad').disabled=true;bar.hidden=false;
+  try{await WH.download(m,(d,t)=>{bar.value=t?d/t:0;msg.textContent='Lade „'+m+'“ von der eigenen Adresse und prüfe jede Datei: '+WH.mb(d)+' von '+WH.mb(t)})
+    bar.hidden=true;await whRefresh();msg.textContent='Fertig: Modell „'+m+'“ geprüft und verschlüsselt gespeichert. Ab jetzt offline nutzbar.'}
+  catch(e){bar.hidden=true;msg.textContent='Laden abgebrochen: '+e.message+' – „Sprachmodell laden“ setzt dort fort, wo es aufgehört hat.';$('whLoad').hidden=false}
+  $('whLoad').disabled=false}
+if(WH){
+  $('sWh').onchange=e=>{S.set.wh=e.target.checked;if(!S.set.wh)stopRec();saveMeta();whRefresh().then(()=>{if(S.set.wh&&!whHave[whModel()])whGet()})};
+  $('sWhSmall').onchange=e=>{S.set.whSmall=e.target.checked;stopRec();WH.unload();saveMeta();whRefresh().then(()=>{if(S.set.wh&&!whHave[whModel()]){$('whMsg').textContent='Modell „'+whModel()+'“ ist noch nicht auf dem Gerät ('+WH.mb(WH.sizes[whModel()])+'). Zum Laden auf „Sprachmodell laden“ tippen.'}})};
+  $('whLoad').onclick=whGet;
+  $('whDel').onclick=async()=>{stopRec();for(const m of['base','small'])if(whHave[m])await WH.remove(m);await whRefresh();$('whMsg').textContent='Sprachmodelle vom Gerät gelöscht.'};
+}else $('whBox').hidden=true;
 
 // ---------- Live-Dokument ----------
 const rowsCache={},tplUrls={};let prevT=null,prevGen=0;
@@ -568,9 +607,9 @@ $('bPw').onclick=()=>{$('pwBox').innerHTML=`<div class="card" style="margin-top:
     const keys=(await kkeys()).filter(k=>k!=='salt');const plain={};for(const k of keys)plain[k]=await getB(k);
     for(const k of keys)await kput(k,await encB(plain[k],nk));await kput('salt',s);KEY=nk;$('pwBox').innerHTML='';m.textContent='Passwort geändert.'}};
 $('bWipe').onclick=()=>{$('pwBox').innerHTML='<div class="card" style="margin-top:10px"><b>Wirklich alles löschen?</b> Vorlage, Antworten, Bilder, Messwerte und Passwort werden von diesem Gerät entfernt.<div class="row" style="margin-top:10px"><button class="pri" id="wYes">Alles löschen</button><button id="wNo">Abbrechen</button></div></div>';
-  $('wNo').onclick=()=>$('pwBox').innerHTML='';$('wYes').onclick=async()=>{clearTimeout(mt);await saveQ;await kclear();showLock('Alles gelöscht.')}};
+  $('wNo').onclick=()=>$('pwBox').innerHTML='';$('wYes').onclick=async()=>{clearTimeout(mt);await saveQ;await kclear();if(window.IMSWhisper)await IMSWhisper.wipe();showLock('Alles gelöscht.')}};
 
-function renderAll(){$('sNorm').checked=S.set.norm!==false;$('sSpeak').checked=S.set.speak;$('sRec').checked=S.set.rec;renderStep();renderList();renderJob();schedPrev()}
+function renderAll(){if(WH){$('sWh').checked=!!S.set.wh;$('sWhSmall').checked=!!S.set.whSmall}$('sNorm').checked=S.set.norm!==false;$('sSpeak').checked=S.set.speak;$('sRec').checked=S.set.rec;renderStep();renderList();renderJob();schedPrev()}
 if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{};
 // Sperre, wenn die App länger als 2 Minuten im Hintergrund war
 let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();try{speechSynthesis.cancel()}catch(e){}stopRec();if(KEY){clearTimeout(mt);const snap=JSON.parse(JSON.stringify(S));queue(()=>putJ('meta',snap))}}

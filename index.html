@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'none'; connect-src 'none'; font-src 'none'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'none'; connect-src 'self'; font-src 'none'; manifest-src 'self'; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>IMS IBN &amp; Bericht</title>
 <meta name="description" content="Offline-App zum Ausfüllen von IBN- und Serviceberichten">
@@ -199,8 +199,15 @@ body:not(.locked) #lock{display:none}
   <h2>Einstellungen &amp; Sicherheit</h2>
   <label class="chk"><input type="checkbox" id="sSpeak"><span>Frage bei jedem Punkt vorlesen (läuft auf dem Gerät)</span></label>
   <label class="chk"><input type="checkbox" id="sNorm"><span>Zahlen und Satzzeichen beim Diktieren umwandeln<br><span class="mut">„zwei Punkt fünf“ → 2.5 · „eins Komma fünf“ → 1,5 · „zweihundertdreißig“ → 230 · „Punkt“ → . · „Komma“ → , · „Doppelpunkt“ → : · „neue Zeile“ · „minus“, „Prozent“, „Grad Celsius“</span></span></label>
-  <label class="chk"><input type="checkbox" id="sRec"><span>Spracherkennung des Browsers nutzen (🎤-Knopf, Befehle „weiter“, „zurück“, „neue Zeile“)<br><span class="mut">Achtung: Je nach Browser wird die Sprache dafür an Server von Google oder Apple geschickt. Für maximale Sicherheit aus lassen und das Mikrofon der Bildschirmtastatur verwenden.</span></span></label>
-  <p class="mut">Alles – Formular, Antworten, Bilder, Messwerte – liegt nur auf diesem Gerät, verschlüsselt mit deinem Passwort (AES-256). Die App baut keine Internetverbindung auf. Bilder werden neu gespeichert, dabei gehen Ortsdaten (GPS) und andere Metadaten verloren. Nach 15 Minuten ohne Eingabe sperrt sie sich.</p>
+  <label class="chk"><input type="checkbox" id="sRec"><span>Spracherkennung des Browsers nutzen, falls Whisper aus ist (🎤-Knopf, Befehle „weiter“, „zurück“, „neue Zeile“)<br><span class="mut">Achtung: Je nach Browser wird die Sprache dafür an Server von Google oder Apple geschickt. Für maximale Sicherheit aus lassen und das Mikrofon der Bildschirmtastatur verwenden.</span></span></label>
+  <div class="card" id="whBox" style="margin:12px 0">
+    <label class="chk"><input type="checkbox" id="sWh"><span><b>Offline-Spracherkennung (Whisper)</b> für den 🎤-Knopf<br><span class="mut">Läuft komplett auf diesem Gerät, auch im Flugmodus – der Ton verlässt das iPhone nie. Sprich ganz normal und mach kurze Pausen; Befehle: „weiter“, „zurück“, „neue Zeile“, „stopp“, bei Ankreuzfeldern „ja“ / „nein“.</span></span></label>
+    <label class="chk"><input type="checkbox" id="sWhSmall"><span>Genaueres Modell „small“ verwenden<br><span class="mut" id="whSmallHint">Erkennt besser, ist aber deutlich langsamer und braucht viel Arbeitsspeicher – auf älteren iPhones kann die App dabei abstürzen.</span></span></label>
+    <div class="row" style="margin-top:8px"><button id="whLoad">Sprachmodell laden</button><button id="whDel">Vom Gerät löschen</button></div>
+    <progress id="whProg" max="1" value="0" hidden style="width:100%;margin-top:8px"></progress>
+    <div class="mut" id="whMsg" role="status" style="margin-top:6px"></div>
+  </div>
+  <p class="mut">Alles – Formular, Antworten, Bilder, Messwerte – liegt nur auf diesem Gerät, verschlüsselt mit deinem Passwort (AES-256). Die App baut keine Internetverbindung auf – außer zum einmaligen Laden des Sprachmodells, und das nur von ihrer eigenen Adresse. Bilder werden neu gespeichert, dabei gehen Ortsdaten (GPS) und andere Metadaten verloren. Nach 15 Minuten ohne Eingabe sperrt sie sich.</p>
   <div class="row"><button id="bPw">Passwort ändern</button><button id="bWipe">Alles löschen</button></div>
   <div id="pwBox"></div>
   <div class="mut" id="secMsg" role="status" style="margin-top:8px"></div>
@@ -211,6 +218,7 @@ body:not(.locked) #lock{display:none}
 
 <script src="jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG"></script>
 <script src="pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"></script>
-<script src="app.js" integrity="sha384-XId9MglWQFpkqns3qwMb/ahWz3vVt9t8e/xeFiR6VIHfuAtd5J5wOrjFTSdeG2lC"></script>
+<script src="whisper.js" integrity="sha384-pYCPzCvl6ebeoJVQjlTnq5Ixrthv01mGoBNOqzdcFnocbCNcKruorNXJuSspBVxT"></script>
+<script src="app.js" integrity="sha384-3L4jGZW2On8UjMmJ2WwuWusKwr5ADVaP1tde3QMvPuOilzKQ9x81LNVOEk6cf1a+"></script>
 </body>
 </html>

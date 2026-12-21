@@ -1,1 +1,13 @@
 # Ims
+
+IMS IBN & Bericht – Offline-App zum Ausfüllen von IBN- und Serviceberichten: https://sfftzjrt55-lgtm.github.io/Ims/
+
+## Offline-Spracherkennung (Whisper)
+
+- `whisper.js` – lädt das Sprachmodell einmalig **nur von der eigenen Adresse**, prüft jeden Teil und jede Datei per SHA-256 gegen die darin fest eingetragenen Prüfsummen und speichert alles AES-256-GCM-verschlüsselt auf dem Gerät (Schlüssel durch das App-Passwort geschützt). Mikrofon, Sprechpausen-Erkennung, Befehle.
+- `whisper-worker.js` – führt Whisper im Hintergrund aus; ohne Netzzugang.
+- `whisper/engine/` – transformers.js 4.3.2 und onnxruntime-web 1.31 (WebAssembly).
+- `whisper/base/`, `whisper/small/` – Modelle `onnx-community/whisper-base` und `-small` (8-Bit), große Dateien als Teile `.p00`, `.p01` … (je 20 MiB, unter der 25-MB-Grenze).
+- `tools/build-whisper.py` – baut die Teile und trägt Prüfsummen in `whisper.js`, `index.html` (SRI) und `sw.js` ein.
+
+Der Ton verlässt das Gerät nie. Die Content-Security-Policy erlaubt Verbindungen nur zur eigenen Adresse (`connect-src 'self'`).
