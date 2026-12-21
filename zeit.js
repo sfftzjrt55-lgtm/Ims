@@ -58,6 +58,30 @@ function landOf(e){if(e.land)return{in:e.land.in,n:e.land.n||(e.land.in?'Deutsch
   const f=e.fields||{},l=(f.ANLLAND||'').trim();if(l)return{in:INL.test(l),n:l};
   const m=/^([A-Z]{1,3})[-\s]+\d/.exec((f.ANLPLZORT||'').trim());if(m)return{in:INL.test(m[1]),n:m[1]};return null}
 
+// ---------- Sicherheitscheck (Seite 3) ----------
+// Wird am ersten Arbeitstag beim Kunden angeboten. Häkchen und Stempel entstehen nur durch Bestätigung am Gerät,
+// der Stempel trägt immer den echten Zeitpunkt der Bestätigung.
+const QC=['Erstmaliger Sicherheitscheck vor Beginn der Arbeit','Arbeiten mit anderen Gewerken sind abgesprochen, Vorkehrungen gegen gegenseitige Gefährdung getroffen','Gefährdungen und Schutzmaßnahmen sind allen bekannt','Notfallorganisation ist allen bekannt','Jeder trägt seine persönliche Schutzausrüstung, sie ist mängelfrei','Werkzeuge und Geräte sind bekannt, in Ordnung und geprüft (besonders Leitern, Tritte)','Verkehrswege und Arbeitsumfeld sind sauber und abgesichert','Sozialräume sind vorhanden und zumutbar','Gefahrenbereiche sind gekennzeichnet und abgesperrt','Mitarbeiter wurde in die Gefahren und Maßnahmen unterwiesen'];
+const KIND=[['SC_Service_checkbox','Service'],['SC_Neuinstallation_checkbox','Neuinstallation'],['SC_Schulung_checkbox','Schulung'],['SC_Software_checkbox','Software']];
+const firstWork=e=>(daysOf(e).find(([,d])=>d.k&&!isTravel(d))||[])[0]||null;
+const scDue=e=>!!(e&&!e.sc&&Object.keys(e.fields).length&&firstWork(e));
+function scValues(e){const c=e.sc,o={};const t=src(e).tech;if(t)o.PVNAME=t;if(!c)return o;for(const k of c.kind)o[k]='Ja';c.q.forEach((v,i)=>{if(v)o[i<9?'SC_Quickcheck_0'+(i+1)+'_checkbox':'SC_Unterweisung_checkbox']='Ja'});o.SC_Teilnehmer_Firma_01_txt='IMS';o.SC_Datum_date=c.d;return o}
+let scQ=null,scK=null,scId=null;
+function renderSafe(){const e=act(),b=$('zSafe'),due=scDue(e);$('zDot').hidden=!Z.list.some(scDue);
+  if(!e||(!due&&!e.sc)){b.hidden=true;b.innerHTML='';return}b.hidden=false;
+  if(e.sc){const n=e.sc.q.filter(Boolean).length;b.innerHTML=`<h2>Sicherheitscheck</h2><div class="stamp2"><b>${esc(e.sc.name)}</b><span>${esc(e.sc.d)} · ${esc(e.sc.t)} Uhr</span></div><div class="mut">${n===QC.length?'Alle Punkte bestätigt.':'Nicht bestätigt: '+esc(QC.filter((_,i)=>!e.sc.q[i]).join('; '))}</div><button class="ghost sm" data-c="redo" style="margin-top:8px">Neu ausfüllen</button>`;return}
+  if(scId!==e.id){scId=e.id;scQ=QC.map(()=>false);scK=['SC_Service_checkbox']}
+  const k=firstWork(e),late=k<ymd(new Date())||(mins(nowRaw())-mins(e.days[k].k)>=60);
+  b.innerHTML=`<h2>Sicherheitscheck</h2><p class="${late?'msg':'mut'}" style="margin:0 0 8px">${late?'Noch offen. ':''}Erster Arbeitstag beim Kunden: Geh die Punkte kurz durch und bestätige sie.</p><div class="row">${KIND.map(([f,n])=>`<button class="sm" data-k="${f}" aria-pressed="${scK.includes(f)}">${n}</button>`).join('')}</div>
+  <div style="margin-top:6px">${QC.map((q,i)=>`<label class="chk"><input type="checkbox" data-q="${i}"${scQ[i]?' checked':''}><span>${esc(q)}</span></label>`).join('')}</div>
+  <button data-c="all" style="width:100%;margin-top:10px">Alle Punkte geprüft und in Ordnung</button><button class="pri" data-c="ok" style="width:100%;margin-top:8px;min-height:50px"${scQ.some(Boolean)?'':' disabled'}>Bestätigen und stempeln</button>`}
+const nowRaw=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+function safeClick(ev){const e=act();if(!e)return;const k=ev.target.closest('[data-k]'),c=ev.target.closest('[data-c]');
+  if(k){const f=k.dataset.k;scK=scK.includes(f)?scK.filter(x=>x!==f):[...scK,f];renderSafe();return}if(!c)return;
+  if(c.dataset.c==='all'){scQ=QC.map(()=>true);renderSafe()}
+  else if(c.dataset.c==='redo'){delete e.sc;scId=null;save();renderSafe()}
+  else if(c.dataset.c==='ok'){e.sc={q:[...scQ],kind:[...scK],d:deD(ymd(new Date())),t:nowRaw(),name:src(e).tech||'Techniker'};scId=null;save();renderSafe()}}
+
 // ---------- XFDF lesen und schreiben ----------
 function readXfdf(txt){const x=new DOMParser().parseFromString(txt,'application/xml');if(x.getElementsByTagName('parsererror').length)throw new Error('XFDF-Datei konnte nicht gelesen werden.');
   const f={};const walk=(el,pre)=>{for(const c of el.children){if(c.localName!=='field')continue;const n=(pre?pre+'.':'')+(c.getAttribute('name')||'');const v=[...c.children].filter(q=>q.localName==='value');
@@ -69,13 +93,13 @@ function rowValues(e){const o={},ds=daysOf(e).slice(0,ROWS);let A=0,R=0,A1=0,R1=
   ds.forEach(([k,d],i)=>{const n=i+1,c=calc(d),az=c.az/60,rz=c.rz/60;A+=az;R+=rz;if(n<=15){A1+=az;R1+=rz}
     o['Datum'+n]=deD(k);o['Start'+n]=d.s||'';o['StartKunde'+n]=d.k||'';o['EndeKunde'+n]=d.x||'';o['Ende'+n]=d.e||'';o['Pause'+n]=+d.p?hhmm(+d.p):'';o['AZ'+n]=String(+az.toFixed(4));o['RZ'+n]=String(+rz.toFixed(4));if(isTravel(d))o['Checkbox'+n]='Ja'});
   o.AZSUMME=String(+A1.toFixed(4));o.RZSUMME=String(+R1.toFixed(4));o.AZSUMME2=String(+A.toFixed(4));o.RZSUMME2=String(+R.toFixed(4));return o}
-function buildXfdf(e){const all={...e.fields,...rowValues(e)};
+function buildXfdf(e){const all={...e.fields,...rowValues(e),...scValues(e)};
   return '<?xml version="1.0" encoding="utf-8"?><xfdf xmlns="http://ns.adobe.com/xfdf/" xml:space="preserve">\n<fields>\n'+Object.keys(all).map(n=>`<field name="${xe(n)}">\n<value>${xe(all[n])}</value>\n</field>`).join('\n')+`\n</fields>\n<f href="${xe(e.href||e.name+'.pdf')}"/>\n</xfdf>\n`}
 // Ausgefüllte PDF-Kopie zum Ansehen und Verschicken. Das Original bleibt unverändert.
 const deN=v=>(+v).toFixed(2).replace('.',',');
 async function fillPdf(e,bytes){const P=PDFLib,doc=await P.PDFDocument.load(bytes,{ignoreEncryption:true,updateMetadata:false});
   doc.catalog.delete(P.PDFName.of('Perms'));const form=doc.getForm(),font=await doc.embedFont(P.StandardFonts.Helvetica);
-  const rv=rowValues(e),vals={...e.fields,...rv};
+  const rv=rowValues(e),vals={...e.fields,...rv,...scValues(e)};
   const ok=s=>[...String(s)].map(c=>{try{font.encodeText(c);return c}catch(x){return'?'}}).join('');
   for(const fl of form.getFields()){const n=fl.getName();if(/^AN_Unterschrift|Unterschrift|^Senden/.test(n)&&!(fl instanceof P.PDFTextField))continue;
     try{fl.enableReadOnly&&fl.disableReadOnly();
@@ -84,6 +108,9 @@ async function fillPdf(e,bytes){const P=PDFLib,doc=await P.PDFDocument.load(byte
       const num=/^(AZ|RZ)(\d+|SUMME2?)$/.test(n);fl.setText(ok(num?deN(vals[n]):vals[n]));
       if(!num&&!/^(Datum|Start|Ende|Pause)/.test(n))for(const w of fl.acroField.getWidgets()){const r=w.getRectangle();if(n!=='ANP_BEMERKUNG'){const t=ok(vals[n]);let fs=9;while(fs>5&&font.widthOfTextAtSize(t,fs)>Math.abs(r.width)-5)fs-=.5;fl.setFontSize(fs)}}
       fl.updateAppearances(font)}catch(x){}}
+  if(e.sc)try{const w=form.getField('SC_Teilnehmer_Unterschrift_01').acroField.getWidgets()[0].getRectangle(),pg=doc.getPages()[2],col=P.rgb(.05,.25,.5),x=Math.min(w.x,w.x+w.width)+4,y=w.y+3,W2=Math.abs(w.width)-8,H2=Math.abs(w.height)-6;
+    const bold=await doc.embedFont(P.StandardFonts.HelveticaBold);pg.drawRectangle({x,y,width:W2,height:H2,borderColor:col,borderWidth:1.2});
+    pg.drawText(ok(e.sc.name),{x:x+6,y:y+H2-11,size:9.5,font:bold,color:col});pg.drawText(ok('Digital bestätigt am '+e.sc.d+', '+e.sc.t+' Uhr'),{x:x+6,y:y+5,size:7,font,color:col})}catch(x){}
   return doc.save({updateFieldAppearances:false})}
 
 // ---------- Einsatzdaten → Bericht ----------
@@ -125,7 +152,7 @@ async function importFiles(files){const msg=$('zMsg');let e=null,out='';
         e=Z.list.find(q=>nr&&q.nr===nr);const days={};const own={};
         for(const n in x.fields){const m=/^(Datum|Start|StartKunde|EndeKunde|Ende|Pause|Checkbox)(\d+)$/.exec(n);if(m)(own[m[2]]=own[m[2]]||{})[m[1]]=x.fields[n];}
         for(const n in own){const o=own[n],m=/^(\d\d)\.(\d\d)\.(\d{4})$/.exec(o.Datum||'');if(!m)continue;const d={s:o.Start||'',k:o.StartKunde||'',x:o.EndeKunde||'',e:o.Ende||'',p:mins(o.Pause)||0,n:''};if(o.Checkbox&&o.Checkbox!=='Off')d.r=true;else if(isTravel(d))d.r=false;days[m[3]+'-'+m[2]+'-'+m[1]]=d}
-        const base=Object.fromEntries(Object.entries(x.fields).filter(([n])=>!/^(Datum|Start|StartKunde|EndeKunde|Ende|Pause|Checkbox|AZ|RZ)(\d+|SUMME2?)$/.test(n)));
+        const base=Object.fromEntries(Object.entries(x.fields).filter(([n])=>!/^(Datum|Start|StartKunde|EndeKunde|Ende|Pause|Checkbox|AZ|RZ)(\d+|SUMME2?)$|^SC_/.test(n)));
         if(!e){e={id:uid(),nr,days:{},pdf:null};Z.list.unshift(e)}
         e.fields=base;e.href=x.href;e.file=f.name;e.name=[nr,x.fields.ANLFIRMA].filter(Boolean).join(' · ')||f.name;e.days={...days,...e.days}}
       else if(/\.pdf$/i.test(f.name)){const t=e||rep()||act();if(!t)throw new Error('Bitte zuerst die XFDF-Datei wählen, dann gehört die PDF zum richtigen Einsatz.');
@@ -151,7 +178,7 @@ function pause(){const e=act();if(!e)return;const d=e.days[openDay(e)];if(!d)ret
 const nextStep=d=>!d?'s':d.e?null:!d.s&&!d.k?'s':!d.k?'k':!d.x?'x':'e';
 
 // ---------- Anzeige ----------
-function render(){if(!H||!Z)return;renderCard();renderStamp();renderLand();renderDays();renderMonth()}
+function render(){if(!H||!Z)return;renderCard();renderStamp();renderLand();renderSafe();renderDays();renderMonth()}
 function options(sel,empty){return(empty?`<option value="">${esc(empty)}</option>`:'')+Z.list.map(e=>`<option value="${esc(e.id)}"${e.id===sel?' selected':''}>${esc(e.name)}</option>`).join('')}
 let zOpen=false;
 function renderCard(){const e=rep(),S=H.S();const can=!!(e&&S.points.length&&S.job.kind),fold=can&&!zOpen;$('zCard').classList.toggle('fold',fold);$('zHead').hidden=!can;$('zName').textContent=e?e.name:'';$('zEditB').textContent=fold?'Ändern':'Einklappen';$('zSel').innerHTML=options(S.eid,'– kein Einsatz –');$('zSelWrap').hidden=!Z.list.length;$('zMapWrap').hidden=!e;$('zMsg').textContent='';if(!e){$('zMap').innerHTML='';return}
@@ -174,6 +201,7 @@ function renderLand(){const e=act(),b=$('zLand');b.hidden=!e;if(!e){b.innerHTML=
 function renderDays(){const e=act();$('zSheet').hidden=!e;if(!e)return;const ds=daysOf(e);let a=0,r=0;for(const[,d]of ds){const c=calc(d);a+=c.az;r+=c.rz}
   $('zSum').textContent=ds.length?ds.length+(ds.length===1?' Tag':' Tage')+' · Arbeitszeit '+hm(a)+' h · Reisezeit '+hm(r)+' h':'Noch keine Tage erfasst.';
   $('zDays').innerHTML=ds.map(([k,d])=>dayRow(e,k,d)).join('');
+  if(scDue(e))$('zSum').textContent+=' · Sicherheitscheck offen';
   const over=ds.length>ROWS;$('zWarn').textContent=over?'Das Formular hat nur '+ROWS+' Zeilen. Die übrigen '+(ds.length-ROWS)+' Tage fehlen im Stundennachweis.':ds.some(([,d])=>calc(d).az>600)?'Rot markierte Tage haben mehr als 10 Stunden Arbeitszeit, auch das PDF färbt sie rot.':'';
   $('zX').disabled=!ds.length||!Object.keys(e.fields).length;$('zP').disabled=!ds.length||!e.pdf;$('zHow').textContent=!Object.keys(e.fields).length?'Für den Stundennachweis fehlt die XFDF-Datei. Lade sie im Bereich „Ausfüllen“.':e.pdf?'':'Für die PDF-Kopie lade zusätzlich die PDF-Datei im Bereich „Ausfüllen“.'}
 function monthData(){const ym=view.getFullYear()+'-'+pad(view.getMonth()+1),all=[];for(const e of Z.list)for(const[k,d]of daysOf(e))if(k.startsWith(ym))all.push([e,k,d]);all.sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:0);return all}
@@ -253,7 +281,7 @@ function wire(){
     if(l)Z.map[l]=k;save();const r=autofill();H.saveMeta();H.renderAll();$('zMsg').textContent=applyMsg(r)+' Die Zuordnung ist gemerkt.'};
   $('zAct').onchange=ev=>{Z.act=ev.target.value||null;save();closeEdit();render()};
   $('zBtns').onclick=ev=>{const b=ev.target.closest('[data-q]');if(!b)return;const e=act(),d=e&&e.days[openDay(e)];if(d&&d[b.dataset.q]){openEdit(e.id,openDay(e));return}stamp(b.dataset.q)};
-  $('zPause').onclick=pause;
+  $('zPause').onclick=pause;$('zSafe').onclick=safeClick;$('zSafe').onchange=ev=>{const q=ev.target.dataset.q;if(q!=null){scQ[+q]=ev.target.checked;$('zSafe').querySelector('[data-c=ok]').disabled=!scQ.some(Boolean)}};
   const pick=ev=>{const b=ev.target.closest('[data-d]');if(b)openEdit(b.dataset.e,b.dataset.d)};$('zDays').onclick=pick;$('zmD').onclick=pick;
   $('zAdd').onclick=()=>act()&&openEdit(Z.act,null);
   $('zNew').onclick=()=>{const b=$('zNewBox');b.innerHTML='<div class="row" style="margin-top:8px"><input id="zNn" placeholder="Name, z. B. Werkstatt oder Kunde" style="flex:1 1 180px"><button class="pri" id="zNo">Anlegen</button></div>';$('zNn').focus();$('zNo').onclick=()=>{const n=$('zNn').value.trim();if(!n)return;const e={id:uid(),nr:'',name:n,fields:{},href:'',file:n,pdf:null,days:{}};Z.list.unshift(e);Z.act=e.id;save();b.innerHTML='';render()}};
@@ -271,7 +299,7 @@ function wire(){
 return{
   attach(h){H=h;wire()},
   async unlock(){Z={...fresh(),...(await H.getJ('zeit')||{})};view=new Date();view.setDate(1);$('zRound').value=String(Z.round||0);clearInterval(tick);tick=setInterval(()=>{if(Z&&!edit)renderStamp()},20000);render()},
-  lock(){clearInterval(tick);Z=null;edit=null;for(const i of['zSel','zMap','zLand','zmL','zmA','zAct','zBtns','zDays','zEdit','zmK','zmG','zmD','zNewBox'])$(i).innerHTML='';for(const i of['zMsg','zDay','zSum','zWarn','zStampMsg','zHow','zmM'])$(i).textContent='';$('zEdit').hidden=true},
+  lock(){clearInterval(tick);Z=null;edit=null;scId=null;$('zSafe').innerHTML='';$('zSafe').hidden=true;$('zDot').hidden=true;for(const i of['zSel','zMap','zLand','zmL','zmA','zAct','zBtns','zDays','zEdit','zmK','zmG','zmD','zNewBox'])$(i).innerHTML='';for(const i of['zMsg','zDay','zSum','zWarn','zStampMsg','zHow','zmM'])$(i).textContent='';$('zEdit').hidden=true},
   render(){render()},
   autofill(){return Z?autofill():null},
   files(){return files()},
