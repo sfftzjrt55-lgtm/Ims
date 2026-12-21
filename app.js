@@ -23,7 +23,7 @@ const putJ=(k,o)=>putB(k,te.encode(JSON.stringify(o))),getJ=async k=>{const b=aw
 let saveQ=Promise.resolve();const queue=fn=>(saveQ=saveQ.then(fn).catch(e=>$('secMsg').textContent='Speichern fehlgeschlagen: '+e.message));
 
 // ---------- Zustand ----------
-const fresh=()=>({tplName:null,points:[],ans:{},idx:0,set:{speak:true,rec:false,norm:true,wh:false,whSmall:false},lang:'de',job:{kind:null,name:''},extra:{fa:[],ec:[]}});
+const fresh=()=>({tplName:null,points:[],ans:{},idx:0,set:{speak:true,rec:false,norm:true,wh:false,whSmall:false},lang:'de',chaps:[],del:[],job:{kind:null,name:''},extra:{fa:[],ec:[]}});
 let S=fresh(),tplBytes=null;const urls={};
 let mt;function saveMeta(){schedPrev();clearTimeout(mt);mt=setTimeout(()=>{if(KEY){const snap=JSON.parse(JSON.stringify(S));queue(()=>putJ('meta',snap))}},400)}
 const A=pid=>S.ans[pid]||(S.ans[pid]={text:'',check:null,files:[]});
@@ -95,11 +95,16 @@ function findPoints(xml){
     found.push({id:'ff:'+i,el:fc,label:help||name||('Formularfeld '+(i+1)),hint:help&&name?name:'',kind:cb?'check':''})});
   const seen=new Set();
   all(body,'p').forEach(p=>{for(const m of ownText(p).matchAll(PH)){const n=(m[1]||m[2]||m[3]).trim();if(seen.has(n))continue;seen.add(n);found.push({id:'ph:'+n,el:p,label:n,hint:'',kind:''})}});
-  for(const r of layFind(xml))found.push({id:r.id,el:r.el,label:r.label,opts:r.opts,hint:r.k==='g'?'Spalten: '+r.cols.join(' | ')+' – eine Zeile pro Eintrag, Spalten mit „|“ trennen oder „nächste Spalte“ sagen.':r.hint,kind:r.type,lay:r.k,cols:r.cols,ctxT:r.k==='g'||r.k==='b'||r.k==='s'?r.hint:''});
+  for(const r of layFind(xml))found.push({id:r.id,el:r.el,label:r.label,opts:r.opts,nrows:r.rows?r.rows.filter(t=>!isClone(t)).length:undefined,hint:r.k==='g'?'Spalten: '+r.cols.join(' · '):r.hint,kind:r.type,lay:r.k,cols:r.cols,ctxT:r.k==='g'||r.k==='b'||r.k==='s'?r.hint:''});
   const list=found.filter(f=>!f.skip);
   list.sort((a,b)=>a.el===b.el?0:(a.el.compareDocumentPosition(b.el)&Node.DOCUMENT_POSITION_FOLLOWING)?-1:1);
+  // Kapitel (Überschriften) – zum Löschen ganzer Abschnitte samt Eintrag im Inhaltsverzeichnis
+  const bd=kid(body,'body')||body,chapOf=new Map();let curC='';for(const x of bd.children){if(isHead(x))curC=txtOf(x);chapOf.set(x,curC)}
+  const topOf=el=>{let x=el;while(x.parentNode&&x.parentNode!==bd)x=x.parentNode;return x};
+  for(const f of list){f.chap=isHead(f.el)?txtOf(f.el):(chapOf.get(topOf(f.el))||'')}
   return list.map(({el,kind,noName,skip,ctxT,...p})=>({...p,ctx:p.lay?(p.lay==='g'?ctxT:''):ctxFor(p,el),type:kind||guessType(p.label+' '+p.hint)}));
 }
+function chapters(xml){const b=kid(xml.documentElement,'body')||xml.documentElement;return[...b.children].filter(isHead).map(txtOf)}
 const tidy=s=>String(s||'').replace(/[\u2002\u00A0\s]+/g,' ').trim();
 const up=(el,n)=>{let x=el.parentNode;while(x&&!(x.namespaceURI===W&&x.localName===n))x=x.parentNode;return x};
 function ctxFor(pt,el){try{
@@ -187,6 +192,33 @@ function layReset(r,F){let n=0,im=0;const pics=el=>el.getElementsByTagNameNS(W,'
   else if(r.k==='s'){for(const s of r.slots)im+=pics(s);const x=resetSlots(r.slots,F);r.slots=x.slots;n+=x.n}
   else if(r.k==='x'){for(const t of r.boxes)if(t.textContent.includes('☒')){t.textContent=t.textContent.replace('☒','☐');n++}}
   return{n,im}}
+// Kapitel samt Inhalt und Eintrag im Inhaltsverzeichnis entfernen
+function delChapters(xml,names){const bd=kid(xml.documentElement,'body');if(!bd||!names.length)return 0;let n=0;const ser=new XMLSerializer();
+  const toc=all(bd,'p').filter(p=>all(p,'hyperlink').some(h=>/^_Toc/.test(wa(h,'anchor')||''))||all(p,'instrText').some(t=>/PAGEREF\s+_Toc/.test(t.textContent)));
+  for(const h of [...bd.children].filter(x=>isHead(x)&&names.includes(txtOf(x)))){
+    const nodes=[h];let x=h.nextElementSibling;while(x&&!isHead(x)&&x.localName!=='sectPr'){nodes.push(x);x=x.nextElementSibling}
+    // Abschnittswechsel (Seitenformat, Kopf-/Fußzeile) erhalten
+    const secs=nodes.filter(y=>y.localName==='p'&&kid(kid(y,'pPr'),'sectPr'));const last=secs[secs.length-1];
+    if(last){let prev=h.previousElementSibling;const prevSec=prev&&prev.localName==='p'&&kid(kid(prev,'pPr'),'sectPr');
+      if(!prevSec&&prev){const sp=kid(kid(last,'pPr'),'sectPr');if(prev.localName!=='p'){const np=xml.createElementNS(W,'w:p');prev.parentNode.insertBefore(np,prev.nextSibling);prev=np}
+        let pp=kid(prev,'pPr');if(!pp){pp=xml.createElementNS(W,'w:pPr');prev.insertBefore(pp,prev.firstChild)}const rp=kid(pp,'rPr');pp.insertBefore(sp,rp?rp.nextSibling:null)}}
+    const anchors=new Set(all(h,'bookmarkStart').map(b=>wa(b,'name')).filter(Boolean));
+    nodes.forEach(y=>y.remove());n++;
+    // Inhaltsverzeichnis
+    for(const tp of toc){if(!tp.isConnected)continue;const a=all(tp,'hyperlink').map(l=>wa(l,'anchor'));const ins=all(tp,'instrText').map(t=>(t.textContent.match(/PAGEREF\s+(_Toc\d+)/)||[])[1]);
+      if(![...a,...ins].some(v=>v&&anchors.has(v)))continue;
+      // Beginn des Verzeichnis-Feldes in den nächsten Absatz verschieben
+      if(all(tp,'instrText').some(t=>/\bTOC\b/.test(t.textContent))){const keep=[];for(const c of [...tp.children]){if(c.localName==='pPr')continue;if(c.localName==='hyperlink')break;keep.push(c)}
+        const nx=tp.nextElementSibling;if(nx&&nx.localName==='p'){const ppn=kid(nx,'pPr');const ref=ppn?ppn.nextSibling:nx.firstChild;keep.forEach(c=>nx.insertBefore(c,ref))}}
+      tp.remove()}}
+  // Nummern im Inhaltsverzeichnis neu zählen
+  let k=0;for(const tp of toc){if(!tp.isConnected)continue;const t=all(tp,'t').find(t=>/^\s*\d+\s*$/.test(t.textContent));if(t)t.textContent=String(++k)}
+  // leerer letzter Abschnitt: Einstellungen des vorherigen übernehmen
+  const ch=[...bd.children],bs=ch[ch.length-1];if(bs&&bs.localName==='sectPr'){let y=bs.previousElementSibling;while(y&&y.localName==='p'&&!kid(kid(y,'pPr'),'sectPr')&&blank(y))y=y.previousElementSibling;
+    const sp=y&&y.localName==='p'&&kid(kid(y,'pPr'),'sectPr');if(sp&&n){bs.replaceWith(sp)}}
+  // Seitenumbrüche am Dokumentende entfernen (sonst leere letzte Seite)
+  if(n){let y=bd.lastElementChild;if(y&&y.localName==='sectPr')y=y.previousElementSibling;while(y&&y.localName==='p'&&!txtOf(y)&&!hasPic(y)){all(y,'br').filter(b=>wa(b,'type')==='page').forEach(b=>b.remove());y=y.previousElementSibling}}
+  return n}
 // Sprache der Vorlage (für Ordnernamen)
 function docLang(xml){const t=txtOf(kid(xml.documentElement,'body')||xml.documentElement).toLowerCase();const c=re=>(t.match(re)||[]).length;
   return c(/\b(the|and|must|customer|report|date|with|for|is|be)\b/g)>c(/\b(und|der|die|das|muss|kunde|bericht|datum|mit|für|ist|werden)\b/g)?'en':'de'}
@@ -198,7 +230,7 @@ async function setTemplate(name,bytes,wipe){
   const keep={};if(!wipe)for(const p of pts){const o=S.points.find(q=>q.id===p.id&&q.label===p.label);if(o){p.type=o.type;if(S.ans[p.id])keep[p.id]=S.ans[p.id]}}
   for(const id in S.ans)if(!keep[id])await dropFiles(S.ans[id]);
   if(wipe){for(const k of['fa','ec'])for(const f of S.extra[k])queue(()=>kdel('x:'+f.id));S.extra={fa:[],ec:[]};S.job={kind:null,name:''}}
-  S.lang=docLang(xml);S.tplName=name;S.points=pts;S.ans=keep;S.idx=0;tplBytes=bytes;await queue(()=>putB('tpl',bytes));saveMeta();return pts}
+  S.lang=docLang(xml);S.chaps=chapters(xml);if(wipe||name!==S.tplName)S.del=[];S.del=(S.del||[]).filter(c=>S.chaps.includes(c));S.tplName=name;S.points=pts;S.ans=keep;S.idx=0;tplBytes=bytes;await queue(()=>putB('tpl',bytes));saveMeta();return pts}
 $('tpl').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;const msg=$('tplMsg');msg.textContent='Lese '+f.name+' …';$('cleanBox').innerHTML='';
   try{const bytes=new Uint8Array(await f.arrayBuffer());const pts=await setTemplate(f.name,bytes,false);
     msg.textContent=pts.length+' Punkte erkannt.';$('tpl').value='';renderAll();
@@ -273,11 +305,13 @@ function renderStep(){
   $('tplLine').textContent=S.tplName?S.tplName+' · '+S.points.length+' Punkte':'Noch kein Formular gewählt';
   if(!has)return;S.idx=Math.max(0,Math.min(S.idx,S.points.length-1));
   const p=cur(),a=A(p.id),done=S.points.filter(isDone).length;
-  $('stepNo').textContent='Punkt '+(S.idx+1)+' / '+S.points.length;$('stepDone').textContent=done+' von '+S.points.length+' erledigt';
-  $('progBar').style.width=(done/S.points.length*100)+'%';
+  $('stepNo').textContent='Punkt '+(S.idx+1)+(p.chap&&p.chap!==p.label?' · '+p.chap:'');
+  const act=S.points.filter(q=>!isDel(q)),dn=act.filter(isDone).length;$('progBar').style.width=(act.length?dn/act.length*100:0)+'%';$('stepDone').textContent=dn+' / '+act.length+' erledigt';
+  renderChips();renderCtx();
   $('stepLabel').textContent=p.label;$('stepHint').textContent=[p.ctx?'Im Dokument: '+p.ctx:'',p.hint&&!(p.ctx||'').includes(p.hint)?p.hint:''].filter(Boolean).join(' · ');
   for(const b of $('seg').children)b.setAttribute('aria-pressed',b.dataset.t===p.type);
-  $('ynBox').hidden=p.type!=='check';$('txtBox').hidden=p.type==='check'||p.type==='pick';$('pickBox').hidden=p.type!=='pick';$('seg').hidden=p.type==='pick'||!!p.lay;
+  $('ynBox').hidden=p.type!=='check';$('txtBox').hidden=p.type==='check'||p.type==='pick'||p.lay==='g';$('gridBox').hidden=p.lay!=='g';if(p.lay==='g')renderGrid();
+  $('delNote').hidden=!isDel(p);if(isDel(p))$('delNote').innerHTML=`Kapitel „${esc(p.chap)}“ ist aus dem Dokument entfernt. <button class="ghost" id="bUndel">Wiederherstellen</button>`;$('pickBox').hidden=p.type!=='pick';$('seg').hidden=p.type==='pick'||!!p.lay;
   if(p.type==='pick')$('pickBox').innerHTML=p.opts.map((o,k)=>`<button data-k="${k}" aria-pressed="${a.check===k}">${esc(o.label)}</button>`).join('');$('fileBox').hidden=!['img','mess'].includes(p.type);
   $('ansLbl').textContent=p.type==='text'?'Antwort – tippen oder per Mikrofon der Tastatur diktieren':p.type==='img'?'Beschreibung zu den Bildern (optional)':'Messwerte oder Bemerkung (optional) – auch diktieren';
   $('ans').value=a.text;$('bYes').setAttribute('aria-pressed',a.check===true);$('bNo').setAttribute('aria-pressed',a.check===false);
@@ -302,16 +336,52 @@ $('ans').onblur=()=>{clearTimeout(normT);applyNorm()};
 $('bAnsRead').onclick=()=>{const t=$('ans').value.trim();sayText(t?'Ich habe notiert: '+t.replace(/\n/g,'. '):'Noch nichts eingetragen.')};
 $('seg').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;cur().type=b.dataset.t;saveMeta();renderAll()};
 const setCheck=v=>{A(cur().id).check=v;saveMeta();renderAll()};
+// ---------- Tabellen Zeile für Zeile (Täglicher Report, Artikel, Probleme …) ----------
+let gCur={r:0,c:0},gAsk=false;
+const gN=p=>p.cols.length;
+function textToRows(t,n){return(t||'').split('\n').filter(l=>l.trim()).map(l=>{let ps=l.split(/\s*\|\s*/);while(ps.length<n)ps.push('');if(ps.length>n)ps=[...ps.slice(0,n-1),ps.slice(n-1).join(' / ')];return ps.map(x=>x.trim())})}
+function rowsToText(rows){const r=rows.map(x=>x.map(c=>String(c||'').replace(/\s*\|\s*/g,' / ').replace(/\s*\n\s*/g,' ').trim()));while(r.length&&r[r.length-1].every(c=>!c))r.pop();return r.map(x=>x.join(' | ')).join('\n')}
+function gRows(p){const a=A(p.id);if(!Array.isArray(a.rows))a.rows=textToRows(a.text,gN(p));const min=Math.max(1,p.nrows||1);while(a.rows.length<min)a.rows.push(Array(gN(p)).fill(''));return a.rows}
+function gSave(p){const a=A(p.id);a.text=rowsToText(a.rows);saveMeta();renderList();renderChips()}
+function gFirstEmpty(p){const rows=gRows(p);for(let r=0;r<rows.length;r++)if(rows[r].every(c=>!c.trim()))return{r,c:0};for(let r=0;r<rows.length;r++)for(let c=0;c<gN(p);c++)if(!rows[r][c].trim())return{r,c};return{r:rows.length-1,c:0}}
+const gQ=p=>gAsk?'Weitere Zeile hinzufügen? Ja oder nein.':'Zeile '+(gCur.r+1)+' – '+p.cols[gCur.c];
+function renderGrid(){const p=cur();if(!p||p.lay!=='g')return;const rows=gRows(p);if(gCur.r>=rows.length)gCur={r:rows.length-1,c:0};
+  $('gridBox').innerHTML=`<div class="gq">${esc(gQ(p))}</div>`+rows.map((r,i)=>i===gCur.r?`<div class="grow on"><div class="gh"><b>Zeile ${i+1}</b><button class="gx ghost" data-gdel="${i}">Zeile löschen</button></div>${p.cols.map((c,j)=>`<label class="gc">${esc(c)}<textarea rows="1" data-r="${i}" data-c="${j}"${j===gCur.c&&!gAsk?' class="cc"':''}>${esc(r[j])}</textarea></label>`).join('')}</div>`
+    :`<button class="grow" data-gr="${i}"><b>${i+1}</b><span>${esc(r.filter(Boolean).join(' · ')||'leer')}</span></button>`).join('')+`<div class="row" style="margin-top:8px"><button id="gAdd" class="ghost">＋ Zeile hinzufügen</button></div>`;
+  $('gridBox').querySelectorAll('textarea').forEach(gGrow)}
+const gGrow=t=>{t.style.height='auto';t.style.height=Math.min(200,t.scrollHeight+2)+'px'};
+$('gridBox').addEventListener('click',e=>{const p=cur();if(!p||p.lay!=='g')return;const b=e.target.closest('[data-gr],[data-gdel],#gAdd');if(!b)return;
+  if(b.dataset.gr!=null){gCur={r:+b.dataset.gr,c:0};gAsk=false;renderGrid();const t=$('gridBox').querySelector('textarea.cc');if(t)t.focus()}
+  else if(b.dataset.gdel!=null)gDelRow(p,+b.dataset.gdel);else{gAddRow(p);const t=$('gridBox').querySelector('textarea.cc');if(t)t.focus()}});
+$('gridBox').addEventListener('focusin',e=>{const t=e.target.closest('textarea[data-r]');if(!t)return;gCur={r:+t.dataset.r,c:+t.dataset.c};gAsk=false;$('gridBox').querySelectorAll('textarea.cc').forEach(x=>x.classList.remove('cc'));t.classList.add('cc');$('gridBox').querySelector('.gq').textContent=gQ(cur())});
+$('gridBox').addEventListener('input',e=>{const t=e.target.closest('textarea[data-r]'),p=cur();if(!t||!p)return;gRows(p)[+t.dataset.r][+t.dataset.c]=t.value;gGrow(t);gSave(p)});
+function gStep(p,d){const n=gN(p),rows=gRows(p);gAsk=false;const k=gCur.r*n+gCur.c+d;if(k<0){gCur={r:0,c:0};return}if(k>=rows.length*n){gAsk=true;gCur={r:rows.length-1,c:n-1};return}gCur={r:Math.floor(k/n),c:k%n}}
+function gAddRow(p){const rows=gRows(p);rows.push(Array(gN(p)).fill(''));gCur={r:rows.length-1,c:0};gAsk=false;gSave(p);renderGrid()}
+function gDelRow(p,i){const rows=gRows(p);rows.splice(i,1);if(!rows.length)rows.push(Array(gN(p)).fill(''));gCur={r:Math.min(i,rows.length-1),c:0};gAsk=false;gSave(p);renderGrid()}
+function sayThen(t,cb){if(!S.set.speak||!window.speechSynthesis){cb&&cb();return}const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';const v=voice();if(v)u.voice=v;u.onend=()=>cb&&cb();u.onerror=()=>cb&&cb();speechSynthesis.cancel();speechSynthesis.speak(u)}
+function gTell(p){renderGrid();if(!S.set.speak)return;const on=!!(WH&&WH.listening);if(on)stopRec();sayThen(gQ(p),()=>{if(on&&cur()===p)startRec()})}
+function gLeave(p){gAsk=false;next(live())}
+function gridHeard(p,t,c){if(cur()!==p)return;
+  if(gAsk&&/^(ja|ja bitte|gerne|yes)$/.test(c)){gAddRow(p);return gTell(p)}
+  if((gAsk&&/^(nein|nein danke|no)$/.test(c))||/^(fertig|nächster punkt)$/.test(c))return gLeave(p);
+  if(/^((neue|weitere|nächste) zeile|zeile (hinzufügen|anfügen|dazu))$/.test(c)){gAddRow(p);return gTell(p)}
+  if(/^zeile löschen$/.test(c)){gDelRow(p,gCur.r);return gTell(p)}
+  if(/^(weiter|nächste spalte|nächstes feld|überspringen|leer)$/.test(c)){gStep(p,1);return gTell(p)}
+  if(c==='zurück'){gStep(p,-1);return gTell(p)}
+  if(/^(stopp|stop)$/.test(c)){stopRec();return}
+  if(gAsk)return;
+  const rows=gRows(p);let v=joinT((rows[gCur.r][gCur.c]||'').trim(),whClean(t));if(S.set.norm)v=normSpeech(v);rows[gCur.r][gCur.c]=v.replace(/\s*\|\s*/g,' / ');gSave(p);gStep(p,1);gTell(p)}
 $('pickBox').onclick=e=>{const b=e.target.closest('[data-k]');if(b)setCheck(+b.dataset.k)};
 $('bYes').onclick=()=>setCheck(true);$('bNo').onclick=()=>setCheck(false);
-function go(i){clearTimeout(normT);applyNorm();stopRec();S.idx=i;saveMeta();renderAll();reveal($('secStep'));say()}
+function go(i,keep){clearTimeout(normT);applyNorm();if(!keep)stopRec();S.idx=i;const gp=S.points[i];if(gp&&gp.lay==='g'){gCur=gFirstEmpty(gp);gAsk=false}saveMeta();renderAll();reveal($('secStep'));say()}
 // ---------- Bereiche (Tab-Leiste) ----------
 function view(v){if(document.body.dataset.view===v)return;document.body.dataset.view=v;for(const b of document.querySelectorAll('.tabbar [data-v]'))b.setAttribute('aria-current',b.dataset.v===v?'page':'false');window.scrollTo({top:0});if(v==='doc')schedPrev()}
 function reveal(el){const v=el.closest('.view')?.dataset.view;if(v)view(v);requestAnimationFrame(()=>el.scrollIntoView({behavior:'smooth',block:'start'}))}
 document.querySelector('.tabbar').onclick=e=>{const b=e.target.closest('[data-v]');if(b)view(b.dataset.v)};
-const next=()=>{if(S.idx<S.points.length-1)go(S.idx+1);else{stopRec();reveal($('secOut'))}};
-const prev=()=>{if(S.idx>0)go(S.idx-1)};
-$('bNext').onclick=next;$('bPrev').onclick=prev;
+const next=keep=>{let j=S.idx+1;while(j<S.points.length&&isDel(S.points[j]))j++;if(j<S.points.length)go(j,keep===true);else{stopRec();reveal($('secOut'))}};
+const prev=keep=>{let j=S.idx-1;while(j>0&&isDel(S.points[j]))j--;if(j>=0)go(j,keep===true)};
+const live=()=>!!(WH&&WH.listening);
+$('bNext').onclick=()=>next();$('bPrev').onclick=()=>prev();
 
 // Dateien
 async function toJpeg(file){const bmp=await createImageBitmap(file);const sc=Math.min(1,2000/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bmp,0,0,c.width,c.height);bmp.close?.();
@@ -340,8 +410,8 @@ $('fIn').onchange=async ev=>{const p=cur(),a=A(p.id),msg=$('fileMsg');const fs=[
 
 // ---------- Sprache ----------
 function voice(){const vs=speechSynthesis.getVoices().filter(v=>/^de/i.test(v.lang));return vs.find(v=>v.localService&&/de-DE/i.test(v.lang))||vs.find(v=>v.localService)||null}
-function say(){if(!S.set.speak||!window.speechSynthesis||!cur())return;const p=cur();
-  const cx=p.ctx&&p.ctx!==p.label?' Im Dokument steht: '+p.ctx.replace(/…/g,', Lücke, ')+'.':'';const u=new SpeechSynthesisUtterance('Punkt '+(S.idx+1)+' von '+S.points.length+'. '+p.label+'.'+cx+' '+(p.type==='pick'?'Bitte wählen: '+p.opts.map(o=>o.label).join(', ')+'.':p.lay==='g'?'Eine Zeile pro Eintrag, Spalten: '+p.cols.join(', ')+'.':TYPE_Q[p.type]));u.lang='de-DE';const v=voice();if(v)u.voice=v;else if(speechSynthesis.getVoices().length&&!speechSynthesis.getVoices().some(x=>x.localService))return;
+function say(){if(!S.set.speak||!window.speechSynthesis||!cur())return;const p=cur();if(live())stopRec();
+  const cx=p.ctx&&p.ctx!==p.label?' Im Dokument steht: '+p.ctx.replace(/…/g,', Lücke, ')+'.':'';const u=new SpeechSynthesisUtterance('Punkt '+(S.idx+1)+' von '+S.points.length+'. '+p.label+'.'+cx+' '+(p.type==='pick'?'Bitte wählen: '+p.opts.map(o=>o.label).join(', ')+'.':p.lay==='g'?gQ(p)+'?':TYPE_Q[p.type]));u.lang='de-DE';const v=voice();if(v)u.voice=v;else if(speechSynthesis.getVoices().length&&!speechSynthesis.getVoices().some(x=>x.localService))return;
   u.onend=()=>{if((whOn()||S.set.rec)&&p.type!=='img'&&cur()===p)startRec()};speechSynthesis.cancel();speechSynthesis.speak(u)}
 $('bSpeak').onclick=()=>{const s=S.set.speak;S.set.speak=true;say();S.set.speak=s};
 // ---------- Gesprochene Zahlen und Satzzeichen umwandeln ----------
@@ -393,7 +463,9 @@ function stopRec(flush){if(WH&&WH.listening){WH.stop(!!flush);return}recWant=fal
 function startRec(){if(whOn()){whStart();return}const C=SR();if(!C||!S.set.rec)return;stopRec();try{speechSynthesis.cancel()}catch(e){}
   recWant=true;recRestarts=0;recBase=$('ans').value.replace(/\s+$/,'');openRec()}
 function openRec(){const C=SR(),p=cur();if(!p)return;const r=new C();rec=r;r.lang='de-DE';r.interimResults=true;r.continuous=true;r.maxAlternatives=1;const done=new Set();
-  r.onresult=e=>{if(rec!==r)return;const fin=[];let inter='',cmd=null;
+  r.onresult=e=>{if(rec!==r)return;
+    if(p.lay==='g'||[...e.results].some(x=>x.isFinal&&(DEL.test(x[0].transcript.toLowerCase().replace(/[.!?,;:…]+/g,'').trim())||UNDEL.test(x[0].transcript.toLowerCase().replace(/[.!?,;:…]+/g,'').trim())))){for(let i=0;i<e.results.length;i++){const x=e.results[i];if(x.isFinal&&!done.has(i)){done.add(i);whText(p,(x[0].transcript||'').trim())}}return}
+    const fin=[];let inter='',cmd=null;
     for(let i=0;i<e.results.length;i++){const res=e.results[i],t=(res[0]?.transcript||'').trim();if(!t)continue;
       if(!res.isFinal){inter+=(inter?' ':'')+t;continue}
       const c=t.toLowerCase().replace(/[.!?,;:]+$/,'').trim();
@@ -421,30 +493,49 @@ function setAns(p,t){A(p.id).text=t;if(cur()===p)$('ans').value=t;saveMeta();ren
 // Whisper hängt an jeden Abschnitt selbst einen Punkt an. Mit „Zahlen und Satzzeichen umwandeln“ gilt nur der gesprochene („… Punkt“).
 const whClean=t=>S.set.norm?t.replace(/\s*[.!?…]+$/,'').trim():t;
 // „gehe zu Messwerte“, „spring zu Punkt 5“, „zeige Bilder“ …
-const GOTO=/^(?:geh(?:e)?|spring(?:e)?|wechsle|wechsel|navigiere)\s+(?:mal\s+|bitte\s+)?(?:zu(?:m|r)?|auf|nach|in|zu dem|zu der)?\s*(?:den\s+|die\s+|das\s+)?(.+)$/;
+const GOTO=/^(?:geh(?:e|t|en)?|spring(?:e|t)?|wechsle|wechsel|navigiere)\s+(?:mal\s+|bitte\s+)?(?:zu(?:m|r)?|auf|nach|in|zu dem|zu der)?\s*(?:den\s+|die\s+|das\s+)?(.+)$/;
 const nrm=x=>x.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N} ]+/gu,' ').replace(/\s+/g,' ').trim();
-function findPoint(q){q=nrm(q).replace(/^(punkt|feld|abschnitt|nummer)\s+/,'');if(!q)return-1;
-  const d=/^\d+$/.test(q)?+q:pNum(q.replace(/\s+/g,''));if(d!=null&&d>=1&&d<=S.points.length)return d-1;
-  const qw=q.split(' ').filter(w=>w.length>1);let best=-1,bs=0;
-  S.points.forEach((p,i)=>{const l=nrm(p.label);if(!l)return;let sc=0;if(l===q)sc=100;else if(l.startsWith(q))sc=80;else if(l.includes(q))sc=60;
+function bestMatch(labels,q){const qw=q.split(' ').filter(w=>w.length>1);let best=-1,bs=0;
+  labels.forEach((lb,i)=>{const l=nrm(lb);if(!l)return;let sc=0;if(l===q)sc=100;else if(l.startsWith(q))sc=80;else if(l.includes(q))sc=60;
     else{const lw=l.split(' ');const hit=qw.filter(w=>lw.some(x=>x.startsWith(w.slice(0,Math.max(4,Math.ceil(w.length*.7))))||w.startsWith(x.slice(0,Math.max(4,Math.ceil(x.length*.7)))))).length;sc=qw.length?hit/qw.length*50:0}
-    if(sc>bs){bs=sc;best=i}});
-  return bs>=25?best:-1}
-function goSpoken(c){const m=GOTO.exec(c);if(!m)return false;const i=findPoint(m[1]);
+    if(sc>bs){bs=sc;best=i}});return bs>=25?best:-1}
+const numOf=q=>/^\d+$/.test(q)?+q:pNum(q.replace(/\s+/g,''));
+function findPoint(q){q=nrm(q).replace(/^(punkt|feld|abschnitt|nummer)\s+/,'');if(!q)return-1;const d=numOf(q);if(d!=null&&d>=1&&d<=S.points.length)return d-1;return bestMatch(S.points.map(p=>p.label),q)}
+function findChap(q){q=nrm(q).replace(/^(punkt|kapitel|abschnitt|nummer)\s+/,'');const ch=S.chaps||[];if(!q||!ch.length)return-1;const d=numOf(q);if(d!=null&&d>=1&&d<=ch.length)return d-1;
+  let i=bestMatch(ch,q);if(i<0){const k=bestMatch(S.points.map(p=>p.label),q);if(k>=0&&S.points[k].chap)i=ch.indexOf(S.points[k].chap)}return i}
+// „lösche Punkt Hardcopys“, „Kapitel 5 löschen“, „Punkt Hardcopys wiederherstellen“
+const DEL=/^(?:lösch(?:e)?|entfern(?:e)?|streich(?:e)?)\s+(?:bitte\s+)?(?:den\s+|das\s+|die\s+)?(?:punkt|kapitel|abschnitt)\s+(.+)$|^(?:punkt|kapitel|abschnitt)\s+(.+?)\s+(?:löschen|entfernen|streichen)$/;
+const UNDEL=/^(?:stell(?:e)?|hol(?:e)?)\s+(?:den\s+|das\s+|die\s+)?(?:punkt|kapitel|abschnitt)\s+(.+?)\s+wieder\s*(?:her|zurück)$|^(?:punkt|kapitel|abschnitt)\s+(.+?)\s+wieder\s*(?:herstellen|her)$/;
+const isDel=p=>!!p&&!!p.chap&&(S.del||[]).includes(p.chap);
+function setChap(name,del,spoken){S.del=(S.del||[]).filter(x=>x!==name);if(del)S.del.push(name);saveMeta();renderAll();
+  const t=del?'Kapitel „'+name+'“ wird aus Dokument und Inhaltsverzeichnis entfernt.':'Kapitel „'+name+'“ ist wieder im Dokument.';$('recState').textContent=t+(del?' Rückgängig: „Kapitel '+name+' wiederherstellen“.':'');if(spoken)sayText(t.replace(/[„“]/g,''),true)}
+// Whisper macht aus „Punkt“ oft einen Satzpunkt – kurze Befehle „lösche Hardcopys“ deshalb auch ohne „Punkt/Kapitel“
+const DEL3=/^(?:lösch\w*|entfern\w*|streich\w*)\s+(?:bitte\s+)?(?:den\s+|das\s+|die\s+)?(.+)$/,UNDEL3=/^(.+?)\s+wieder\s*(?:herstellen|her)$/;
+const strongChap=q=>{const i=findChap(q);if(i<0)return false;const a=nrm(S.chaps[i]),b=nrm(q).replace(/^(punkt|kapitel|abschnitt)\s+/,'');return /^\d+$/.test(b)||a.includes(b)||b.includes(a)||a.split(' ').some(w=>w.length>3&&b.includes(w.slice(0,5)))};
+function delSpoken(c){let m=DEL.exec(c),undo=false;if(!m){m=UNDEL.exec(c);undo=true}
+  if(!m&&c.split(' ').length<=5){m=DEL3.exec(c);undo=false;if(!m){m=UNDEL3.exec(c);undo=true}if(m&&!strongChap(m[1]))m=null}
+  if(!m)return false;const q=m[1]||m[2],i=findChap(q);
+  if(i<0){$('recState').textContent='Kapitel „'+q+'“ nicht gefunden.';sayText('Kapitel '+q+' nicht gefunden.',true);return true}
+  setChap(S.chaps[i],!undo,true);return true}
+// Whisper verhört „gehe zu“ manchmal als „die zu“ / „geht zu“ – kurze Sätze dieser Form auch akzeptieren
+const GOTO2=/^(?:die|sie|geh\w*|jetzt|bitte|ich)\s+(?:zu(?:m|r)?|nach|auf|jetzt)\s+(?:den\s+|die\s+|das\s+)?(.+)$/;
+function goSpoken(c){let m=GOTO.exec(c);if(!m){m=GOTO2.exec(c);if(!m||c.split(' ').length>6||findPoint(m[1])<0)return false}const i=findPoint(m[1]);
   if(i<0){$('recState').textContent='Punkt „'+m[1]+'“ nicht gefunden – sag z. B. „gehe zu Messwerte“ oder „gehe zu Punkt 5“.';sayText('Punkt '+m[1]+' nicht gefunden.');return true}
-  const keep=!S.set.speak;go(i);if(keep&&cur().type!=='img')startRec();return true}
+  go(i,live());return true}
 function whText(p,t){poke();const c=t.toLowerCase().replace(/[.!?,;:…]+/g,'').trim();
+  if(delSpoken(c))return;
   if(goSpoken(c))return;
-  if(p.type==='pick'){if(cur()!==p)return;const k=p.opts.findIndex(o=>nrm(o.label)===nrm(c)||nrm(c).endsWith(nrm(o.label)));if(k>=0){stopRec();setCheck(k);return}}
+  if(p.lay==='g'){gridHeard(p,t,c);return}
+  if(p.type==='pick'){if(cur()!==p)return;const k=p.opts.findIndex(o=>nrm(o.label)===nrm(c)||nrm(c).endsWith(nrm(o.label)));if(k>=0){setCheck(k);return}}
   if(/^(neue zeile|neuer absatz|absatz)$/.test(c)){if(p.type!=='check')setAns(p,getAns(p).replace(/[ \t]+$/,'')+'\n');return}
   if(/^(weiter|nächster punkt|zurück|stopp|stop|fertig)$/.test(c)||(p.type==='check'&&/^(ja|nein)$/.test(c))){if(cur()!==p)return;
     if(/^(stopp|stop|fertig)$/.test(c)){stopRec();return}
-    if(c==='ja'||c==='nein'){stopRec();setCheck(c==='ja');return}
-    const keep=!S.set.speak;if(c==='zurück')prev();else next();if(keep&&cur()!==p&&cur().type!=='img')startRec();return}
+    if(c==='ja'||c==='nein'){setCheck(c==='ja');return}
+    if(c==='zurück')prev(live());else next(live());return}
   if(p.type==='check')return;
   let text=joinT(getAns(p).replace(/[ \t]+$/,''),whClean(t));if(S.set.norm)text=normSpeech(text);setAns(p,text)}
 function whStart(){const p=cur();if(!p)return;try{speechSynthesis.cancel()}catch(e){}
-  WH.start(whModel(),{text:t=>whText(p,t),state:(st,n,msg)=>{const on=st==='listen'||(st==='busy'&&WH.listening);$('bMic').setAttribute('aria-pressed',String(on||st==='load'));const sp=$('bMic').querySelector('span');if(sp)sp.textContent=on||st==='load'?'Stopp':'Sprechen';
+  WH.start(whModel(),{text:t=>{const q=cur();if(q)whText(q,t)},state:(st,n,msg)=>{const on=st==='listen'||(st==='busy'&&WH.listening);$('bMic').setAttribute('aria-pressed',String(on||st==='load'));const sp=$('bMic').querySelector('span');if(sp)sp.textContent=on||st==='load'?'Stopp':'Sprechen';
     $('recState').textContent=st==='load'?'⏳ '+msg:st==='listen'?'🎤 Ich höre zu (offline) – sprich normal, kurze Pause nach jedem Satz. Befehle: „weiter“, „zurück“, „gehe zu …“, „neue Zeile“, „stopp“.':st==='error'?msg:WH.listening?$('recState').textContent:'';
     $('recLive').textContent=n?'… erkenne Sprache':''}})}
 async function whRefresh(){if(!WH||!WH.available){$('whBox').hidden=true;return}
@@ -525,13 +616,26 @@ function stopRead(){reading=false;try{speechSynthesis.cancel()}catch(e){}$('bRea
 $('bRead').onclick=readDoc;$('bStop').onclick=stopRead;
 
 // ---------- Liste ----------
-function summary(p){const a=S.ans[p.id];if(!a)return'—';if(p.type==='check')return a.check==null?'—':a.check?'Ja':'Nein';if(p.type==='pick')return a.check==null?'—':(p.opts[a.check]||{}).label||'—';
+function summary(p){const a=S.ans[p.id];if(!a)return'—';if(p.type==='check')return a.check==null?'—':a.check?'Ja':'Nein';if(p.type==='pick')return a.check==null?'—':(p.opts[a.check]||{}).label||'—';if(p.lay==='g'){const n=a.text.trim()?a.text.trim().split('\n').length:0;return n?n+(n===1?' Zeile':' Zeilen')+' · '+a.text.split('\n')[0].replace(/ \| /g,' · ').slice(0,60):'—'}
   const ni=a.files.filter(f=>f.kind==='img').length,nd=a.files.length-ni;return [a.text.trim().slice(0,80),ni?ni+' Bild(er)':'',nd?nd+' Messwert-Datei(en)':''].filter(Boolean).join(' · ')||'—'}
 function renderList(){if(!S.points.length)return;
-  $('plist').innerHTML=S.points.map((p,i)=>`<li><button data-i="${i}"${i===S.idx?' aria-current="step"':''}><span class="dot${isDone(p)?' ok':''}"></span><span><b>${esc(p.label)}</b><br><span class="s">${esc(summary(p))}</span></span><span class="mut">${i+1}</span></button></li>`).join('');
-  const open=S.points.filter(p=>!isDone(p));
+  $('plist').innerHTML=S.points.map((p,i)=>`<li${isDel(p)?' class="del"':''}><button data-i="${i}"${i===S.idx?' aria-current="step"':''}><span class="dot${isDone(p)?' ok':''}"></span><span><b>${esc(p.label)}</b><br><span class="s">${isDel(p)?'Kapitel entfernt':esc(summary(p))}</span></span><span class="mut">${i+1}</span></button></li>`).join('');
+  $('chapList').innerHTML=(S.chaps||[]).map((c,i)=>{const d=(S.del||[]).includes(c);return`<li${d?' class="del"':''}><span><span class="mut">${i+1}</span> ${esc(c)}</span><button class="${d?'':'ghost'}" data-chap="${i}">${d?'Wiederherstellen':'Entfernen'}</button></li>`}).join('');
+  const open=S.points.filter(p=>!isDone(p)&&!isDel(p));
   $('outSum').textContent=open.length?open.length+' Punkt(e) noch leer: '+open.slice(0,6).map(p=>p.label).join(', ')+(open.length>6?' …':'')+'. Leere Punkte bleiben im Dokument unverändert.':'Alle '+S.points.length+' Punkte sind ausgefüllt.'}
 $('plist').onclick=e=>{const b=e.target.closest('[data-i]');if(b)go(+b.dataset.i)};
+$('chapList').onclick=e=>{const b=e.target.closest('[data-chap]');if(!b)return;const c=S.chaps[+b.dataset.chap];setChap(c,!(S.del||[]).includes(c),false)};
+$('delNote').onclick=e=>{if(e.target.id==='bUndel')setChap(cur().chap,false,false)};
+// Punkte-Leiste (Chips) zum schnellen Springen
+function renderChips(){const box=$('chips');if(!box||!S.points.length)return;box.innerHTML=S.points.map((p,i)=>`<button data-i="${i}" class="chip${isDone(p)?' ok':''}${isDel(p)?' del':''}"${i===S.idx?' aria-current="step"':''} title="${esc(p.label)}">${i+1}</button>`).join('');
+  const c=box.querySelector('[aria-current]');if(c){const l=c.offsetLeft-box.clientWidth/2+c.clientWidth/2;box.scrollTo({left:l,behavior:'smooth'})}}
+$('chips').onclick=e=>{const b=e.target.closest('[data-i]');if(b)go(+b.dataset.i)};
+// Formular & Auftrag: eingeklappt, sobald alles gewählt ist
+let ctxOpen=false;
+function renderCtx(){const has=S.points.length,k=S.job.kind;const fold=has&&k&&!ctxOpen&&!$('cleanHint').innerHTML&&!$('cleanBox').innerHTML;$('ctx').classList.toggle('fold',!!fold);
+  $('ctxLine').innerHTML=has?`<b>${esc(S.tplName)}</b><span>${k?(k==='ibn'?'IBN':'Service')+' · '+esc(folderName()):'Auftragsart wählen'}</span>`:'';$('ctxEdit').textContent=fold?'Ändern':'Einklappen';$('ctxEdit').hidden=!(has&&k)}
+$('ctxEdit').onclick=()=>{ctxOpen=!ctxOpen;renderCtx()};
+$('stepHint').onclick=e=>e.currentTarget.classList.toggle('open');
 
 // ---------- Word schreiben ----------
 const EMU=914400/96;
@@ -619,7 +723,9 @@ async function buildDocx(opts={}){
         cells.forEach((tc,j)=>fillCell(tc,[parts[j]||''],r.id,mark&&j===0))})}}
     else if(r.k==='s'){const sl=r.slots;if(!sl.length)continue;const p0=sl.find(x=>x.localName==='p')||sl[0],pp=pPrOf(p0),rp=rpOfP(p0);const cc=await content(p,pp,rp);let b=cc.blocks;if(!b)continue;if(!b.startsWith('<w:p'))b=`<w:p>${pp}</w:p>`+b;
       frag(wrapL(sl.length,r.id,b)).forEach(x=>sl[0].parentNode.insertBefore(x,sl[0]));sl.forEach(x=>x.remove())}}
+  const nDel=delChapters(xml,S.del||[]);
   if(PV)return{xml,z,rels};
+  if(nDel){const sf=z.file('word/settings.xml');if(sf){let st=await sf.async('string');if(!/<w:updateFields\b/.test(st))st=st.replace(/<\/w:settings>\s*$/,'<w:updateFields w:val="true"/></w:settings>');z.file('word/settings.xml',st)}}
   const decl='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
   const out=d=>{const t=ser.serializeToString(d);return t.startsWith('<?xml')?t:decl+t};z.file('word/document.xml',out(xml));z.file(relsPath,out(rels));z.file('[Content_Types].xml',out(ct));
   const blob=await z.generateAsync({type:'blob',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
@@ -646,7 +752,7 @@ function renderJob(){if(!S.points.length)return;const k=S.job.kind;
   $('jIbn').setAttribute('aria-pressed',k==='ibn');$('jSrv').setAttribute('aria-pressed',k==='service');
   $('jobQ').textContent=k?'Auftragsart: '+(k==='ibn'?'IBN':'Serviceauftrag'):'Ist das eine IBN oder ein Serviceauftrag?';
   if(document.activeElement!==$('jName'))$('jName').value=S.job.name;$('ibnBox').hidden=k!=='ibn';
-  renderX('lFa',S.extra.fa);renderX('lEc',S.extra.ec);renderTree();
+  renderX('lFa',S.extra.fa);renderX('lEc',S.extra.ec);renderTree();renderCtx();
   $('outHow').textContent='Der komplette Hauptordner mit allen Unterordnern, der Word-Datei und der PDF-Kopie wird als eine ZIP-Datei gespeichert.'}
 async function addExtra(ev,key){const fs=[...ev.target.files];ev.target.value='';const msg=$('jobMsg');
   for(const f of fs){try{const id=crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2);msg.textContent='Speichere '+f.name+' …';
@@ -740,7 +846,7 @@ $('bDoc').onclick=async()=>{const msg=$('outMsg');$('bDoc').disabled=true;msg.te
 $('bNew').onclick=()=>{$('newBox').innerHTML='<div class="card" style="margin-top:12px">Alle Antworten, Bilder, Messwerte und Auftragsdateien löschen? Die Vorlage bleibt gespeichert.<div class="row" style="margin-top:10px"><button class="pri" id="nYes">Ja, löschen</button><button id="nNo">Abbrechen</button></div></div>';
   $('nNo').onclick=()=>$('newBox').innerHTML='';
   $('nYes').onclick=async()=>{for(const id in S.ans)await dropFiles(S.ans[id]);for(const k of['fa','ec'])for(const f of S.extra[k])queue(()=>kdel('x:'+f.id));
-    S.ans={};S.idx=0;S.job={kind:null,name:''};S.extra={fa:[],ec:[]};saveMeta();$('newBox').innerHTML='';$('okChk').checked=false;$('bMake').disabled=true;$('bDoc').disabled=true;$('outMsg').textContent='';renderAll();askJob()}};
+    S.ans={};S.idx=0;S.del=[];S.job={kind:null,name:''};S.extra={fa:[],ec:[]};saveMeta();$('newBox').innerHTML='';$('okChk').checked=false;$('bMake').disabled=true;$('bDoc').disabled=true;$('outMsg').textContent='';renderAll();askJob()}};
 
 // ---------- Einstellungen ----------
 $('sSpeak').onchange=e=>{S.set.speak=e.target.checked;saveMeta()};

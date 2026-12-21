@@ -222,7 +222,7 @@ function onFrame(d) {
     seg.push(d); segMs += ms; silMs += ms;
     if (silMs >= SIL_MS) flush();
   } else {
-    pre.push(d); if (pre.length > 4) pre.shift();
+    pre.push(d); if (pre.length > 8) pre.shift();
     noise = noise * 0.95 + rms * 0.05;
   }
   if (seg && segMs >= MAX_MS) flush();
