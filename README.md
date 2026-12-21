@@ -4,7 +4,7 @@ IMS IBN & Bericht – Offline-App zum Ausfüllen von IBN- und Serviceberichten: 
 
 ## Stempeluhr und Einsatzdaten
 
-- `zeit.js` – liest die IMS-Einsatzdatei (XFDF), füllt passende Felder im Bericht, erfasst Zeiten je Einsatz und gibt den Stundennachweis als XFDF und PDF-Kopie aus. Monatsübersicht mit Samstagen, Sonntagen, Feiertagen (NRW), Reisetagen und Inland/Ausland als Excel-Datei. Alles verschlüsselt auf dem Gerät.
+- `zeit.js` – liest die IMS-Einsatzdatei (XFDF), füllt passende Felder im Bericht, erfasst Zeiten je Einsatz (Arbeitstag, Anreisetag, Heimreisetag) und gibt den Stundennachweis als XFDF und PDF-Kopie aus. Monatsübersicht mit Samstagen, Sonntagen, Feiertagen (NRW), Reisetagen und Inland/Ausland als Excel-Datei. Alles verschlüsselt auf dem Gerät.
 - `tools/build-sri.py` – nach jeder Änderung an den Skripten ausführen (Prüfsummen und Versionskennung).
 
 ## Offline-Spracherkennung (Whisper)
