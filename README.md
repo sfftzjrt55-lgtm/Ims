@@ -2,6 +2,11 @@
 
 IMS IBN & Bericht – Offline-App zum Ausfüllen von IBN- und Serviceberichten: https://sfftzjrt55-lgtm.github.io/Ims/
 
+## Stempeluhr und Einsatzdaten
+
+- `zeit.js` – liest die IMS-Einsatzdatei (XFDF), füllt passende Felder im Bericht, erfasst Zeiten je Einsatz und gibt den Stundennachweis als XFDF und PDF-Kopie aus. Monatsübersicht mit Samstagen, Sonntagen, Feiertagen (NRW), Reisetagen und Inland/Ausland als Excel-Datei. Alles verschlüsselt auf dem Gerät.
+- `tools/build-sri.py` – nach jeder Änderung an den Skripten ausführen (Prüfsummen und Versionskennung).
+
 ## Offline-Spracherkennung (Whisper)
 
 - `whisper.js` – lädt das Sprachmodell einmalig **nur von der eigenen Adresse**, prüft jeden Teil und jede Datei per SHA-256 gegen die darin fest eingetragenen Prüfsummen und speichert alles AES-256-GCM-verschlüsselt auf dem Gerät (Schlüssel durch das App-Passwort geschützt). Mikrofon, Sprechpausen-Erkennung, Befehle.

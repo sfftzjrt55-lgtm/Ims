@@ -68,7 +68,7 @@ body:not(.locked) #lock{display:none}
 .iconbtn{width:38px;min-height:38px;padding:0;border-radius:50%}
 .app{max-width:720px;margin:0 auto;padding:6px max(12px,env(safe-area-inset-right)) calc(var(--tab) + 22px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 .view{display:none;animation:fade .18s ease}
-body[data-view=fill] .view[data-view=fill],body[data-view=doc] .view[data-view=doc],body[data-view=list] .view[data-view=list],body[data-view=out] .view[data-view=out],body[data-view=set] .view[data-view=set]{display:block}
+body[data-view=fill] .view[data-view=fill],body[data-view=doc] .view[data-view=doc],body[data-view=list] .view[data-view=list],body[data-view=out] .view[data-view=out],body[data-view=time] .view[data-view=time],body[data-view=set] .view[data-view=set]{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(3px)}}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;justify-content:space-around;padding:4px max(6px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px);border-top:1px solid var(--line)}
 .tabbar button{flex:1;flex-direction:column;gap:1px;min-height:50px;padding:3px 2px;border:0;background:transparent;font-size:10.5px;font-weight:600;color:var(--mut);border-radius:12px}
@@ -177,6 +177,42 @@ details.tr summary{cursor:pointer;color:var(--mut);font-size:13px;font-weight:60
 .paper .cur{background:rgba(255,46,126,.22);outline:2px solid #ff2e7e;outline-offset:1px}
 .paper .rd{background:#fff3a8}
 .paper mark{background:transparent;color:inherit}
+/* Stempeluhr & Einsatzdaten */
+#zSheet,#zEdit{margin-top:10px}
+#zCard.fold .zbody{display:none}
+#zCard:not(.fold) .ctxhead{margin-bottom:12px}
+.zmap{list-style:none;padding:0;margin:6px 0 0}
+.zmap li{display:grid;grid-template-columns:1fr minmax(0,44%);gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.zmap li>span{grid-column:1/-1}
+.zmap .mut{display:block;font-size:12px}
+.zmap b{font-size:14px;overflow-wrap:anywhere;font-weight:600}
+.zmap select{min-height:38px;padding:4px 8px;font-size:16px}
+.zclock{font-size:clamp(48px,17vw,76px);font-weight:700;letter-spacing:-.04em;line-height:1;margin:12px 0 4px;font-variant-numeric:tabular-nums}
+.zb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.zb button{flex-direction:column;gap:1px;min-height:68px;border-radius:16px;padding:8px}
+.zb button b{font-size:16px;line-height:1.2}
+.zb button span{font-size:12px;font-weight:500;opacity:.8}
+.zb button.done{background:color-mix(in srgb,var(--ok) 14%,transparent);border-color:color-mix(in srgb,var(--ok) 50%,transparent)}
+.zl{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:8px;font-size:14px}
+.zl.ask{background:color-mix(in srgb,#f5a623 14%,transparent);border-radius:12px;padding:10px}
+.zl.ask span{flex:1 1 100%}.zl.ask input{flex:1 1 130px;width:auto}
+.zd{list-style:none;padding:0;margin:6px 0 0}
+.zd li+li{border-top:1px solid var(--line)}
+.zd button{display:grid;grid-template-columns:54px 1fr auto;gap:8px;width:100%;border:0;background:transparent;text-align:left;padding:8px 2px;border-radius:10px;font-weight:400;font-size:14px}
+.zd .wd{color:var(--mut);font-size:12px}.zd .wd b{display:block;color:var(--ink);font-size:15px}
+.zd .tm{font-variant-numeric:tabular-nums}.zd .tm>.mut{display:block;font-size:12px;overflow-wrap:anywhere}
+.zd .hr,.zg .hr{text-align:right;font-variant-numeric:tabular-nums}.zd .hr .mut,.zg .hr .mut{display:block;font-size:12px}
+.zd .over b{color:var(--acc)}
+.tag{display:inline-block;font-style:normal;font-size:11px;font-weight:700;background:var(--acc-s);color:var(--acc);border-radius:99px;padding:1px 7px;margin:2px 0 0 5px}
+.zg{list-style:none;padding:0;margin:8px 0}
+.zg li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.zg .mut{display:block;font-size:12px}
+.zk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.zk div{background:var(--card2);border-radius:12px;padding:9px 10px}.zk b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.zt{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+.zt th{text-align:left;font-weight:600}.zt td{text-align:right;font-variant-numeric:tabular-nums}.zt th,.zt td{padding:6px 0;border-bottom:1px solid var(--line)}.zt tr:first-child td{color:var(--mut);font-size:12px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.mh{display:flex;justify-content:space-between;align-items:center;gap:8px}.mh h2{margin:0}
 #secOut .row button{flex:1 1 180px}
 .okbox{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:12px;background:var(--card2);margin:12px 0;color:var(--ink);font-size:15px;font-weight:500}
 progress{accent-color:var(--acc)}
@@ -200,6 +236,16 @@ progress{accent-color:var(--acc)}
 
 <div class="app">
 <div class="view" data-view="fill">
+<section id="zCard" class="card">
+  <div class="ctxhead" id="zHead" hidden><div class="ctxline"><b id="zName"></b><span>Einsatzdaten übernommen</span></div><button id="zEditB" class="ghost sm">Ändern</button></div>
+  <div class="zbody">
+  <div class="kicker">Einsatzdaten</div>
+  <label class="drop"><span>Einsatzdateien laden (.xfdf und .pdf)</span><input type="file" id="zFile" multiple></label>
+  <div id="zSelWrap" hidden style="margin-top:10px"><label for="zSel">Einsatz für diesen Bericht</label><select id="zSel"></select></div>
+  <div class="msg" id="zMsg" role="status"></div>
+  <details class="tr" id="zMapWrap" hidden><summary>Übernommene Daten und Zuordnung</summary><ul class="zmap" id="zMap"></ul></details>
+  </div>
+</section>
 <section id="ctx" class="card ctx">
   <div class="ctxhead"><div class="ctxline" id="ctxLine"></div><button id="ctxEdit" class="ghost sm" hidden>Ändern</button></div>
   <div class="ctxbody">
@@ -289,6 +335,44 @@ progress{accent-color:var(--acc)}
 </section>
 </div>
 
+<div class="view" data-view="time">
+<section class="card">
+  <label for="zAct">Einsatz</label><select id="zAct"></select>
+  <div class="zl" id="zLand" hidden></div>
+  <div class="zclock" id="zClock">--:--</div>
+  <div class="mut" id="zDay" role="status" style="font-size:14px"></div>
+  <div class="zb" id="zBtns"></div>
+  <button id="zPause" aria-pressed="false" hidden style="width:100%;margin-top:8px;min-height:48px">Pause starten</button>
+  <div class="msg" id="zStampMsg" role="status"></div>
+</section>
+<div id="zEdit" hidden style="margin-top:10px"></div>
+<section class="card" id="zSheet" hidden>
+  <h2>Stundennachweis</h2>
+  <div class="mut" id="zSum"></div>
+  <ul class="zd" id="zDays"></ul>
+  <div class="msg" id="zWarn" role="status"></div>
+  <div class="row" style="margin-top:10px"><button id="zAdd" class="sm">+ Tag nachtragen</button></div>
+  <div class="row" style="margin-top:12px"><button class="pri" id="zX">XFDF speichern</button><button id="zP">PDF-Kopie speichern</button></div>
+  <p class="mut" id="zHow" style="margin:8px 0 0"></p>
+</section>
+<section class="card">
+  <div class="mh"><button id="zmP" class="iconbtn" aria-label="Vormonat">‹</button><h2 id="zmT"></h2><button id="zmN" class="iconbtn" aria-label="Nächster Monat">›</button></div>
+  <div class="zk" id="zmK"></div>
+  <div id="zmA"></div>
+  <table class="zt" id="zmL"></table>
+  <ul class="zg" id="zmG"></ul>
+  <details class="tr"><summary>Alle Tage des Monats</summary><ul class="zd" id="zmD"></ul></details>
+  <button id="zmC" style="width:100%;margin-top:12px">Monatsdatei speichern (Excel)</button>
+  <div class="msg" id="zmM" role="status"></div>
+</section>
+<section class="card">
+  <h2>Einsätze verwalten</h2>
+  <div class="row"><button id="zNew" class="sm">Einsatz ohne Datei</button><button id="zDel" class="sm ghost">Einsatz löschen</button></div>
+  <div id="zNewBox"></div>
+  <label for="zRound" style="margin-top:12px">Stempelzeiten runden</label><select id="zRound"><option value="0">nicht runden</option><option value="5">auf 5 Minuten</option><option value="15">auf 15 Minuten</option></select>
+</section>
+</div>
+
 <div class="view" data-view="set">
 <section class="card">
   <h2>Sprache</h2>
@@ -307,7 +391,7 @@ progress{accent-color:var(--acc)}
 </section>
 <section class="card">
   <h2>Sicherheit</h2>
-  <p class="mut">Alles – Formular, Antworten, Bilder, Messwerte – liegt nur auf diesem Gerät, verschlüsselt mit deinem Passwort (AES-256). Internet nur zum einmaligen Laden des Sprachmodells, und nur von der eigenen Adresse. Bilder werden ohne Ortsdaten (GPS) gespeichert. Nach 15 Minuten ohne Eingabe sperrt sich die App.</p>
+  <p class="mut">Alles – Formular, Antworten, Bilder, Messwerte, Einsatzdaten und Arbeitszeiten – liegt nur auf diesem Gerät, verschlüsselt mit deinem Passwort (AES-256). Internet nur zum einmaligen Laden des Sprachmodells, und nur von der eigenen Adresse. Bilder werden ohne Ortsdaten (GPS) gespeichert. Nach 15 Minuten ohne Eingabe sperrt sich die App.</p>
   <div class="row"><button id="bPw" class="sm">Passwort ändern</button><button id="bWipe" class="sm">Alles löschen</button></div>
   <div id="pwBox"></div>
   <div class="mut" id="secMsg" role="status" style="margin-top:8px"></div>
@@ -319,8 +403,9 @@ progress{accent-color:var(--acc)}
   <button data-v="fill" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16v4zM14 6l4 4"/></svg>Ausfüllen</button>
   <button data-v="doc" data-need><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg>Dokument</button>
   <button data-v="list" data-need><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Punkte</button>
+  <button data-v="time"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/></svg>Zeiten</button>
   <button data-v="out" data-need><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Abschluss</button>
-  <button data-v="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4"/></svg>Einstellungen</button>
+  <button data-v="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4"/></svg>Mehr</button>
 </nav>
 <div id="saveBar" hidden role="dialog" aria-label="Datei sichern"><span>Bereit: <b id="saveName"></b></span><button class="pri" id="saveGo">📤 Sichern / Teilen</button><button id="saveX" aria-label="Schließen">✕</button></div>
 <div id="updBar" hidden role="dialog" aria-label="Update"><span>Eine neue Version der App ist bereit.</span><button class="pri" id="updGo">Jetzt aktualisieren</button></div>
@@ -328,6 +413,7 @@ progress{accent-color:var(--acc)}
 <script src="jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG"></script>
 <script src="pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"></script>
 <script src="whisper.js" integrity="sha384-oGwYoktw+Jx/++8TYSCw8tddPFXFssy6KGuc58Y06DWuHX3BsQqS9BwL1U2V9oFS"></script>
-<script src="app.js" integrity="sha384-t1kqBYDNkJs+P13OkDhbFW5qSm8WIxdz0quLStrCFGX4BRCwEGwiBu3NhtmnWcWL"></script>
+<script src="zeit.js" integrity="sha384-fKaGuJByfXjH+6IzbWxQx7Vf5OBfL0tzOL7RQ0BnxH9xmS/ALixVkHvMDlFCqmkx"></script>
+<script src="app.js" integrity="sha384-Yj3XOFUZVO+7QF7Ls+CAq4pt93hdcDlWLSROnUzwXQOxc/DVQikDh1QiIzd6k7z7"></script>
 </body>
 </html>

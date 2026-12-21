@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 1.0.0 */
+/* IMS IBN & Bericht 1.2.0 */
 {
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -23,7 +23,8 @@ const putJ=(k,o)=>putB(k,te.encode(JSON.stringify(o))),getJ=async k=>{const b=aw
 let saveQ=Promise.resolve();const queue=fn=>(saveQ=saveQ.then(fn).catch(e=>$('secMsg').textContent='Speichern fehlgeschlagen: '+e.message));
 
 // ---------- Zustand ----------
-const fresh=()=>({tplName:null,points:[],ans:{},idx:0,set:{speak:true,rec:false,norm:true,wh:false,whSmall:false},lang:'de',chaps:[],del:[],job:{kind:null,name:''},extra:{fa:[],ec:[]}});
+const fresh=()=>({tplName:null,points:[],ans:{},idx:0,set:{speak:true,rec:false,norm:true,wh:false,whSmall:false},lang:'de',chaps:[],del:[],job:{kind:null,name:''},extra:{fa:[],ec:[]},eid:null});
+const ZT=window.IMSZeit||null;
 let S=fresh(),tplBytes=null;const urls={};
 let mt;function saveMeta(){schedPrev();clearTimeout(mt);mt=setTimeout(()=>{if(KEY){const snap=JSON.parse(JSON.stringify(S));queue(()=>putJ('meta',snap))}},400)}
 const A=pid=>S.ans[pid]||(S.ans[pid]={text:'',check:null,files:[]});
@@ -31,7 +32,7 @@ const cur=()=>S.points[S.idx];
 
 // ---------- Sperre ----------
 async function showLock(msg){
-  KEY=null;stopRec();if(window.IMSWhisper)IMSWhisper.lock();try{speechSynthesis.cancel()}catch(e){}
+  KEY=null;if(ZT)ZT.lock();stopRec();if(window.IMSWhisper)IMSWhisper.lock();try{speechSynthesis.cancel()}catch(e){}
   S=fresh();tplBytes=null;for(const k in urls){URL.revokeObjectURL(urls[k]);delete urls[k]}
   ['thumbs','plist','pwBox','newBox','cleanBox','cleanHint','docView'].forEach(i=>$(i).innerHTML='');for(const k in rowsCache)delete rowsCache[k];for(const k in tplUrls){if(tplUrls[k])URL.revokeObjectURL(tplUrls[k]);delete tplUrls[k]}$('ans').value='';$('tpl').value='';
   document.body.classList.add('locked');
@@ -50,7 +51,7 @@ $('lockForm').onsubmit=async ev=>{ev.preventDefault();const pw=$('pw1').value,er
       const s=crypto.getRandomValues(new Uint8Array(16));KEY=await derive(pw,s);await kput('salt',s);await putJ('meta',S)}
     else{const k=await derive(pw,salt);let m;try{const o=await kget('meta');m=JSON.parse(td.decode(await decB(o,k)))}catch(e){throw new Error('Falsches Passwort.')}
       KEY=k;S={...fresh(),...m,set:{...fresh().set,...m.set},job:{...fresh().job,...m.job},extra:{...fresh().extra,...m.extra}};if(S.tplName){tplBytes=await getB('tpl');try{const f=findPoints((await openDocx(tplBytes)).xml);for(const p of S.points){const q=f.find(x=>x.id===p.id);if(q)p.ctx=q.ctx}}catch(e){}}}
-    $('pw1').value='';$('pw2').value='';err.textContent='';document.body.classList.remove('locked');if(window.IMSWhisper)IMSWhisper.unlock({getB,putB});renderAll();poke();if(window.IMSWhisper)whRefresh();
+    $('pw1').value='';$('pw2').value='';err.textContent='';document.body.classList.remove('locked');if(window.IMSWhisper)IMSWhisper.unlock({getB,putB});if(ZT)await ZT.unlock();renderAll();poke();if(window.IMSWhisper)whRefresh();
   }catch(e){err.textContent=e.message}
   $('lockBtn').disabled=false};
 function poke(){clearTimeout(lockT);if(KEY)lockT=setTimeout(()=>{saveMeta();saveQ.then(()=>showLock('Nach 15 Minuten ohne Eingabe automatisch gesperrt.'))},15*60000)}
@@ -222,15 +223,15 @@ function delChapters(xml,names){const bd=kid(xml.documentElement,'body');if(!bd|
 // Sprache der Vorlage (für Ordnernamen)
 function docLang(xml){const t=txtOf(kid(xml.documentElement,'body')||xml.documentElement).toLowerCase();const c=re=>(t.match(re)||[]).length;
   return c(/\b(the|and|must|customer|report|date|with|for|is|be)\b/g)>c(/\b(und|der|die|das|muss|kunde|bericht|datum|mit|für|ist|werden)\b/g)?'en':'de'}
-const DIRS={de:{pic:'Bilder',mess:'Messwerte',fa:'Endabnahme',ec:'Endkontrolle'},en:{pic:'pictures',mess:'measurements',fa:'final acceptance',ec:'endcheck'}};
+const DIRS={de:{pic:'Bilder',mess:'Messwerte',fa:'Endabnahme',ec:'Endkontrolle',zeit:'Stundennachweis'},en:{pic:'pictures',mess:'measurements',fa:'final acceptance',ec:'endcheck',zeit:'timesheet'}};
 const dirs=()=>DIRS[S.lang==='en'?'en':'de'];
 async function setTemplate(name,bytes,wipe){
   const {xml}=await openDocx(bytes);const pts=findPoints(xml);
   if(!pts.length)throw new Error('In „'+name+'“ wurden keine ausfüllbaren Punkte gefunden. Erkannt werden Inhaltssteuerelemente, Word-Formularfelder und Platzhalter wie {{Befund}}.');
   const keep={};if(!wipe)for(const p of pts){const o=S.points.find(q=>q.id===p.id&&q.label===p.label);if(o){p.type=o.type;if(S.ans[p.id])keep[p.id]=S.ans[p.id]}}
   for(const id in S.ans)if(!keep[id])await dropFiles(S.ans[id]);
-  if(wipe){for(const k of['fa','ec'])for(const f of S.extra[k])queue(()=>kdel('x:'+f.id));S.extra={fa:[],ec:[]};S.job={kind:null,name:''}}
-  S.lang=docLang(xml);S.chaps=chapters(xml);if(wipe||name!==S.tplName)S.del=[];S.del=(S.del||[]).filter(c=>S.chaps.includes(c));S.tplName=name;S.points=pts;S.ans=keep;S.idx=0;tplBytes=bytes;await queue(()=>putB('tpl',bytes));saveMeta();return pts}
+  if(wipe){for(const k of['fa','ec'])for(const f of S.extra[k])queue(()=>kdel('x:'+f.id));S.extra={fa:[],ec:[]};S.job={kind:null,name:''};S.eid=null}
+  S.lang=docLang(xml);S.chaps=chapters(xml);if(wipe||name!==S.tplName)S.del=[];S.del=(S.del||[]).filter(c=>S.chaps.includes(c));S.tplName=name;S.points=pts;S.ans=keep;S.idx=0;tplBytes=bytes;await queue(()=>putB('tpl',bytes));if(ZT)ZT.autofill();saveMeta();return pts}
 $('tpl').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;const msg=$('tplMsg');msg.textContent='Lese '+f.name+' …';$('cleanBox').innerHTML='';
   try{const bytes=new Uint8Array(await f.arrayBuffer());const pts=await setTemplate(f.name,bytes,false);
     msg.textContent=pts.length+' Punkte erkannt.';$('tpl').value='';renderAll();
@@ -745,6 +746,7 @@ function renderTree(){const ibn=S.job.kind==='ibn',n=folderName();const pics=[],
   S.points.forEach(p=>{for(const f of (S.ans[p.id]?.files||[]))(p.type==='mess'?mess:pics).push(f)});
   const D=dirs();const lines=[n+'/','├─ '+n+'.docx','├─ '+n+'.pdf','├─ '+D.pic+'/  ('+pics.length+')',''+(ibn?'├':'└')+'─ '+D.mess+'/  ('+mess.length+')'];
   if(ibn)lines.push('├─ '+D.fa+'/  ('+S.extra.fa.length+')','└─ '+D.ec+'/  ('+S.extra.ec.length+')');
+  if(ZT&&ZT.tree())lines.splice(3,0,'├─ '+D.zeit+'/');
   $('faName').textContent=D.fa;$('ecName').textContent=D.ec;
   $('tree').textContent=S.job.kind?lines.join('\n'):'Wähle zuerst die Art des Auftrags.'}
 function renderX(listId,arr){$(listId).innerHTML=arr.map((f,i)=>`<li><span>${esc(f.name)} <span class="mut">${(f.size/1024).toFixed(0)} KB</span></span><button data-x="${listId}" data-i="${i}" aria-label="Entfernen">✕</button></li>`).join('')}
@@ -831,6 +833,7 @@ async function plan(){
     else{const o=await getB('o:'+f.id);if(o)files.push({dir:D.mess,name:uniq(D.mess,f.name),data:o});else{const rows=await getJ('f:'+f.id);if(rows)files.push({dir:D.mess,name:uniq(D.mess,f.name.replace(/\.[^.]+$/,'')+'.csv'),data:csvOf(rows)})}}}
   const dl=[D.pic,D.mess];
   if(S.job.kind==='ibn'){dl.push(D.fa,D.ec);for(const [key,dir] of [['fa',D.fa],['ec',D.ec]])for(const f of S.extra[key]){const b=await getB('x:'+f.id);if(b)files.push({dir,name:uniq(dir,f.name),data:b})}}
+  if(ZT)for(const f of await ZT.files()){const dir=D.zeit;if(!dl.includes(dir))dl.push(dir);files.push({dir,name:f.name,data:f.data})}
   return{n,dirs:dl,files}}
 async function writeZip({n,dirs,files}){const zz=new JSZip();const root=zz.folder(n);for(const d of dirs)root.folder(d);for(const f of files)(f.dir?root.folder(f.dir):root).file(f.name,f.data);
   download(n+'.zip',await zz.generateAsync({type:'blob',compression:'DEFLATE'}));return n+'.zip'}
@@ -846,7 +849,7 @@ $('bDoc').onclick=async()=>{const msg=$('outMsg');$('bDoc').disabled=true;msg.te
 $('bNew').onclick=()=>{$('newBox').innerHTML='<div class="card" style="margin-top:12px">Alle Antworten, Bilder, Messwerte und Auftragsdateien löschen? Die Vorlage bleibt gespeichert.<div class="row" style="margin-top:10px"><button class="pri" id="nYes">Ja, löschen</button><button id="nNo">Abbrechen</button></div></div>';
   $('nNo').onclick=()=>$('newBox').innerHTML='';
   $('nYes').onclick=async()=>{for(const id in S.ans)await dropFiles(S.ans[id]);for(const k of['fa','ec'])for(const f of S.extra[k])queue(()=>kdel('x:'+f.id));
-    S.ans={};S.idx=0;S.del=[];S.job={kind:null,name:''};S.extra={fa:[],ec:[]};saveMeta();$('newBox').innerHTML='';$('okChk').checked=false;$('bMake').disabled=true;$('bDoc').disabled=true;$('outMsg').textContent='';renderAll();askJob()}};
+    S.ans={};S.idx=0;S.del=[];S.job={kind:null,name:''};S.extra={fa:[],ec:[]};S.eid=null;saveMeta();$('newBox').innerHTML='';$('okChk').checked=false;$('bMake').disabled=true;$('bDoc').disabled=true;$('outMsg').textContent='';renderAll();askJob()}};
 
 // ---------- Einstellungen ----------
 $('sSpeak').onchange=e=>{S.set.speak=e.target.checked;saveMeta()};
@@ -858,10 +861,10 @@ $('bPw').onclick=()=>{$('pwBox').innerHTML=`<div class="card" style="margin-top:
     m.textContent='Verschlüssle neu …';await saveQ;const s=crypto.getRandomValues(new Uint8Array(16)),nk=await derive(pw,s);
     const keys=(await kkeys()).filter(k=>k!=='salt');const plain={};for(const k of keys)plain[k]=await getB(k);
     for(const k of keys)await kput(k,await encB(plain[k],nk));await kput('salt',s);KEY=nk;$('pwBox').innerHTML='';m.textContent='Passwort geändert.'}};
-$('bWipe').onclick=()=>{$('pwBox').innerHTML='<div class="card" style="margin-top:10px"><b>Wirklich alles löschen?</b> Vorlage, Antworten, Bilder, Messwerte und Passwort werden von diesem Gerät entfernt.<div class="row" style="margin-top:10px"><button class="pri" id="wYes">Alles löschen</button><button id="wNo">Abbrechen</button></div></div>';
+$('bWipe').onclick=()=>{$('pwBox').innerHTML='<div class="card" style="margin-top:10px"><b>Wirklich alles löschen?</b> Vorlage, Antworten, Bilder, Messwerte, alle Arbeitszeiten und das Passwort werden von diesem Gerät entfernt.<div class="row" style="margin-top:10px"><button class="pri" id="wYes">Alles löschen</button><button id="wNo">Abbrechen</button></div></div>';
   $('wNo').onclick=()=>$('pwBox').innerHTML='';$('wYes').onclick=async()=>{clearTimeout(mt);await saveQ;await kclear();if(window.IMSWhisper)await IMSWhisper.wipe();showLock('Alles gelöscht.')}};
 
-function renderAll(){if(WH){$('sWh').checked=!!S.set.wh;$('sWhSmall').checked=!!S.set.whSmall}$('sNorm').checked=S.set.norm!==false;$('sSpeak').checked=S.set.speak;$('sRec').checked=S.set.rec;renderStep();renderList();renderJob();schedPrev()}
+function renderAll(){if(WH){$('sWh').checked=!!S.set.wh;$('sWhSmall').checked=!!S.set.whSmall}$('sNorm').checked=S.set.norm!==false;$('sSpeak').checked=S.set.speak;$('sRec').checked=S.set.rec;renderStep();renderList();renderJob();if(ZT)ZT.render();schedPrev()}
 if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{};
 // Sperre, wenn die App länger als 2 Minuten im Hintergrund war
 let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();try{speechSynthesis.cancel()}catch(e){}stopRec();if(KEY){clearTimeout(mt);const snap=JSON.parse(JSON.stringify(S));queue(()=>putJ('meta',snap))}}
@@ -874,5 +877,6 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   setInterval(()=>reg.update().catch(()=>{}),6*3600*1000)}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(window.__updReq){window.__updReq=false;location.reload()}})}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+if(ZT)ZT.attach({getJ,putJ,getB,putB,kdel,queue,S:()=>S,A,saveMeta,renderAll,download,safeName});
 showLock();
 }
