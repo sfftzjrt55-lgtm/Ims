@@ -46,7 +46,7 @@ function splitNight(d){const ks=['s','k','x','e'],set=ks.filter(q=>d[q]);let cut
 
 // ---------- Zustand ----------
 let H=null,Z=null,view=null,edit=null,tick=null;
-const fresh=()=>({v:2,act:null,list:[],map:{},round:0});
+const fresh=()=>({v:3,act:null,list:[],map:{},round:0});
 const save=()=>{const snap=JSON.parse(JSON.stringify(Z));H.queue(()=>H.putJ('zeit',snap))};
 const ein=id=>Z&&Z.list.find(e=>e.id===id)||null;
 const act=()=>Z?ein(Z.act):null;
@@ -121,21 +121,22 @@ const SNO=/\bSNO[-\s]?\d[\w-]*/gi;
 function src(e){const f=e.fields||{},g=n=>(f[n]||'').trim(),bem=g('ANP_BEMERKUNG'),ds=daysOf(e),lf=g('AUFTRAGLIEFERAUFTRAGSNUMMER'),nr=lf.replace(/\([^)]*\)/g,' ').match(/[\w.-]+/),kl=/\(\s*([^)]+?)\s*\)/.exec(lf);
   const per=ds.length?(ds.length>1?deD(ds[0][0])+' – '+deD(ds[ds.length-1][0]):deD(ds[0][0])):'';
   return{firma:g('ANLFIRMA'),strasse:g('ANLSTRASSE'),ort:g('ANLPLZORT'),land:g('ANLLAND'),adresse:[g('ANLSTRASSE'),g('ANLPLZORT'),g('ANLLAND')].filter(Boolean).join(', '),kontakt:g('ANLENAME'),tel:g('ANLTEL'),mobil:g('ANLEMOBIL'),email:g('ANLEMAIL'),
-    einsatz:g('SESERVICEEINSATZ'),projekt:nr?nr[0]:'',auftrag:kl?kl[1]:'',ims:g('AUFTRAG'),bestell:g('AUFTRAGBESTELLUNG'),art:g('AUFTRAGSART'),betreiber:g('BETREIBERANLAGE'),typ:g('AUFTRAGANLAGENTYP_TXT'),
+    projekt:nr?nr[0]:'',auftrag:g('AUFTRAG'),anlage:kl?kl[1]:'',einsatz:g('SESERVICEEINSATZ'),liefer:lf,bestell:g('AUFTRAGBESTELLUNG'),art:g('AUFTRAGSART'),betreiber:g('BETREIBERANLAGE'),typ:g('AUFTRAGANLAGENTYP_TXT'),
     sno:(bem.match(SNO)||[]).join(', '),grund:bem.replace(SNO,'').replace(/^[\s,;:\/|-]+|[\s,;:\/|-]+$/g,''),tech:g('PVNAME').replace(/^(Herrn?|Frau|Mr\.?|Mrs\.?|Ms\.?)\s+/i,''),zeitraum:per}}
-const SRC={firma:'Kunde',adresse:'Adresse komplett',strasse:'Straße',ort:'PLZ / Ort',land:'Land',kontakt:'Ansprechpartner',tel:'Telefon',mobil:'Mobil',email:'E-Mail',projekt:'Projektnummer',auftrag:'Auftragsnummer',einsatz:'Serviceeinsatz-Nr.',ims:'IMS-Order (Feld „Auftragsnr.“)',bestell:'Kunden-Bestellnr.',art:'Auftragsart',betreiber:'Betreiberanlage',typ:'Anlagentyp',sno:'Anlagennummer (SNO)',grund:'Servicegrund',tech:'Techniker',zeitraum:'Zeitraum (Stempeluhr)'};
+const SRC={firma:'Kunde',adresse:'Adresse komplett',strasse:'Straße',ort:'PLZ / Ort',land:'Land',kontakt:'Ansprechpartner',tel:'Telefon',mobil:'Mobil',email:'E-Mail',projekt:'Projektnummer',auftrag:'Auftragsnummer (IMS-Order)',anlage:'Anlagennummer',einsatz:'Serviceeinsatz-Nr.',liefer:'Lieferauftragsnr. komplett',bestell:'Kunden-Bestellnr.',art:'Auftragsart',betreiber:'Betreiberanlage',typ:'Anlagentyp',sno:'SNO-Nummer',grund:'Servicegrund',tech:'Techniker',zeitraum:'Zeitraum (Stempeluhr)'};
 const nl=s=>String(s||'').toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-const GUESS=[[/bestell|customer order|purchase|\bpo\b/,'bestell'],[/projekt|project/,'projekt'],[/liefer\w*auftrag|supply order/,'auftrag'],[/service ?einsatz|service order|einsatz ?(nr|nummer|no)/,'einsatz'],
+const GUESS=[[/bestell|customer order|purchase|\bpo\b/,'bestell'],[/projekt|project/,'projekt'],[/liefer\w*auftrag|supply order/,'liefer'],[/service ?einsatz|service order|einsatz ?(nr|nummer|no)/,'einsatz'],
   [/(auftrags?|order) ?(nr|nummer|no|number)\b|^auftrag$|^order$/,'auftrag'],[/auftragsart|type of service/,'art'],
-  [/(anlagen?|system|maschinen?|geräte|serien|serial|plant|machine) ?(nr|nummer|no|number)\b|\bsno\b/,'sno'],[/anlagen ?typ|system ?(type|config)|type of (system|plant)/,'typ'],
-  [/betreiber ?anlage|operating facility|^anlage$|^plant$|^facility$|^walzwerk$|^mill$/,'betreiber'],
+  [/\bsno\b|(serien|serial) ?(nr|nummer|no|number)\b/,'sno'],[/(anlagen?|system|maschinen?|geräte|plant|machine) ?(nr|nummer|no|number)\b|^anlage$|^plant$|^system$/,'anlage'],[/anlagen ?typ|system ?(type|config)|type of (system|plant)/,'typ'],
+  [/betreiber ?anlage|operating facility|^facility$|^walzwerk$|^mill$/,'betreiber'],
   [/ansprechpartner|contact/,'kontakt'],[/mobil/,'mobil'],[/telefon|phone|^tel\b/,'tel'],[/e ?mail/,'email'],
   [/service ?grund|(grund|anlass) (des|der|für|vom)|^grund$|^anlass$|reason|purpose/,'grund'],
   [/techniker|service engineer|bearbeiter|ersteller|verfasser|author|ausführender|inbetriebnehmer|commissioning engineer/,'tech'],
   [/zeitraum|period|einsatzdauer/,'zeitraum'],[/adresse|anschrift|address/,'adresse'],[/straße|strasse|street/,'strasse'],[/^(plz|ort|standort|einsatzort|location|site|city|plz ort|ort plz)$/,'ort'],[/^land$|^country$/,'land'],
   [/^(kunde|kundenname|customer|client|firma|auftraggeber|endkunde|company|kunde firma|name des kunden|customer name|name of customer)$/,'firma']];
 const usable=p=>p.type==='text'&&p.lay!=='g';
-function srcFor(p){if(!usable(p))return'';const l=nl(p.label);if(Object.hasOwn(Z.map,l))return Z.map[l];for(const[r,k] of GUESS)if(r.test(l))return k;return''}
+const guess=l=>(GUESS.find(([r])=>r.test(l))||['',''])[1];
+function srcFor(p){if(!usable(p))return'';const l=nl(p.label);return Object.hasOwn(Z.map,l)?Z.map[l]:guess(l)}
 function autofill(){const e=Z&&rep(),S=H.S(),r={n:0,kept:0,ziel:0};if(!e||!S.points.length)return r;const v=src(e);
   for(const p of S.points){const k=srcFor(p);if(!k||!(k in v))continue;r.ziel++;const val=v[k];const a=H.A(p.id);
     if(!a.text.trim()||(a.auto!=null&&a.text===a.auto)){if(a.text!==(val||'')){a.text=val||'';r.n++}a.auto=val||''}
@@ -197,7 +198,7 @@ function renderCard(){const e=rep(),S=H.S();$('zSel').innerHTML=options(S.eid,'K
   const v=src(e),pts=S.points.filter(usable);
   $('zMap').innerHTML=Object.keys(SRC).filter(k=>v[k]).map(k=>{const t=pts.filter(p=>srcFor(p)===k);
     return`<li><div><span class="mut">${esc(SRC[k])}</span><b>${esc(v[k])}</b></div>${pts.length?`<select data-src="${k}" aria-label="Feld im Bericht für ${esc(SRC[k])}"><option value="">nicht übernehmen</option>${pts.map(p=>`<option value="${esc(nl(p.label))}"${p===t[0]?' selected':''}>→ ${esc(p.label)}</option>`).join('')}</select>`:''}</li>`}).join('')
-    +(v.grund?'':'<li><span class="mut">Kein Servicegrund in der Datei. Er wird aus dem Feld „Arbeitsbeschreibung“ gelesen, sobald dort mehr als die Anlagennummer steht.</span></li>')}
+    +(v.grund?'':'<li><span class="mut">Kein Servicegrund in der Datei. Er wird aus dem Feld „Arbeitsbeschreibung“ gelesen, sobald dort mehr als die SNO-Nummer steht.</span></li>')}
 // Tageslinie: ein Impuls je Stempel – wie im App-Symbol
 function trace(d){const X=[44,136,228,320],on=STEPS.map(([q])=>!!(d&&d[q])),n=on.lastIndexOf(true);let p='M0 40';X.forEach((x,i)=>{p+=on[i]?` L${x-12} 40 Q${x-5} 40 ${x} 8 Q${x+5} 40 ${x+12} 40`:` L${x} 40`});p+=' L364 40';
   return`<svg viewBox="0 0 364 48" class="trace" aria-hidden="true"><path d="${p}" class="t0"/><path d="${p}" class="t1" style="clip-path:inset(0 ${n<0?100:n===3?0:Math.round((1-(X[n]+14)/364)*100)}% 0 0)"/></svg>`}
@@ -322,7 +323,7 @@ function wire(){
 
 return{
   attach(h){H=h;wire()},
-  async unlock(){Z={...fresh(),...(await H.getJ("zeit")||{})};for(const l in Z.map)if(Z.map[l]==='liefer')Z.map[l]=/projekt|project/.test(l)?'projekt':'auftrag';if(Z.v<2){Z.v=2;if(autofill().n)H.saveMeta();save()}view=new Date();view.setDate(1);$('zRound').value=String(Z.round||0);clearInterval(tick);tick=setInterval(()=>{if(Z&&!edit)renderStamp()},20000);render()},
+  async unlock(){Z={...fresh(),...(await H.getJ("zeit")||{})};if(Z.v<3){Z.v=3;for(const l in Z.map){if(Z.map[l]==='liefer'&&/projekt|project/.test(l))Z.map[l]='projekt';else if(guess(l)==='anlage'||guess(l)==='auftrag')delete Z.map[l]}if(autofill().n)H.saveMeta();save()}view=new Date();view.setDate(1);$('zRound').value=String(Z.round||0);clearInterval(tick);tick=setInterval(()=>{if(Z&&!edit)renderStamp()},20000);render()},
   lock(){clearInterval(tick);Z=null;edit=null;scId=null;undo=null;hold=false;clearTimeout(holdT);$('zSafe').innerHTML='';$('zSafe').hidden=true;$('zDot').hidden=true;$('hStat').hidden=true;for(const i of['zSel','zMap','zFiles','zTrace','zMarks','zLand','zmL','zmA','zAct','zBtns','zDays','zEdit','zmK','zmG','zmD','zNewBox'])$(i).innerHTML='';for(const i of['zMsg','zDay','zSum','zWarn','zStampMsg','zHow','zmM'])$(i).textContent='';$('zEdit').hidden=true},
   render(){render()},
   autofill(){return Z?autofill():null},
