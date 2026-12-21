@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'none'; connect-src 'none'; font-src 'none'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>IMS IBN &amp; Bericht</title>
+<meta name="description" content="Offline-App zum Ausfüllen von IBN- und Serviceberichten">
+<meta name="theme-color" content="#0E2A38">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="IMS IBN &amp; Bericht">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--card:light-dark(#ffffff,#0c3242);--line:light-dark(#b9dbe6,#1d4b5d);--mut:light-dark(#3d5f6b,#9cc3d0);--acc:#ff2e7e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2{font-weight:600;line-height:1.1;margin:0;letter-spacing:-.01em}
+h2{font-size:26px;margin-bottom:12px}
+main{max-width:860px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+#saveBar,#updBar{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:20;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+#saveBar[hidden],#updBar[hidden]{display:none}
+#saveBar span,#updBar span{flex:1 1 160px;overflow-wrap:anywhere}
+#saveBar button,#updBar button{border-color:var(--bg);color:var(--bg)}
+#saveBar .pri,#updBar .pri{background:var(--acc);border-color:var(--acc);color:#fff}
+section{padding:24px 0;border-top:1px solid var(--line)}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--ink);background:transparent;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.4;cursor:default}
+input,select,textarea{min-height:44px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);width:100%}
+input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--acc);flex:none}
+textarea{min-height:150px;resize:vertical;line-height:1.5}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+label{display:block;font-size:14px;color:var(--mut)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.mut{color:var(--mut);font-size:14px}
+.msg{margin-top:10px;font-weight:600}
+.card{background:var(--card);border-radius:16px;padding:16px}
+.drop{display:block;border:2px dashed var(--line);border-radius:14px;padding:16px;text-align:center;cursor:pointer;color:var(--ink)}
+.drop input{margin-top:10px}
+.chk{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:16px;min-height:44px;padding:6px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#lock{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;z-index:9}
+#lock form{width:min(420px,100%);background:var(--card);border-radius:18px;padding:22px}
+#lock h1{font-size:32px;margin-bottom:6px}
+#lockErr{color:var(--acc);font-weight:600;min-height:1.5em;margin-top:8px}
+body.locked main{display:none}
+body:not(.locked) #lock{display:none}
+</style>
+</head>
+<body class="locked">
+<div id="lock"><form id="lockForm" autocomplete="off">
+  <img src="icon-192.png" alt="" width="64" height="64" style="border-radius:14px;display:block;margin-bottom:12px"><h1 id="lockTitle">Gesperrt</h1>
+  <p class="mut" id="lockText"></p>
+  <label for="pw1">Passwort</label><input id="pw1" type="password">
+  <div id="pw2wrap" hidden><label for="pw2" style="margin-top:10px">Passwort wiederholen</label><input id="pw2" type="password"></div>
+  <div id="lockErr" role="alert"></div>
+  <button class="pri" id="lockBtn" style="width:100%;margin-top:6px">Entsperren</button>
+</form></div>
+
+<main>
+<style>
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:8px 0 18px}
+.top h1{font-size:clamp(30px,8vw,46px)}
+</style>
+<div class="top">
+  <div><h1>IMS IBN &amp; Bericht</h1><div class="mut" id="tplLine">Noch kein Formular gewählt</div></div>
+  <button id="bLock">Sperren</button>
+</div>
+
+<section id="secTpl" style="border-top:0;padding-top:0">
+  <label class="drop">Word-Formular auswählen (.docx / .dotx)
+    <input type="file" id="tpl" accept=".docx,.dotx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+  </label>
+  <div class="msg" id="tplMsg" role="status"></div>
+  <div id="cleanHint"></div>
+  <div class="row" id="tplTools" hidden style="margin-top:10px"><button id="bClean">Dokument bereinigen</button><button id="bTplDl">Leere Vorlage speichern</button></div>
+  <div id="cleanBox"></div>
+</section>
+
+<style>
+.prog{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:6px 0 14px}
+.prog i{display:block;height:100%;background:var(--acc)}
+.step h2{font-size:clamp(26px,7vw,38px);margin:4px 0 4px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.seg button{min-height:38px;padding:0 12px;font-size:15px}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.yn button{min-height:72px;font-size:22px;border-radius:16px}
+.nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.nav button{min-height:56px;font-size:18px}
+.tools{display:flex;gap:8px;margin:10px 0}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:10px}
+.thumbs figure{margin:0;position:relative;background:var(--bg);border-radius:10px;overflow:hidden}
+.thumbs img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.thumbs figcaption{font-size:12px;padding:4px 6px;overflow-wrap:anywhere}
+.thumbs .x{position:absolute;top:4px;right:4px;min-height:32px;padding:0 10px;background:var(--card);border-color:var(--card)}
+.tbl{font-size:13px;border-collapse:collapse;margin-top:6px}
+.tbl td{border:1px solid var(--line);padding:2px 6px;white-space:nowrap}
+.scroll{overflow-x:auto}
+#recState{min-height:1.4em}
+</style>
+<style>
+.jobq .yn button{min-height:64px;font-size:20px}
+.xf{margin-top:14px}
+.xl{list-style:none;padding:0;margin:8px 0 0}
+.xl li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:4px 0;font-size:14px;overflow-wrap:anywhere}
+.xl button{min-height:36px;padding:0 10px}
+.tree{font-size:14px;background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:12px;white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace}
+</style>
+<section id="secJob" hidden>
+  <div class="card jobq">
+    <b style="font-size:20px" id="jobQ">Ist das eine IBN oder ein Serviceauftrag?</b>
+    <div class="yn"><button id="jIbn" aria-pressed="false">IBN</button><button id="jSrv" aria-pressed="false">Serviceauftrag</button></div>
+    <label for="jName" style="margin-top:6px">Name des Hauptordners</label><input id="jName" placeholder="z. B. IBN 4711 Kunde">
+    <div id="ibnBox" hidden>
+      <div class="xf"><b>final acceptance</b><label class="drop" style="margin-top:6px">Dateien für „final acceptance“ auswählen<input type="file" id="xFa" multiple></label><ul class="xl" id="lFa"></ul></div>
+      <div class="xf"><b>endcheck</b><label class="drop" style="margin-top:6px">Dateien für „endcheck“ auswählen<input type="file" id="xEc" multiple></label><ul class="xl" id="lEc"></ul></div>
+    </div>
+    <div class="tree" id="tree"></div>
+    <div class="mut" id="jobMsg" role="status"></div>
+  </div>
+</section>
+
+<section id="secStep" hidden>
+  <div class="card step">
+    <div class="row" style="justify-content:space-between"><span class="mut" id="stepNo"></span><span class="mut" id="stepDone"></span></div>
+    <div class="prog"><i id="progBar"></i></div>
+    <h2 id="stepLabel"></h2>
+    <div class="mut" id="stepHint"></div>
+    <div class="seg" id="seg" role="group" aria-label="Art des Punktes">
+      <button data-t="text">Text</button><button data-t="img">Bilder</button><button data-t="mess">Messwerte</button><button data-t="check">Ja/Nein</button>
+    </div>
+    <div class="tools"><button id="bSpeak" aria-label="Frage vorlesen">🔊 Frage</button><button id="bMic" aria-pressed="false" hidden>🎤 Sprechen</button><button id="bAnsRead" aria-label="Antwort vorlesen">🔁 Antwort</button></div>
+    <div class="mut" id="recState"></div>
+    <div id="ynBox" class="yn" hidden><button id="bYes" aria-pressed="false">Ja</button><button id="bNo" aria-pressed="false">Nein</button></div>
+    <div id="txtBox"><label for="ans" id="ansLbl">Antwort – tippen oder per Mikrofon der Tastatur diktieren</label><textarea id="ans" autocapitalize="sentences" spellcheck="true" lang="de"></textarea><div class="mut" id="recLive" aria-live="polite" style="min-height:1.4em;font-style:italic"></div></div>
+    <div id="fileBox" hidden style="margin-top:12px">
+      <label class="drop" id="fileLbl"><span id="fileTxt">Bilder hinzufügen</span><input type="file" id="fIn" multiple></label>
+      <div class="thumbs" id="thumbs"></div>
+      <div class="mut" id="fileMsg" role="status"></div>
+    </div>
+    <div class="nav"><button id="bPrev">‹ Zurück</button><button class="pri" id="bNext">Weiter ›</button></div>
+  </div>
+</section>
+
+<style>
+.plist{list-style:none;padding:0;margin:0}
+.plist button{display:grid;grid-template-columns:2em 1fr auto;gap:10px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;padding:10px 0;min-height:52px}
+.plist .s{font-size:13px;color:var(--mut);overflow-wrap:anywhere}
+.dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--mut)}
+.dot.ok{background:var(--acc);border-color:var(--acc)}
+</style>
+<style>
+.dochead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.dochead h2{margin:0}
+.paper{background:#fff;color:#111;border-radius:10px;padding:22px 18px;font:13px/1.45 Calibri,Carlito,Arial,sans-serif;max-height:62vh;overflow:auto;box-shadow:0 1px 0 var(--line);color-scheme:light}
+.paper p{margin:0 0 6px;min-height:1em;overflow-wrap:anywhere}
+.paper p.h{font-weight:700;font-size:16px;margin-top:8px}
+.paper table{border-collapse:collapse;width:100%;margin:4px 0 8px;table-layout:fixed}
+.paper td{border:1px solid #9aa;padding:3px 5px;vertical-align:top;overflow-wrap:anywhere}
+.paper td p{margin:0}
+.paper img{max-width:100%;height:auto;vertical-align:bottom}
+.paper .pt{background:rgba(255,46,126,.07);border-bottom:1.5px dashed #ff2e7e;cursor:pointer;border-radius:2px}
+.paper span.pt{padding:0 .5em;margin:0 .1em}
+.paper div.pt{display:block;padding:2px}
+.paper .cur{background:rgba(255,46,126,.25);outline:2px solid #ff2e7e;outline-offset:1px}
+.paper .rd{background:#fff3a8}
+.paper mark{background:transparent;color:inherit}
+</style>
+<section id="secDoc" hidden>
+  <div class="dochead"><h2>Dokument (live)</h2><div class="row"><button id="bRead">▶ Vorlesen</button><button id="bStop" hidden>■ Stopp</button></div></div>
+  <div class="paper" id="docView" aria-live="off"></div>
+  <p class="mut" style="margin-top:8px">Markierte Stellen sind die Punkte zum Ausfüllen – antippen, um direkt dorthin zu springen. Die Ansicht ist vereinfacht; das Word-Dokument behält das Original-Layout.</p>
+</section>
+
+<section id="secList" hidden>
+  <h2>Alle Punkte</h2>
+  <ul class="plist" id="plist"></ul>
+</section>
+
+<section id="secOut" hidden>
+  <h2>Freigeben &amp; Auftragsordner erstellen</h2>
+  <div class="mut" id="outSum"></div>
+  <label class="chk card" style="margin:14px 0"><input type="checkbox" id="okChk"><span>Ich habe alle Punkte geprüft und gebe das Formular frei.</span></label>
+  <div class="row"><button class="pri" id="bMake" disabled>Auftragsordner als ZIP speichern</button><button id="bDoc" disabled>Nur Word-Datei</button><button id="bNew">Neues Formular ausfüllen</button></div>
+  <p class="mut" id="outHow"></p>
+  <div class="msg" id="outMsg" role="status"></div>
+  <div id="newBox"></div>
+</section>
+
+<section>
+  <h2>Einstellungen &amp; Sicherheit</h2>
+  <label class="chk"><input type="checkbox" id="sSpeak"><span>Frage bei jedem Punkt vorlesen (läuft auf dem Gerät)</span></label>
+  <label class="chk"><input type="checkbox" id="sNorm"><span>Zahlen und Satzzeichen beim Diktieren umwandeln<br><span class="mut">„zwei Punkt fünf“ → 2.5 · „eins Komma fünf“ → 1,5 · „zweihundertdreißig“ → 230 · „Punkt“ → . · „Komma“ → , · „Doppelpunkt“ → : · „neue Zeile“ · „minus“, „Prozent“, „Grad Celsius“</span></span></label>
+  <label class="chk"><input type="checkbox" id="sRec"><span>Spracherkennung des Browsers nutzen (🎤-Knopf, Befehle „weiter“, „zurück“, „neue Zeile“)<br><span class="mut">Achtung: Je nach Browser wird die Sprache dafür an Server von Google oder Apple geschickt. Für maximale Sicherheit aus lassen und das Mikrofon der Bildschirmtastatur verwenden.</span></span></label>
+  <p class="mut">Alles – Formular, Antworten, Bilder, Messwerte – liegt nur auf diesem Gerät, verschlüsselt mit deinem Passwort (AES-256). Die App baut keine Internetverbindung auf. Bilder werden neu gespeichert, dabei gehen Ortsdaten (GPS) und andere Metadaten verloren. Nach 15 Minuten ohne Eingabe sperrt sie sich.</p>
+  <div class="row"><button id="bPw">Passwort ändern</button><button id="bWipe">Alles löschen</button></div>
+  <div id="pwBox"></div>
+  <div class="mut" id="secMsg" role="status" style="margin-top:8px"></div>
+</section>
+</main>
+<div id="saveBar" hidden role="dialog" aria-label="Datei sichern"><span>Bereit: <b id="saveName"></b></span><button class="pri" id="saveGo">📤 Sichern / Teilen</button><button id="saveX" aria-label="Schließen">✕</button></div>
+<div id="updBar" hidden role="dialog" aria-label="Update"><span>Eine neue Version der App ist bereit.</span><button class="pri" id="updGo">Jetzt aktualisieren</button></div>
+
+<script src="jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG"></script>
+<script src="pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"></script>
+<script src="app.js" integrity="sha384-XId9MglWQFpkqns3qwMb/ahWz3vVt9t8e/xeFiR6VIHfuAtd5J5wOrjFTSdeG2lC"></script>
+</body>
+</html>
