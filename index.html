@@ -77,7 +77,7 @@ body:not(.locked) #lock{display:none}
 .view{display:none}
 body[data-view=fill] .view[data-view=fill],body[data-view=doc] .view[data-view=doc],body[data-view=list] .view[data-view=list],body[data-view=out] .view[data-view=out],body[data-view=time] .view[data-view=time],body[data-view=set] .view[data-view=set]{display:block}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;justify-content:space-around;padding:4px max(6px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));background:var(--card);border-top:1px solid var(--line)}
-.tabbar button{flex:1;flex-direction:column;gap:1px;min-height:46px;padding:2px;border:0;background:transparent;font-size:11px;font-weight:600;color:var(--mut);border-radius:12px}
+.tabbar button{flex:1;flex-direction:column;gap:1px;min-height:46px;padding:2px;border:0;background:transparent;font-size:11px;font-weight:600;color:var(--mut);border-radius:12px;position:relative}
 .tabbar button[aria-current=page]{color:var(--acc)}
 .tabbar button[aria-current=page] svg{stroke-width:2.3}
 body:not(.has) .tabbar [data-need]{display:none}
@@ -191,7 +191,6 @@ details.tr summary{cursor:pointer;color:var(--mut);font-size:13px;font-weight:60
 .paper mark{background:transparent;color:inherit}
 /* Stempeluhr & Einsatzdaten */
 #zSheet,#zEdit,#zSafe{margin-top:8px}
-.tabbar button{position:relative}
 #zDot{position:absolute;top:6px;left:calc(50% + 9px);width:9px;height:9px;border-radius:50%;background:var(--bad)}
 .zmap{list-style:none;padding:0;margin:6px 0 0}
 .zmap li{display:grid;grid-template-columns:1fr minmax(0,44%);gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
@@ -323,7 +322,7 @@ progress{accent-color:var(--acc)}
   <div id="gridBox" hidden></div>
   <div id="txtBox"><label for="ans" id="ansLbl">Antwort</label><textarea id="ans" autocapitalize="sentences" spellcheck="true" lang="de"></textarea><div class="mut" id="recLive" aria-live="polite" style="font-style:italic;margin-top:4px"></div></div>
   <div id="fileBox" hidden style="margin-top:10px">
-    <label class="drop" id="fileLbl"><span id="fileTxt">Bilder hinzufügen</span><input type="file" id="fIn" multiple></label>
+    <label class="drop"><span id="fileTxt">Bilder hinzufügen</span><input type="file" id="fIn" multiple></label>
     <div class="thumbs" id="thumbs"></div>
     <div class="mut" id="fileMsg" role="status"></div>
   </div>
@@ -417,7 +416,7 @@ progress{accent-color:var(--acc)}
 <div id="whBox">
     <label class="chk"><input type="checkbox" id="sWh"><span><b>Offline-Spracherkennung (Whisper)</b> <br><span class="mut">Läuft nur auf diesem Gerät, auch im Flugmodus.</span></span></label>
     <details class="help"><summary>Sprachbefehle anzeigen</summary><p class="mut">Sprich normal und mach kurze Pausen. Befehle: „weiter“, „zurück“, „neue Zeile“, „stopp“, „gehe zu Messwerte“, „lösche Punkt Hardcopys“, „Kapitel Hardcopys wiederherstellen“. In Tabellen: „neue Zeile“, „Zeile löschen“, „fertig“.</p></details>
-    <label class="chk"><input type="checkbox" id="sWhSmall"><span>Genaueres Modell „small“ verwenden<br><span class="mut" id="whSmallHint">Erkennt besser, ist aber deutlich langsamer und braucht viel Arbeitsspeicher – auf älteren iPhones kann die App dabei abstürzen.</span></span></label>
+    <label class="chk"><input type="checkbox" id="sWhSmall"><span>Genaueres Modell „small“ verwenden<br><span class="mut">Erkennt besser, ist aber deutlich langsamer und braucht viel Arbeitsspeicher – auf älteren iPhones kann die App dabei abstürzen.</span></span></label>
     <div class="row" style="margin-top:10px"><button id="whLoad">Sprachmodell laden</button><button id="whDel">Vom Gerät löschen</button></div>
     <progress id="whProg" max="1" value="0" hidden style="width:100%;margin-top:8px"></progress>
     <div class="mut" id="whMsg" role="status" style="margin-top:6px"></div>
@@ -446,7 +445,7 @@ progress{accent-color:var(--acc)}
 <script src="jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG"></script>
 <script src="pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"></script>
 <script src="whisper.js" integrity="sha384-oGwYoktw+Jx/++8TYSCw8tddPFXFssy6KGuc58Y06DWuHX3BsQqS9BwL1U2V9oFS"></script>
-<script src="zeit.js" integrity="sha384-YZ1xxT/HE5ti3ogR9dxUIbH5p5WZTZhnsN3o1NDiGqYIFvfqZjKmb9RlrKv59WnJ"></script>
-<script src="app.js" integrity="sha384-R4LL3rMWt7UNpkKxzI3NVcjhhsJwD9D4BYwVDrkjvm7EPVWtMLGg/TuwN2J7j32q"></script>
+<script src="zeit.js" integrity="sha384-7S7Y0Ry1jUwvrRGMLeu5OitjyG7iA/gEtCygl5huMf/DceC2bfayFMbvSFWWYwjO"></script>
+<script src="app.js" integrity="sha384-OrNnMxlGauXu0meKOIcvCi/G9pO1rtAd+PrkzVFFCqXnjwXIxsNwRMiPb6X2u9Tt"></script>
 </body>
 </html>

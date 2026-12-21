@@ -49,7 +49,7 @@ let H=null,Z=null,view=null,edit=null,tick=null;
 const fresh=()=>({v:2,act:null,list:[],map:{},round:0});
 const save=()=>{const snap=JSON.parse(JSON.stringify(Z));H.queue(()=>H.putJ('zeit',snap))};
 const ein=id=>Z&&Z.list.find(e=>e.id===id)||null;
-const act=()=>ein(Z.act);
+const act=()=>Z?ein(Z.act):null;
 const rep=()=>ein(H.S().eid);
 const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2);
 
@@ -308,17 +308,17 @@ function wire(){
   $('zPause').onclick=pause;$('zSafe').onclick=safeClick;$('zSafe').onchange=ev=>{const q=ev.target.dataset.q;if(q!=null){scQ[+q]=ev.target.checked;$('zSafe').querySelector('[data-c=ok]').disabled=!scQ.some(Boolean)}};
   const pick=ev=>{const b=ev.target.closest('[data-d]');if(b)openEdit(b.dataset.e,b.dataset.d)};$('zDays').onclick=pick;$('zmD').onclick=pick;
   $('zAdd').onclick=()=>act()&&openEdit(Z.act,null);
-  $('zNew').onclick=()=>{const b=$('zNewBox');b.innerHTML='<div class="row" style="margin-top:8px"><input id="zNn" placeholder="Name, z. B. Werkstatt oder Kunde" style="flex:1 1 180px"><button class="pri" id="zNo">Anlegen</button></div>';$('zNn').focus();$('zNo').onclick=()=>{const n=$('zNn').value.trim();if(!n)return;const e={id:uid(),nr:'',name:n,fields:{},href:'',file:n,pdf:null,days:{}};Z.list.unshift(e);Z.act=e.id;save();b.innerHTML='';render()}};
+  $('zNew').onclick=()=>{if(!Z)return;const b=$('zNewBox');b.innerHTML='<div class="row" style="margin-top:8px"><input id="zNn" placeholder="Name, z. B. Werkstatt oder Kunde" style="flex:1 1 180px"><button class="pri" id="zNo">Anlegen</button></div>';$('zNn').focus();$('zNo').onclick=()=>{const n=$('zNn').value.trim();if(!n)return;const e={id:uid(),nr:'',name:n,fields:{},href:'',file:n,pdf:null,days:{}};Z.list.unshift(e);Z.act=e.id;save();b.innerHTML='';render()}};
   $('zDel').onclick=()=>{const e=act(),b=$('zDel');if(!e)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Mit '+Object.keys(e.days).length+' Tagen löschen?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Einsatz löschen'},5000);return}
     delete b.dataset.sure;b.textContent='Einsatz löschen';Z.list=Z.list.filter(q=>q!==e);H.queue(()=>H.kdel('zp:'+e.id));Z.act=Z.list[0]&&Z.list[0].id||null;if(H.S().eid===e.id){H.S().eid=null;H.saveMeta()}save();closeEdit();render()};
   $('zX').onclick=()=>{const e=act();H.download(baseN(e)+'.xfdf',new Blob([buildXfdf(e)],{type:'application/vnd.adobe.xfdf'}))};
   $('zP').onclick=async()=>{const e=act(),m=$('zWarn');m.textContent='Erzeuge PDF …';try{const b=await H.getB('zp:'+e.id);H.download(baseN(e).replace(/_Daten$/i,'')+' ausgefüllt.pdf',new Blob([await fillPdf(e,b)],{type:'application/pdf'}));renderDays()}catch(x){m.textContent='PDF konnte nicht erzeugt werden: '+x.message}};
-  $('zmP').onclick=()=>{view.setMonth(view.getMonth()-1);renderMonth()};$('zmN').onclick=()=>{view.setMonth(view.getMonth()+1);renderMonth()};
-  $('zmC').onclick=async()=>{const m=$('zmM');m.textContent='';const o=landCount(monthData()).miss;if(o.length&&!$('zmC').dataset.sure){$('zmC').dataset.sure=1;m.textContent='Bei '+o.length+(o.length===1?' Einsatz':' Einsätzen')+' fehlt das Land. Wähle oben Inland oder Ausland. Nochmal tippen speichert trotzdem.';$('zmA').scrollIntoView({behavior:'smooth',block:'center'});return}
+  $('zmP').onclick=()=>{if(!Z)return;view.setMonth(view.getMonth()-1);renderMonth()};$('zmN').onclick=()=>{if(!Z)return;view.setMonth(view.getMonth()+1);renderMonth()};
+  $('zmC').onclick=async()=>{if(!Z)return;const m=$('zmM');m.textContent='';const o=landCount(monthData()).miss;if(o.length&&!$('zmC').dataset.sure){$('zmC').dataset.sure=1;m.textContent='Bei '+o.length+(o.length===1?' Einsatz':' Einsätzen')+' fehlt das Land. Wähle oben Inland oder Ausland. Nochmal tippen speichert trotzdem.';$('zmA').scrollIntoView({behavior:'smooth',block:'center'});return}
     delete $('zmC').dataset.sure;try{H.download('Arbeitszeit '+view.getFullYear()+'-'+pad(view.getMonth()+1)+'.xlsx',await xlsx())}catch(x){m.textContent='Fehler: '+x.message}};
   $('zmA').onclick=ev=>{const b=ev.target.closest('[data-l]');if(b){delete $('zmC').dataset.sure;$('zmM').textContent='';setLand(ein(b.dataset.e),b.dataset.l==='in')}};
   $('zLand').onclick=ev=>{const b=ev.target.closest('[data-l]'),e=act();if(!b||!e)return;if(b.dataset.l==='ask'){e.askLand=true;renderLand();return}setLand(e,b.dataset.l==='in',$('zLn').value.trim())};
-  $('zRound').onchange=ev=>{Z.round=+ev.target.value;save()}}
+  $('zRound').onchange=ev=>{if(!Z)return;Z.round=+ev.target.value;save()}}
 
 return{
   attach(h){H=h;wire()},
@@ -327,7 +327,6 @@ return{
   render(){render()},
   autofill(){return Z?autofill():null},
   files(){return files()},
-  tree(){const e=Z&&rep();return!!(e&&Object.keys(e.days).length&&Object.keys(e.fields).length)},
-  _t:{landOf,landCount,xlsx,splitNight,calc,holidays,readXfdf,buildXfdf,fillPdf,rowValues,src}
+  tree(){const e=Z&&rep();return!!(e&&Object.keys(e.days).length&&Object.keys(e.fields).length)}
 };
 })();

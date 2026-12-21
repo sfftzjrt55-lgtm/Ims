@@ -51,7 +51,7 @@ $('lockForm').onsubmit=async ev=>{ev.preventDefault();const pw=$('pw1').value,er
       const s=crypto.getRandomValues(new Uint8Array(16));KEY=await derive(pw,s);await kput('salt',s);await putJ('meta',S)}
     else{const k=await derive(pw,salt);let m;try{const o=await kget('meta');m=JSON.parse(td.decode(await decB(o,k)))}catch(e){throw new Error('Falsches Passwort.')}
       KEY=k;S={...fresh(),...m,set:{...fresh().set,...m.set},job:{...fresh().job,...m.job},extra:{...fresh().extra,...m.extra}};if(S.tplName){tplBytes=await getB('tpl');try{const f=findPoints((await openDocx(tplBytes)).xml);for(const p of S.points){const q=f.find(x=>x.id===p.id);if(q)p.ctx=q.ctx}}catch(e){}}}
-    $('pw1').value='';$('pw2').value='';err.textContent='';document.body.classList.remove('locked');if(window.IMSWhisper)IMSWhisper.unlock({getB,putB});if(ZT)await ZT.unlock();renderAll();poke();if(window.IMSWhisper)whRefresh();
+    $('pw1').value='';$('pw2').value='';err.textContent='';document.body.classList.remove('locked');if(window.IMSWhisper)IMSWhisper.unlock({getB,putB});if(ZT)try{await ZT.unlock()}catch(e){ZT.lock();$('secMsg').textContent='Die Arbeitszeiten konnten nicht gelesen werden. Der Bericht funktioniert weiter, gespeicherte Zeiten wurden nicht verändert.'}renderAll();poke();if(window.IMSWhisper)whRefresh();
   }catch(e){err.textContent=e.message}
   $('lockBtn').disabled=false};
 function poke(){clearTimeout(lockT);if(KEY)lockT=setTimeout(()=>{saveMeta();saveQ.then(()=>showLock('Nach 15 Minuten ohne Eingabe automatisch gesperrt.'))},15*60000)}
@@ -194,7 +194,7 @@ function layReset(r,F){let n=0,im=0;const pics=el=>el.getElementsByTagNameNS(W,'
   else if(r.k==='x'){for(const t of r.boxes)if(t.textContent.includes('☒')){t.textContent=t.textContent.replace('☒','☐');n++}}
   return{n,im}}
 // Kapitel samt Inhalt und Eintrag im Inhaltsverzeichnis entfernen
-function delChapters(xml,names){const bd=kid(xml.documentElement,'body');if(!bd||!names.length)return 0;let n=0;const ser=new XMLSerializer();
+function delChapters(xml,names){const bd=kid(xml.documentElement,'body');if(!bd||!names.length)return 0;let n=0;
   const toc=all(bd,'p').filter(p=>all(p,'hyperlink').some(h=>/^_Toc/.test(wa(h,'anchor')||''))||all(p,'instrText').some(t=>/PAGEREF\s+_Toc/.test(t.textContent)));
   for(const h of [...bd.children].filter(x=>isHead(x)&&names.includes(txtOf(x)))){
     const nodes=[h];let x=h.nextElementSibling;while(x&&!isHead(x)&&x.localName!=='sectPr'){nodes.push(x);x=x.nextElementSibling}
@@ -306,7 +306,7 @@ function renderStep(){
   const has=S.points.length;document.body.classList.toggle('has',!!has);$('secTpl').classList.toggle('done-tpl',!!has);$('secDoc').hidden=!has;$('tplTools').hidden=!has;$('secJob').hidden=!has;$('treeWrap').hidden=!has;$('secStep').hidden=!has;$('secList').hidden=!has;$('secOut').hidden=!has;
   $('tplLine').textContent=S.tplName||'Noch kein Bericht geladen';
   if(!has)return;S.idx=Math.max(0,Math.min(S.idx,S.points.length-1));
-  const p=cur(),a=A(p.id),done=S.points.filter(isDone).length;
+  const p=cur(),a=A(p.id);
   $('stepNo').firstElementChild.textContent='Punkt '+(S.idx+1)+' von '+S.points.length;$('stepChap').textContent=p.chap&&p.chap!==p.label?p.chap:'';
   const act=S.points.filter(q=>!isDel(q)),dn=act.filter(isDone).length;$('progBar').style.width=(act.length?dn/act.length*100:0)+'%';{const op=act.length-dn;$('bOpen').hidden=!op||(op===1&&!isDone(p)&&!isDel(p));$('bOpen').textContent=op+(op===1?' offener':' offene')}
   renderChips();renderCtx();
@@ -606,17 +606,16 @@ function markCur(force){const dv=$('docView'),p=cur();if(!dv||!p)return;dv.query
   if(els[0]){if(lastCur!==p.id){const r=els[0].getBoundingClientRect(),d=dv.getBoundingClientRect();dv.scrollTo({top:dv.scrollTop+r.top-d.top-dv.clientHeight/3,behavior:'smooth'})}lastCur=p.id}}
 $('docView').onclick=e=>{const el=e.target.closest('[data-pid]');if(!el)return;const i=S.points.findIndex(p=>p.id===el.dataset.pid);if(i>=0)go(i)};
 // Dokument vorlesen
-let reading=false;
 function readDoc(){if(!window.speechSynthesis)return;stopRec();speechSynthesis.cancel();const dv=$('docView');
   const items=[...dv.querySelectorAll(':scope > p, :scope > div > p, :scope > div p, tr')].filter(e=>!(e.tagName==='P'&&e.closest('td')));
   const say=e=>{let t=e.tagName==='TR'?[...e.children].map(td=>td.innerText.trim()).filter(Boolean).join(', '):e.innerText;
     t=t.replace(/\{\{\s*([^{}]+?)\s*\}\}|«([^«»]+)»|\[\[([^\[\]]+)\]\]/g,(m,a,b,c)=>(a||b||c)+', noch leer,').replace(/☒/g,' angekreuzt ').replace(/☐/g,' nicht angekreuzt ').replace(/[\u2002]+/g,' leer ').replace(/\s+/g,' ').trim();return t};
   const list=items.map(e=>({e,t:say(e)})).filter(x=>x.t&&x.t!=='leer');if(!list.length)return;
-  reading=true;$('bRead').hidden=true;$('bStop').hidden=false;const v=voice();
+  $('bRead').hidden=true;$('bStop').hidden=false;const v=voice();
   list.forEach(({e,t},i)=>{const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';if(v)u.voice=v;u.rate=1.02;
     u.onstart=()=>{dv.querySelectorAll('.rd').forEach(x=>x.classList.remove('rd'));e.classList.add('rd');const r=e.getBoundingClientRect(),d=dv.getBoundingClientRect();dv.scrollTo({top:dv.scrollTop+r.top-d.top-40,behavior:'smooth'})};
     if(i===list.length-1)u.onend=stopRead;speechSynthesis.speak(u)})}
-function stopRead(){reading=false;try{speechSynthesis.cancel()}catch(e){}$('bRead').hidden=false;$('bStop').hidden=true;$('docView').querySelectorAll('.rd').forEach(x=>x.classList.remove('rd'))}
+function stopRead(){try{speechSynthesis.cancel()}catch(e){}$('bRead').hidden=false;$('bStop').hidden=true;$('docView').querySelectorAll('.rd').forEach(x=>x.classList.remove('rd'))}
 $('bRead').onclick=readDoc;$('bStop').onclick=stopRead;
 
 // ---------- Liste ----------
