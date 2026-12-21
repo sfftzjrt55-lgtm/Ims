@@ -17,150 +17,126 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--card:light-dark(#ffffff,#0c3242);--line:light-dark(#b9dbe6,#1d4b5d);--mut:light-dark(#3d5f6b,#9cc3d0);--acc:#ff2e7e}
+:root{color-scheme:light dark;--bg:light-dark(#eef3f6,#06161d);--ink:light-dark(#0b1f29,#e6f1f5);--card:light-dark(#ffffff,#0e2530);--card2:light-dark(#f4f8fa,#12303c);--line:light-dark(#dbe6ec,#1c3c49);--mut:light-dark(#567180,#93b3c0);--acc:#ff2e7e;--acc2:light-dark(#005a9a,#5fb3ff);--ok:light-dark(#11865a,#3fd39a);--sh:light-dark(0 1px 2px rgba(11,31,41,.06),0 1px 2px rgba(0,0,0,.4)),light-dark(0 8px 24px rgba(11,31,41,.06),0 8px 24px rgba(0,0,0,.25));--r:20px;--tab:64px}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
-h1,h2{font-weight:600;line-height:1.1;margin:0;letter-spacing:-.01em}
-h2{font-size:26px;margin-bottom:12px}
-main{max-width:860px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-#saveBar,#updBar{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:20;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 6px 24px rgba(0,0,0,.3)}
-#saveBar[hidden],#updBar[hidden]{display:none}
-#saveBar span,#updBar span{flex:1 1 160px;overflow-wrap:anywhere}
-#saveBar button,#updBar button{border-color:var(--bg);color:var(--bg)}
-#saveBar .pri,#updBar .pri{background:var(--acc);border-color:var(--acc);color:#fff}
-section{padding:24px 0;border-top:1px solid var(--line)}
+[hidden]{display:none!important}
+html{scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-weight:700;line-height:1.15;margin:0;letter-spacing:-.02em}
+h2{font-size:22px;margin-bottom:10px}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
-button{min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--ink);background:transparent;cursor:pointer}
-button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
-button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-button:disabled{opacity:.4;cursor:default}
-input,select,textarea{min-height:44px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);width:100%}
-input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--acc);flex:none}
-textarea{min-height:150px;resize:vertical;line-height:1.5}
+button{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card2);cursor:pointer;font-weight:550;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .08s,background .15s}
+button:active{transform:scale(.97)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:650}
+button.ghost{background:transparent}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+button:disabled{opacity:.4;cursor:default;transform:none}
+input,select,textarea{min-height:46px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);width:100%}
+input:focus,textarea:focus{border-color:var(--acc2);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--acc2) 25%,transparent)}
+input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--acc);flex:none;margin-top:2px}
+textarea{min-height:160px;resize:vertical;line-height:1.5}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-label{display:block;font-size:14px;color:var(--mut)}
+label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .mut{color:var(--mut);font-size:14px}
 .msg{margin-top:10px;font-weight:600}
-.card{background:var(--card);border-radius:16px;padding:16px}
-.drop{display:block;border:2px dashed var(--line);border-radius:14px;padding:16px;text-align:center;cursor:pointer;color:var(--ink)}
-.drop input{margin-top:10px}
-.chk{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:16px;min-height:44px;padding:6px 0}
+.msg:empty,.mut:empty{display:none}
+.card{background:var(--card);border-radius:var(--r);padding:18px;box-shadow:var(--sh);border:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.card+.card,section+section{margin-top:14px}
+.kicker{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.drop{display:flex;flex-direction:column;align-items:center;gap:6px;border:1.5px dashed color-mix(in srgb,var(--acc2) 45%,var(--line));background:color-mix(in srgb,var(--acc2) 5%,transparent);border-radius:16px;padding:18px;text-align:center;cursor:pointer;color:var(--ink);font-weight:600;margin:0}
+.drop input{margin-top:6px;font-size:14px;background:transparent;border:0;min-height:0;padding:0}
+.chk{display:flex;gap:12px;align-items:flex-start;color:var(--ink);font-size:16px;padding:12px 0;margin:0;border-bottom:1px solid var(--line)}
+.chk:last-of-type{border-bottom:0}
+.chk .mut{display:block;margin-top:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-#lock{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;z-index:9}
-#lock form{width:min(420px,100%);background:var(--card);border-radius:18px;padding:22px}
-#lock h1{font-size:32px;margin-bottom:6px}
+/* Sperre */
+#lock{position:fixed;inset:0;background:radial-gradient(120% 80% at 50% 0%,color-mix(in srgb,var(--acc) 18%,var(--bg)),var(--bg) 60%);display:flex;align-items:center;justify-content:center;padding:20px;z-index:30}
+#lock form{width:min(420px,100%);background:var(--card);border-radius:24px;padding:26px;box-shadow:var(--sh)}
+#lock h1{font-size:30px;margin-bottom:6px}
+#lock input{margin-bottom:4px}
 #lockErr{color:var(--acc);font-weight:600;min-height:1.5em;margin-top:8px}
-body.locked main{display:none}
+body.locked .app,body.locked .tabbar,body.locked .appbar{display:none}
 body:not(.locked) #lock{display:none}
-</style>
-</head>
-<body class="locked">
-<div id="lock"><form id="lockForm" autocomplete="off">
-  <img src="icon-192.png" alt="" width="64" height="64" style="border-radius:14px;display:block;margin-bottom:12px"><h1 id="lockTitle">Gesperrt</h1>
-  <p class="mut" id="lockText"></p>
-  <label for="pw1">Passwort</label><input id="pw1" type="password">
-  <div id="pw2wrap" hidden><label for="pw2" style="margin-top:10px">Passwort wiederholen</label><input id="pw2" type="password"></div>
-  <div id="lockErr" role="alert"></div>
-  <button class="pri" id="lockBtn" style="width:100%;margin-top:6px">Entsperren</button>
-</form></div>
-
-<main>
-<style>
-.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:8px 0 18px}
-.top h1{font-size:clamp(30px,8vw,46px)}
-</style>
-<div class="top">
-  <div><h1>IMS IBN &amp; Bericht</h1><div class="mut" id="tplLine">Noch kein Formular gewählt</div></div>
-  <button id="bLock">Sperren</button>
-</div>
-
-<section id="secTpl" style="border-top:0;padding-top:0">
-  <label class="drop">Word-Formular auswählen (.docx / .dotx)
-    <input type="file" id="tpl" accept=".docx,.dotx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
-  </label>
-  <div class="msg" id="tplMsg" role="status"></div>
-  <div id="cleanHint"></div>
-  <div class="row" id="tplTools" hidden style="margin-top:10px"><button id="bClean">Dokument bereinigen</button><button id="bTplDl">Leere Vorlage speichern</button></div>
-  <div id="cleanBox"></div>
-</section>
-
-<style>
-.prog{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:6px 0 14px}
-.prog i{display:block;height:100%;background:var(--acc)}
-.step h2{font-size:clamp(26px,7vw,38px);margin:4px 0 4px}
-.seg{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
-.seg button{min-height:38px;padding:0 12px;font-size:15px}
-.yn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
-.yn button{min-height:72px;font-size:22px;border-radius:16px}
-.nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-.nav button{min-height:56px;font-size:18px}
-.tools{display:flex;gap:8px;margin:10px 0}
-.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:10px}
-.thumbs figure{margin:0;position:relative;background:var(--bg);border-radius:10px;overflow:hidden}
+/* Kopfzeile */
+.appbar{position:sticky;top:0;z-index:15;display:flex;align-items:center;gap:12px;padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.6) blur(16px);-webkit-backdrop-filter:saturate(1.6) blur(16px);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.appbar img{width:36px;height:36px;border-radius:10px}
+.appbar .t{flex:1}
+.appbar b{display:block;font-size:17px;letter-spacing:-.01em}
+.appbar .mut{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{width:44px;padding:0;border-radius:50%}
+/* Seiten */
+.app{max-width:760px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-right)) calc(var(--tab) + 28px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.view{display:none;animation:fade .2s ease}
+body[data-view=fill] .view[data-view=fill],body[data-view=doc] .view[data-view=doc],body[data-view=list] .view[data-view=list],body[data-view=out] .view[data-view=out],body[data-view=set] .view[data-view=set]{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}}
+/* Tab-Leiste */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;justify-content:space-around;padding:6px max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:saturate(1.6) blur(16px);-webkit-backdrop-filter:saturate(1.6) blur(16px);border-top:1px solid var(--line)}
+.tabbar button{flex:1;flex-direction:column;gap:2px;min-height:52px;padding:4px 2px;border:0;background:transparent;font-size:11px;font-weight:600;color:var(--mut);border-radius:12px}
+.tabbar button[aria-current=page]{color:var(--acc)}
+.tabbar button[aria-current=page] svg{stroke-width:2.2}
+body:not(.has) .tabbar [data-need]{display:none}
+#saveBar,#updBar{position:fixed;left:12px;right:12px;bottom:calc(var(--tab) + 14px + env(safe-area-inset-bottom));z-index:20;background:var(--ink);color:var(--bg);border-radius:16px;padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#saveBar[hidden],#updBar[hidden]{display:none}
+#saveBar span,#updBar span{flex:1 1 160px;overflow-wrap:anywhere}
+#saveBar button,#updBar button{background:transparent;border-color:var(--bg);color:var(--bg)}
+#saveBar .pri,#updBar .pri{background:var(--acc);border-color:var(--acc);color:#fff}
+/* Formular */
+#tplTools button{flex:1 1 160px}
+.done-tpl .drop{flex-direction:row;justify-content:center;padding:12px;font-size:15px}
+/* Auftrag */
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.yn button{min-height:64px;font-size:19px;border-radius:16px}
+.yn.pick{grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}
+.xf{margin-top:14px}
+.xf b{display:block;margin-bottom:6px}
+.xl{list-style:none;padding:0;margin:8px 0 0}
+.xl li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:6px 0;font-size:14px;overflow-wrap:anywhere}
+.xl button{min-height:36px;padding:0 10px}
+details.tr{margin-top:12px}
+details.tr summary{cursor:pointer;color:var(--mut);font-size:14px;font-weight:600}
+.tree{font-size:13px;background:var(--card2);border-radius:12px;padding:10px 12px;margin-top:8px;white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace}
+/* Schritt */
+.step-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc);font-weight:700;font-size:13px;padding:4px 10px;border-radius:99px}
+.prog{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin:12px 0 16px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),#ff7aa9);border-radius:99px;transition:width .3s}
+.step h2{font-size:clamp(24px,6.5vw,32px);margin:0 0 6px}
+#stepHint{margin-bottom:6px}
+.seg{display:flex;gap:4px;margin:12px 0;padding:4px;background:var(--card2);border-radius:14px;overflow-x:auto}
+.seg button{flex:1;min-height:36px;padding:0 10px;font-size:14px;border:0;background:transparent;border-radius:10px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+.voice{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0 4px}
+.voice button{min-height:40px;padding:0 12px;font-size:14px}
+#bMic{background:var(--acc);border-color:var(--acc);color:#fff;padding:0 18px;min-height:48px;font-size:16px}
+#bMic[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg);animation:pulse 1.6s infinite}
+#bMic[hidden]{display:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--acc) 55%,transparent)}70%{box-shadow:0 0 0 14px transparent}100%{box-shadow:0 0 0 0 transparent}}
+#recState{font-size:14px;color:var(--mut);margin:4px 0 8px}
+#recState:empty{display:none}
+.nav{position:sticky;bottom:calc(var(--tab) + 10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 2fr;gap:10px;margin:16px -6px -6px;padding:6px;border-radius:18px;background:color-mix(in srgb,var(--card) 85%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.nav button{min-height:54px;font-size:17px;border-radius:14px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:10px}
+.thumbs figure{margin:0;position:relative;background:var(--card2);border-radius:12px;overflow:hidden}
 .thumbs img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
 .thumbs figcaption{font-size:12px;padding:4px 6px;overflow-wrap:anywhere}
-.thumbs .x{position:absolute;top:4px;right:4px;min-height:32px;padding:0 10px;background:var(--card);border-color:var(--card)}
+.thumbs .x{position:absolute;top:4px;right:4px;min-height:30px;width:30px;padding:0;border-radius:50%;background:rgba(0,0,0,.55);border:0;color:#fff}
 .tbl{font-size:13px;border-collapse:collapse;margin-top:6px}
 .tbl td{border:1px solid var(--line);padding:2px 6px;white-space:nowrap}
 .scroll{overflow-x:auto}
-#recState{min-height:1.4em}
-</style>
-<style>
-.jobq .yn button{min-height:64px;font-size:20px}
-.xf{margin-top:14px}
-.xl{list-style:none;padding:0;margin:8px 0 0}
-.xl li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:4px 0;font-size:14px;overflow-wrap:anywhere}
-.xl button{min-height:36px;padding:0 10px}
-.tree{font-size:14px;background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:12px;white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace}
-</style>
-<section id="secJob" hidden>
-  <div class="card jobq">
-    <b style="font-size:20px" id="jobQ">Ist das eine IBN oder ein Serviceauftrag?</b>
-    <div class="yn"><button id="jIbn" aria-pressed="false">IBN</button><button id="jSrv" aria-pressed="false">Serviceauftrag</button></div>
-    <label for="jName" style="margin-top:6px">Name des Hauptordners</label><input id="jName" placeholder="z. B. IBN 4711 Kunde">
-    <div id="ibnBox" hidden>
-      <div class="xf"><b>final acceptance</b><label class="drop" style="margin-top:6px">Dateien für „final acceptance“ auswählen<input type="file" id="xFa" multiple></label><ul class="xl" id="lFa"></ul></div>
-      <div class="xf"><b>endcheck</b><label class="drop" style="margin-top:6px">Dateien für „endcheck“ auswählen<input type="file" id="xEc" multiple></label><ul class="xl" id="lEc"></ul></div>
-    </div>
-    <div class="tree" id="tree"></div>
-    <div class="mut" id="jobMsg" role="status"></div>
-  </div>
-</section>
-
-<section id="secStep" hidden>
-  <div class="card step">
-    <div class="row" style="justify-content:space-between"><span class="mut" id="stepNo"></span><span class="mut" id="stepDone"></span></div>
-    <div class="prog"><i id="progBar"></i></div>
-    <h2 id="stepLabel"></h2>
-    <div class="mut" id="stepHint"></div>
-    <div class="seg" id="seg" role="group" aria-label="Art des Punktes">
-      <button data-t="text">Text</button><button data-t="img">Bilder</button><button data-t="mess">Messwerte</button><button data-t="check">Ja/Nein</button>
-    </div>
-    <div class="tools"><button id="bSpeak" aria-label="Frage vorlesen">🔊 Frage</button><button id="bMic" aria-pressed="false" hidden>🎤 Sprechen</button><button id="bAnsRead" aria-label="Antwort vorlesen">🔁 Antwort</button></div>
-    <div class="mut" id="recState"></div>
-    <div id="ynBox" class="yn" hidden><button id="bYes" aria-pressed="false">Ja</button><button id="bNo" aria-pressed="false">Nein</button></div>
-    <div id="txtBox"><label for="ans" id="ansLbl">Antwort – tippen oder per Mikrofon der Tastatur diktieren</label><textarea id="ans" autocapitalize="sentences" spellcheck="true" lang="de"></textarea><div class="mut" id="recLive" aria-live="polite" style="min-height:1.4em;font-style:italic"></div></div>
-    <div id="fileBox" hidden style="margin-top:12px">
-      <label class="drop" id="fileLbl"><span id="fileTxt">Bilder hinzufügen</span><input type="file" id="fIn" multiple></label>
-      <div class="thumbs" id="thumbs"></div>
-      <div class="mut" id="fileMsg" role="status"></div>
-    </div>
-    <div class="nav"><button id="bPrev">‹ Zurück</button><button class="pri" id="bNext">Weiter ›</button></div>
-  </div>
-</section>
-
-<style>
+/* Liste */
 .plist{list-style:none;padding:0;margin:0}
-.plist button{display:grid;grid-template-columns:2em 1fr auto;gap:10px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;padding:10px 0;min-height:52px}
+.plist li+li{border-top:1px solid var(--line)}
+.plist button{display:grid;grid-template-columns:1.5em 1fr auto;gap:12px;align-items:center;width:100%;border:0;background:transparent;border-radius:12px;text-align:left;padding:10px 6px;min-height:56px;font-weight:400}
+.plist button[aria-current=step]{background:color-mix(in srgb,var(--acc) 9%,transparent)}
 .plist .s{font-size:13px;color:var(--mut);overflow-wrap:anywhere}
-.dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--mut)}
-.dot.ok{background:var(--acc);border-color:var(--acc)}
-</style>
-<style>
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--line)}
+.dot.ok{background:var(--ok);border-color:var(--ok)}
+/* Dokument */
 .dochead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .dochead h2{margin:0}
-.paper{background:#fff;color:#111;border-radius:10px;padding:22px 18px;font:13px/1.45 Calibri,Carlito,Arial,sans-serif;max-height:62vh;overflow:auto;box-shadow:0 1px 0 var(--line);color-scheme:light}
+.paper{background:#fff;color:#111;border-radius:14px;padding:22px 18px;font:13px/1.45 Calibri,Carlito,Arial,sans-serif;max-height:calc(100dvh - 230px);overflow:auto;box-shadow:var(--sh);color-scheme:light}
 .paper p{margin:0 0 6px;min-height:1em;overflow-wrap:anywhere}
 .paper p.h{font-weight:700;font-size:16px;margin-top:8px}
 .paper table{border-collapse:collapse;width:100%;margin:4px 0 8px;table-layout:fixed}
@@ -170,55 +146,147 @@ body:not(.locked) #lock{display:none}
 .paper .pt{background:rgba(255,46,126,.07);border-bottom:1.5px dashed #ff2e7e;cursor:pointer;border-radius:2px}
 .paper span.pt{padding:0 .5em;margin:0 .1em}
 .paper div.pt{display:block;padding:2px}
-.paper .cur{background:rgba(255,46,126,.25);outline:2px solid #ff2e7e;outline-offset:1px}
+.paper .cur{background:rgba(255,46,126,.22);outline:2px solid #ff2e7e;outline-offset:1px}
 .paper .rd{background:#fff3a8}
 .paper mark{background:transparent;color:inherit}
+/* Abschluss */
+#secOut .row button{flex:1 1 200px}
+.okbox{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:14px;background:var(--card2);margin:14px 0;color:var(--ink);font-size:16px}
+progress{accent-color:var(--acc)}
 </style>
+</head>
+<body class="locked" data-view="fill">
+<div id="lock"><form id="lockForm" autocomplete="off">
+  <img src="icon-192.png" alt="" width="64" height="64" style="border-radius:16px;display:block;margin-bottom:14px"><h1 id="lockTitle">Gesperrt</h1>
+  <p class="mut" id="lockText"></p>
+  <label for="pw1">Passwort</label><input id="pw1" type="password">
+  <div id="pw2wrap" hidden><label for="pw2" style="margin-top:10px">Passwort wiederholen</label><input id="pw2" type="password"></div>
+  <div id="lockErr" role="alert"></div>
+  <button class="pri" id="lockBtn" style="width:100%;margin-top:6px;min-height:52px">Entsperren</button>
+</form></div>
+
+<header class="appbar">
+  <img src="icon-180.png" alt="">
+  <div class="t"><b>IMS IBN &amp; Bericht</b><span class="mut" id="tplLine">Noch kein Formular gewählt</span></div>
+  <button id="bLock" class="iconbtn ghost" aria-label="Sperren"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
+</header>
+
+<div class="app">
+<div class="view" data-view="fill">
+<section id="secTpl" class="card">
+  <div class="kicker">Formular</div>
+  <label class="drop"><span id="tplPick">Word-Formular auswählen (.docx / .dotx)</span>
+    <input type="file" id="tpl" accept=".docx,.dotx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+  </label>
+  <div class="msg" id="tplMsg" role="status"></div>
+  <div id="cleanHint"></div>
+  <div class="row" id="tplTools" hidden style="margin-top:12px"><button id="bClean">Dokument bereinigen</button><button id="bTplDl">Leere Vorlage speichern</button></div>
+  <div id="cleanBox"></div>
+</section>
+
+<section id="secJob" class="card" hidden>
+  <div class="kicker">Auftrag</div>
+  <b style="font-size:19px" id="jobQ">Ist das eine IBN oder ein Serviceauftrag?</b>
+  <div class="yn"><button id="jIbn" aria-pressed="false">IBN</button><button id="jSrv" aria-pressed="false">Serviceauftrag</button></div>
+  <label for="jName">Name des Hauptordners</label><input id="jName" placeholder="z. B. IBN 4711 Kunde">
+  <div id="ibnBox" hidden>
+    <div class="xf"><b id="faName">final acceptance</b><label class="drop">Dateien auswählen<input type="file" id="xFa" multiple></label><ul class="xl" id="lFa"></ul></div>
+    <div class="xf"><b id="ecName">endcheck</b><label class="drop">Dateien auswählen<input type="file" id="xEc" multiple></label><ul class="xl" id="lEc"></ul></div>
+  </div>
+  <details class="tr"><summary>Ordnerstruktur anzeigen</summary><div class="tree" id="tree"></div></details>
+  <div class="mut" id="jobMsg" role="status"></div>
+</section>
+
+<section id="secStep" class="card step" hidden>
+  <div class="step-top"><span class="pill" id="stepNo"></span><span class="mut" id="stepDone"></span></div>
+  <div class="prog"><i id="progBar"></i></div>
+  <h2 id="stepLabel"></h2>
+  <div class="mut" id="stepHint"></div>
+  <div class="seg" id="seg" role="group" aria-label="Art des Punktes">
+    <button data-t="text">Text</button><button data-t="img">Bilder</button><button data-t="mess">Messwerte</button><button data-t="check">Ja/Nein</button>
+  </div>
+  <div class="voice"><button id="bMic" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Sprechen</span></button><button id="bSpeak" class="ghost" aria-label="Frage vorlesen">🔊 Frage</button><button id="bAnsRead" class="ghost" aria-label="Antwort vorlesen">🔁 Antwort</button></div>
+  <div id="recState"></div>
+  <div id="ynBox" class="yn" hidden><button id="bYes" aria-pressed="false">Ja</button><button id="bNo" aria-pressed="false">Nein</button></div>
+  <div id="pickBox" class="yn pick" hidden></div>
+  <div id="txtBox"><label for="ans" id="ansLbl">Antwort</label><textarea id="ans" autocapitalize="sentences" spellcheck="true" lang="de"></textarea><div class="mut" id="recLive" aria-live="polite" style="font-style:italic;margin-top:4px"></div></div>
+  <div id="fileBox" hidden style="margin-top:12px">
+    <label class="drop" id="fileLbl"><span id="fileTxt">Bilder hinzufügen</span><input type="file" id="fIn" multiple></label>
+    <div class="thumbs" id="thumbs"></div>
+    <div class="mut" id="fileMsg" role="status"></div>
+  </div>
+  <div class="nav"><button id="bPrev">‹ Zurück</button><button class="pri" id="bNext">Weiter ›</button></div>
+</section>
+</div>
+
+<div class="view" data-view="doc">
 <section id="secDoc" hidden>
   <div class="dochead"><h2>Dokument (live)</h2><div class="row"><button id="bRead">▶ Vorlesen</button><button id="bStop" hidden>■ Stopp</button></div></div>
   <div class="paper" id="docView" aria-live="off"></div>
-  <p class="mut" style="margin-top:8px">Markierte Stellen sind die Punkte zum Ausfüllen – antippen, um direkt dorthin zu springen. Die Ansicht ist vereinfacht; das Word-Dokument behält das Original-Layout.</p>
+  <p class="mut" style="margin-top:10px">Markierte Stellen sind die Punkte zum Ausfüllen – antippen, um direkt dorthin zu springen. Die Ansicht ist vereinfacht; das Word-Dokument behält das Original-Layout.</p>
 </section>
+</div>
 
-<section id="secList" hidden>
+<div class="view" data-view="list">
+<section id="secList" class="card" hidden>
   <h2>Alle Punkte</h2>
+  <p class="mut" style="margin:-4px 0 8px">Antippen zum Bearbeiten – oder per Sprache: „gehe zu Messwerte“, „gehe zu Punkt 5“.</p>
   <ul class="plist" id="plist"></ul>
 </section>
+</div>
 
-<section id="secOut" hidden>
+<div class="view" data-view="out">
+<section id="secOut" class="card" hidden>
   <h2>Freigeben &amp; Auftragsordner erstellen</h2>
   <div class="mut" id="outSum"></div>
-  <label class="chk card" style="margin:14px 0"><input type="checkbox" id="okChk"><span>Ich habe alle Punkte geprüft und gebe das Formular frei.</span></label>
-  <div class="row"><button class="pri" id="bMake" disabled>Auftragsordner als ZIP speichern</button><button id="bDoc" disabled>Nur Word-Datei</button><button id="bNew">Neues Formular ausfüllen</button></div>
+  <label class="okbox"><input type="checkbox" id="okChk"><span>Ich habe alle Punkte geprüft und gebe das Formular frei.</span></label>
+  <div class="row"><button class="pri" id="bMake" disabled>Auftragsordner als ZIP speichern</button><button id="bDoc" disabled>Nur Word-Datei</button></div>
   <p class="mut" id="outHow"></p>
   <div class="msg" id="outMsg" role="status"></div>
+  <div class="row" style="margin-top:16px"><button class="ghost" id="bNew">Neues Formular ausfüllen</button></div>
   <div id="newBox"></div>
 </section>
+</div>
 
-<section>
-  <h2>Einstellungen &amp; Sicherheit</h2>
-  <label class="chk"><input type="checkbox" id="sSpeak"><span>Frage bei jedem Punkt vorlesen (läuft auf dem Gerät)</span></label>
-  <label class="chk"><input type="checkbox" id="sNorm"><span>Zahlen und Satzzeichen beim Diktieren umwandeln<br><span class="mut">„zwei Punkt fünf“ → 2.5 · „eins Komma fünf“ → 1,5 · „zweihundertdreißig“ → 230 · „Punkt“ → . · „Komma“ → , · „Doppelpunkt“ → : · „neue Zeile“ · „minus“, „Prozent“, „Grad Celsius“</span></span></label>
-  <label class="chk"><input type="checkbox" id="sRec"><span>Spracherkennung des Browsers nutzen, falls Whisper aus ist (🎤-Knopf, Befehle „weiter“, „zurück“, „neue Zeile“)<br><span class="mut">Achtung: Je nach Browser wird die Sprache dafür an Server von Google oder Apple geschickt. Für maximale Sicherheit aus lassen und das Mikrofon der Bildschirmtastatur verwenden.</span></span></label>
-  <div class="card" id="whBox" style="margin:12px 0">
-    <label class="chk"><input type="checkbox" id="sWh"><span><b>Offline-Spracherkennung (Whisper)</b> für den 🎤-Knopf<br><span class="mut">Läuft komplett auf diesem Gerät, auch im Flugmodus – der Ton verlässt das iPhone nie. Sprich ganz normal und mach kurze Pausen; Befehle: „weiter“, „zurück“, „neue Zeile“, „stopp“, bei Ankreuzfeldern „ja“ / „nein“.</span></span></label>
+<div class="view" data-view="set">
+<section class="card" id="secSet">
+  <h2>Sprache</h2>
+  <label class="chk"><input type="checkbox" id="sSpeak"><span>Frage bei jedem Punkt vorlesen<span class="mut">Läuft auf dem Gerät.</span></span></label>
+  <label class="chk"><input type="checkbox" id="sNorm"><span>Zahlen und Satzzeichen beim Diktieren umwandeln<span class="mut">„zwei Punkt fünf“ → 2.5 · „eins Komma fünf“ → 1,5 · „zweihundertdreißig“ → 230 · „Punkt“ → . · „Komma“ → , · „Doppelpunkt“ → : · „neue Zeile“ · „nächste Spalte“ → | · „minus“, „Prozent“, „Grad Celsius“</span></span></label>
+  <label class="chk"><input type="checkbox" id="sRec"><span>Spracherkennung des Browsers nutzen, falls Whisper aus ist<span class="mut">Achtung: Je nach Browser wird die Sprache dafür an Server von Google oder Apple geschickt. Für maximale Sicherheit aus lassen.</span></span></label>
+</section>
+<section class="card">
+  <div id="whBox">
+    <label class="chk"><input type="checkbox" id="sWh"><span><b>Offline-Spracherkennung (Whisper)</b> für den 🎤-Knopf<br><span class="mut">Läuft komplett auf diesem Gerät, auch im Flugmodus – der Ton verlässt das iPhone nie. Sprich ganz normal und mach kurze Pausen; Befehle: „weiter“, „zurück“, „neue Zeile“, „stopp“, „gehe zu Messwerte“ oder „gehe zu Punkt 5“; bei Auswahlfeldern die Antwort, z. B. „ja“.</span></span></label>
     <label class="chk"><input type="checkbox" id="sWhSmall"><span>Genaueres Modell „small“ verwenden<br><span class="mut" id="whSmallHint">Erkennt besser, ist aber deutlich langsamer und braucht viel Arbeitsspeicher – auf älteren iPhones kann die App dabei abstürzen.</span></span></label>
-    <div class="row" style="margin-top:8px"><button id="whLoad">Sprachmodell laden</button><button id="whDel">Vom Gerät löschen</button></div>
+    <div class="row" style="margin-top:10px"><button id="whLoad">Sprachmodell laden</button><button id="whDel">Vom Gerät löschen</button></div>
     <progress id="whProg" max="1" value="0" hidden style="width:100%;margin-top:8px"></progress>
     <div class="mut" id="whMsg" role="status" style="margin-top:6px"></div>
   </div>
+</section>
+<section class="card">
+  <h2>Sicherheit</h2>
   <p class="mut">Alles – Formular, Antworten, Bilder, Messwerte – liegt nur auf diesem Gerät, verschlüsselt mit deinem Passwort (AES-256). Die App baut keine Internetverbindung auf – außer zum einmaligen Laden des Sprachmodells, und das nur von ihrer eigenen Adresse. Bilder werden neu gespeichert, dabei gehen Ortsdaten (GPS) und andere Metadaten verloren. Nach 15 Minuten ohne Eingabe sperrt sie sich.</p>
   <div class="row"><button id="bPw">Passwort ändern</button><button id="bWipe">Alles löschen</button></div>
   <div id="pwBox"></div>
   <div class="mut" id="secMsg" role="status" style="margin-top:8px"></div>
 </section>
-</main>
+</div>
+</div>
+
+<nav class="tabbar" aria-label="Bereiche">
+  <button data-v="fill" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16v4zM14 6l4 4"/></svg>Ausfüllen</button>
+  <button data-v="doc" data-need><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg>Dokument</button>
+  <button data-v="list" data-need><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Punkte</button>
+  <button data-v="out" data-need><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Abschluss</button>
+  <button data-v="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L15 3h-4l-.3 2.6a7 7 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1L11 21h4l.3-2.6a7 7 0 0 0 1.7-1l2.4 1 2-3.4z"/></svg>Einstellungen</button>
+</nav>
 <div id="saveBar" hidden role="dialog" aria-label="Datei sichern"><span>Bereit: <b id="saveName"></b></span><button class="pri" id="saveGo">📤 Sichern / Teilen</button><button id="saveX" aria-label="Schließen">✕</button></div>
 <div id="updBar" hidden role="dialog" aria-label="Update"><span>Eine neue Version der App ist bereit.</span><button class="pri" id="updGo">Jetzt aktualisieren</button></div>
 
 <script src="jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG"></script>
 <script src="pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"></script>
 <script src="whisper.js" integrity="sha384-pYCPzCvl6ebeoJVQjlTnq5Ixrthv01mGoBNOqzdcFnocbCNcKruorNXJuSspBVxT"></script>
-<script src="app.js" integrity="sha384-3L4jGZW2On8UjMmJ2WwuWusKwr5ADVaP1tde3QMvPuOilzKQ9x81LNVOEk6cf1a+"></script>
+<script src="app.js" integrity="sha384-lXPXI9OJNZMDMD0llI/gmB+B0HQ5ycZu1NcZcUsdgu+uM+zEjlnuOmQbVsc6cUh7"></script>
 </body>
 </html>

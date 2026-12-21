@@ -23,7 +23,7 @@ const putJ=(k,o)=>putB(k,te.encode(JSON.stringify(o))),getJ=async k=>{const b=aw
 let saveQ=Promise.resolve();const queue=fn=>(saveQ=saveQ.then(fn).catch(e=>$('secMsg').textContent='Speichern fehlgeschlagen: '+e.message));
 
 // ---------- Zustand ----------
-const fresh=()=>({tplName:null,points:[],ans:{},idx:0,set:{speak:true,rec:false,norm:true,wh:false,whSmall:false},job:{kind:null,name:''},extra:{fa:[],ec:[]}});
+const fresh=()=>({tplName:null,points:[],ans:{},idx:0,set:{speak:true,rec:false,norm:true,wh:false,whSmall:false},lang:'de',job:{kind:null,name:''},extra:{fa:[],ec:[]}});
 let S=fresh(),tplBytes=null;const urls={};
 let mt;function saveMeta(){schedPrev();clearTimeout(mt);mt=setTimeout(()=>{if(KEY){const snap=JSON.parse(JSON.stringify(S));queue(()=>putJ('meta',snap))}},400)}
 const A=pid=>S.ans[pid]||(S.ans[pid]={text:'',check:null,files:[]});
@@ -71,22 +71,34 @@ async function openDocx(bytes){
   if(xml.getElementsByTagName('parsererror').length)throw new Error('Word-Datei konnte nicht gelesen werden.');
   return{z,xml};
 }
-const guessType=l=>/bild|foto|photo|abbildung|image|aufnahme/i.test(l)?'img':/messwert|messung|messdaten|messprotokoll|werte|measure/i.test(l)?'mess':'text';
+const guessType=l=>/bild|foto|photo|picture|abbildung|image|aufnahme|hardcop|screenshot/i.test(l)?'img':/messwert|messung|messdaten|messprotokoll|werte|measur/i.test(l)?'mess':'text';
 function findPoints(xml){
   const body=xml.documentElement,found=[];
-  all(body,'sdt').forEach((sdt,i)=>{
+  realSdts(body).forEach((sdt,i)=>{
     if(sdt.getElementsByTagNameNS(W,'sdt').length)return;const content=kid(sdt,'sdtContent');if(!content||kids(content,'tr').length)return;
-    const pr=kid(sdt,'sdtPr'),alias=wv(kid(pr,'alias')),tag=wv(kid(pr,'tag'));
+    const pr=kid(sdt,'sdtPr'),alias=wv(kid(pr,'alias')),tg=wv(kid(pr,'tag')),tag=tg&&!/^imsv:/.test(tg)?tg:null;
     const isCheck=[...(pr?.children||[])].some(c=>c.localName==='checkbox'),isPic=!!kid(pr,'picture');
-    const ph=all(content,'t').map(t=>t.textContent).join('').trim();
-    found.push({id:'sdt:'+i,el:sdt,label:alias||tag||ph.slice(0,60)||('Feld '+(i+1)),hint:ph&&ph!==alias&&ph!==tag?ph:'',kind:isCheck?'check':isPic?'img':''})});
+    const ph=(tg&&/^imsv:/.test(tg))?tg.slice(5):all(content,'t').map(t=>t.textContent).join('').trim();
+    let label=alias||tag||'';
+    // Feld ohne Namen in einer Tabellenzeile (z. B. Datum „tt.mm.jj“): Beschriftung der Zeile nehmen
+    if(!label&&!isCheck){const tc=up(sdt,'tc')||kids(content,'tc')[0],tr=up(sdt,'tr');const c0=tr&&kids(tr,'tc')[0];
+      if(c0&&c0!==tc){let l=txtOf(c0).replace(/\s*:$/,'');if(/^[a-zäöü]/.test(l)){let r=tr.previousElementSibling;while(r){const t=kids(r,'tc')[0]&&txtOf(kids(r,'tc')[0]);if(t){l=t.split(' ')[0]+' '+l;break}r=r.previousElementSibling}}label=l}}
+    found.push({id:'sdt:'+i,el:sdt,label:label||ph.slice(0,60)||('Feld '+(i+1)),hint:ph&&ph!==label?ph:'',kind:isCheck?'check':isPic?'img':'',noName:!alias&&!tag});});
+  // mehrere unbenannte Kästchen in einem Absatz = eine Auswahl (z. B. „Arbeiten abgeschlossen: ☐ Ja ☐ Nein ☐ Prüfen“)
+  const groups=new Map();for(const f of found)if(f.kind==='check'&&f.noName){const p=up(f.el,'p');if(p){if(!groups.has(p))groups.set(p,[]);groups.get(p).push(f)}}
+  for(const [p,fs] of groups){if(fs.length<2)continue;const txt=x=>{let s='';for(const c of x.children){if(c.namespaceURI!==W)continue;if(c.localName==='sdt')s+='\u0001';else if(c.localName==='r')s+=[...c.children].map(n=>n.localName==='t'?n.textContent:n.localName==='tab'?' ':'').join('')}return s};
+    const parts=txt(p).split('\u0001');const opts=fs.map((f,k)=>({i:+f.id.slice(4),label:tidy(parts[k+1]||'Option '+(k+1))}));
+    const label=tidy(parts[0]).replace(/\s*:$/,'')||'Auswahl';fs.forEach(f=>f.skip=true);
+    found.push({id:'pick:'+fs[0].id.slice(4),el:fs[0].el,label,hint:opts.map(o=>o.label).join(' / '),kind:'pick',opts})}
   all(body,'fldChar').forEach((fc,i)=>{if(wa(fc,'fldCharType')!=='begin')return;const ff=kid(fc,'ffData');if(!ff)return;
     const tIn=kid(ff,'textInput'),cb=kid(ff,'checkBox');if(!tIn&&!cb)return;const name=wv(kid(ff,'name'));const help=wv(kid(ff,'statusText'))||wv(kid(ff,'helpText'))||'';
     found.push({id:'ff:'+i,el:fc,label:help||name||('Formularfeld '+(i+1)),hint:help&&name?name:'',kind:cb?'check':''})});
   const seen=new Set();
   all(body,'p').forEach(p=>{for(const m of ownText(p).matchAll(PH)){const n=(m[1]||m[2]||m[3]).trim();if(seen.has(n))continue;seen.add(n);found.push({id:'ph:'+n,el:p,label:n,hint:'',kind:''})}});
-  found.sort((a,b)=>a.el===b.el?0:(a.el.compareDocumentPosition(b.el)&Node.DOCUMENT_POSITION_FOLLOWING)?-1:1);
-  return found.map(({el,kind,...p})=>({...p,ctx:ctxFor(p,el),type:kind||guessType(p.label+' '+p.hint)}));
+  for(const r of layFind(xml))found.push({id:r.id,el:r.el,label:r.label,opts:r.opts,hint:r.k==='g'?'Spalten: '+r.cols.join(' | ')+' – eine Zeile pro Eintrag, Spalten mit „|“ trennen oder „nächste Spalte“ sagen.':r.hint,kind:r.type,lay:r.k,cols:r.cols,ctxT:r.k==='g'||r.k==='b'||r.k==='s'?r.hint:''});
+  const list=found.filter(f=>!f.skip);
+  list.sort((a,b)=>a.el===b.el?0:(a.el.compareDocumentPosition(b.el)&Node.DOCUMENT_POSITION_FOLLOWING)?-1:1);
+  return list.map(({el,kind,noName,skip,ctxT,...p})=>({...p,ctx:p.lay?(p.lay==='g'?ctxT:''):ctxFor(p,el),type:kind||guessType(p.label+' '+p.hint)}));
 }
 const tidy=s=>String(s||'').replace(/[\u2002\u00A0\s]+/g,' ').trim();
 const up=(el,n)=>{let x=el.parentNode;while(x&&!(x.namespaceURI===W&&x.localName===n))x=x.parentNode;return x};
@@ -108,20 +120,92 @@ function ctxFor(pt,el){try{
   else if(!para||!txt){const start=para||el;let x=start.previousElementSibling;const plain=y=>y.localName==='p'&&tidy(ownText(y))&&!all(y,'sdt').length&&!all(y,'fldChar').length&&!PH.test(ownText(y))&&(PH.lastIndex=0,true);while(x&&!plain(x)){PH.lastIndex=0;x=x.previousElementSibling}PH.lastIndex=0;if(x)parts.push(tidy(ownText(x)))}
   if(txt)parts.push(txt);return [...new Set(parts.filter(Boolean))].join(' – ').slice(0,180)}catch(e){return''}
 }
+// ---------- IMS-Vorlagen: Felder aus Tabellen und Abschnitten ----------
+// Erkennt: „Beschriftung: | leere Zelle“, Beschreibungs-Tabellen (fette Kopfzeile + leere Zeilen),
+// Tabellen mit Spalten (fette Kopfzeile + leere Zeilen) und Abschnitte unter Überschriften mit leeren Zeilen (Bilder, Messwerte …).
+// Ausgefüllte Bereiche werden in ein unsichtbares Inhaltssteuerelement „ims:<Anzahl Leerzeilen>:<Punkt>“ gepackt,
+// damit „Bereinigen“ genau den Rohzustand wiederherstellen kann. Zusätzliche Tabellenzeilen tragen ein verstecktes Lesezeichen „_ims_add…“.
+const IMS_RE=/^ims:(\d+)(?::(.*))?$/;
+const tagOf=s=>wv(kid(kid(s,'sdtPr'),'tag'))||'';
+const isIms=s=>!!s&&s.localName==='sdt'&&IMS_RE.test(tagOf(s));
+const realSdts=el=>all(el,'sdt').filter(s=>!isIms(s)&&!inIms(s,null));
+function inIms(n,stop){for(let x=n.parentNode;x&&x!==stop&&x.nodeType===1;x=x.parentNode)if(isIms(x))return true;return false}
+function txtOf(el){let s='';(function w(n){for(const c of n.children){if(c.namespaceURI!==W)continue;const ln=c.localName;if(ln==='t')s+=c.textContent;else if(ln==='tab')s+=' ';else if(!(ln==='sdt'&&isIms(c)))w(c)}})(el);return tidy(s)}
+const hasPic=el=>[...el.getElementsByTagNameNS(W,'drawing'),...el.getElementsByTagNameNS(W,'pict'),...el.getElementsByTagNameNS(W,'object')].some(d=>!inIms(d,el));
+const blank=el=>!txtOf(el)&&!hasPic(el)&&!realSdts(el).filter(s=>el.contains(s)).length&&!all(el,'tbl').some(t=>!inIms(t,el));
+const brk=p=>!!kid(kid(p,'pPr'),'sectPr')||all(p,'br').some(b=>wa(b,'type')==='page')||all(p,'fldChar').length>0;
+const isHead=p=>p.localName==='p'&&/berschrift|heading/i.test(wv(kid(kid(p,'pPr'),'pStyle'))||'')&&!!txtOf(p);
+function boldRow(tr){const rs=all(tr,'r').filter(r=>all(r,'t').some(t=>t.textContent.trim()));if(!rs.length)return false;return rs.every(r=>{const b=kid(kid(r,'rPr'),'b');return!!b&&!/^(0|false)$/.test(wv(b)||'')})}
+const isClone=r=>all(r,'bookmarkStart').some(b=>/^_ims_add/.test(wa(b,'name')||''));
+function layFind(xml){
+  const body=kid(xml.documentElement,'body')||xml.documentElement,out=[],ids=new Set(),used=new Set();
+  const uid=(k,l)=>{const b='lay:'+k+':'+(l.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'').slice(0,36)||'x');let id=b,i=2;while(ids.has(id))id=b+'-'+i++;ids.add(id);return id};
+  const top=el=>{let x=el;while(x.parentNode&&x.parentNode!==body)x=x.parentNode;return x};
+  const headOf=el=>{let x=top(el).previousElementSibling;while(x&&!isHead(x))x=x.previousElementSibling;return x};
+  const hintOf=(h,stop)=>{const a=[];let x=h&&h.nextElementSibling;while(x&&x!==stop&&a.join(' ').length<240){if(x.localName==='p'&&!isHead(x)&&!realSdts(x).length){const t=txtOf(x);if(t&&t!=='.')a.push(t)}x=x.nextElementSibling}return a.join(' ').slice(0,240)};
+  const C=r=>kids(r,'tc');
+  for(const tbl of all(body,'tbl')){if(inIms(tbl,body))continue;const rows=kids(tbl,'tr');if(!rows.length)continue;
+    const H=headOf(tbl),sec=H?txtOf(H):'',hint=H?hintOf(H,top(tbl)):'';
+    if(rows.length>1&&rows.every(r=>C(r).length===1)){let hr=null,b=[];
+      const flush=()=>{if(hr&&b.length){const h=txtOf(hr);const lab=/^(beschreibung|description)$/i.test(h)&&sec?sec+' – '+h:h;out.push({k:'b',id:uid('b',lab),label:lab,el:b[0],rows:b,hint,type:'text'});used.add(tbl)}hr=null;b=[]};
+      for(const r of rows){if(boldRow(r)){flush();hr=r}else if(hr)b.push(r)}flush();if(used.has(tbl))continue}
+    const h0=C(rows[0]);
+    if(rows.length>1&&h0.length>=2&&boldRow(rows[0])){const b=rows.slice(1).filter(r=>C(r).length===h0.length&&!boldRow(r));
+      if(b.length===rows.length-1){const cols=h0.map(txtOf),lab=sec||cols.join(' / ');out.push({k:'g',id:uid('g',lab),label:lab,el:rows[0],rows:b,cols,hint,type:'text'});used.add(tbl);continue}}
+    for(const tr of rows){const c=C(tr);if(c.length!==2)continue;const l=txtOf(c[0]);if(!l||l.length>40||!/:$/.test(l)||realSdts(c[0]).length)continue;
+      if(realSdts(c[1]).filter(s=>c[1].contains(s)).length||all(c[1],'tbl').length)continue;
+      const lab=l.replace(/\s*:$/,'');out.push({k:'c',id:uid('c',lab),label:lab,el:c[1],cell:c[1],hint:'',type:'text'})}}
+  // Ankreuzkästchen als Zeichen (☐ Yes ☐ No ☐ Check) ohne Inhaltssteuerelement
+  for(const p of all(body,'p')){if(realSdts(p).length)continue;const ts=all(p,'t').filter(t=>/^\s*[☐☒]\s*$/.test(t.textContent));if(ts.length<2)continue;
+    let txt='';const marks=[];for(const r of all(p,'r'))for(const c of r.children){if(c.localName==='t'){if(ts.includes(c)){marks.push(txt.length);txt+='\u0001'}else txt+=c.textContent}else if(c.localName==='tab')txt+=' '}
+    const parts=txt.split('\u0001'),lab=tidy(parts[0]).replace(/\s*:$/,'')||'Auswahl';
+    out.push({k:'x',id:uid('x',lab),label:lab,el:p,boxes:ts,opts:parts.slice(1).map((o,k)=>({label:tidy(o)||'Option '+(k+1)})),type:'pick',hint:parts.slice(1).map(tidy).join(' / ')})}
+  const ch=[...body.children];
+  for(let i=0;i<ch.length;i++){const h=ch[i];if(!isHead(h))continue;const hints=[],slots=[];let ok=true,started=false;
+    for(let j=i+1;j<ch.length;j++){const x=ch[j];if(isHead(x))break;
+      if(x.localName==='tbl'){if(used.has(x))ok=false;break}
+      if(x.localName==='sdt'){if(isIms(x)){slots.push(x);started=true;continue}ok=false;break}
+      if(x.localName!=='p'||brk(x))break;
+      if(realSdts(x).filter(s=>x.contains(s)).length){ok=false;break}
+      if(!started&&!blank(x)&&!hasPic(x)){hints.push(txtOf(x));continue}
+      started=true;slots.push(x)}
+    if(ok&&slots.length){const sec=txtOf(h),hint=hints.filter(t=>t!=='.').join(' ').slice(0,240);out.push({k:'s',id:uid('s',sec),label:sec,el:h,slots,hint,type:guessType(sec+' '+hint)})}}
+  return out}
+const serX=n=>n?new XMLSerializer().serializeToString(n):'';
+function unIms(s,F){const c=kid(s,'sdtContent'),p0=c&&all(c,'p')[0],pp=p0?serX(kid(p0,'pPr')):'';const n=+(IMS_RE.exec(tagOf(s))||[])[1]||1;
+  const nodes=F(`<w:p>${pp}</w:p>`.repeat(Math.max(1,n)));nodes.forEach(x=>s.parentNode.insertBefore(x,s));s.remove();return nodes}
+function resetCell(tc,F){let n=0;for(const s of kids(tc,'sdt'))if(isIms(s)){unIms(s,F);n++}
+  if(!blank(tc)){const p0=kids(tc,'p')[0]||all(tc,'p')[0];const pp=p0?serX(kid(p0,'pPr')):'';tc.replaceChildren(...kids(tc,'tcPr'),...F(`<w:p>${pp}</w:p>`));n++}return n}
+function resetSlots(sl,F){let n=0;const out=[];for(const s of sl){if(s.localName==='sdt'){out.push(...unIms(s,F));n++}else out.push(s)}
+  const full=out.filter(p=>!blank(p));if(full.length){n+=full.length;const ref=out[0],pp=serX(kid(out.find(blank)||ref,'pPr'));const keep=out.filter(blank);const add=Math.max(0,4-keep.length);
+    const nodes=F(`<w:p>${pp}</w:p>`.repeat(add));nodes.forEach(x=>ref.parentNode.insertBefore(x,ref));full.forEach(p=>p.remove());return{n,slots:[...nodes,...keep]}}
+  return{n,slots:out}}
+// Bereich auf Rohzustand bringen; liefert Anzahl geleerter Stellen und Bilder
+function layReset(r,F){let n=0,im=0;const pics=el=>el.getElementsByTagNameNS(W,'drawing').length+el.getElementsByTagNameNS(W,'pict').length;
+  if(r.k==='c'){im+=pics(r.cell);n+=resetCell(r.cell,F)}
+  else if(r.k==='b'||r.k==='g'){for(const tr of r.rows)if(isClone(tr)){im+=pics(tr);n++;tr.remove()}r.rows=r.rows.filter(t=>t.isConnected);for(const tr of r.rows)for(const tc of kids(tr,'tc')){im+=pics(tc);n+=resetCell(tc,F)}}
+  else if(r.k==='s'){for(const s of r.slots)im+=pics(s);const x=resetSlots(r.slots,F);r.slots=x.slots;n+=x.n}
+  else if(r.k==='x'){for(const t of r.boxes)if(t.textContent.includes('☒')){t.textContent=t.textContent.replace('☒','☐');n++}}
+  return{n,im}}
+// Sprache der Vorlage (für Ordnernamen)
+function docLang(xml){const t=txtOf(kid(xml.documentElement,'body')||xml.documentElement).toLowerCase();const c=re=>(t.match(re)||[]).length;
+  return c(/\b(the|and|must|customer|report|date|with|for|is|be)\b/g)>c(/\b(und|der|die|das|muss|kunde|bericht|datum|mit|für|ist|werden)\b/g)?'en':'de'}
+const DIRS={de:{pic:'Bilder',mess:'Messwerte',fa:'Endabnahme',ec:'Endkontrolle'},en:{pic:'pictures',mess:'measurements',fa:'final acceptance',ec:'endcheck'}};
+const dirs=()=>DIRS[S.lang==='en'?'en':'de'];
 async function setTemplate(name,bytes,wipe){
   const {xml}=await openDocx(bytes);const pts=findPoints(xml);
   if(!pts.length)throw new Error('In „'+name+'“ wurden keine ausfüllbaren Punkte gefunden. Erkannt werden Inhaltssteuerelemente, Word-Formularfelder und Platzhalter wie {{Befund}}.');
   const keep={};if(!wipe)for(const p of pts){const o=S.points.find(q=>q.id===p.id&&q.label===p.label);if(o){p.type=o.type;if(S.ans[p.id])keep[p.id]=S.ans[p.id]}}
   for(const id in S.ans)if(!keep[id])await dropFiles(S.ans[id]);
   if(wipe){for(const k of['fa','ec'])for(const f of S.extra[k])queue(()=>kdel('x:'+f.id));S.extra={fa:[],ec:[]};S.job={kind:null,name:''}}
-  S.tplName=name;S.points=pts;S.ans=keep;S.idx=0;tplBytes=bytes;await queue(()=>putB('tpl',bytes));saveMeta();return pts}
+  S.lang=docLang(xml);S.tplName=name;S.points=pts;S.ans=keep;S.idx=0;tplBytes=bytes;await queue(()=>putB('tpl',bytes));saveMeta();return pts}
 $('tpl').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;const msg=$('tplMsg');msg.textContent='Lese '+f.name+' …';$('cleanBox').innerHTML='';
   try{const bytes=new Uint8Array(await f.arrayBuffer());const pts=await setTemplate(f.name,bytes,false);
     msg.textContent=pts.length+' Punkte erkannt.';$('tpl').value='';renderAll();
     const c=await cleanDocx(bytes);const tot=c.fields+c.checks+c.imgs;
     $('cleanHint').innerHTML=tot?`<div class="card" style="margin-top:10px"><b>Das Dokument enthält bereits Eintragungen</b> – ${esc(c.fields)} ausgefüllte Felder, ${esc(c.imgs)} Bilder, ${esc(c.checks)} gesetzte Häkchen.<div class="row" style="margin-top:10px"><button class="pri" id="hClean">Jetzt bereinigen</button><button id="hKeep">So lassen</button></div></div>`:'';
     if(tot){$('hClean').onclick=()=>openClean();$('hKeep').onclick=()=>$('cleanHint').innerHTML='';sayText('Das Dokument enthält bereits Eintragungen. Soll ich es bereinigen?')}
-    else{const cnt=t=>S.points.filter(p=>p.type===t).length;sayText('Ich habe das Dokument analysiert und '+S.points.length+' Punkte gefunden: '+[[cnt('text'),'Textfelder'],[cnt('img'),'Bildfelder'],[cnt('mess'),'Messwertfelder'],[cnt('check'),'Ankreuzfelder']].filter(x=>x[0]).map(x=>x[0]+' '+x[1]).join(', ')+'.'+(S.job.kind?'':' Ist das eine IBN oder ein Serviceauftrag?'));if(!S.job.kind)$('secJob').scrollIntoView({behavior:'smooth'});else setTimeout(say,200)}
+    else{const cnt=t=>S.points.filter(p=>p.type===t).length;sayText('Ich habe das Dokument analysiert und '+S.points.length+' Punkte gefunden: '+[[cnt('text'),'Textfelder'],[cnt('img'),'Bildfelder'],[cnt('mess'),'Messwertfelder'],[cnt('check'),'Ankreuzfelder']].filter(x=>x[0]).map(x=>x[0]+' '+x[1]).join(', ')+'.'+(S.job.kind?'':' Ist das eine IBN oder ein Serviceauftrag?'));if(!S.job.kind)reveal($('secJob'));else setTimeout(say,200)}
   }catch(e){msg.textContent=e.message}};
 
 // ---------- Dokument bereinigen ----------
@@ -132,7 +216,10 @@ async function cleanDocx(bytes){
   const ppOf=el=>{const p=el.localName==='p'?el:all(el,'p')[0],pp=p&&kid(p,'pPr');return pp?ser.serializeToString(pp):''};
   const body=xml.documentElement,n={fields:0,checks:0,imgs:0};const BLANK='\u2002'.repeat(5);
   const drawings=el=>el.getElementsByTagNameNS(W,'drawing').length+el.getElementsByTagNameNS(W,'pict').length;
-  for(const sdt of all(body,'sdt').reverse()){
+  // Tabellenzellen, Beschreibungs-Tabellen und Abschnitte der Vorlage auf den Rohzustand
+  for(const r of layFind(xml)){const x=layReset(r,frag);n.fields+=x.n;n.imgs+=x.im}
+  for(const s of all(body,'sdt').filter(isIms)){if(!s.isConnected)continue;n.imgs+=drawings(s);n.fields++;unIms(s,frag)}
+  for(const sdt of realSdts(body).reverse()){
     if(!sdt.isConnected||sdt.getElementsByTagNameNS(W,'sdt').length)continue;const pr=kid(sdt,'sdtPr'),c=kid(sdt,'sdtContent');if(!pr||!c||kids(c,'tr').length)continue;
     const tag=wv(kid(pr,'tag'))||'',cb=[...pr.children].find(x=>x.localName==='checkbox');
     if(cb){const ch=[...cb.children].find(x=>x.localName==='checked');const on=ch&&/^(1|true)$/.test(ch.getAttributeNS(NS.w14,'val')||ch.getAttribute('w14:val')||'');
@@ -142,6 +229,12 @@ async function cleanDocx(bytes){
       const nodes=frag(block?`<w:p>${ppOf(c)}${ph}</w:p>`:ph);nodes.forEach(x=>sdt.parentNode.insertBefore(x,sdt));sdt.remove();continue}
     if(kid(pr,'showingPlcHdr'))continue;
     const im=drawings(c),txt=all(c,'t').map(t=>t.textContent).join('').trim();if(!txt&&!im)continue;n.fields++;n.imgs+=im;
+    // ursprünglichen Text (z. B. „tt.mm.jj“) wiederherstellen
+    const tgv=tag.startsWith('imsv:')?tag.slice(5):null,isDate=!!kid(pr,'date');
+    if(tgv!=null||isDate){const orig=tgv!=null?tgv:(/^[a-z]{2}\.[a-z]{2}\.[a-z]{2,4}$/i.test(txt)?txt:(S.lang==='en'||docLang(xml)==='en'?'dd.mm.yy':'tt.mm.jj'));
+      if(txt===orig&&!im){n.fields--;continue}
+      const rp=serX(kid(pr,'rPr')),p0=all(c,'p')[0],pp=p0?serX(kid(p0,'pPr')):'';const run=`<w:r>${rp}<w:t xml:space="preserve">${xe(orig)}</w:t></w:r>`;
+      c.replaceChildren(...frag(block&&!kids(c,'tc').length?`<w:p>${pp}${run}</w:p>`:run));if(tgv!=null)kids(pr,'tag').forEach(x=>x.remove());continue}
     const tc=kids(c,'tc')[0],host=tc||c;
     if(block){const pp=ppOf(host),keep=tc?kids(tc,'tcPr'):[];host.replaceChildren(...keep,...frag(`<w:p>${pp}</w:p>`))}
     else c.replaceChildren(...frag(`<w:r>${rpOf(c)}<w:t xml:space="preserve">${BLANK}</w:t></w:r>`))}
@@ -173,18 +266,19 @@ $('bClean').onclick=openClean;
 $('bTplDl').onclick=async()=>{const msg=$('tplMsg');try{const c=await cleanDocx(tplBytes);const nm=S.tplName.replace(/\.(docx|dotx)$/i,'')+' leer.docx';download(nm,new Blob([c.bytes],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));msg.textContent='Gespeichert: '+nm}catch(e){msg.textContent='Fehler: '+e.message}};
 
 // ---------- Geführte Eingabe ----------
-const TYPE_Q={text:'Was soll hier stehen?',img:'Bitte füge die Bilder hinzu.',mess:'Bitte füge die Messwerte hinzu, als Datei oder Bild, oder sprich sie.',check:'Ja oder nein?'};
-function isDone(p){const a=S.ans[p.id];if(!a)return false;return p.type==='check'?a.check!=null:!!(a.text.trim()||a.files.length)}
+const TYPE_Q={text:'Was soll hier stehen?',img:'Bitte füge die Bilder hinzu.',mess:'Bitte füge die Messwerte hinzu, als Datei oder Bild, oder sprich sie.',check:'Ja oder nein?',pick:'Bitte wählen.'};
+function isDone(p){const a=S.ans[p.id];if(!a)return false;return p.type==='check'||p.type==='pick'?a.check!=null:!!(a.text.trim()||a.files.length)}
 function renderStep(){
-  const has=S.points.length;$('secDoc').hidden=!has;$('tplTools').hidden=!has;$('secJob').hidden=!has;$('secStep').hidden=!has;$('secList').hidden=!has;$('secOut').hidden=!has;
+  const has=S.points.length;document.body.classList.toggle('has',!!has);$('secTpl').classList.toggle('done-tpl',!!has);$('tplPick').textContent=has?'Anderes Formular wählen':'Word-Formular auswählen (.docx / .dotx)';$('secDoc').hidden=!has;$('tplTools').hidden=!has;$('secJob').hidden=!has;$('secStep').hidden=!has;$('secList').hidden=!has;$('secOut').hidden=!has;
   $('tplLine').textContent=S.tplName?S.tplName+' · '+S.points.length+' Punkte':'Noch kein Formular gewählt';
   if(!has)return;S.idx=Math.max(0,Math.min(S.idx,S.points.length-1));
   const p=cur(),a=A(p.id),done=S.points.filter(isDone).length;
-  $('stepNo').textContent='Punkt '+(S.idx+1)+' von '+S.points.length;$('stepDone').textContent=done+' erledigt';
+  $('stepNo').textContent='Punkt '+(S.idx+1)+' / '+S.points.length;$('stepDone').textContent=done+' von '+S.points.length+' erledigt';
   $('progBar').style.width=(done/S.points.length*100)+'%';
   $('stepLabel').textContent=p.label;$('stepHint').textContent=[p.ctx?'Im Dokument: '+p.ctx:'',p.hint&&!(p.ctx||'').includes(p.hint)?p.hint:''].filter(Boolean).join(' · ');
   for(const b of $('seg').children)b.setAttribute('aria-pressed',b.dataset.t===p.type);
-  $('ynBox').hidden=p.type!=='check';$('txtBox').hidden=p.type==='check';$('fileBox').hidden=!['img','mess'].includes(p.type);
+  $('ynBox').hidden=p.type!=='check';$('txtBox').hidden=p.type==='check'||p.type==='pick';$('pickBox').hidden=p.type!=='pick';$('seg').hidden=p.type==='pick'||!!p.lay;
+  if(p.type==='pick')$('pickBox').innerHTML=p.opts.map((o,k)=>`<button data-k="${k}" aria-pressed="${a.check===k}">${esc(o.label)}</button>`).join('');$('fileBox').hidden=!['img','mess'].includes(p.type);
   $('ansLbl').textContent=p.type==='text'?'Antwort – tippen oder per Mikrofon der Tastatur diktieren':p.type==='img'?'Beschreibung zu den Bildern (optional)':'Messwerte oder Bemerkung (optional) – auch diktieren';
   $('ans').value=a.text;$('bYes').setAttribute('aria-pressed',a.check===true);$('bNo').setAttribute('aria-pressed',a.check===false);
   $('fileTxt').textContent=p.type==='img'?'Bilder hinzufügen (Kamera oder Galerie)':'Messwert-Dateien (CSV, TXT, XLSX) oder Bilder hinzufügen';
@@ -208,9 +302,14 @@ $('ans').onblur=()=>{clearTimeout(normT);applyNorm()};
 $('bAnsRead').onclick=()=>{const t=$('ans').value.trim();sayText(t?'Ich habe notiert: '+t.replace(/\n/g,'. '):'Noch nichts eingetragen.')};
 $('seg').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;cur().type=b.dataset.t;saveMeta();renderAll()};
 const setCheck=v=>{A(cur().id).check=v;saveMeta();renderAll()};
+$('pickBox').onclick=e=>{const b=e.target.closest('[data-k]');if(b)setCheck(+b.dataset.k)};
 $('bYes').onclick=()=>setCheck(true);$('bNo').onclick=()=>setCheck(false);
-function go(i){clearTimeout(normT);applyNorm();stopRec();S.idx=i;saveMeta();renderAll();window.scrollTo({top:$('secStep').offsetTop-8,behavior:'smooth'});say()}
-const next=()=>{if(S.idx<S.points.length-1)go(S.idx+1);else{stopRec();$('secOut').scrollIntoView({behavior:'smooth'})}};
+function go(i){clearTimeout(normT);applyNorm();stopRec();S.idx=i;saveMeta();renderAll();reveal($('secStep'));say()}
+// ---------- Bereiche (Tab-Leiste) ----------
+function view(v){if(document.body.dataset.view===v)return;document.body.dataset.view=v;for(const b of document.querySelectorAll('.tabbar [data-v]'))b.setAttribute('aria-current',b.dataset.v===v?'page':'false');window.scrollTo({top:0});if(v==='doc')schedPrev()}
+function reveal(el){const v=el.closest('.view')?.dataset.view;if(v)view(v);requestAnimationFrame(()=>el.scrollIntoView({behavior:'smooth',block:'start'}))}
+document.querySelector('.tabbar').onclick=e=>{const b=e.target.closest('[data-v]');if(b)view(b.dataset.v)};
+const next=()=>{if(S.idx<S.points.length-1)go(S.idx+1);else{stopRec();reveal($('secOut'))}};
 const prev=()=>{if(S.idx>0)go(S.idx-1)};
 $('bNext').onclick=next;$('bPrev').onclick=prev;
 
@@ -242,7 +341,7 @@ $('fIn').onchange=async ev=>{const p=cur(),a=A(p.id),msg=$('fileMsg');const fs=[
 // ---------- Sprache ----------
 function voice(){const vs=speechSynthesis.getVoices().filter(v=>/^de/i.test(v.lang));return vs.find(v=>v.localService&&/de-DE/i.test(v.lang))||vs.find(v=>v.localService)||null}
 function say(){if(!S.set.speak||!window.speechSynthesis||!cur())return;const p=cur();
-  const cx=p.ctx&&p.ctx!==p.label?' Im Dokument steht: '+p.ctx.replace(/…/g,', Lücke, ')+'.':'';const u=new SpeechSynthesisUtterance('Punkt '+(S.idx+1)+' von '+S.points.length+'. '+p.label+'.'+cx+' '+TYPE_Q[p.type]);u.lang='de-DE';const v=voice();if(v)u.voice=v;else if(speechSynthesis.getVoices().length&&!speechSynthesis.getVoices().some(x=>x.localService))return;
+  const cx=p.ctx&&p.ctx!==p.label?' Im Dokument steht: '+p.ctx.replace(/…/g,', Lücke, ')+'.':'';const u=new SpeechSynthesisUtterance('Punkt '+(S.idx+1)+' von '+S.points.length+'. '+p.label+'.'+cx+' '+(p.type==='pick'?'Bitte wählen: '+p.opts.map(o=>o.label).join(', ')+'.':p.lay==='g'?'Eine Zeile pro Eintrag, Spalten: '+p.cols.join(', ')+'.':TYPE_Q[p.type]));u.lang='de-DE';const v=voice();if(v)u.voice=v;else if(speechSynthesis.getVoices().length&&!speechSynthesis.getVoices().some(x=>x.localService))return;
   u.onend=()=>{if((whOn()||S.set.rec)&&p.type!=='img'&&cur()===p)startRec()};speechSynthesis.cancel();speechSynthesis.speak(u)}
 $('bSpeak').onclick=()=>{const s=S.set.speak;S.set.speak=true;say();S.set.speak=s};
 // ---------- Gesprochene Zahlen und Satzzeichen umwandeln ----------
@@ -258,6 +357,7 @@ function pNum0(s){if(s==='')return 0;const m=s.match(/^(.*?)tausend(.*)$/);if(m)
 const ARTICLE=/^(ein|eine)$/i;
 const SIGNS={punkt:'.',komma:',',doppelpunkt:':',fragezeichen:'?',ausrufezeichen:'!',semikolon:';',strichpunkt:';',bindestrich:'-',schrägstrich:'/',prozent:'%'};
 function normSpeech(text){
+  text=text.replace(/[^\S\n]*\b(nächste|neue) spalte\b[.,]?[^\S\n]*/gi,' | ');
   const tk=(text.match(/\n|[^\S\n]+|[\p{L}]+|\d+(?:[.,]\d+)*|[^\s\p{L}\d]/gu)||[]).map(t=>({t,k:t==='\n'?'nl':/^\s+$/.test(t)?'ws':/^\p{L}+$/u.test(t)?'w':/^\d/.test(t)?'n':'p'}));
   const nxt=(i,d=1)=>{let j=i+d;while(tk[j]&&(tk[j].k==='ws'||tk[j].k==='x'))j+=d;return j};
   // 1) Zahlwörter (auch über Leerzeichen hinweg: „zwei tausend fünfhundert“)
@@ -298,11 +398,13 @@ function openRec(){const C=SR(),p=cur();if(!p)return;const r=new C();rec=r;r.lan
       if(!res.isFinal){inter+=(inter?' ':'')+t;continue}
       const c=t.toLowerCase().replace(/[.!?,;:]+$/,'').trim();
       if(/^(neue zeile|neuer absatz|absatz)$/.test(c)){fin.push('\n');continue}
+      if(GOTO.test(c)&&findPoint(GOTO.exec(c)[1])>=0){if(!done.has(i)){done.add(i);cmd='goto:'+c}continue}
       if(/^(weiter|nächster punkt|zurück|stopp|stop|fertig)$/.test(c)||(p.type==='check'&&/^(ja|nein)$/.test(c))){if(!done.has(i)){done.add(i);cmd=c}continue}
       fin.push(t)}
     let add=fin.reduce((a,t)=>t==='\n'?a.replace(/ $/,'')+'\n':joinT(a,t),'');let text=joinT(recBase,add);if(S.set.norm)text=normSpeech(text);
     if(p.type!=='check'){$('ans').value=text;A(p.id).text=text;saveMeta();renderList()}
     $('recLive').textContent=inter?'… '+(S.set.norm?normSpeech(inter):inter):'';
+    if(cmd&&cmd.startsWith('goto:')){goSpoken(cmd.slice(5));return}
     if(cmd){if(cmd==='zurück')prev();else if(/^(stopp|stop|fertig)$/.test(cmd))stopRec();else if(cmd==='ja'||cmd==='nein'){stopRec();setCheck(cmd==='ja')}else next()}};
   r.onerror=e=>{if(rec!==r)return;if(e.error==='no-speech'||e.error==='aborted')return;recWant=false;
     $('recState').textContent=e.error==='not-allowed'||e.error==='service-not-allowed'?'Mikrofon nicht erlaubt – bitte in den Browser-Einstellungen freigeben, oder das Mikrofon der Tastatur nutzen.':e.error==='network'?'Die Spracherkennung dieses Browsers braucht Internet – nutze das Mikrofon der Tastatur.':'Spracherkennung: '+e.error};
@@ -313,12 +415,27 @@ $('bMic').onclick=()=>(rec||(WH&&WH.listening))?stopRec(true):startRec();
 // ---------- Offline-Spracherkennung (Whisper, läuft auf dem Gerät) ----------
 const WH=window.IMSWhisper||null;let whHave={base:false,small:false};
 const whModel=()=>S.set.whSmall?'small':'base';
-const whOn=()=>!!(WH&&WH.available&&S.set.wh&&whHave[whModel()]);
+function whOn(){return!!(WH&&WH.available&&S.set.wh&&whHave[whModel()])}
 const getAns=p=>A(p.id).text||'';
 function setAns(p,t){A(p.id).text=t;if(cur()===p)$('ans').value=t;saveMeta();renderList()}
 // Whisper hängt an jeden Abschnitt selbst einen Punkt an. Mit „Zahlen und Satzzeichen umwandeln“ gilt nur der gesprochene („… Punkt“).
 const whClean=t=>S.set.norm?t.replace(/\s*[.!?…]+$/,'').trim():t;
+// „gehe zu Messwerte“, „spring zu Punkt 5“, „zeige Bilder“ …
+const GOTO=/^(?:geh(?:e)?|spring(?:e)?|wechsle|wechsel|navigiere)\s+(?:mal\s+|bitte\s+)?(?:zu(?:m|r)?|auf|nach|in|zu dem|zu der)?\s*(?:den\s+|die\s+|das\s+)?(.+)$/;
+const nrm=x=>x.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N} ]+/gu,' ').replace(/\s+/g,' ').trim();
+function findPoint(q){q=nrm(q).replace(/^(punkt|feld|abschnitt|nummer)\s+/,'');if(!q)return-1;
+  const d=/^\d+$/.test(q)?+q:pNum(q.replace(/\s+/g,''));if(d!=null&&d>=1&&d<=S.points.length)return d-1;
+  const qw=q.split(' ').filter(w=>w.length>1);let best=-1,bs=0;
+  S.points.forEach((p,i)=>{const l=nrm(p.label);if(!l)return;let sc=0;if(l===q)sc=100;else if(l.startsWith(q))sc=80;else if(l.includes(q))sc=60;
+    else{const lw=l.split(' ');const hit=qw.filter(w=>lw.some(x=>x.startsWith(w.slice(0,Math.max(4,Math.ceil(w.length*.7))))||w.startsWith(x.slice(0,Math.max(4,Math.ceil(x.length*.7)))))).length;sc=qw.length?hit/qw.length*50:0}
+    if(sc>bs){bs=sc;best=i}});
+  return bs>=25?best:-1}
+function goSpoken(c){const m=GOTO.exec(c);if(!m)return false;const i=findPoint(m[1]);
+  if(i<0){$('recState').textContent='Punkt „'+m[1]+'“ nicht gefunden – sag z. B. „gehe zu Messwerte“ oder „gehe zu Punkt 5“.';sayText('Punkt '+m[1]+' nicht gefunden.');return true}
+  const keep=!S.set.speak;go(i);if(keep&&cur().type!=='img')startRec();return true}
 function whText(p,t){poke();const c=t.toLowerCase().replace(/[.!?,;:…]+/g,'').trim();
+  if(goSpoken(c))return;
+  if(p.type==='pick'){if(cur()!==p)return;const k=p.opts.findIndex(o=>nrm(o.label)===nrm(c)||nrm(c).endsWith(nrm(o.label)));if(k>=0){stopRec();setCheck(k);return}}
   if(/^(neue zeile|neuer absatz|absatz)$/.test(c)){if(p.type!=='check')setAns(p,getAns(p).replace(/[ \t]+$/,'')+'\n');return}
   if(/^(weiter|nächster punkt|zurück|stopp|stop|fertig)$/.test(c)||(p.type==='check'&&/^(ja|nein)$/.test(c))){if(cur()!==p)return;
     if(/^(stopp|stop|fertig)$/.test(c)){stopRec();return}
@@ -327,8 +444,8 @@ function whText(p,t){poke();const c=t.toLowerCase().replace(/[.!?,;:…]+/g,'').
   if(p.type==='check')return;
   let text=joinT(getAns(p).replace(/[ \t]+$/,''),whClean(t));if(S.set.norm)text=normSpeech(text);setAns(p,text)}
 function whStart(){const p=cur();if(!p)return;try{speechSynthesis.cancel()}catch(e){}
-  WH.start(whModel(),{text:t=>whText(p,t),state:(st,n,msg)=>{const on=st==='listen'||(st==='busy'&&WH.listening);$('bMic').setAttribute('aria-pressed',String(on||st==='load'));
-    $('recState').textContent=st==='load'?'⏳ '+msg:st==='listen'?'🎤 Ich höre zu (offline) – sprich normal, kurze Pause nach jedem Satz. Befehle: „weiter“, „zurück“, „neue Zeile“, „stopp“.':st==='error'?msg:WH.listening?$('recState').textContent:'';
+  WH.start(whModel(),{text:t=>whText(p,t),state:(st,n,msg)=>{const on=st==='listen'||(st==='busy'&&WH.listening);$('bMic').setAttribute('aria-pressed',String(on||st==='load'));const sp=$('bMic').querySelector('span');if(sp)sp.textContent=on||st==='load'?'Stopp':'Sprechen';
+    $('recState').textContent=st==='load'?'⏳ '+msg:st==='listen'?'🎤 Ich höre zu (offline) – sprich normal, kurze Pause nach jedem Satz. Befehle: „weiter“, „zurück“, „gehe zu …“, „neue Zeile“, „stopp“.':st==='error'?msg:WH.listening?$('recState').textContent:'';
     $('recLive').textContent=n?'… erkenne Sprache':''}})}
 async function whRefresh(){if(!WH||!WH.available){$('whBox').hidden=true;return}
   try{whHave.base=(await WH.status('base')).ok;whHave.small=(await WH.status('small')).ok}catch(e){}
@@ -358,7 +475,7 @@ async function renderPreview(){if(!KEY||!tplBytes||!S.points.length)return;const
     const relMap={};for(const r of rels.getElementsByTagName('Relationship'))relMap[r.getAttribute('Id')]=r.getAttribute('Target');
     const src=async rid=>{if(imgMap[rid])return fileURL(imgMap[rid]);const t=relMap[rid];if(!t)return'';const path=t.startsWith('/')?t.slice(1):'word/'+t.replace(/^\.\//,'');const key=S.tplName+'|'+path;
       if(key in tplUrls)return tplUrls[key];const f=z.file(path),ext=(path.split('.').pop()||'').toLowerCase();if(!f||!MIME[ext])return tplUrls[key]='';return tplUrls[key]=URL.createObjectURL(new Blob([await f.async('uint8array')],{type:MIME[ext]}))};
-    const pidOf=el=>{const a=el.getAttribute('fapid');if(a)return a;const tg=wv(kid(kid(el,'sdtPr'),'tag'))||'';return tg.startsWith('fa:ph:')?'ph:'+tg.slice(6):''};
+    const pidOf=el=>{const a=el.getAttribute('fapid');if(a)return a;const tg=wv(kid(kid(el,'sdtPr'),'tag'))||'';const m=IMS_RE.exec(tg);if(m)return m[2]||'';return tg.startsWith('fa:ph:')?'ph:'+tg.slice(6):''};
     const pa=id=>id?` data-pid="${esc(id)}"`:'';
     const phMark=t=>{let o='',last=0;for(const m of t.matchAll(PH)){o+=esc(t.slice(last,m.index))+`<mark class="pt" data-pid="${esc('ph:'+(m[1]||m[2]||m[3]).trim())}">${esc(m[0])}</mark>`;last=m.index+m[0].length}return o+esc(t.slice(last))};
     async function para(p){const pp=kid(p,'pPr'),stl=wv(kid(pp,'pStyle'))||'',jc=wv(kid(pp,'jc'))||'';const head=/heading|berschrift|title|titel/i.test(stl);let h='';const st={code:false,pend:'',open:0};
@@ -380,11 +497,11 @@ async function renderPreview(){if(!KEY||!tplBytes||!S.points.length)return;const
     async function table(t){const grid=kids(kid(t,'tblGrid'),'gridCol').map(g=>+wa(g,'w')||1000),tot=grid.reduce((a,b)=>a+b,0)||1;
       let h='<table>'+(grid.length?'<colgroup>'+grid.map(g=>`<col style="width:${(g/tot*100).toFixed(1)}%">`).join('')+'</colgroup>':'');
       const rows=[];const cr=el=>{for(const n of el.children){if(n.namespaceURI!==W)continue;if(n.localName==='tr')rows.push(n);else if(n.localName==='sdt'){const c=kid(n,'sdtContent');if(c)cr(c)}}};cr(t);
-      for(const tr of rows){h+='<tr>';const cells=[];const cc=(el,id)=>{for(const n of el.children){if(n.namespaceURI!==W)continue;if(n.localName==='tc')cells.push({tc:n,id});else if(n.localName==='sdt'){const c=kid(n,'sdtContent');if(c)cc(c,pidOf(n))}}};cc(tr,'');
+      for(const tr of rows){h+='<tr>';const cells=[];const cc=(el,id)=>{for(const n of el.children){if(n.namespaceURI!==W)continue;if(n.localName==='tc')cells.push({tc:n,id:id||n.getAttribute('fapid')||''});else if(n.localName==='sdt'){const c=kid(n,'sdtContent');if(c)cc(c,pidOf(n))}}};cc(tr,'');
         for(const {tc,id} of cells){const sp=+wv(kid(kid(tc,'tcPr'),'gridSpan'))||1;const inner=await blocks(tc);h+=`<td${sp>1?` colspan="${sp}"`:''}>${id?`<div class="pt"${pa(id)}>${inner}</div>`:inner}</td>`}h+='</tr>'}
       return h+'</table>'}
     async function blocks(el){let h='';for(const n of el.children){if(n.namespaceURI!==W)continue;const ln=n.localName;
-      if(ln==='p')h+=await para(n);else if(ln==='tbl')h+=await table(n);else if(ln==='sdt'){const c=kid(n,'sdtContent'),id=pidOf(n);h+=`<div class="${id?'pt':''}"${pa(id)}>`+(c?await blocks(c):'')+'</div>'}}return h}
+      if(ln==='p'){const id=n.getAttribute('fapid');h+=id?`<div class="pt"${pa(id)}>${await para(n)}</div>`:await para(n)}else if(ln==='tbl')h+=await table(n);else if(ln==='sdt'){const c=kid(n,'sdtContent'),id=pidOf(n);h+=`<div class="${id?'pt':''}"${pa(id)}>`+(c?await blocks(c):'')+'</div>'}}return h}
     const html=await blocks(kid(xml.documentElement,'body')||xml.documentElement);
     if(gen!==prevGen)return;const dv=$('docView'),top=dv.scrollTop;dv.innerHTML=html;dv.scrollTop=top;markCur(true);
   }catch(e){$('docView').textContent='Vorschau nicht möglich: '+e.message}}
@@ -408,7 +525,7 @@ function stopRead(){reading=false;try{speechSynthesis.cancel()}catch(e){}$('bRea
 $('bRead').onclick=readDoc;$('bStop').onclick=stopRead;
 
 // ---------- Liste ----------
-function summary(p){const a=S.ans[p.id];if(!a)return'—';if(p.type==='check')return a.check==null?'—':a.check?'Ja':'Nein';
+function summary(p){const a=S.ans[p.id];if(!a)return'—';if(p.type==='check')return a.check==null?'—':a.check?'Ja':'Nein';if(p.type==='pick')return a.check==null?'—':(p.opts[a.check]||{}).label||'—';
   const ni=a.files.filter(f=>f.kind==='img').length,nd=a.files.length-ni;return [a.text.trim().slice(0,80),ni?ni+' Bild(er)':'',nd?nd+' Messwert-Datei(en)':''].filter(Boolean).join(' · ')||'—'}
 function renderList(){if(!S.points.length)return;
   $('plist').innerHTML=S.points.map((p,i)=>`<li><button data-i="${i}"${i===S.idx?' aria-current="step"':''}><span class="dot${isDone(p)?' ok':''}"></span><span><b>${esc(p.label)}</b><br><span class="s">${esc(summary(p))}</span></span><span class="mut">${i+1}</span></button></li>`).join('');
@@ -443,9 +560,11 @@ async function buildDocx(opts={}){
   const frag=s=>{const d=P(`<x ${Object.entries(NS).map(([k,v])=>`xmlns:${k}="${v}"`).join(' ')}>${s}</x>`);if(d.getElementsByTagName('parsererror').length)throw new Error('Interner Fehler beim Erzeugen');return [...d.documentElement.childNodes].map(n=>xml.importNode(n,true))};
   const cleanRPr=r=>{const rp=kid(r,'rPr');if(!rp)return'';const c=rp.cloneNode(true);kids(c,'rStyle').forEach(s=>{if(/placeholder|platzhalter/i.test(wv(s)||''))s.remove()});kids(c,'color').forEach(s=>{if(/808080|7F7F7F|A6A6A6/i.test(wv(s)||''))s.remove()});return ser.serializeToString(c)};
   const firstR=el=>all(el,'r')[0];const pPrOf=p=>{const x=kid(p,'pPr');return x?ser.serializeToString(x):''};
-  const body=xml.documentElement,sdts=all(body,'sdt'),flds=all(body,'fldChar');
+  const body=xml.documentElement,sdts=realSdts(body),flds=all(body,'fldChar');
   const byId=Object.fromEntries(S.points.map(p=>[p.id,p]));
-  if(PV){sdts.forEach((x,i)=>x.setAttribute('fapid','sdt:'+i));flds.forEach((x,i)=>{if(wa(x,'fldCharType')==='begin')x.parentNode.setAttribute('fapid','ff:'+i)})}
+  if(PV){sdts.forEach((x,i)=>x.setAttribute('fapid','sdt:'+i));flds.forEach((x,i)=>{if(wa(x,'fldCharType')==='begin')x.parentNode.setAttribute('fapid','ff:'+i)});
+    for(const p of S.points)if(p.type==='pick')for(const o of p.opts||[])if(sdts[o.i])sdts[o.i].setAttribute('fapid',p.id)}
+  const regs=layFind(xml);
   // Inhaltssteuerelemente
   for(const [i,sdt] of sdts.entries()){const p=byId['sdt:'+i];if(!p||!isDone(p))continue;const a=S.ans[p.id],pr=kid(sdt,'sdtPr'),c=kid(sdt,'sdtContent');if(!c)continue;
     kids(pr,'showingPlcHdr').forEach(n=>n.remove());
@@ -454,6 +573,7 @@ async function buildDocx(opts={}){
       if(cb){const ch=[...cb.children].find(x=>x.localName==='checked');if(ch)ch.setAttributeNS(NS.w14,'w14:val',on?'1':'0');const t=all(c,'t')[0];if(t)t.textContent=on?'☒':'☐';continue}
       const r=firstR(c),rp=r?cleanRPr(r):'';const t=on?'Ja':'Nein';if(kids(c,'p').length)c.replaceChildren(...frag(`<w:p>${pPrOf(kids(c,'p')[0])}${runsT(t,rp)}</w:p>`));else c.replaceChildren(...frag(runsT(t,rp)));continue}
     kids(pr,'text').forEach(n=>n.remove());
+    if(!kid(pr,'tag')&&!kid(pr,'alias')){const o=all(c,'t').map(t=>t.textContent).join('').trim();if(o&&o.length<=40){const tg=xml.createElementNS(W,'w:tag');tg.setAttributeNS(W,'w:val','imsv:'+o);const id=kid(pr,'id');pr.insertBefore(tg,id||pr.firstChild?.nextSibling||null)}}
     let host=c;const tc=kids(c,'tc')[0];if(tc)host=tc;
     const blockLvl=kids(host,'p').length||kids(host,'tbl').length;const r=firstR(host),rp=r?cleanRPr(r):'';
     if(blockLvl){const p0=kids(host,'p')[0];const pp=p0?pPrOf(p0):'';const cc=await content(p,pp,rp);const keep=kids(host,'tcPr');host.replaceChildren(...keep,...frag(cc.blocks||`<w:p>${pp}</w:p>`));const last=host.lastElementChild;if(tc&&last?.localName!=='p')host.appendChild(frag('<w:p/>')[0])}
@@ -475,6 +595,30 @@ async function buildDocx(opts={}){
       if(p&&isDone(p)){out+=wrapI(phName(m),p.type==='check'?runsT(S.ans[p.id].check?'Ja':'Nein',rp):(await content(p,'',rp)).inline)}else out+=runsT(m[0],rp)}
     out+=runsT(full.slice(last),rp);
     const keepP=kids(pEl,'pPr');pEl.replaceChildren(...keepP,...frag(out))}
+  // Auswahl-Kästchen (Ja / Nein / Prüfen)
+  for(const p of S.points){if(p.type!=='pick'||!isDone(p))continue;(p.opts||[]).forEach((o,k)=>{const sdt=sdts[o.i];if(!sdt)return;const pr=kid(sdt,'sdtPr'),c=kid(sdt,'sdtContent');
+    const cb=[...(pr?.children||[])].find(x=>x.localName==='checkbox');if(!cb)return;const on=S.ans[p.id].check===k;const ch=[...cb.children].find(x=>x.localName==='checked');if(ch)ch.setAttributeNS(NS.w14,'w14:val',on?'1':'0');const t=all(c,'t')[0];if(t)t.textContent=on?'☒':'☐'})}
+  // Tabellenzellen, Beschreibungs-Tabellen und Abschnitte
+  let bmk=90000;const rpOfP=p0=>{const r=p0&&kid(kid(p0,'pPr'),'rPr');if(!r)return'';const c=r.cloneNode(true);[...c.children].filter(x=>/^(ins|del|moveFrom|moveTo|rPrChange)$/.test(x.localName)).forEach(x=>x.remove());return ser.serializeToString(c)};
+  const wrapL=(n,id,inner)=>`<w:sdt><w:sdtPr><w:tag w:val="ims:${n}:${xe(id.slice(0,48))}"/><w:id w:val="${100000000+Math.floor(Math.random()*800000000)}"/></w:sdtPr><w:sdtContent>${inner}</w:sdtContent></w:sdt>`;
+  const fillCell=(tc,lines,id,mark)=>{const ps=kids(tc,'p'),n=Math.max(1,ps.length),pp=ps[0]?pPrOf(ps[0]):'',rp=rpOfP(ps[0]);
+    const bm=mark?(()=>{const k=++bmk;return`<w:bookmarkStart w:id="${k}" w:name="_ims_add${k}"/><w:bookmarkEnd w:id="${k}"/>`})():'';
+    const inner=(lines.length?lines:['']).map((l,i)=>`<w:p>${pp}${i===0?bm:''}${runsT(l,rp)}</w:p>`).join('');
+    tc.replaceChildren(...kids(tc,'tcPr'),...frag(wrapL(n,id,inner)))};
+  const linesOf=t=>t.replace(/\s+$/,'').split('\n').map(l=>l.replace(/\s+$/,''));
+  for(const r of regs){const p=byId[r.id];
+    if(!p||!isDone(p)){if(PV){if(r.k==='x')r.el.setAttribute('fapid',r.id);else if(r.k==='c')r.cell.setAttribute('fapid',r.id);else if(r.k==='s')r.slots.forEach(x=>x.setAttribute('fapid',r.id));else r.rows.forEach(tr=>kids(tr,'tc').forEach(tc=>tc.setAttribute('fapid',r.id)))}continue}
+    layReset(r,frag);const a=S.ans[p.id],L=linesOf(a.text||'');
+    if(r.k==='x'){const t=r.boxes[a.check];if(t)t.textContent=t.textContent.replace('☐','☒');continue}
+    if(r.k==='c')fillCell(r.cell,L,r.id);
+    else if(r.k==='b'||r.k==='g'){const rows=r.rows,tmpl=rows[rows.length-1].cloneNode(true),body1=r.k==='b'&&rows.length===1;
+      if(body1)fillCell(kids(rows[0],'tc')[0],L,r.id);
+      else{const lines=L.filter(l=>l.trim());lines.forEach((l,i)=>{let tr=rows[i],mark=false;if(!tr){tr=tmpl.cloneNode(true);const last=rows[rows.length-1];last.parentNode.insertBefore(tr,last.nextSibling);rows.push(tr);mark=true}
+        const cells=kids(tr,'tc');if(r.k==='b'){fillCell(cells[0],[l],r.id,mark);return}
+        let parts=l.split(/\s*\|\s*/);if(parts.length>cells.length)parts=[...parts.slice(0,cells.length-1),parts.slice(cells.length-1).join(' | ')];
+        cells.forEach((tc,j)=>fillCell(tc,[parts[j]||''],r.id,mark&&j===0))})}}
+    else if(r.k==='s'){const sl=r.slots;if(!sl.length)continue;const p0=sl.find(x=>x.localName==='p')||sl[0],pp=pPrOf(p0),rp=rpOfP(p0);const cc=await content(p,pp,rp);let b=cc.blocks;if(!b)continue;if(!b.startsWith('<w:p'))b=`<w:p>${pp}</w:p>`+b;
+      frag(wrapL(sl.length,r.id,b)).forEach(x=>sl[0].parentNode.insertBefore(x,sl[0]));sl.forEach(x=>x.remove())}}
   if(PV)return{xml,z,rels};
   const decl='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
   const out=d=>{const t=ser.serializeToString(d);return t.startsWith('<?xml')?t:decl+t};z.file('word/document.xml',out(xml));z.file(relsPath,out(rels));z.file('[Content_Types].xml',out(ct));
@@ -487,14 +631,15 @@ const tplBase=()=>(S.tplName||'Formular').replace(/\.(docx|dotx)$/i,'');
 const jobLabel=()=>S.job.kind==='ibn'?'IBN':S.job.kind==='service'?'Service':'';
 const folderName=()=>safeName(S.job.name)||safeName(jobLabel()+' '+tplBase()+' '+today())||'Auftrag';
 function sayText(t,keep){if(!S.set.speak||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';const v=voice();if(v)u.voice=v;if(!keep)speechSynthesis.cancel();speechSynthesis.speak(u)}
-function askJob(){$('secJob').scrollIntoView({behavior:'smooth'});sayText('Ist das eine IBN oder ein Serviceauftrag?')}
+function askJob(){reveal($('secJob'));sayText('Ist das eine IBN oder ein Serviceauftrag?')}
 function setJob(k){const first=!S.job.kind;S.job.kind=k;if(!S.job.name.trim())S.job.name=safeName((k==='ibn'?'IBN':'Service')+' '+tplBase()+' '+today());saveMeta();renderJob();if(first&&S.points.length)go(S.idx)}
 $('jIbn').onclick=()=>setJob('ibn');$('jSrv').onclick=()=>setJob('service');
 $('jName').oninput=e=>{S.job.name=e.target.value;saveMeta();renderTree()};
 function renderTree(){const ibn=S.job.kind==='ibn',n=folderName();const pics=[],mess=[];
   S.points.forEach(p=>{for(const f of (S.ans[p.id]?.files||[]))(p.type==='mess'?mess:pics).push(f)});
-  const lines=[n+'/','├─ '+n+'.docx','├─ '+n+'.pdf','├─ pictures/  ('+pics.length+')',''+(ibn?'├':'└')+'─ measurements/  ('+mess.length+')'];
-  if(ibn)lines.push('├─ final acceptance/  ('+S.extra.fa.length+')','└─ endcheck/  ('+S.extra.ec.length+')');
+  const D=dirs();const lines=[n+'/','├─ '+n+'.docx','├─ '+n+'.pdf','├─ '+D.pic+'/  ('+pics.length+')',''+(ibn?'├':'└')+'─ '+D.mess+'/  ('+mess.length+')'];
+  if(ibn)lines.push('├─ '+D.fa+'/  ('+S.extra.fa.length+')','└─ '+D.ec+'/  ('+S.extra.ec.length+')');
+  $('faName').textContent=D.fa;$('ecName').textContent=D.ec;
   $('tree').textContent=S.job.kind?lines.join('\n'):'Wähle zuerst die Art des Auftrags.'}
 function renderX(listId,arr){$(listId).innerHTML=arr.map((f,i)=>`<li><span>${esc(f.name)} <span class="mut">${(f.size/1024).toFixed(0)} KB</span></span><button data-x="${listId}" data-i="${i}" aria-label="Entfernen">✕</button></li>`).join('')}
 function renderJob(){if(!S.points.length)return;const k=S.job.kind;
@@ -574,12 +719,13 @@ async function plan(){
   const uniq=(dir,name)=>{name=safeName(name.replace(/\.[^.]+$/,''))+extOf(name).toLowerCase();let k=dir+'/'+name.toLowerCase(),i=2,b=name;while(used[k]){name=b.replace(/(\.[^.]*)?$/,' ('+(i++)+')$1');k=dir+'/'+name.toLowerCase()}used[k]=1;return name};
   files.push({dir:'',name:n+'.docx',data:blob});
   $('outMsg').textContent='Erzeuge PDF-Kopie …';files.push({dir:'',name:n+'.pdf',data:new Blob([await docxToPdf(xml,z,rels)],{type:'application/pdf'})});
-  for(const [i,p] of S.points.entries())for(const f of (S.ans[p.id]?.files||[])){const dir=p.type==='mess'?'measurements':'pictures';
+  const D=dirs();
+  for(const [i,p] of S.points.entries())for(const f of (S.ans[p.id]?.files||[])){const dir=p.type==='mess'?D.mess:D.pic;
     if(f.kind==='img'){const b=await getB('f:'+f.id);if(b)files.push({dir,name:uniq(dir,pad(i+1)+' '+f.name.replace(/\.[^.]+$/,'')+'.jpg'),data:b})}
-    else{const o=await getB('o:'+f.id);if(o)files.push({dir:'measurements',name:uniq('measurements',f.name),data:o});else{const rows=await getJ('f:'+f.id);if(rows)files.push({dir:'measurements',name:uniq('measurements',f.name.replace(/\.[^.]+$/,'')+'.csv'),data:csvOf(rows)})}}}
-  const dirs=['pictures','measurements'];
-  if(S.job.kind==='ibn'){dirs.push('final acceptance','endcheck');for(const [key,dir] of [['fa','final acceptance'],['ec','endcheck']])for(const f of S.extra[key]){const b=await getB('x:'+f.id);if(b)files.push({dir,name:uniq(dir,f.name),data:b})}}
-  return{n,dirs,files}}
+    else{const o=await getB('o:'+f.id);if(o)files.push({dir:D.mess,name:uniq(D.mess,f.name),data:o});else{const rows=await getJ('f:'+f.id);if(rows)files.push({dir:D.mess,name:uniq(D.mess,f.name.replace(/\.[^.]+$/,'')+'.csv'),data:csvOf(rows)})}}}
+  const dl=[D.pic,D.mess];
+  if(S.job.kind==='ibn'){dl.push(D.fa,D.ec);for(const [key,dir] of [['fa',D.fa],['ec',D.ec]])for(const f of S.extra[key]){const b=await getB('x:'+f.id);if(b)files.push({dir,name:uniq(dir,f.name),data:b})}}
+  return{n,dirs:dl,files}}
 async function writeZip({n,dirs,files}){const zz=new JSZip();const root=zz.folder(n);for(const d of dirs)root.folder(d);for(const f of files)(f.dir?root.folder(f.dir):root).file(f.name,f.data);
   download(n+'.zip',await zz.generateAsync({type:'blob',compression:'DEFLATE'}));return n+'.zip'}
 const canGo=()=>$('okChk').checked;
