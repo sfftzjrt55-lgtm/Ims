@@ -232,14 +232,15 @@ async function setTemplate(name,bytes,wipe){
   for(const id in S.ans)if(!keep[id])await dropFiles(S.ans[id]);
   if(wipe){for(const k of['fa','ec'])for(const f of S.extra[k])queue(()=>kdel('x:'+f.id));S.extra={fa:[],ec:[]};S.job={kind:null,name:''};S.eid=null}
   S.lang=docLang(xml);S.chaps=chapters(xml);if(wipe||name!==S.tplName)S.del=[];S.del=(S.del||[]).filter(c=>S.chaps.includes(c));S.tplName=name;S.points=pts;S.ans=keep;S.idx=0;tplBytes=bytes;await queue(()=>putB('tpl',bytes));if(ZT)ZT.autofill();saveMeta();return pts}
-$('tpl').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;const msg=$('tplMsg');msg.textContent='Lese '+f.name+' …';$('cleanBox').innerHTML='';
+async function loadTpl(f){const msg=$('tplMsg');msg.textContent='Lese '+f.name+' …';$('cleanBox').innerHTML='';
   try{const bytes=new Uint8Array(await f.arrayBuffer());const pts=await setTemplate(f.name,bytes,false);
     msg.textContent=pts.length+' Punkte erkannt.';$('tpl').value='';renderAll();
     const c=await cleanDocx(bytes);const tot=c.fields+c.checks+c.imgs;
     $('cleanHint').innerHTML=tot?`<div class="card" style="margin-top:10px"><b>Das Dokument enthält bereits Eintragungen</b> – ${esc(c.fields)} ausgefüllte Felder, ${esc(c.imgs)} Bilder, ${esc(c.checks)} gesetzte Häkchen.<div class="row" style="margin-top:10px"><button class="pri" id="hClean">Jetzt bereinigen</button><button id="hKeep">So lassen</button></div></div>`:'';
     if(tot){$('hClean').onclick=()=>openClean();$('hKeep').onclick=()=>$('cleanHint').innerHTML='';sayText('Das Dokument enthält bereits Eintragungen. Soll ich es bereinigen?')}
     else{const cnt=t=>S.points.filter(p=>p.type===t).length;sayText('Ich habe das Dokument analysiert und '+S.points.length+' Punkte gefunden: '+[[cnt('text'),'Textfelder'],[cnt('img'),'Bildfelder'],[cnt('mess'),'Messwertfelder'],[cnt('check'),'Ankreuzfelder']].filter(x=>x[0]).map(x=>x[0]+' '+x[1]).join(', ')+'.'+(S.job.kind?'':' Ist das eine IBN oder ein Serviceauftrag?'));if(!S.job.kind)reveal($('secJob'));else setTimeout(say,200)}
-  }catch(e){msg.textContent=e.message}};
+  }catch(e){msg.textContent=e.message}}
+$('tpl').onchange=ev=>{const f=ev.target.files[0];if(f)loadTpl(f)};
 
 // ---------- Dokument bereinigen ----------
 async function cleanDocx(bytes){
@@ -302,23 +303,23 @@ $('bTplDl').onclick=async()=>{const msg=$('tplMsg');try{const c=await cleanDocx(
 const TYPE_Q={text:'Was soll hier stehen?',img:'Bitte füge die Bilder hinzu.',mess:'Bitte füge die Messwerte hinzu, als Datei oder Bild, oder sprich sie.',check:'Ja oder nein?',pick:'Bitte wählen.'};
 function isDone(p){const a=S.ans[p.id];if(!a)return false;return p.type==='check'||p.type==='pick'?a.check!=null:!!(a.text.trim()||a.files.length)}
 function renderStep(){
-  const has=S.points.length;document.body.classList.toggle('has',!!has);$('secTpl').classList.toggle('done-tpl',!!has);$('tplPick').textContent=has?'Anderes Formular wählen':'Word-Formular auswählen (.docx / .dotx)';$('secDoc').hidden=!has;$('tplTools').hidden=!has;$('secJob').hidden=!has;$('secStep').hidden=!has;$('secList').hidden=!has;$('secOut').hidden=!has;
-  $('tplLine').textContent=S.tplName?S.tplName+' · '+S.points.length+' Punkte':'Noch kein Formular gewählt';
+  const has=S.points.length;document.body.classList.toggle('has',!!has);$('secTpl').classList.toggle('done-tpl',!!has);$('secDoc').hidden=!has;$('tplTools').hidden=!has;$('secJob').hidden=!has;$('treeWrap').hidden=!has;$('secStep').hidden=!has;$('secList').hidden=!has;$('secOut').hidden=!has;
+  $('tplLine').textContent=S.tplName||'Noch kein Bericht geladen';
   if(!has)return;S.idx=Math.max(0,Math.min(S.idx,S.points.length-1));
   const p=cur(),a=A(p.id),done=S.points.filter(isDone).length;
-  $('stepNo').textContent='Punkt '+(S.idx+1)+(p.chap&&p.chap!==p.label?' · '+p.chap:'');
-  const act=S.points.filter(q=>!isDel(q)),dn=act.filter(isDone).length;$('progBar').style.width=(act.length?dn/act.length*100:0)+'%';$('stepDone').textContent=dn+' / '+act.length+' erledigt';
+  $('stepNo').firstElementChild.textContent='Punkt '+(S.idx+1)+' von '+S.points.length;$('stepChap').textContent=p.chap&&p.chap!==p.label?p.chap:'';
+  const act=S.points.filter(q=>!isDel(q)),dn=act.filter(isDone).length;$('progBar').style.width=(act.length?dn/act.length*100:0)+'%';{const op=act.length-dn;$('bOpen').hidden=!op||(op===1&&!isDone(p)&&!isDel(p));$('bOpen').textContent=op+(op===1?' offener':' offene')}
   renderChips();renderCtx();
   $('stepLabel').textContent=p.label;$('stepHint').textContent=[p.ctx?'Im Dokument: '+p.ctx:'',p.hint&&!(p.ctx||'').includes(p.hint)?p.hint:''].filter(Boolean).join(' · ');
   for(const b of $('seg').children)b.setAttribute('aria-pressed',b.dataset.t===p.type);
   $('ynBox').hidden=p.type!=='check';$('txtBox').hidden=p.type==='check'||p.type==='pick'||p.lay==='g';$('gridBox').hidden=p.lay!=='g';if(p.lay==='g')renderGrid();
   $('delNote').hidden=!isDel(p);if(isDel(p))$('delNote').innerHTML=`Kapitel „${esc(p.chap)}“ ist aus dem Dokument entfernt. <button class="ghost" id="bUndel">Wiederherstellen</button>`;$('pickBox').hidden=p.type!=='pick';$('seg').hidden=p.type==='pick'||!!p.lay;
   if(p.type==='pick')$('pickBox').innerHTML=p.opts.map((o,k)=>`<button data-k="${k}" aria-pressed="${a.check===k}">${esc(o.label)}</button>`).join('');$('fileBox').hidden=!['img','mess'].includes(p.type);
-  $('ansLbl').textContent=p.type==='text'?'Antwort – tippen oder per Mikrofon der Tastatur diktieren':p.type==='img'?'Beschreibung zu den Bildern (optional)':'Messwerte oder Bemerkung (optional) – auch diktieren';
+  $('ansLbl').textContent=p.type==='text'?'Antwort':p.type==='img'?'Beschreibung zu den Bildern (optional)':'Messwerte oder Bemerkung (optional) – auch diktieren';
   $('ans').value=a.text;$('bYes').setAttribute('aria-pressed',a.check===true);$('bNo').setAttribute('aria-pressed',a.check===false);
   $('fileTxt').textContent=p.type==='img'?'Bilder hinzufügen (Kamera oder Galerie)':'Messwert-Dateien (CSV, TXT, XLSX) oder Bilder hinzufügen';
   $('fIn').accept=p.type==='img'?'image/*':'.csv,.txt,.tsv,.xlsx,text/csv,text/plain,image/*';
-  $('bPrev').disabled=S.idx===0;$('bNext').textContent=S.idx===S.points.length-1?'Fertig ›':'Weiter ›';
+  $('bPrev').disabled=S.idx===0;$('bNext').textContent=S.idx===S.points.length-1?'Zum Abschluss':'Weiter';
   $('bMic').hidden=!(whOn()||(S.set.rec&&SR()));
   renderFiles();markCur();
 }
@@ -376,11 +377,13 @@ $('pickBox').onclick=e=>{const b=e.target.closest('[data-k]');if(b)setCheck(+b.d
 $('bYes').onclick=()=>setCheck(true);$('bNo').onclick=()=>setCheck(false);
 function go(i,keep){clearTimeout(normT);applyNorm();if(!keep)stopRec();S.idx=i;const gp=S.points[i];if(gp&&gp.lay==='g'){gCur=gFirstEmpty(gp);gAsk=false}saveMeta();renderAll();reveal($('secStep'));say()}
 // ---------- Bereiche (Tab-Leiste) ----------
-function view(v){if(document.body.dataset.view===v)return;document.body.dataset.view=v;for(const b of document.querySelectorAll('.tabbar [data-v]'))b.setAttribute('aria-current',b.dataset.v===v?'page':'false');window.scrollTo({top:0});if(v==='doc')schedPrev()}
+function view(v){if(document.body.dataset.view===v)return;document.body.dataset.view=v;for(const b of document.querySelectorAll('.tabbar [data-v]'))b.setAttribute('aria-current',b.dataset.v===(v==='list'?'fill':v)?'page':'false');window.scrollTo({top:0});if(v==='doc')schedPrev()}
 function reveal(el){const v=el.closest('.view')?.dataset.view;if(v)view(v);requestAnimationFrame(()=>el.scrollIntoView({behavior:'smooth',block:'start'}))}
 document.querySelector('.tabbar').onclick=e=>{const b=e.target.closest('[data-v]');if(b)view(b.dataset.v)};
 const next=keep=>{let j=S.idx+1;while(j<S.points.length&&isDel(S.points[j]))j++;if(j<S.points.length)go(j,keep===true);else{stopRec();reveal($('secOut'))}};
 const prev=keep=>{let j=S.idx-1;while(j>0&&isDel(S.points[j]))j--;if(j>=0)go(j,keep===true)};
+const openFrom=i=>{const n=S.points.length;for(let k=0;k<n;k++){const j=(i+k)%n,q=S.points[j];if(!isDone(q)&&!isDel(q))return j}return-1};
+$('bOpen').onclick=()=>{const j=openFrom(S.idx+1);if(j>=0)go(j)};$('stepNo').onclick=()=>view('list');
 const live=()=>!!(WH&&WH.listening);
 $('bNext').onclick=()=>next();$('bPrev').onclick=()=>prev();
 
@@ -623,7 +626,8 @@ function renderList(){if(!S.points.length)return;
   $('plist').innerHTML=S.points.map((p,i)=>`<li${isDel(p)?' class="del"':''}><button data-i="${i}"${i===S.idx?' aria-current="step"':''}><span class="dot${isDone(p)?' ok':''}"></span><span><b>${esc(p.label)}</b><br><span class="s">${isDel(p)?'Kapitel entfernt':esc(summary(p))}</span></span><span class="mut">${i+1}</span></button></li>`).join('');
   $('chapList').innerHTML=(S.chaps||[]).map((c,i)=>{const d=(S.del||[]).includes(c);return`<li${d?' class="del"':''}><span><span class="mut">${i+1}</span> ${esc(c)}</span><button class="${d?'':'ghost'}" data-chap="${i}">${d?'Wiederherstellen':'Entfernen'}</button></li>`}).join('');
   const open=S.points.filter(p=>!isDone(p)&&!isDel(p));
-  $('outSum').textContent=open.length?open.length+' Punkt(e) noch leer: '+open.slice(0,6).map(p=>p.label).join(', ')+(open.length>6?' …':'')+'. Leere Punkte bleiben im Dokument unverändert.':'Alle '+S.points.length+' Punkte sind ausgefüllt.'}
+  $('outSum').innerHTML=open.length?`<p>${open.length===1?'Ein Punkt ist':open.length+' Punkte sind'} noch leer. Leere Punkte bleiben im Dokument unverändert.</p><div class="openl">${open.map(p=>`<button class="sm" data-i="${S.points.indexOf(p)}">${esc(p.label)}</button>`).join('')}</div>`:`<p>Alle ${S.points.length} Punkte sind ausgefüllt.</p>`}
+$('outSum').onclick=e=>{const b=e.target.closest('[data-i]');if(b)go(+b.dataset.i)};
 $('plist').onclick=e=>{const b=e.target.closest('[data-i]');if(b)go(+b.dataset.i)};
 $('chapList').onclick=e=>{const b=e.target.closest('[data-chap]');if(!b)return;const c=S.chaps[+b.dataset.chap];setChap(c,!(S.del||[]).includes(c),false)};
 $('delNote').onclick=e=>{if(e.target.id==='bUndel')setChap(cur().chap,false,false)};
@@ -634,7 +638,7 @@ $('chips').onclick=e=>{const b=e.target.closest('[data-i]');if(b)go(+b.dataset.i
 // Formular & Auftrag: eingeklappt, sobald alles gewählt ist
 let ctxOpen=false;
 function renderCtx(){const has=S.points.length,k=S.job.kind;const fold=has&&k&&!ctxOpen&&!$('cleanHint').innerHTML&&!$('cleanBox').innerHTML;$('ctx').classList.toggle('fold',!!fold);
-  $('ctxLine').innerHTML=has?`<b>${esc(S.tplName)}</b><span>${k?(k==='ibn'?'IBN':'Service')+' · '+esc(folderName()):'Auftragsart wählen'}</span>`:'';$('ctxEdit').textContent=fold?'Ändern':'Einklappen';$('ctxEdit').hidden=!(has&&k)}
+  $('ctxLine').innerHTML=has&&k?`<b>${esc(folderName())}</b><span>${k==='ibn'?'IBN':'Serviceauftrag'}</span>`:'';$('ctxEdit').textContent=fold?'Ändern':'Einklappen';$('ctxEdit').hidden=!(has&&k)}
 $('ctxEdit').onclick=()=>{ctxOpen=!ctxOpen;renderCtx()};
 $('stepHint').onclick=e=>e.currentTarget.classList.toggle('open');
 
@@ -739,7 +743,7 @@ const jobLabel=()=>S.job.kind==='ibn'?'IBN':S.job.kind==='service'?'Service':'';
 const folderName=()=>safeName(S.job.name)||safeName(jobLabel()+' '+tplBase()+' '+today())||'Auftrag';
 function sayText(t,keep){if(!S.set.speak||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';const v=voice();if(v)u.voice=v;if(!keep)speechSynthesis.cancel();speechSynthesis.speak(u)}
 function askJob(){reveal($('secJob'));sayText('Ist das eine IBN oder ein Serviceauftrag?')}
-function setJob(k){const first=!S.job.kind;S.job.kind=k;if(!S.job.name.trim())S.job.name=safeName((k==='ibn'?'IBN':'Service')+' '+tplBase()+' '+today());saveMeta();renderJob();if(first&&S.points.length)go(S.idx)}
+function setJob(k){const first=!S.job.kind;S.job.kind=k;if(!S.job.name.trim())S.job.name=safeName((k==='ibn'?'IBN':'Service')+' '+tplBase()+' '+today());saveMeta();renderJob();if(first&&S.points.length){const j=openFrom(S.idx);go(j<0?S.idx:j)}}
 $('jIbn').onclick=()=>setJob('ibn');$('jSrv').onclick=()=>setJob('service');
 $('jName').oninput=e=>{S.job.name=e.target.value;saveMeta();renderTree()};
 function renderTree(){const ibn=S.job.kind==='ibn',n=folderName();const pics=[],mess=[];
@@ -752,7 +756,7 @@ function renderTree(){const ibn=S.job.kind==='ibn',n=folderName();const pics=[],
 function renderX(listId,arr){$(listId).innerHTML=arr.map((f,i)=>`<li><span>${esc(f.name)} <span class="mut">${(f.size/1024).toFixed(0)} KB</span></span><button data-x="${listId}" data-i="${i}" aria-label="Entfernen">✕</button></li>`).join('')}
 function renderJob(){if(!S.points.length)return;const k=S.job.kind;
   $('jIbn').setAttribute('aria-pressed',k==='ibn');$('jSrv').setAttribute('aria-pressed',k==='service');
-  $('jobQ').textContent=k?'Auftragsart: '+(k==='ibn'?'IBN':'Serviceauftrag'):'Ist das eine IBN oder ein Serviceauftrag?';
+  $('jobQ').hidden=!!k;
   if(document.activeElement!==$('jName'))$('jName').value=S.job.name;$('ibnBox').hidden=k!=='ibn';
   renderX('lFa',S.extra.fa);renderX('lEc',S.extra.ec);renderTree();renderCtx();
   $('outHow').textContent='Der komplette Hauptordner mit allen Unterordnern, der Word-Datei und der PDF-Kopie wird als eine ZIP-Datei gespeichert.'}
@@ -877,6 +881,6 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   setInterval(()=>reg.update().catch(()=>{}),6*3600*1000)}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(window.__updReq){window.__updReq=false;location.reload()}})}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-if(ZT)ZT.attach({getJ,putJ,getB,putB,kdel,queue,S:()=>S,A,saveMeta,renderAll,download,safeName});
+if(ZT)ZT.attach({getJ,putJ,getB,putB,kdel,queue,S:()=>S,A,saveMeta,renderAll,download,safeName,loadTpl,view});
 showLock();
 }

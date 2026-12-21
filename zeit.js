@@ -28,6 +28,8 @@ const holiday=(k,d)=>holidays(+k.slice(0,4))[k]||(d&&d.f?'Feiertag im Einsatzlan
 // d: s Start Einsatz, k Start Kunde, x Ende Kunde, e Ende Einsatz, p Pause (min), r Reisetag, f Feiertag vor Ort, n Notiz
 function calc(d){const s=mins(d.s),k=mins(d.k),x=mins(d.x),e=mins(d.e),p=+d.p||0;
   const site=k!=null&&x!=null&&x>k?x-k:0;return{az:Math.max(0,site-p),rz:s!=null&&e!=null&&e>s?Math.max(0,e-s-site):0}}
+// t: 'an' Anreisetag (Zuhause → Einsatzort), 'ab' Heimreisetag (Einsatzort → Zuhause)
+const TR={an:'Anreisetag',ab:'Heimreisetag'};
 const isTravel=d=>d.r!=null?!!d.r:!!(d.s&&d.e&&!d.k&&!d.x);
 // Einsatz über Mitternacht auf zwei Tage teilen (das PDF rechnet nur innerhalb eines Tages)
 function splitNight(d){const ks=['s','k','x','e'],set=ks.filter(q=>d[q]);let cut=-1;
@@ -44,7 +46,7 @@ function splitNight(d){const ks=['s','k','x','e'],set=ks.filter(q=>d[q]);let cut
 
 // ---------- Zustand ----------
 let H=null,Z=null,view=null,edit=null,tick=null;
-const fresh=()=>({v:1,act:null,list:[],map:{},round:0});
+const fresh=()=>({v:2,act:null,list:[],map:{},round:0});
 const save=()=>{const snap=JSON.parse(JSON.stringify(Z));H.queue(()=>H.putJ('zeit',snap))};
 const ein=id=>Z&&Z.list.find(e=>e.id===id)||null;
 const act=()=>ein(Z.act);
@@ -69,12 +71,13 @@ function scValues(e){const c=e.sc,o={};const t=src(e).tech;if(t)o.PVNAME=t;if(!c
 let scQ=null,scK=null,scId=null;
 function renderSafe(){const e=act(),b=$('zSafe'),due=scDue(e);$('zDot').hidden=!Z.list.some(scDue);
   if(!e||(!due&&!e.sc)){b.hidden=true;b.innerHTML='';return}b.hidden=false;
-  if(e.sc){const n=e.sc.q.filter(Boolean).length;b.innerHTML=`<h2>Sicherheitscheck</h2><div class="stamp2"><b>${esc(e.sc.name)}</b><span>${esc(e.sc.d)} · ${esc(e.sc.t)} Uhr</span></div><div class="mut">${n===QC.length?'Alle Punkte bestätigt.':'Nicht bestätigt: '+esc(QC.filter((_,i)=>!e.sc.q[i]).join('; '))}</div><button class="ghost sm" data-c="redo" style="margin-top:8px">Neu ausfüllen</button>`;return}
+  if(e.sc){const op=QC.filter((_,i)=>!e.sc.q[i]);b.className='card scok';b.innerHTML=`<span><b>Sicherheitscheck ${op.length?'gestempelt, '+op.length+' offen':'gestempelt'}</b><span class="mut">${esc(e.sc.name)}, ${esc(e.sc.d)}, ${esc(e.sc.t)} Uhr${op.length?'. Offen: '+esc(op.join('; ')):''}</span></span><button class="ghost sm" data-c="redo">Neu ausfüllen</button>`;return}
+  b.className='card';
   if(scId!==e.id){scId=e.id;scQ=QC.map(()=>false);scK=['SC_Service_checkbox']}
   const k=firstWork(e),late=k<ymd(new Date())||(mins(nowRaw())-mins(e.days[k].k)>=60);
   b.innerHTML=`<h2>Sicherheitscheck</h2><p class="${late?'msg':'mut'}" style="margin:0 0 8px">${late?'Noch offen. ':''}Erster Arbeitstag beim Kunden: Geh die Punkte kurz durch und bestätige sie.</p><div class="row">${KIND.map(([f,n])=>`<button class="sm" data-k="${f}" aria-pressed="${scK.includes(f)}">${n}</button>`).join('')}</div>
   <div style="margin-top:6px">${QC.map((q,i)=>`<label class="chk"><input type="checkbox" data-q="${i}"${scQ[i]?' checked':''}><span>${esc(q)}</span></label>`).join('')}</div>
-  <button data-c="all" style="width:100%;margin-top:10px">Alle Punkte geprüft und in Ordnung</button><button class="pri" data-c="ok" style="width:100%;margin-top:8px;min-height:50px"${scQ.some(Boolean)?'':' disabled'}>Bestätigen und stempeln</button>`}
+  <button data-c="all" style="width:100%;margin-top:10px">Alle Punkte geprüft und in Ordnung</button><button class="pri" data-c="ok" style="width:100%;margin-top:8px"${scQ.some(Boolean)?'':' disabled'}>Bestätigen und stempeln</button>`}
 const nowRaw=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 function safeClick(ev){const e=act();if(!e)return;const k=ev.target.closest('[data-k]'),c=ev.target.closest('[data-c]');
   if(k){const f=k.dataset.k;scK=scK.includes(f)?scK.filter(x=>x!==f):[...scK,f];renderSafe();return}if(!c)return;
@@ -115,14 +118,14 @@ async function fillPdf(e,bytes){const P=PDFLib,doc=await P.PDFDocument.load(byte
 
 // ---------- Einsatzdaten → Bericht ----------
 const SNO=/\bSNO[-\s]?\d[\w-]*/gi;
-function src(e){const f=e.fields||{},g=n=>(f[n]||'').trim(),bem=g('ANP_BEMERKUNG'),ds=daysOf(e);
+function src(e){const f=e.fields||{},g=n=>(f[n]||'').trim(),bem=g('ANP_BEMERKUNG'),ds=daysOf(e),lf=g('AUFTRAGLIEFERAUFTRAGSNUMMER'),nr=lf.replace(/\([^)]*\)/g,' ').match(/[\w.-]+/),kl=/\(\s*([^)]+?)\s*\)/.exec(lf);
   const per=ds.length?(ds.length>1?deD(ds[0][0])+' – '+deD(ds[ds.length-1][0]):deD(ds[0][0])):'';
   return{firma:g('ANLFIRMA'),strasse:g('ANLSTRASSE'),ort:g('ANLPLZORT'),land:g('ANLLAND'),adresse:[g('ANLSTRASSE'),g('ANLPLZORT'),g('ANLLAND')].filter(Boolean).join(', '),kontakt:g('ANLENAME'),tel:g('ANLTEL'),mobil:g('ANLEMOBIL'),email:g('ANLEMAIL'),
-    einsatz:g('SESERVICEEINSATZ'),auftrag:g('AUFTRAG'),liefer:g('AUFTRAGLIEFERAUFTRAGSNUMMER'),bestell:g('AUFTRAGBESTELLUNG'),art:g('AUFTRAGSART'),betreiber:g('BETREIBERANLAGE'),typ:g('AUFTRAGANLAGENTYP_TXT'),
+    einsatz:g('SESERVICEEINSATZ'),projekt:nr?nr[0]:'',auftrag:kl?kl[1]:'',ims:g('AUFTRAG'),bestell:g('AUFTRAGBESTELLUNG'),art:g('AUFTRAGSART'),betreiber:g('BETREIBERANLAGE'),typ:g('AUFTRAGANLAGENTYP_TXT'),
     sno:(bem.match(SNO)||[]).join(', '),grund:bem.replace(SNO,'').replace(/^[\s,;:\/|-]+|[\s,;:\/|-]+$/g,''),tech:g('PVNAME').replace(/^(Herrn?|Frau|Mr\.?|Mrs\.?|Ms\.?)\s+/i,''),zeitraum:per}}
-const SRC={firma:'Kunde',adresse:'Adresse komplett',strasse:'Straße',ort:'PLZ / Ort',land:'Land',kontakt:'Ansprechpartner',tel:'Telefon',mobil:'Mobil',email:'E-Mail',einsatz:'Serviceeinsatz-Nr.',auftrag:'IMS-Auftragsnr.',liefer:'Lieferauftragsnr.',bestell:'Kunden-Bestellnr.',art:'Auftragsart',betreiber:'Betreiberanlage',typ:'Anlagentyp',sno:'Anlagennummer (SNO)',grund:'Servicegrund',tech:'Techniker',zeitraum:'Zeitraum (Stempeluhr)'};
+const SRC={firma:'Kunde',adresse:'Adresse komplett',strasse:'Straße',ort:'PLZ / Ort',land:'Land',kontakt:'Ansprechpartner',tel:'Telefon',mobil:'Mobil',email:'E-Mail',projekt:'Projektnummer',auftrag:'Auftragsnummer',einsatz:'Serviceeinsatz-Nr.',ims:'IMS-Order (Feld „Auftragsnr.“)',bestell:'Kunden-Bestellnr.',art:'Auftragsart',betreiber:'Betreiberanlage',typ:'Anlagentyp',sno:'Anlagennummer (SNO)',grund:'Servicegrund',tech:'Techniker',zeitraum:'Zeitraum (Stempeluhr)'};
 const nl=s=>String(s||'').toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-const GUESS=[[/bestell|customer order|purchase|\bpo\b/,'bestell'],[/liefer\w*auftrag|supply order/,'liefer'],[/service ?einsatz|service order|einsatz ?(nr|nummer|no)/,'einsatz'],
+const GUESS=[[/bestell|customer order|purchase|\bpo\b/,'bestell'],[/projekt|project/,'projekt'],[/liefer\w*auftrag|supply order/,'auftrag'],[/service ?einsatz|service order|einsatz ?(nr|nummer|no)/,'einsatz'],
   [/(auftrags?|order) ?(nr|nummer|no|number)\b|^auftrag$|^order$/,'auftrag'],[/auftragsart|type of service/,'art'],
   [/(anlagen?|system|maschinen?|geräte|serien|serial|plant|machine) ?(nr|nummer|no|number)\b|\bsno\b/,'sno'],[/anlagen ?typ|system ?(type|config)|type of (system|plant)/,'typ'],
   [/betreiber ?anlage|operating facility|^anlage$|^plant$|^facility$|^walzwerk$|^mill$/,'betreiber'],
@@ -134,12 +137,12 @@ const GUESS=[[/bestell|customer order|purchase|\bpo\b/,'bestell'],[/liefer\w*auf
 const usable=p=>p.type==='text'&&p.lay!=='g';
 function srcFor(p){if(!usable(p))return'';const l=nl(p.label);if(Object.hasOwn(Z.map,l))return Z.map[l];for(const[r,k] of GUESS)if(r.test(l))return k;return''}
 function autofill(){const e=Z&&rep(),S=H.S(),r={n:0,kept:0,ziel:0};if(!e||!S.points.length)return r;const v=src(e);
-  for(const p of S.points){const k=srcFor(p);if(!k)continue;r.ziel++;const val=v[k];const a=H.A(p.id);
+  for(const p of S.points){const k=srcFor(p);if(!k||!(k in v))continue;r.ziel++;const val=v[k];const a=H.A(p.id);
     if(!a.text.trim()||(a.auto!=null&&a.text===a.auto)){if(a.text!==(val||'')){a.text=val||'';r.n++}a.auto=val||''}
     else if(a.text.trim()!==val)r.kept++}
   if(!S.job.name.trim()&&v.einsatz)S.job.name=H.safeName([v.einsatz,v.firma.split(/\s+/).slice(0,2).join(' ')].filter(Boolean).join(' '));
   return r}
-function applyMsg(r){const S=H.S();if(!S.points.length)return'Einsatzdaten geladen. Wähle jetzt dein Word-Formular, dann werden die Felder automatisch gefüllt.';
+function applyMsg(r){const S=H.S();if(!S.points.length)return'Einsatzdaten geladen. Lade noch deinen Word-Bericht, dann werden die Felder automatisch gefüllt.';
   if(!r.ziel)return'Einsatzdaten geladen, aber kein passendes Feld im Bericht erkannt. Ordne die Felder unten einmal zu.';
   return'Bericht gefüllt: '+r.n+(r.n===1?' Feld':' Felder')+' übernommen'+(r.kept?', '+r.kept+' eigene Eintragungen behalten':'')+'.'}
 
@@ -154,7 +157,7 @@ async function importFiles(files){const msg=$('zMsg');let e=null,out='';
         for(const n in own){const o=own[n],m=/^(\d\d)\.(\d\d)\.(\d{4})$/.exec(o.Datum||'');if(!m)continue;const d={s:o.Start||'',k:o.StartKunde||'',x:o.EndeKunde||'',e:o.Ende||'',p:mins(o.Pause)||0,n:''};if(o.Checkbox&&o.Checkbox!=='Off')d.r=true;else if(isTravel(d))d.r=false;days[m[3]+'-'+m[2]+'-'+m[1]]=d}
         const base=Object.fromEntries(Object.entries(x.fields).filter(([n])=>!/^(Datum|Start|StartKunde|EndeKunde|Ende|Pause|Checkbox|AZ|RZ)(\d+|SUMME2?)$|^SC_/.test(n)));
         if(!e){e={id:uid(),nr,days:{},pdf:null};Z.list.unshift(e)}
-        e.fields=base;e.href=x.href;e.file=f.name;e.name=[nr,x.fields.ANLFIRMA].filter(Boolean).join(' · ')||f.name;e.days={...days,...e.days}}
+        e.fields=base;e.href=x.href;e.file=f.name;e.name=[nr,x.fields.ANLFIRMA].filter(Boolean).join(' ')||f.name;e.days={...days,...e.days}}
       else if(/\.pdf$/i.test(f.name)){const t=e||rep()||act();if(!t)throw new Error('Bitte zuerst die XFDF-Datei wählen, dann gehört die PDF zum richtigen Einsatz.');
         if(t.fields.ANLFIRMA&&!e&&t.nr&&/\d{8}/.test(f.name)&&!f.name.includes(t.nr))throw new Error('„'+f.name+'“ gehört nicht zu Einsatz '+t.nr+'.');
         const b=new Uint8Array(await f.arrayBuffer());if(String.fromCharCode(...b.slice(0,4))!=='%PDF')throw new Error('„'+f.name+'“ ist keine PDF.');
@@ -167,45 +170,62 @@ async function importFiles(files){const msg=$('zMsg');let e=null,out='';
 const STEPS=[['s','Abfahrt','Start Einsatz'],['k','Ankunft beim Kunden','Start Kunde'],['x','Fertig beim Kunden','Ende Kunde'],['e','Zurück','Ende Einsatz']];
 function openDay(e){const t=ymd(new Date()),y=addDay(t,-1);for(const k of[t,y]){const d=e.days[k];if(d&&(d.s||d.k)&&!d.e&&(k===t||d.live))return k}return t}
 function nowT(){const d=new Date();let m=d.getHours()*60+d.getMinutes();const r=+Z.round||0;if(r)m=Math.min(1439,Math.round(m/r)*r);return hhmm(m)}
-function stamp(q){const e=act();if(!e)return;const k=openDay(e),d=e.days[k]||(e.days[k]={s:'',k:'',x:'',e:'',p:0,n:''});d.live=true;
+// Doppeltipp-Schutz und Rückgängig für den letzten Stempel
+let undo=null,hold=false,holdT=null;
+const setHold=v=>{hold=v;for(const b of $('zBtns').querySelectorAll('button'))b.disabled=v};
+function lockBtns(){clearTimeout(holdT);setHold(true);holdT=setTimeout(()=>setHold(false),900)}
+function said(t,e,before){undo={id:e.id,days:before};const m=$('zStampMsg');m.innerHTML=`<span>${esc(t)}</span><button class="sm" data-u="1">Rückgängig</button>`;lockBtns()}
+function doUndo(){const e=undo&&ein(undo.id);if(!e)return;e.days=JSON.parse(undo.days);undo=null;clearTimeout(holdT);hold=false;save();render();$('zStampMsg').textContent='Stempel zurückgenommen.'}
+function stamp(q,typ){const e=act();if(!e||hold)return;const before=JSON.stringify(e.days);const k=openDay(e),d=e.days[k]||(e.days[k]={s:'',k:'',x:'',e:'',p:0,n:''});d.live=true;
+  if(typ){d.t=typ;d.r=true}else if(q==='k'){delete d.t;delete d.r}
   if(d.ps&&(q==='x'||q==='e'))pauseEnd(d);
   d[q]=nowT();if(q==='k'&&!d.s)d.s=d.k;if(q==='e')delete d.live;
   let info='';
   if(q==='e'){const r=splitNight(d);if(r.err)info=r.err;else if(r.b){const nk=addDay(k,1);if(e.days[nk]&&(e.days[nk].s||e.days[nk].k))info='Über Mitternacht: Für den Folgetag gibt es schon einen Eintrag, bitte von Hand aufteilen.';else{e.days[k]=r.a;e.days[nk]=r.b;info='Über Mitternacht – auf zwei Tage aufgeteilt (23:59 / 00:00).'}}}
-  save();render();$('zStampMsg').textContent=info}
+  save();render();said(info||(typ?TR[typ]:LBL[q])+' '+(e.days[k]&&e.days[k][q]||nowT())+' gestempelt.',e,before)}
+// Reisetag starten oder einen begonnenen Tag nachträglich dazu machen (Abfahrtszeit bleibt)
+function travelDay(t){const e=act(),d=e&&e.days[openDay(e)];if(hold)return;if(d&&d.s&&!d.e){const b=JSON.stringify(e.days);d.t=t;d.r=true;save();render();said('Als '+TR[t]+' markiert.',e,b)}else stamp('s',t)}
 function pauseEnd(d){d.p=(+d.p||0)+Math.max(0,Math.round((Date.now()-d.ps)/60000));delete d.ps}
 function pause(){const e=act();if(!e)return;const d=e.days[openDay(e)];if(!d)return;if(d.ps)pauseEnd(d);else d.ps=Date.now();save();render()}
+const LBL={s:'Abfahrt',k:'Ankunft',x:'Fertig',e:'Zurück'};
 const nextStep=d=>!d?'s':d.e?null:!d.s&&!d.k?'s':!d.k?'k':!d.x?'x':'e';
 
 // ---------- Anzeige ----------
 function render(){if(!H||!Z)return;renderCard();renderStamp();renderLand();renderSafe();renderDays();renderMonth()}
 function options(sel,empty){return(empty?`<option value="">${esc(empty)}</option>`:'')+Z.list.map(e=>`<option value="${esc(e.id)}"${e.id===sel?' selected':''}>${esc(e.name)}</option>`).join('')}
-let zOpen=false;
-function renderCard(){const e=rep(),S=H.S();const can=!!(e&&S.points.length&&S.job.kind),fold=can&&!zOpen;$('zCard').classList.toggle('fold',fold);$('zHead').hidden=!can;$('zName').textContent=e?e.name:'';$('zEditB').textContent=fold?'Ändern':'Einklappen';$('zSel').innerHTML=options(S.eid,'– kein Einsatz –');$('zSelWrap').hidden=!Z.list.length;$('zMapWrap').hidden=!e;$('zMsg').textContent='';if(!e){$('zMap').innerHTML='';return}
+function renderCard(){const e=rep(),S=H.S();$('zSel').innerHTML=options(S.eid,'Kein Einsatz');$('zSelWrap').hidden=!Z.list.length;$('zMapWrap').hidden=!e;$('zMsg').textContent='';$('zFiles').innerHTML=[['Einsatzdatei',e&&e.file&&e.href?e.file:''],['Stundennachweis',e&&e.pdf||''],['Word-Bericht',S.tplName||'']].map(([n,v])=>`<li class="${v?'on':''}"><b>${n}</b><span>${esc(v||'fehlt noch')}</span></li>`).join('');if(!e){$('zMap').innerHTML='';return}
   const v=src(e),pts=S.points.filter(usable);
   $('zMap').innerHTML=Object.keys(SRC).filter(k=>v[k]).map(k=>{const t=pts.filter(p=>srcFor(p)===k);
     return`<li><div><span class="mut">${esc(SRC[k])}</span><b>${esc(v[k])}</b></div>${pts.length?`<select data-src="${k}" aria-label="Feld im Bericht für ${esc(SRC[k])}"><option value="">nicht übernehmen</option>${pts.map(p=>`<option value="${esc(nl(p.label))}"${p===t[0]?' selected':''}>→ ${esc(p.label)}</option>`).join('')}</select>`:''}</li>`}).join('')
     +(v.grund?'':'<li><span class="mut">Kein Servicegrund in der Datei. Er wird aus dem Feld „Arbeitsbeschreibung“ gelesen, sobald dort mehr als die Anlagennummer steht.</span></li>')}
-function renderStamp(){const e=act();$('zAct').innerHTML=options(Z.act,'– Einsatz wählen –');$('zClock').textContent=(d=>pad(d.getHours())+':'+pad(d.getMinutes()))(new Date());
-  const dn=$('zDay');if(!e){dn.textContent='Lade zuerst die Einsatzdatei oder lege einen Einsatz ohne Datei an.';$('zBtns').innerHTML='';$('zPause').hidden=true;return}
+// Tageslinie: ein Impuls je Stempel – wie im App-Symbol
+function trace(d){const X=[44,136,228,320],on=STEPS.map(([q])=>!!(d&&d[q])),n=on.lastIndexOf(true);let p='M0 40';X.forEach((x,i)=>{p+=on[i]?` L${x-12} 40 Q${x-5} 40 ${x} 8 Q${x+5} 40 ${x+12} 40`:` L${x} 40`});p+=' L364 40';
+  return`<svg viewBox="0 0 364 48" class="trace" aria-hidden="true"><path d="${p}" class="t0"/><path d="${p}" class="t1" style="clip-path:inset(0 ${n<0?100:n===3?0:Math.round((1-(X[n]+14)/364)*100)}% 0 0)"/></svg>`}
+function status(d){if(!d)return'Heute noch nicht gestempelt';const c=calc(d),tr=TR[d.t],run=t=>hm(Math.max(0,(mins(nowRaw())-mins(t)+1440)%1440));
+  if(d.e&&tr)return tr+' beendet, Reisezeit '+hm(c.rz)+' h';if(tr)return tr+' seit '+run(d.s)+' h';if(d.e)return'Arbeitszeit '+hm(c.az)+' h, Reisezeit '+hm(c.rz)+' h';if(d.ps)return'Pause seit '+hm((Date.now()-d.ps)/60000)+' h';if(d.x)return'Rückweg seit '+run(d.x)+' h';if(d.k)return'Beim Kunden seit '+run(d.k)+' h';return'Unterwegs seit '+run(d.s)+' h'}
+function renderHead(){const b=$('hStat'),e=act();const k=e&&openDay(e),d=e&&e.days[k],live=d&&(d.s||d.k)&&!d.e;b.hidden=!e;if(!e)return;b.classList.toggle('live',!!live);b.lastElementChild.textContent=live?status(d).replace('Beim Kunden','Kunde').replace(' seit','').replace(/ h$/,''):'Stempeln'}
+function renderStamp(){renderHead();const e=act();$('zAct').innerHTML=options(Z.act,'Einsatz wählen');$('zClock').textContent=nowRaw();
+  const dn=$('zDay');$('zTrace').innerHTML='';$('zMarks').innerHTML='';if(!e){dn.textContent='Lade zuerst die Einsatzdatei im Bereich Bericht oder lege unten einen Einsatz ohne Datei an.';$('zBtns').innerHTML='';$('zPause').hidden=true;return}
   const k=openDay(e),d=e.days[k],nx=nextStep(d);
-  $('zBtns').innerHTML=STEPS.map(([q,l,s])=>`<button data-q="${q}" class="${q===nx?'pri':d&&d[q]?'done':''}"><b>${esc(d&&d[q]||l)}</b><span>${esc(d&&d[q]?l:s)}</span></button>`).join('');
-  $('zPause').hidden=!(d&&d.k&&!d.x);$('zPause').textContent=d&&d.ps?'Pause beenden':'Pause starten';$('zPause').setAttribute('aria-pressed',!!(d&&d.ps));
-  if(!d){dn.textContent='Heute noch nicht gestempelt.';return}
-  const c=calc(d);dn.textContent=(k===ymd(new Date())?'Heute':deD(k))+': '+(d.e?'Arbeitszeit '+hm(c.az)+' h, Reisezeit '+hm(c.rz)+' h':d.ps?'Pause läuft':d.x?'auf dem Rückweg':d.k?'beim Kunden seit '+d.k:'unterwegs seit '+d.s)+(+d.p?', Pause '+d.p+' min':'')}
-const tags=(k,d)=>{const w=noon(k).getDay(),t=[];if(w===6)t.push('Samstag');if(w===0)t.push('Sonntag');const h=holiday(k,d);if(h)t.push(h);if(isTravel(d))t.push('Reisetag');return t};
-function dayRow(e,k,d,showE){const c=calc(d);return`<li><button data-e="${esc(e.id)}" data-d="${k}"><span class="wd">${WD[noon(k).getDay()]}<b>${+k.slice(8)}.${+k.slice(5,7)}.</b></span><span class="tm">${esc([d.s,d.k,d.x,d.e].map(x=>x||'–').join(' · '))}${+d.p?` <span class="mut">Pause ${esc(d.p)}</span>`:''}${tags(k,d).map(t=>`<i class="tag">${esc(t)}</i>`).join('')}${showE?`<span class="mut">${esc(e.name)}</span>`:''}${d.n?`<span class="mut">${esc(d.n)}</span>`:''}</span><span class="hr${c.az>600?' over':''}"><b>${hm(c.az)}</b><span class="mut">R ${hm(c.rz)}</span></span></button></li>`}
+  $('zTrace').innerHTML=trace(d);$('zMarks').innerHTML=STEPS.map(([q])=>`<button data-m="${q}" class="${d&&d[q]?'on':''}"><b>${esc(d&&d[q]||'–')}</b><span>${LBL[q]}</span></button>`).join('');
+  const T=d&&!d.e&&TR[d.t];
+  $('zBtns').innerHTML=T?`<button class="pri" data-q="e">${d.t==='an'?'Am Einsatzort angekommen':'Zuhause angekommen'}</button>${d.t==='an'?'<button data-q="k">Doch zum Kunden</button>':''}`:!d?`<button class="pri" data-q="s">Arbeitstag: Abfahrt</button><span class="tb"><button data-q="s" data-t="an">Anreisetag<small>Zuhause zum Einsatzort</small></button><button data-q="s" data-t="ab">Heimreisetag<small>Einsatzort nach Hause</small></button></span>`:(nx?`<button class="pri" data-q="${nx}">${esc(STEPS.find(x=>x[0]===nx)[1])}</button>`:`<button data-m="new">Weiteren Tag nachtragen</button>`)+(d&&d.s&&!d.k&&!d.e?'<button data-q="s" data-t="an">Ist Anreisetag</button><button data-q="s" data-t="ab">Ist Heimreisetag</button>':'');
+  if(hold)setHold(true);
+  $('zPause').hidden=!(d&&d.k&&!d.x);$('zPause').textContent=d&&d.ps?'Pause beenden':'Pause';$('zPause').setAttribute('aria-pressed',!!(d&&d.ps));
+  dn.textContent=(k===ymd(new Date())?'':deD(k)+': ')+status(d)+(d&&+d.p?', Pause '+d.p+' min':'')}
+const tags=(k,d)=>{const w=noon(k).getDay(),t=[];if(w===6)t.push('Samstag');if(w===0)t.push('Sonntag');const h=holiday(k,d);if(h)t.push(h);if(isTravel(d))t.push(TR[d.t]||'Reisetag');return t};
+function dayRow(e,k,d,showE){const c=calc(d);return`<li><button data-e="${esc(e.id)}" data-d="${k}"><span class="wd">${WD[noon(k).getDay()]}<b>${+k.slice(8)}.${+k.slice(5,7)}.</b></span><span class="tm">${!d.k&&!d.x?esc((d.s||'–')+' bis '+(d.e||'offen')):[d.s,d.k,d.x,d.e].map(x=>`<u>${esc(x||'–')}</u>`).join('')}${+d.p?` <span class="mut">Pause ${esc(d.p)}</span>`:''}${tags(k,d).map(t=>`<i class="tag">${esc(t)}</i>`).join('')}${showE?`<span class="mut">${esc(e.name)}</span>`:''}${d.n?`<span class="mut">${esc(d.n)}</span>`:''}</span><span class="hr${c.az>600?' over':''}"><b>${hm(c.az)}</b><span class="mut">R ${hm(c.rz)}</span></span></button></li>`}
 function renderLand(){const e=act(),b=$('zLand');b.hidden=!e;if(!e){b.innerHTML='';return}const l=landOf(e);
   if(l&&!e.askLand){b.innerHTML=`<span>${esc(l.n)} · <b>${l.in?'Inland':'Ausland'}</b></span><button class="ghost sm" data-l="ask">Ändern</button>`;b.className='zl';return}
   b.className='zl ask';b.innerHTML=`<span><b>${l?'Wo ist der Einsatz?':'In der Einsatzdatei steht kein Land. Wo ist der Einsatz?'}</b></span><input id="zLn" placeholder="Land (optional)" aria-label="Land" value="${esc(l&&l.n||'')}"><button data-l="in">Inland</button><button data-l="out">Ausland</button>`}
 function renderDays(){const e=act();$('zSheet').hidden=!e;if(!e)return;const ds=daysOf(e);let a=0,r=0;for(const[,d]of ds){const c=calc(d);a+=c.az;r+=c.rz}
-  $('zSum').textContent=ds.length?ds.length+(ds.length===1?' Tag':' Tage')+' · Arbeitszeit '+hm(a)+' h · Reisezeit '+hm(r)+' h':'Noch keine Tage erfasst.';
+  $('zSum').textContent=ds.length?ds.length+(ds.length===1?' Tag':' Tage')+', Arbeitszeit '+hm(a)+' h, Reisezeit '+hm(r)+' h':'Noch keine Tage erfasst.';
   $('zDays').innerHTML=ds.map(([k,d])=>dayRow(e,k,d)).join('');
-  if(scDue(e))$('zSum').textContent+=' · Sicherheitscheck offen';
+  if(scDue(e))$('zSum').textContent+=', Sicherheitscheck offen';
   const over=ds.length>ROWS;$('zWarn').textContent=over?'Das Formular hat nur '+ROWS+' Zeilen. Die übrigen '+(ds.length-ROWS)+' Tage fehlen im Stundennachweis.':ds.some(([,d])=>calc(d).az>600)?'Rot markierte Tage haben mehr als 10 Stunden Arbeitszeit, auch das PDF färbt sie rot.':'';
-  $('zX').disabled=!ds.length||!Object.keys(e.fields).length;$('zP').disabled=!ds.length||!e.pdf;$('zHow').textContent=!Object.keys(e.fields).length?'Für den Stundennachweis fehlt die XFDF-Datei. Lade sie im Bereich „Ausfüllen“.':e.pdf?'':'Für die PDF-Kopie lade zusätzlich die PDF-Datei im Bereich „Ausfüllen“.'}
+  $('zX').disabled=!ds.length||!Object.keys(e.fields).length;$('zP').disabled=!ds.length||!e.pdf;$('zHow').textContent=!Object.keys(e.fields).length?'Für den Stundennachweis fehlt die XFDF-Datei. Lade sie im Bereich „Bericht“.':e.pdf?'':'Für die PDF-Kopie lade zusätzlich die PDF-Datei im Bereich „Bericht“.'}
 function monthData(){const ym=view.getFullYear()+'-'+pad(view.getMonth()+1),all=[];for(const e of Z.list)for(const[k,d]of daysOf(e))if(k.startsWith(ym))all.push([e,k,d]);all.sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:0);return all}
-const GR=[['Samstage',(k)=>noon(k).getDay()===6],['Sonntage',(k)=>noon(k).getDay()===0],['Feiertage',(k,d)=>!!holiday(k,d)],['Reisetage',(k,d)=>isTravel(d)]];
+const GR=[['Samstage',(k)=>noon(k).getDay()===6],['Sonntage',(k)=>noon(k).getDay()===0],['Feiertage',(k,d)=>!!holiday(k,d)],['Reisetage',(k,d)=>isTravel(d)],['Anreisetage',(k,d)=>isTravel(d)&&d.t==='an'],['Heimreisetage',(k,d)=>isTravel(d)&&d.t==='ab']];
 // Ein Kalendertag zählt einmal; war er teils im Ausland, zählt er als Ausland.
 function landCount(all){const by={},miss=new Set();for(const[e,k,d]of all){const l=landOf(e),w=l?(l.in?1:3):2;if(!l)miss.add(e);const o=by[k]||(by[k]={w:0,r:false});if(w>o.w)o.w=w;if(isTravel(d))o.r=true}
   const c={in:{t:0,r:0},open:{t:0,r:0},out:{t:0,r:0},miss:[...miss]};for(const k in by){const x=c[by[k].w===1?'in':by[k].w===2?'open':'out'];x.t++;if(by[k].r)x.r++}return c}
@@ -223,25 +243,25 @@ function openEdit(eid,k){const e=ein(eid);if(!e)return;const d=k&&e.days[k]||{s:
   <label for="zeD">Datum</label><input id="zeD" type="date" value="${nk}">
   <div class="g2">${STEPS.map(([q,l,s])=>`<div><label for="ze_${q}">${esc(s)}</label><input id="ze_${q}" type="time" value="${esc(d[q])}"></div>`).join('')}</div>
   <div class="g2"><div><label for="zeP">Pause (Minuten)</label><input id="zeP" type="number" min="0" max="600" inputmode="numeric" value="${esc(+d.p||0)}"></div><div><label for="zeN">Notiz</label><input id="zeN" value="${esc(d.n||'')}"></div></div>
-  <label class="chk"><input type="checkbox" id="zeR"${isTravel(d)?' checked':''}><span>Reisetag<span class="mut">Wird automatisch gesetzt, wenn keine Zeiten beim Kunden eingetragen sind.</span></span></label>
+  <label for="zeR" style="margin-top:10px">Art des Tages</label><select id="zeR">${[['','Arbeitstag'],['an','Anreisetag (Zuhause zum Einsatzort)'],['ab','Heimreisetag (Einsatzort nach Hause)'],['r','Reisetag (sonstiger)']].map(([v,n])=>`<option value="${v}"${v===(isTravel(d)&&(d.s||d.k)?TR[d.t]?d.t:'r':'')?' selected':''}>${n}</option>`).join('')}</select>
   <label class="chk"><input type="checkbox" id="zeF"${d.f?' checked':''}><span>Feiertag im Einsatzland<span class="mut">Feiertage in NRW erkennt die App von selbst.</span></span></label>
   <div class="msg" id="zeM" role="alert"></div>
   <div class="row" style="margin-top:12px"><button class="pri" id="zeS">Speichern</button><button id="zeC">Abbrechen</button>${k?'<button id="zeX" class="ghost">Löschen</button>':''}</div></div>`;
   box.hidden=false;const auto=()=>isTravel({s:$('ze_s').value,k:$('ze_k').value,x:$('ze_x').value,e:$('ze_e').value});let touched=d.r!=null;
-  for(const[q]of STEPS)$('ze_'+q).onchange=()=>{if(!touched)$('zeR').checked=auto()};$('zeR').onchange=()=>{touched=true};
+  for(const[q]of STEPS)$('ze_'+q).onchange=()=>{if(!touched)$('zeR').value=auto()?'r':''};$('zeR').onchange=()=>{touched=true};
   $('zeC').onclick=closeEdit;
   if(k)$('zeX').onclick=()=>{const b=$('zeX');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Wirklich löschen?';return}delete e.days[k];save();closeEdit();render()};
   $('zeS').onclick=()=>{const m=$('zeM'),D=$('zeD').value;if(!/^\d{4}-\d\d-\d\d$/.test(D)){m.textContent='Bitte ein Datum wählen.';return}
     const n={s:$('ze_s').value,k:$('ze_k').value,x:$('ze_x').value,e:$('ze_e').value,p:Math.max(0,Math.round(+$('zeP').value||0)),n:$('zeN').value.trim()};
     if(!n.s&&!n.k&&!n.x&&!n.e){m.textContent='Bitte mindestens eine Uhrzeit eintragen.';return}
     if(!!n.k!==!!n.x&&n.e){m.textContent='Start und Ende beim Kunden gehören zusammen.';return}
-    if($('zeR').checked!==auto())n.r=$('zeR').checked;if($('zeF').checked)n.f=true;if(d.live&&!n.e)n.live=true;if(d.ps&&!n.x&&!n.e)n.ps=d.ps;
+    const ty=$('zeR').value;if(TR[ty]){n.t=ty;n.r=true}else if(!!ty!==auto())n.r=!!ty;if($('zeF').checked)n.f=true;if(d.live&&!n.e)n.live=true;if(d.ps&&!n.x&&!n.e)n.ps=d.ps;
     if(D!==k&&e.days[D]){m.textContent='Für '+deD(D)+' gibt es in diesem Einsatz schon einen Eintrag.';return}
     const r=splitNight(n);if(r.err){m.textContent=r.err;return}
     if(r.b&&e.days[addDay(D,1)]&&addDay(D,1)!==k){m.textContent='Die Zeiten gehen über Mitternacht, aber für den Folgetag gibt es schon einen Eintrag.';return}
     if(k&&k!==D)delete e.days[k];e.days[D]=r.a;if(r.b)e.days[addDay(D,1)]=r.b;save();closeEdit();render();if(r.b)$('zStampMsg').textContent='Über Mitternacht – auf zwei Tage aufgeteilt (23:59 / 00:00).'};
   box.scrollIntoView({behavior:'smooth',block:'start'})}
-function closeEdit(){edit=null;$('zEdit').hidden=true;$('zEdit').innerHTML=''}
+function closeEdit(){edit=null;undo=null;$('zStampMsg').textContent='';$('zEdit').hidden=true;$('zEdit').innerHTML=''}
 
 // ---------- Ausgabe ----------
 const baseN=e=>H.safeName((e.file||e.name||'Stundennachweis').replace(/\.xfdf$/i,''));
@@ -260,7 +280,7 @@ async function xlsx(){const all=monthData(),L=landCount(all),t=MON[view.getMonth
     [B('Land'),B('Einsatztage'),B('davon Reisetage'),B('Einordnung')],...Object.entries(lands).map(([n,o])=>[n,o.t.size,o.r.size,o.i]),[],
     [B('Besondere Tage'),B('Anzahl'),B('Arbeitszeit (h)'),B('Reisezeit (h)'),B('Datum')],...grp];
   const days=[['Datum','Tag','Einsatz','Land','Inland/Ausland','Start Einsatz','Start Kunde','Ende Kunde','Ende Einsatz','Pause (min)','Arbeitszeit (h)','Reisezeit (h)','Reisetag','Besonderheit','Notiz'].map(B),
-    ...all.map(([e,k,d])=>{const c=calc(d),l=landOf(e);return[deD(k),WD[noon(k).getDay()],e.name,l?l.n:'offen',l?(l.in?'Inland':'Ausland'):'offen',d.s||'',d.k||'',d.x||'',d.e||'',+d.p||0,h(c.az),h(c.rz),isTravel(d)?'ja':'',tags(k,d).filter(x=>x!=='Reisetag').join(', '),d.n||'']})];
+    ...all.map(([e,k,d])=>{const c=calc(d),l=landOf(e);return[deD(k),WD[noon(k).getDay()],e.name,l?l.n:'offen',l?(l.in?'Inland':'Ausland'):'offen',d.s||'',d.k||'',d.x||'',d.e||'',+d.p||0,h(c.az),h(c.rz),isTravel(d)?TR[d.t]||'ja':'',tags(k,d).filter(x=>!/reisetag$/i.test(x)).join(', '),d.n||'']})];
   const col=i=>String.fromCharCode(65+i),sheet=(rows,w)=>'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>'+w.map((x,i)=>`<col min="${i+1}" max="${i+1}" width="${x}" customWidth="1"/>`).join('')+'</cols><sheetData>'+rows.map((q,i)=>`<row r="${i+1}">`+q.map((v,j)=>{const b=v&&typeof v==='object',x=b?v.b:v,at=`r="${col(j)}${i+1}"${b?' s="1"':''}`;return x===''||x==null?'':typeof x==='number'?`<c ${at}><v>${x}</v></c>`:`<c ${at} t="inlineStr"><is><t xml:space="preserve">${xe(x)}</t></is></c>`}).join('')+'</row>').join('')+'</sheetData></worksheet>';
   const z=new JSZip(),X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',M='http://schemas.openxmlformats.org/',ct='application/vnd.openxmlformats-officedocument.spreadsheetml.';
   z.file('[Content_Types].xml',X+`<Types xmlns="${M}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ct}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${ct}styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${ct}worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="${ct}worksheet+xml"/></Types>`);
@@ -272,15 +292,19 @@ async function xlsx(){const all=monthData(),L=landCount(all),t=MON[view.getMonth
   return z.generateAsync({type:'blob',compression:'DEFLATE',mimeType:ct+'sheet'})}
 const setLand=(e,isIn,n)=>{e.land={in:isIn,n:n&&!INL.test(n)===!isIn?n:isIn?'Deutschland':'Ausland'};delete e.askLand;save();render()};
 
+function showSeg(v){for(const b of $('zSeg').children)b.setAttribute('aria-pressed',b.dataset.s===v);$('zPaneE').hidden=v!=='e';$('zPaneM').hidden=v!=='m'}
 function wire(){
-  $('zEditB').onclick=()=>{zOpen=!zOpen;const m=$('zMsg').textContent;renderCard();$('zMsg').textContent=m};
-  $('zFile').onchange=async ev=>{const f=[...ev.target.files];ev.target.value='';if(f.length&&Z){$('zMsg').textContent='Lese …';await importFiles(f)}};
+  $('zFile').onchange=async ev=>{const f=[...ev.target.files];ev.target.value='';if(!f.length||!Z)return;const w=f.filter(x=>/\.(docx|dotx)$/i.test(x.name)),o=f.filter(x=>!w.includes(x));$('zMsg').textContent='Lese …';if(o.length)await importFiles(o);if(w.length){const m=$('zMsg').textContent;await H.loadTpl(w[0]);const r=autofill();$('zMsg').textContent=rep()?applyMsg({...r,n:H.S().points.filter(p=>{const a=H.S().ans[p.id];return a&&a.auto&&a.text===a.auto}).length}):o.length?m:''}};
   $('zSel').onchange=ev=>{H.S().eid=ev.target.value||null;if(ev.target.value)Z.act=ev.target.value;save();const r=autofill();H.saveMeta();H.renderAll();if(ev.target.value)$('zMsg').textContent=applyMsg(r)};
   $('zMap').onchange=ev=>{const k=ev.target.dataset.src;if(!k)return;const S=H.S(),l=ev.target.value;
     for(const p of S.points)if(srcFor(p)===k&&nl(p.label)!==l){Z.map[nl(p.label)]='';const a=H.A(p.id);if(a.auto!=null&&a.text===a.auto){a.text='';delete a.auto}}
     if(l)Z.map[l]=k;save();const r=autofill();H.saveMeta();H.renderAll();$('zMsg').textContent=applyMsg(r)+' Die Zuordnung ist gemerkt.'};
   $('zAct').onchange=ev=>{Z.act=ev.target.value||null;save();closeEdit();render()};
-  $('zBtns').onclick=ev=>{const b=ev.target.closest('[data-q]');if(!b)return;const e=act(),d=e&&e.days[openDay(e)];if(d&&d[b.dataset.q]){openEdit(e.id,openDay(e));return}stamp(b.dataset.q)};
+  $('zBtns').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.m)openEdit(Z.act,null);else if(b.dataset.t)travelDay(b.dataset.t);else stamp(b.dataset.q)};
+  $('zMarks').onclick=ev=>{const b=ev.target.closest('[data-m]'),e=act();if(!b||!e)return;const k=openDay(e);openEdit(e.id,e.days[k]?k:null)};
+  $('zStampMsg').onclick=ev=>{if(ev.target.closest('[data-u]'))doUndo()};
+  $('zSeg').onclick=ev=>{const b=ev.target.closest('[data-s]');if(b)showSeg(b.dataset.s)};
+  $('hStat').onclick=()=>H.view('time');
   $('zPause').onclick=pause;$('zSafe').onclick=safeClick;$('zSafe').onchange=ev=>{const q=ev.target.dataset.q;if(q!=null){scQ[+q]=ev.target.checked;$('zSafe').querySelector('[data-c=ok]').disabled=!scQ.some(Boolean)}};
   const pick=ev=>{const b=ev.target.closest('[data-d]');if(b)openEdit(b.dataset.e,b.dataset.d)};$('zDays').onclick=pick;$('zmD').onclick=pick;
   $('zAdd').onclick=()=>act()&&openEdit(Z.act,null);
@@ -298,8 +322,8 @@ function wire(){
 
 return{
   attach(h){H=h;wire()},
-  async unlock(){Z={...fresh(),...(await H.getJ('zeit')||{})};view=new Date();view.setDate(1);$('zRound').value=String(Z.round||0);clearInterval(tick);tick=setInterval(()=>{if(Z&&!edit)renderStamp()},20000);render()},
-  lock(){clearInterval(tick);Z=null;edit=null;scId=null;$('zSafe').innerHTML='';$('zSafe').hidden=true;$('zDot').hidden=true;for(const i of['zSel','zMap','zLand','zmL','zmA','zAct','zBtns','zDays','zEdit','zmK','zmG','zmD','zNewBox'])$(i).innerHTML='';for(const i of['zMsg','zDay','zSum','zWarn','zStampMsg','zHow','zmM'])$(i).textContent='';$('zEdit').hidden=true},
+  async unlock(){Z={...fresh(),...(await H.getJ("zeit")||{})};for(const l in Z.map)if(Z.map[l]==='liefer')Z.map[l]=/projekt|project/.test(l)?'projekt':'auftrag';if(Z.v<2){Z.v=2;if(autofill().n)H.saveMeta();save()}view=new Date();view.setDate(1);$('zRound').value=String(Z.round||0);clearInterval(tick);tick=setInterval(()=>{if(Z&&!edit)renderStamp()},20000);render()},
+  lock(){clearInterval(tick);Z=null;edit=null;scId=null;undo=null;hold=false;clearTimeout(holdT);$('zSafe').innerHTML='';$('zSafe').hidden=true;$('zDot').hidden=true;$('hStat').hidden=true;for(const i of['zSel','zMap','zFiles','zTrace','zMarks','zLand','zmL','zmA','zAct','zBtns','zDays','zEdit','zmK','zmG','zmD','zNewBox'])$(i).innerHTML='';for(const i of['zMsg','zDay','zSum','zWarn','zStampMsg','zHow','zmM'])$(i).textContent='';$('zEdit').hidden=true},
   render(){render()},
   autofill(){return Z?autofill():null},
   files(){return files()},
