@@ -479,8 +479,9 @@ function wire(){
   const pick=ev=>{const b=ev.target.closest('[data-d]');if(b)openEdit(b.dataset.e,b.dataset.d)};$('zDays').onclick=pick;$('zmD').onclick=pick;
   $('zAdd').onclick=()=>act()&&openEdit(Z.act,null);
   $('zNew').onclick=()=>{if(!Z)return;const b=$('zNewBox');b.innerHTML='<div class="row" style="margin-top:8px"><input id="zNn" placeholder="Name, z. B. Werkstatt oder Kunde" style="flex:1 1 180px"><button class="pri" id="zNo">Anlegen</button></div>';$('zNn').focus();$('zNo').onclick=()=>{const n=$('zNn').value.trim();if(!n)return;const e={id:uid(),nr:'',name:n,fields:{},href:'',file:n,pdf:null,days:{}};Z.list.unshift(e);Z.act=e.id;save();b.innerHTML='';render()}};
-  $('zDel').onclick=()=>{const e=act(),b=$('zDel');if(!e)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Mit '+Object.keys(e.days).length+' Tagen löschen?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Einsatz löschen'},5000);return}
-    delete b.dataset.sure;b.textContent='Einsatz löschen';Z.list=Z.list.filter(q=>q!==e);H.queue(()=>H.kdel('zp:'+e.id));Z.act=aktiv()[0]&&aktiv()[0].id||null;if(H.S().eid===e.id){H.S().eid=null;H.saveMeta()}save();closeEdit();render()};
+  $('zDel').onclick=async()=>{const e=act();if(!e)return;const n=Object.keys(e.days).length;
+    const v=await H.ask('Einsatz löschen?',`<p><b>${esc(e.name)}</b></p>`,[['nein','Behalten','pri'],...(n?[['arch','Löschen, Zeiten in der Monatsübersicht behalten'],['ganz','Mit allen '+n+' Zeiteinträgen löschen']]:[['ganz','Löschen']])]);
+    if(!Z||(v!=='arch'&&v!=='ganz'))return;if(H.S().eid===e.id){H.S().eid=null;H.saveMeta()}closeEdit();if(v==='arch')archive(e.id);else{Z.list=Z.list.filter(q=>q!==e);H.queue(()=>H.kdel('zp:'+e.id));Z.act=aktiv()[0]&&aktiv()[0].id||null;save()}H.renderAll()};
   $('zFin').onclick=ev=>{const e=act();if(e&&ev.target.closest('[data-f]')){sign(e);save();renderDays()}};
   // Speichern gibt immer beide Dateien aus: XFDF und ausgefüllte PDF
   $('zX').onclick=async()=>{const e=act(),m=$('zWarn'),o=[[baseN(e)+'.xfdf',new Blob([buildXfdf(e)],{type:'application/vnd.adobe.xfdf'})]];let err='';

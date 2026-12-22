@@ -1145,14 +1145,25 @@ function renderTrip(){const t=trip();if(!t)return;const n=t.docs.length,ask=!n||
     if(a.kind){const l=langsOf(a.kind),bad=a.kind==='bereit'?!LIB.items.bereit:!l.length;
       if(!bad&&a.kind!=='bereit')h+=`<div class="askl"><b>${a.mixed?'Dokumente':a.kind==='wartung'?'Checkliste':'Bericht'} auf Deutsch oder Englisch?</b><div class="yn"><button data-lang="de">Deutsch</button><button data-lang="en">Englisch</button></div></div>`;
       else if(bad)h+=isForm(a.kind)?'<p class="note">Die Berichtsvorlage fehlt noch. Lade sie einmal unter „Dateien laden“, danach ist sie fest gespeichert.</p>':'<div class="note"><span>Für diesen Modus fehlt das Vorlagenpaket. Du lädst es nur einmal.</span><button class="sm" data-pack="1">Paket laden</button></div>'}}
+  // Geladene Arbeitsnachweise, die zu keinem Auftrag gehören
+  if(!n&&!(add&&add.eins&&add.eins.length)&&ZT){const used=new Set(W_.list.flatMap(x=>x.docs).map(d=>d.eid)),L=ZT.aktiv().filter(e=>!used.has(e.id)&&Object.keys(e.fields).length);
+    if(L.length)h+='<div class="orph"><b>Noch geladen</b>'+L.map(e=>`<div class="mh"><span>${esc(e.name)}</span><span class="row"><button class="sm" data-use="${esc(e.id)}">Verwenden</button><button class="sm ghost" data-rm="${esc(e.id)}">Löschen</button></span></div>`).join('')+'</div>'}
   $('addBox').innerHTML=h;$('ctx').classList.toggle('nodoc',!n)}
 $('docs').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.plus){add={kind:null};renderTrip()}else openDoc(b.dataset.d)};
-$('addBox').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x){add=null;renderTrip()}else if(b.dataset.pack)$('libFile').click();else if(b.dataset.lang)makeDocs(b.dataset.lang);else if(b.dataset.mixed){add.kind='wartung';add.mixed=true;const L=add.eins.map(id=>artKind(ZT.ein(id)));add.kind=L.find(k=>langsOf(k).length>1)||L.find(k=>!langsOf(k).length)||L[0];renderTrip()}else if(b.dataset.kind){if(add)delete add.mixed;pickKind(b.dataset.kind)}};
+$('addBox').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.use){add={kind:null,eins:[b.dataset.use]};const k=artKind(ZT.ein(b.dataset.use));if(k)add.hint=k;renderTrip();return}
+  if(b.dataset.rm){const e=ZT.ein(b.dataset.rm);if(e&&await ask('Stundennachweis löschen?',`<p><b>${esc(e.name)}</b></p><p class="mut">Deine Zeiten und Reisetage bleiben in der Monatsübersicht erhalten.</p>`,[['nein','Behalten','pri'],['ja','Löschen']])==='ja'&&KEY){ZT.archive(e.id);renderAll()}return}
+  if(b.dataset.x){add=null;renderTrip()}else if(b.dataset.pack)$('libFile').click();else if(b.dataset.lang)makeDocs(b.dataset.lang);else if(b.dataset.mixed){add.kind='wartung';add.mixed=true;const L=add.eins.map(id=>artKind(ZT.ein(id)));add.kind=L.find(k=>langsOf(k).length>1)||L.find(k=>!langsOf(k).length)||L[0];renderTrip()}else if(b.dataset.kind){if(add)delete add.mixed;pickKind(b.dataset.kind)}};
 $('tripMenu').onclick=()=>{const b=$('tripList');if(b.innerHTML){b.innerHTML='';return}const t=trip();
   b.innerHTML=`<ul class="plist">${W_.list.map(x=>`<li><button data-t="${esc(x.id)}"${x===t?' aria-current="step"':''}><span class="dot${x===t?' ok':''}"></span><span><b>${esc(x.docs.length?tripName(x):'Neuer Auftrag')}</b><br><span class="s">${x.docs.map(d=>KN[d.kind]||'Bericht').join(', ')||'noch leer'}</span></span></button></li>`).join('')}</ul>
   <div class="row" style="margin-top:8px"><button class="pri sm" data-new="1">Neuer Auftrag</button>${t.docs.length>1&&S.did?'<button class="sm ghost" data-deld="1">Dieses Dokument löschen</button>':''}<button class="sm ghost" data-del="1">Diesen Auftrag löschen</button></div>`};
 $('tripList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.new){$('tripList').innerHTML='';return newTrip()}if(b.dataset.t){if(b.dataset.t===W_.act){$('tripList').innerHTML='';return}return openTrip(b.dataset.t)}
-  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Wirklich löschen?';return}if(b.dataset.deld){const id=S.did;$('tripList').innerHTML='';return delDoc(id)}if(b.dataset.del)return delTrip()};
+  $('tripList').innerHTML='';const t=trip(),one=!!b.dataset.deld,docs=one?t.docs.filter(d=>d.id===S.did):t.docs,rest=W_.list.flatMap(x=>x.docs).filter(d=>!docs.includes(d)).map(d=>d.eid);
+  // Stundennachweise, die nach dem Löschen niemand mehr braucht: mitlöschen nur auf Nachfrage
+  const E=[...new Set(docs.map(d=>d.eid).filter(Boolean))].filter(id=>ZT.ein(id)&&!rest.includes(id)),w=one?'Dokument':'Auftrag',nm=one?folderName():docs.length?tripName(t):'Neuer Auftrag';
+  const v=await ask(w+' löschen?',`<p><b>${esc(nm)}</b></p>${!t.saved&&docs.length?'<p class="note">Noch nicht als Auftragsordner gespeichert.</p>':''}${E.length?`<p>Dazu ist der Stundennachweis <b>${E.map(id=>esc(ZT.ein(id).name)).join(', ')}</b> geladen. Soll er auch weg?</p><p class="mut">Deine Zeiten und Reisetage bleiben in der Monatsübersicht erhalten.</p>`:''}`,
+    [['nein','Nichts löschen','pri'],...(E.length?[['alles',w+' und Stundennachweis löschen'],['nur','Nur '+w+' löschen']]:[['nur',w+' löschen']])]);
+  if(!KEY||(v!=='alles'&&v!=='nur'))return;if(one)await delDoc(docs[0].id);else await delTrip();if(v==='alles'){E.forEach(ZT.archive);renderAll()}};
 function renderOut(){const t=trip();if(!t)return;$('secOut').hidden=!t.docs.length;$('outDocs').innerHTML=(t.docs.length>1?t.docs.map(d=>`<li class="${d.n&&d.d>=d.n?'on':''}"><b>${esc(KN[d.kind]||'Bericht')}${d.id===S.did?' (geöffnet)':''}</b><span>${d.d||0} von ${d.n||0} Punkten</span></li>`).join(''):'')+(RK&&tripEins(t).length?`<li class="${RK.started(t)?'on':''}"><b>Reisekosten</b><span>${RK.started(t)?RK.state(t):'noch nicht angefangen'}</span></li>`:'')}
 // ---------- Bereitschaft als PDF auf dem Originalformular ----------
 async function bereitPdf(){const L=PDFLib,b=await libGet('bereit_pdf');if(!b){const {z,xml,rels}=await buildDocx();return docxToPdf(xml,z,rels)}
@@ -1187,7 +1198,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   setInterval(()=>reg.update().catch(()=>{}),6*3600*1000)}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(window.__updReq){window.__updReq=false;location.reload()}})}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-if(ZT)ZT.attach({getJ,putJ,getB,putB,kdel,queue,S:()=>S,A,saveMeta,renderAll,download,downloadAll,safeName,loadTpl,view,assign,askOld,loadPack,profil:()=>LIB.profil});
+if(ZT)ZT.attach({getJ,putJ,getB,putB,kdel,queue,S:()=>S,A,saveMeta,renderAll,download,downloadAll,safeName,loadTpl,view,assign,askOld,ask,loadPack,profil:()=>LIB.profil});
 if(RK)RK.attach({getB,putB,kdel,queue,trip,tripEins,saveW:()=>{saveW();renderOut()},saved:()=>saveQ,lib:libGet,profil:()=>LIB.profil,download,safeName,toJpeg,uid,pdfSafe,view,KN,isIOS,zipTime});
 showLock();
 }
