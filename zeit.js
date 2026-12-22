@@ -256,6 +256,7 @@ function autofill(){const e=Z&&rep(),S=H.S(),r={n:0,kept:0,ziel:0};if(!e||!S.poi
   return r}
 const filled=()=>H.S().points.filter(p=>{const a=H.S().ans[p.id];return a&&a.auto&&a.text===a.auto}).length;
 function applyMsg(r){const S=H.S();if(!S.points.length)return H.S().did?'Einsatzdaten geladen. Lade noch deinen Word-Bericht, dann werden die Felder automatisch gefüllt.':'Einsatzdaten geladen. Wähle oben, was ansteht.';
+  if(S.job.kind==='bereit')return'Einsatzdaten geladen. Wähle oben, was ansteht.';
   if(!r.ziel)return'Einsatzdaten geladen, aber kein passendes Feld im Bericht erkannt. Ordne die Felder unten einmal zu.';
   return'Bericht gefüllt: '+r.n+(r.n===1?' Feld':' Felder')+' übernommen'+(r.kept?', '+r.kept+' eigene Eintragungen behalten':'')+'.'}
 
