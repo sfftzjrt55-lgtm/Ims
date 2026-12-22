@@ -295,7 +295,7 @@ textarea.bad,textarea.bad:focus,input.bad,input.bad:focus{border-color:var(--bad
 #ctx.aus{display:none}.slot{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px}.slot.ok{border-color:var(--go)}.slot .drop{margin-top:8px}.sle{margin-top:6px}.sle b,.sle small{display:block;overflow-wrap:anywhere}.sle small{color:var(--mut);font-size:13px}.slk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.slk.two{grid-template-columns:1fr 1fr}.slk button{min-width:0;padding-left:4px;padding-right:4px}
 /* 2.6 */
 :root{--k-see:light-dark(#d6e6ec,#0a1b22);--k-land:light-dark(#fbfcfa,#1c3540);--k-war:light-dark(#ffe39a,#6b5310);--k-rand:light-dark(#b4c6cd,#33525f);--k-txt:light-dark(#29434e,#c4d6dc);--k-pin:light-dark(#c8371b,#ff6a4d)}
-.kwrap{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line)}#akMap{display:block;width:100%;height:min(46vh,420px);touch-action:none;cursor:grab}.kz{position:absolute;right:8px;top:8px;display:grid;gap:6px}.kz button{width:40px;min-height:40px;padding:0;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.kwrap{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line)}#akMap{display:block;width:100%;height:min(46vh,420px);touch-action:none;cursor:grab}.kzm{position:absolute;right:8px;top:8px;display:grid;gap:6px}.kzm button{width:40px;min-height:40px;padding:0;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .kst{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-top:10px}.kst b{display:block;font-size:22px;line-height:1.1}.kst span{font-size:12.5px;color:var(--mut)}.kq{font-size:11px;margin:8px 0 0}
 .kbtn{width:100%;justify-content:flex-start;gap:12px;text-align:left;border:0;min-height:64px;padding:12px}.kbtn svg{width:28px;height:28px;color:var(--acc)}.kbtn small{display:block;font-weight:500;color:var(--mut);font-size:13px}.kbtn+details.card{margin-top:8px}
 .stp{padding:2px 0 14px;border-bottom:1px solid var(--line);margin-bottom:14px}.stp h2{display:flex;align-items:center;gap:10px}.stp h2 i{font:700 15px/28px system-ui,sans-serif;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);text-align:center;flex:none}.stp:not(.zu) .sph{display:none}.stp.zu h2 i{background:var(--line);color:var(--ink)}.stp.zu .osend,.stp.zu #outHow{display:none}
@@ -551,7 +551,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <div class="view" data-view="akte">
 <section class="card">
   <div class="dochead"><button id="akBack" class="ghost sm">‹ Zurück</button><h2>Anlagen und Weltkarte</h2><span></span></div>
-  <div class="kwrap"><canvas id="akMap" role="img" aria-label="Weltkarte mit deinen Einsätzen"></canvas><div class="kz"><button id="kPlus" aria-label="Vergrößern">＋</button><button id="kMin" aria-label="Verkleinern">－</button><button id="kAll" aria-label="Alle zeigen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div></div>
+  <div class="kwrap"><canvas id="akMap" role="img" aria-label="Weltkarte mit deinen Einsätzen"></canvas><div class="kzm"><button id="kPlus" aria-label="Vergrößern">＋</button><button id="kMin" aria-label="Verkleinern">－</button><button id="kAll" aria-label="Alle zeigen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div></div>
   <div class="kst" id="akStat"></div>
   <p class="mut kq">Karte: Natural Earth. Orte: GeoNames, CC BY 4.0. Liegt in der App, funktioniert offline.</p>
 </section>
@@ -641,7 +641,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <script src="zeit.js" integrity="sha384-uXBAHnQOF4MLmb8jIAqn9YNj0AzBWbEhUhqciyg+9LhD8N//pik6xqUEIQPY7pXK"></script>
 <script src="reise.js" integrity="sha384-Jj21oy1RN5p/Qc29BUO0TokTNsjsXyEoeS3bvavC3HbJc2f0E4kQgbKllJez8B+c"></script>
 <script src="korrektur.js" integrity="sha384-eEqPVJwUV6/vjcnPfQzsTbEBNQMKOQFTLUIhHwuFb1uYh7rSb0iKi3eKzBCOEQAM"></script>
-<script src="karte.js" integrity="sha384-YH+4BhFG5Gi/IAYkJER0ZU/FeSs91PAa4Yvj0D4YeT4n899feSvcnWcdGWFAk3QL"></script>
+<script src="karte.js" integrity="sha384-THENGXzfZ79Pl7b37CaRq7mUhLITjN6TXHHr5x+N10zTXg/EYwVpW9x8dXoFYYT5"></script>
 <script src="analyse.js" integrity="sha384-0kxioNONV8IIlN0D7R360Vpguhle9/kAMjSR0uWuSI0YoYr9hMA3CG8ROPxXqTyE"></script>
 <script src="app.js" integrity="sha384-jn4KAegy6k+dL6p8tQbAy+64Z4L5kIvQfS7ta7g5Z5S9lTCsPNTajalEnih4bxfW"></script>
 </body>
