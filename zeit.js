@@ -50,7 +50,7 @@ function splitNight(d){const ks=['s','k','x','e'],set=ks.filter(q=>d[q]);let cut
 
 // ---------- Zustand ----------
 let H=null,Z=null,view=null,edit=null,tick=null;
-const fresh=()=>({v:4,act:null,list:[],map:{},round:0});
+const fresh=()=>({v:5,act:null,list:[],map:{},round:0});
 const save=()=>{const snap=JSON.parse(JSON.stringify(Z));H.queue(()=>H.putJ('zeit',snap))};
 const ein=id=>Z&&Z.list.find(e=>e.id===id)||null;
 const act=()=>Z?ein(Z.act):null;
@@ -95,19 +95,18 @@ function readXfdf(txt){const x=new DOMParser().parseFromString(txt,'application/
     if(v.length)f[n]=v.map(q=>q.textContent).join(', ').trim();walk(c,n)}};
   const root=x.getElementsByTagNameNS('*','fields')[0];if(!root)throw new Error('In dieser XFDF-Datei stehen keine Formularfelder.');walk(root,'');
   const h=x.getElementsByTagNameNS('*','f')[0];return{fields:f,href:h&&h.getAttribute('href')||''}}
-const daysOf=e=>{const at=k=>{const d=e.days[k];return dk(k)+(d.s||d.k||d.x||d.e||'')+k};return Object.keys(e.days).sort((a,b)=>at(a)<at(b)?-1:1).map(k=>[k,e.days[k]])};
+const daysOf=e=>{const at=k=>{const d=e.days[k];return dk(k)+(d.s||d.k||d.x||d.e||'')+k.slice(11).padStart(3,'0')};return Object.keys(e.days).sort((a,b)=>at(a)<at(b)?-1:1).map(k=>[k,e.days[k]])};
 function rowValues(e){const o={},ds=daysOf(e).slice(0,ROWS);let A=0,R=0,A1=0,R1=0;
   ds.forEach(([k,d],i)=>{const n=i+1,c=calc(d),az=c.az/60,rz=c.rz/60;A+=az;R+=rz;if(n<=15){A1+=az;R1+=rz}
     o['Datum'+n]=deD(k);o['Start'+n]=d.s||'';o['StartKunde'+n]=d.k||'';o['EndeKunde'+n]=d.x||'';o['Ende'+n]=d.e||'';o['Pause'+n]=+d.p?hhmm(+d.p):d.pz&&d.k&&d.x?'00:00':'';o['AZ'+n]=String(+az.toFixed(4));o['RZ'+n]=String(+rz.toFixed(4));if(isTravel(d))o['Checkbox'+n]='Ja'});
   o.AZSUMME=String(+A1.toFixed(4));o.RZSUMME=String(+R1.toFixed(4));o.AZSUMME2=String(+A.toFixed(4));o.RZSUMME2=String(+R.toFixed(4));return o}
 // ---------- Abschluss ----------
-// Nach der Abreise werden Datum und Unterschrift des Ausführenden gestempelt, immer mit dem echten Zeitpunkt.
+// Nach der Abreise (oder über den Knopf) werden Datum und Unterschrift des Ausführenden gestempelt, immer mit dem echten Zeitpunkt.
 // Die Felder „Auftraggeber“ bleiben leer: dort bestätigt der Kunde die Stunden selbst.
-const finDue=e=>{const l=daysOf(e).pop();return!!(l&&l[1].t==='ab'&&l[1].e)};
-function settle(e){if(finDue(e))e.fin={name:src(e).tech||'Techniker',d:deD(ymd(new Date())),t:nowRaw()};else delete e.fin}
+function sign(e){e.fin={name:src(e).tech||'Techniker',d:deD(ymd(new Date())),t:nowRaw()}}
 const finValues=e=>e.fin?{AN_UnterschriftAusfuehrender_Datum_af_date:e.fin.d}:{};
-function renderFin(e){const b=$('zFin');b.hidden=!(e.fin||finDue(e));if(b.hidden){b.innerHTML='';return}
-  b.innerHTML=e.fin?`<span><b>Stundennachweis gestempelt</b><span class="mut">${esc(e.fin.name)}, ${esc(e.fin.d)}, ${esc(e.fin.t)} Uhr. Der Kunde unterschreibt selbst.</span></span>`:'<span class="mut">Einsatz abgeschlossen, deine Unterschrift fehlt noch.</span><button class="sm" data-f="1">Jetzt stempeln</button>'}
+function renderFin(e){const b=$('zFin');b.hidden=!e.fin&&(!Object.keys(e.days).length||!!cur(e));if(b.hidden){b.innerHTML='';return}
+  b.innerHTML=e.fin?`<span><b>Stundennachweis gestempelt</b><span class="mut">${esc(e.fin.name)}, ${esc(e.fin.d)}, ${esc(e.fin.t)} Uhr. Der Kunde unterschreibt selbst.</span></span>`:'<span class="mut">Deine Unterschrift fehlt noch.</span><button class="sm" data-f="1">Jetzt stempeln</button>'}
 function buildXfdf(e){const all={...e.fields,...rowValues(e),...scValues(e),...finValues(e)};
   return '<?xml version="1.0" encoding="utf-8"?><xfdf xmlns="http://ns.adobe.com/xfdf/" xml:space="preserve">\n<fields>\n'+Object.keys(all).map(n=>`<field name="${xe(n)}">\n<value>${xe(all[n])}</value>\n</field>`).join('\n')+`\n</fields>\n<f href="${xe(e.href||e.name+'.pdf')}"/>\n</xfdf>\n`}
 // Ausgefüllte PDF-Kopie. Das Original bleibt unverändert. Alle Felder werden mit ihrer Originaldarstellung und der im Formular
@@ -152,10 +151,12 @@ async function fillPdf(e,bytes){const P=PDFLib,N=x=>P.PDFName.of(x),doc=await P.
   af.set(N('Fields'),cx.obj(top));af.delete(N('CO'));doc.catalog.delete(N('Perms'));const nm=doc.catalog.lookupMaybe(N('Names'),P.PDFDict);if(nm)nm.delete(N('JavaScript'));
   // Sichtbare Stempel: Sicherheitscheck (Seite 3) und Ausführender (Seite 1 und 2)
   const todo=[...(e.sc?[[e.sc,2,'SC_Teilnehmer_Unterschrift_01'],[e.sc,2,'Unterschrift Verantwortlicher Kunde']]:[]),...(e.fin?[[e.fin,0,'AN_UnterschriftAusführender'],[e.fin,1,'AN_UnterschriftAusführender2']]:[])];
-  if(todo.length){const bold=await doc.embedFont(P.StandardFonts.HelveticaBold),col=P.rgb(.05,.25,.5),ok=t=>[...String(t)].map(c=>{try{helv.encodeText(c);return c}catch(z){return'?'}}).join('');
+  if(todo.length){const done=[],bold=await doc.embedFont(P.StandardFonts.HelveticaBold),col=P.rgb(.05,.25,.5),ok=t=>[...String(t)].map(c=>{try{helv.encodeText(c);return c}catch(z){return'?'}}).join('');
     for(const[c,no,n]of todo)try{const pg=pages[no],w=form.getField(n).acroField.getWidgets()[0].getRectangle(),fh=Math.abs(w.height),h=Math.min(28,fh-(fh<28?2:6)),W2=Math.abs(w.width)-8,x=Math.min(w.x,w.x+w.width)+4,y=Math.min(w.y,w.y+w.height)+(fh-h)/2,z=h/28;
       pg.drawRectangle({x,y,width:W2,height:h,borderColor:col,borderWidth:z<1?.8:1.2});
-      pg.drawText(ok(c.name),{x:x+6,y:y+17*z,size:Math.max(7,9.5*z),font:bold,color:col});pg.drawText(ok('Digital bestätigt am '+c.d+', '+c.t+' Uhr'),{x:x+6,y:y+5*z-(z<1?.8:0),size:Math.max(5.5,7*z),font:helv,color:col})}catch(z){}}
+      pg.drawText(ok(c.name),{x:x+6,y:y+17*z,size:Math.max(7,9.5*z),font:bold,color:col});pg.drawText(ok('Digital bestätigt am '+c.d+', '+c.t+' Uhr'),{x:x+6,y:y+5*z-(z<1?.8:0),size:Math.max(5.5,7*z),font:helv,color:col});done.push(n)}catch(z){}
+    for(const pg of new Set(todo.map(q=>pages[q[1]]))){const an=pg.node.Annots();if(an)pg.node.set(N('Annots'),cx.obj(an.asArray().filter(q=>{const t=inh(cx.lookup(q,P.PDFDict),'T');return!t||!done.includes(t.decodeText())})))}
+    af.set(N('Fields'),cx.obj(top.filter(q=>!done.includes(cx.lookup(q).lookup(N('T')).decodeText()))))}
   return doc.save({updateFieldAppearances:false})}
 
 // ---------- Einsatzdaten → Bericht ----------
@@ -225,31 +226,38 @@ function lockBtns(){clearTimeout(holdT);setHold(true);holdT=setTimeout(()=>setHo
 function said(t,e,before){undo={id:e.id,days:before,fin:undoFin};const m=$('zStampMsg');m.innerHTML=`<span>${esc(t)}</span><button class="sm" data-u="1">Rückgängig</button>`;lockBtns()}
 function doUndo(){const e=undo&&ein(undo.id);if(!e)return;e.days=JSON.parse(undo.days);if(undo.fin)e.fin=undo.fin;else delete e.fin;undo=null;clearTimeout(holdT);hold=false;save();render();$('zStampMsg').textContent='Stempel zurückgenommen.'}
 const blank=()=>({s:'',k:'',x:'',e:'',p:0,n:'',live:true});
-// Start = Ankunft beim Kunden minus Fahrzeit, aber nie vor dem Ende eines früheren Eintrags am selben Tag
-function autoStart(e,key,k){let m=mins(k)-(+e.fz||0);for(const[q,d]of daysOf(e))if(q!==key&&dk(q)===dk(key)){const z=mins(d.e||d.x);if(z!=null&&z<=mins(k)&&z>m)m=z}return hhmm(Math.max(0,m))}
-function begin(e,t){const k=newKey(e.days,ymd(new Date())),d=e.days[k]=blank();if(TR[t]){d.t=t;d.r=true;d.s=nowT()}else{d.k=nowT();d.fa=true;d.s=autoStart(e,k,d.k)}return k}
+// Arbeitstag: Start = Ankunft minus Fahrzeit (fa), Ende = Fertig plus Fahrzeit (ea). d.fz ist die Fahrzeit dieses Tages; fehlt sie,
+// gelten Ankunft und Fertig, bis sie nachgetragen wird. Zeilen desselben Tages überschneiden sich dabei nie.
+function autoStart(e,key,k,f){let m=mins(k)-f;for(const[q,d]of daysOf(e))if(q!==key&&dk(q)===dk(key)){const z=mins(d.ea?d.x:d.e||d.x);if(z!=null&&z<=mins(k)&&z>m)m=z}return hhmm(Math.max(0,m))}
+function recalc(e){const L=daysOf(e).filter(([,d])=>d.k&&(d.fa||d.ea));for(const[k,d]of L)if(d.fa)d.s=autoStart(e,k,d.k,+d.fz||0);
+  for(const[k,d]of L)if(d.ea&&d.x){let m=mins(d.x)+(+d.fz||0);for(const[q,o]of daysOf(e))if(q!==k&&dk(q)===dk(k)){const z=mins(o.s||o.k);if(z!=null&&z>=mins(d.x)&&z<m)m=z}
+    if(m<1440)d.e=hhmm(m);else{delete d.ea;finish(e,k,hhmm(m-1440))}}}
+const noFz=e=>daysOf(e).filter(([,d])=>d.k&&(d.fa||d.ea)&&d.fz==null).length;
+function begin(e,t){const k=newKey(e.days,ymd(new Date())),d=e.days[k]=blank();if(TR[t]){d.t=t;d.r=true;d.s=nowT()}else{d.k=nowT();d.fa=true;if(e.fz!=null)d.fz=+e.fz;d.s=d.k}recalc(e);return k}
 // Eintrag beenden; geht er über Mitternacht, werden zwei Zeilen daraus
-function finish(e,k,at){const d=e.days[k];d.e=at;delete d.live;delete d.fa;const r=splitNight(d);if(r.err)return r.err;if(!r.b)return'';
+function finish(e,k,at){const d=e.days[k];d.e=at;delete d.live;const r=splitNight(d);if(r.err)return r.err;if(!r.b)return'';delete r.b.fa;delete r.a.ea;
   if(calc(r.a).az>=calc(r.b).az)delete r.b.aq;else delete r.a.aq;e.days[k]=r.a;e.days[newKey(e.days,addDay(k,1))]=r.b;return'Über Mitternacht, auf zwei Tage aufgeteilt (23:59 / 00:00).'}
-function atCust(d){if(d.ps)pauseEnd(d);d.x=nowT();delete d.fa;if(!(+d.p))d.aq=true}
+function atCust(d){if(d.ps)pauseEnd(d);d.x=nowT();d.ea=true;if(!(+d.p))d.aq=true}
 function stamp(q,t,at){const e=act();if(!e||hold)return;const b=JSON.stringify(e.days);undoFin=e.fin||null;let k=cur(e),d=k&&e.days[k],m='';
-  if(q==='new'){if(t==='w'&&e.fz==null){$('zFz').focus();$('zStampMsg').textContent='Gib zuerst deine Fahrzeit zum Kunden ein (0 ist möglich).';return}
-    k=begin(e,t);d=e.days[k];m=TR[t]?TR[t]+': Start '+d.s:'Arbeitstag: Ankunft beim Kunden '+d.k+', Start '+d.s}
+  if(q==='new'){delete e.fin;k=begin(e,t);d=e.days[k];m=TR[t]?TR[t]+': Start '+d.s:'Arbeitstag: Ankunft beim Kunden '+d.k+(d.fz!=null?', Start '+d.s:'')}
   else if(!d)return;
   // Wechsel bei laufendem Eintrag: beenden und den nächsten beginnen
-  else if(q==='go'){const n=nowT();if(d.k&&!d.x)atCust(d);m=finish(e,k,d.k?d.x:n);const z=e.days[begin(e,t)];m=(m?m+' ':'')+(TR[t]?TR[t]+': Start '+z.s:'Arbeitstag: Ankunft beim Kunden '+z.k)}
+  else if(q==='go'){delete e.fin;const n=nowT();if(d.k&&!d.x)atCust(d);m=finish(e,k,d.k?d.x:n);const z=e.days[begin(e,t)];m=(m?m+' ':'')+(TR[t]?TR[t]+': Start '+z.s:'Arbeitstag: Ankunft beim Kunden '+z.k)}
   else if(q==='k'){d.k=nowT();if(!d.s)d.s=d.k;m='Ankunft beim Kunden '+d.k}
-  else if(q==='x'){atCust(d);m='Fertig beim Kunden '+d.x;if(+e.fz===0&&e.fz!=null)m=finish(e,k,d.x)||m}
-  else if(q==='e'){const z=at||nowT();m=finish(e,k,z)||(TR[d.t]||'Arbeitstag')+': Ende '+z}
-  settle(e);if(e.fin)m+=(/\.$/.test(m)?'':'.')+' Stundennachweis gestempelt.';
+  else if(q==='x'){atCust(d);const z=d.x;m='Fertig beim Kunden '+z;const n=finish(e,k,z);recalc(e);if(n)m=n;else if(d.fz!=null)m+=', Ende '+d.e}
+  else if(q==='e'){const z=at||nowT();m=finish(e,k,z)||(TR[d.t]||'Arbeitstag')+': Ende '+z;if(d.t==='ab')sign(e);recalc(e)}
+  if(e.fin)m+=(/\.$/.test(m)?'':'.')+' Stundennachweis gestempelt.';
   kind=null;save();render();said(m+(/\.$/.test(m)?'':'.'),e,b)}
 // Tagesart ist jederzeit frei wählbar. Jede Art bekommt ihre eigene Zeile im Stundennachweis.
 function setKind(t){const e=act();if(!e)return;const k=cur(e),d=k&&e.days[k];$('zStampMsg').textContent='';
   if(d&&TR[d.t]&&TR[t]&&d.t!==t){if(hold)return;const b=JSON.stringify(e.days);undoFin=e.fin||null;d.t=t;kind=null;save();render();said('In '+TR[t]+' geändert.',e,b);return}
   if(d&&t==='an'&&!TR[d.t]){kind=null;renderStamp();$('zStampMsg').textContent='Der Arbeitstag läuft noch. Beende ihn zuerst.';return}
   kind=t;renderStamp()}
-function setFz(v){const e=act();if(!e)return;v=v===''?null:Math.round(+v);if(v!=null&&!(v>=0&&v<=600))return;e.fz=v;const k=cur(e),d=k&&e.days[k];if(d&&d.fa&&v!=null)d.s=autoStart(e,k,d.k);save();render()}
-function setPause(m){const e=act(),k=e&&askKey(e),d=k&&e.days[k];if(!d)return;m=Math.round(+m);if(!(m>=0&&m<=600))return;d.p=m;d.pz=true;delete d.aq;save();render();$('zStampMsg').textContent=m?'Pause '+m+' min eingetragen.':'Keine Pause eingetragen.'}
+// Fahrzeit eintragen, auch nachträglich: ergänzt alle Tage ohne Fahrzeit und den heutigen, frühere Tage bleiben
+function setFz(v){const e=act();if(!e)return;v=v===''?null:Math.round(+v);if(v!=null&&!(v>=0&&v<=600)){render();return}e.fz=v;let n=0;
+  if(v!=null){for(const[k,d]of daysOf(e))if(d.k&&(d.fa||d.ea)&&(d.fz==null||d.live||dk(k)===ymd(new Date()))){d.fz=v;n++}if(n){recalc(e);if(e.fin)sign(e)}}
+  save();render();if(n)$('zStampMsg').textContent='Fahrzeit '+v+' min eingetragen, Start, Ende und Reisezeit berechnet.'}
+function setPause(m){const e=act(),k=e&&askKey(e),d=k&&e.days[k];if(!d)return;m=Math.round(+m);if(!(m>=0&&m<=600))return;d.p=m;d.pz=true;delete d.aq;if(e.fin)sign(e);save();render();$('zStampMsg').textContent=m?'Pause '+m+' min eingetragen.':'Keine Pause eingetragen.'}
 function pauseEnd(d){d.p=(+d.p||0)+Math.max(0,Math.round((Date.now()-d.ps)/60000));delete d.ps}
 function pause(){const e=act(),k=e&&cur(e),d=k&&e.days[k];if(!d)return;if(d.ps)pauseEnd(d);else d.ps=Date.now();save();render()}
 const LBL={s:'Start',k:'Ankunft',x:'Fertig',e:'Ende'};
@@ -274,17 +282,16 @@ function renderHead(){const b=$('hStat'),e=act(),k=e&&cur(e),d=k&&e.days[k];b.hi
 function renderStamp(){renderHead();const e=act();$('zAct').innerHTML=options(Z.act,'Einsatz wählen');$('zClock').textContent=nowRaw();
   const dn=$('zDay');$('zTrace').innerHTML='';$('zMarks').innerHTML='';for(const i of['zPause','zKind','zAsk','zFzW'])$(i).hidden=true;
   if(!e){dn.textContent='Lade zuerst die Einsatzdatei im Bereich Bericht oder lege unten einen Einsatz ohne Datei an.';$('zBtns').innerHTML='';return}
-  const k=cur(e),d=k&&e.days[k],kd=kindNow(e,d),own=d?(TR[d.t]?d.t:'w'):kd,sw=!!d&&kd!==own,tr=TL[own],marks=tr?[['s',tr[0]],['e',tr[1]]]:STEPS.map(([q])=>[q,LBL[q]]),ask=askKey(e),fz=e.fz!=null?+e.fz:null;
+  const k=cur(e),d=k&&e.days[k],kd=kindNow(e,d),own=d?(TR[d.t]?d.t:'w'):kd,sw=!!d&&kd!==own,sd=d||(askKey(e)?e.days[askKey(e)]:null),tr=TL[sd&&!d?'w':own],marks=tr?[['s',tr[0]],['e',tr[1]]]:STEPS.map(([q])=>[q,LBL[q]]),ask=askKey(e),open=noFz(e),fz=e.fz!=null?+e.fz:null;
   $('zKind').hidden=false;$('zKind').innerHTML=[['an','Anreise','zum Ort'],['w','Arbeitstag','beim Kunden'],['ab','Abreise','vom Ort']].map(([v,n,x])=>`<button data-k="${v}" aria-pressed="${v===kd}">${n}<small>${x}</small></button>`).join('');
-  $('zTrace').innerHTML=trace(marks.map(([q])=>!!(d&&d[q])));$('zMarks').style.gridTemplateColumns=`repeat(${marks.length},1fr)`;
-  $('zMarks').innerHTML=marks.map(([q,l])=>`<button data-m="${q}" class="${d&&d[q]?'on':''}"><b>${esc(d&&d[q]||'–')}</b><span>${l}</span></button>`).join('');
-  $('zAsk').hidden=!ask;$('zFzW').hidden=!!ask||kd!=='w';if(document.activeElement!==$('zFz'))$('zFz').value=fz==null?'':fz;
-  const back=d&&d.x&&fz!=null?hhmm((mins(d.x)+fz)%1440):'',B=(t,q,x='',c=' class="pri"')=>`<button${c} data-q="${q}"${x}>${t}</button>`,go=` data-t="${kd}"`;
+  $('zTrace').innerHTML=trace(marks.map(([q])=>!!(sd&&sd[q])));$('zMarks').style.gridTemplateColumns=`repeat(${marks.length},1fr)`;
+  $('zMarks').innerHTML=marks.map(([q,l])=>`<button data-m="${q}" class="${sd&&sd[q]?'on':''}"><b>${esc(sd&&sd[q]||'–')}</b><span>${l}</span></button>`).join('');
+  $('zAsk').hidden=!ask;$('zFzW').hidden=kd!=='w'&&!open;$('zFzL').textContent=open?'Fahrzeit fehlt noch, jetzt oder später eintragen':'Fahrzeit zum Kunden (einfach)';if(document.activeElement!==$('zFz'))$('zFz').value=fz==null?'':fz;
+  const B=(t,q,x='',c=' class="pri"')=>`<button${c} data-q="${q}"${x}>${t}</button>`,go=` data-t="${kd}"`;
   $('zBtns').innerHTML=ask?'':!d?B(kd==='an'?'Anreise starten':kd==='ab'?'Abreise starten':'Arbeitstag starten','new',go)
     :sw?B(kd==='ab'?'Abreise starten':'Angekommen, Arbeitstag starten','go',go)
     :tr?B(own==='an'?'Anreise beenden':'Abreise beenden','e')
-    :!d.k?B('Ankunft beim Kunden','k'):!d.x?B('Fertig beim Kunden','x')
-    :back?B('Zurück um '+back,'e',` data-at="${back}"`)+B('Jetzt zurück','e','',''):B('Jetzt zurück','e');
+    :!d.k?B('Ankunft beim Kunden','k'):!d.x?B('Fertig beim Kunden','x'):B('Jetzt zurück','e');
   if(hold)setHold(true);
   $('zPause').hidden=!(d&&d.k&&!d.x)||sw||!!ask;$('zPause').textContent=d&&d.ps?'Pause beenden':'Pause';$('zPause').setAttribute('aria-pressed',!!(d&&d.ps));
   const l=!d&&daysOf(e).pop();
@@ -319,6 +326,7 @@ function openEdit(eid,k){const e=ein(eid);if(!e)return;const d=k&&e.days[k]||{s:
   box.innerHTML=`<div class="card"><h2>${k?'Tag bearbeiten':'Tag nachtragen'}</h2><div class="mut" style="margin-bottom:8px">${esc(e.name)}</div>
   <label for="zeD">Datum</label><input id="zeD" type="date" value="${dk(nk)}">
   <div class="g2">${STEPS.map(([q,l,s])=>`<div id="zeB_${q}"><label for="ze_${q}">${esc(s)}</label><input id="ze_${q}" type="time" value="${esc(d[q])}"></div>`).join('')}</div>
+  <div id="zeB_t"><label for="zeT">Fahrzeit einfach (Minuten), berechnet Start und Ende</label><input id="zeT" type="number" min="0" max="600" inputmode="numeric" value="${d.fz!=null?esc(d.fz):''}"></div>
   <div class="g2"><div id="zeB_p"><label for="zeP">Pause (Minuten)</label><input id="zeP" type="number" min="0" max="600" inputmode="numeric" value="${esc(+d.p||0)}"></div><div><label for="zeN">Notiz</label><input id="zeN" value="${esc(d.n||'')}"></div></div>
   <label for="zeR" style="margin-top:10px">Art des Tages</label><select id="zeR">${[['','Arbeitstag'],['an','Anreisetag (Zuhause zum Einsatzort)'],['ab','Abreisetag (Einsatzort nach Hause)'],['r','Reisetag (sonstiger)']].map(([v,n])=>`<option value="${v}"${v===(isTravel(d)&&(d.s||d.k)?TR[d.t]?d.t:'r':'')?' selected':''}>${n}</option>`).join('')}</select>
   <label class="chk"><input type="checkbox" id="zeF"${d.f?' checked':''}><span>Feiertag im Einsatzland<span class="mut">Feiertage in NRW erkennt die App von selbst.</span></span></label>
@@ -326,18 +334,21 @@ function openEdit(eid,k){const e=ein(eid);if(!e)return;const d=k&&e.days[k]||{s:
   <div class="row" style="margin-top:12px"><button class="pri" id="zeS">Speichern</button><button id="zeC">Abbrechen</button>${k?'<button id="zeX" class="ghost">Löschen</button>':''}</div></div>`;
   box.hidden=false;const auto=()=>isTravel({s:$('ze_s').value,k:$('ze_k').value,x:$('ze_x').value,e:$('ze_e').value});let touched=d.r!=null;
   // An- und Abreise haben nur Start und Ende
-  const slim=()=>{const h=!!TR[$('zeR').value];for(const q of['k','x','p'])$('zeB_'+q).hidden=h};slim();
-  for(const[q]of STEPS)$('ze_'+q).onchange=()=>{if(!touched)$('zeR').value=auto()?'r':'';if(q==='k'&&$('ze_k').value&&!$('ze_s').value&&e.fz!=null)$('ze_s').value=autoStart(e,k||$('zeD').value,$('ze_k').value);if(q==='x'&&$('ze_x').value&&!$('ze_e').value&&e.fz!=null)$('ze_e').value=hhmm((mins($('ze_x').value)+ +e.fz)%1440)};$('zeR').onchange=()=>{touched=true;slim()};
+  const slim=()=>{const h=!!TR[$('zeR').value];for(const q of['k','x','p','t'])$('zeB_'+q).hidden=h};slim();
+  let fa=!!d.fa||!k,ea=!!d.ea||!k;const zt=()=>{const v=$('zeT').value;return v===''||!(+v>=0&&+v<=600)?null:Math.round(+v)};
+  const drive=()=>{const f=zt(),a=mins($('ze_k').value),b=mins($('ze_x').value);if(f==null)return;if(fa&&a!=null)$('ze_s').value=hhmm(Math.max(0,a-f));if(ea&&b!=null)$('ze_e').value=hhmm((b+f)%1440)};
+  $('zeT').onchange=()=>{fa=ea=true;drive()};if(!k&&e.fz!=null)$('zeT').value=e.fz;
+  for(const[q]of STEPS)$('ze_'+q).onchange=()=>{if(!touched)$('zeR').value=auto()?'r':'';if(q==='s')fa=false;else if(q==='e')ea=false;else drive()};$('zeR').onchange=()=>{touched=true;slim()};
   $('zeC').onclick=closeEdit;
-  if(k)$('zeX').onclick=()=>{const b=$('zeX');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Wirklich löschen?';return}delete e.days[k];settle(e);save();closeEdit();render()};
+  if(k)$('zeX').onclick=()=>{const b=$('zeX');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Wirklich löschen?';return}delete e.days[k];recalc(e);if(e.fin)sign(e);save();closeEdit();render()};
   $('zeS').onclick=()=>{const m=$('zeM'),D=$('zeD').value;if(!/^\d{4}-\d\d-\d\d$/.test(D)){m.textContent='Bitte ein Datum wählen.';return}
     const n={s:$('ze_s').value,k:$('ze_k').value,x:$('ze_x').value,e:$('ze_e').value,p:Math.max(0,Math.round(+$('zeP').value||0)),n:$('zeN').value.trim()};
     const ty=$('zeR').value;if(TR[ty]){n.k='';n.x='';n.p=0}
     if(!n.s&&!n.k&&!n.x&&!n.e){m.textContent='Bitte mindestens eine Uhrzeit eintragen.';return}
     if(!!n.k!==!!n.x&&n.e){m.textContent='Start und Ende beim Kunden gehören zusammen.';return}
-    if(TR[ty]){n.t=ty;n.r=true}else if(!!ty!==auto())n.r=!!ty;if($('zeF').checked)n.f=true;if(n.k&&n.x)n.pz=true;if(d.live&&!n.e)n.live=true;if(d.ps&&!n.x&&!n.e)n.ps=d.ps;
-    const r=splitNight(n);if(r.err){m.textContent=r.err;return}
-    if(k)delete e.days[k];e.days[k&&dk(k)===D?k:newKey(e.days,D)]=r.a;if(r.b)e.days[newKey(e.days,addDay(D,1))]=r.b;settle(e);save();closeEdit();render();if(r.b)$('zStampMsg').textContent='Über Mitternacht, auf zwei Tage aufgeteilt (23:59 / 00:00).'};
+    if(TR[ty]){n.t=ty;n.r=true}else if(!!ty!==auto())n.r=!!ty;if($('zeF').checked)n.f=true;if(n.k&&n.x)n.pz=true;if(n.k&&!n.t){const f=zt();if(f!=null)n.fz=f;if(fa||!n.s){n.fa=true;n.s=n.s||n.k}if(n.x&&(ea||!n.e)){n.ea=true;n.e=n.e||n.x}}if(d.live&&!n.e)n.live=true;if(d.ps&&!n.x&&!n.e)n.ps=d.ps;
+    const r=splitNight(n);if(r.b){delete r.b.fa;delete r.a.ea}if(r.err){m.textContent=r.err;return}
+    if(k)delete e.days[k];e.days[k&&dk(k)===D?k:newKey(e.days,D)]=r.a;if(r.b)e.days[newKey(e.days,addDay(D,1))]=r.b;recalc(e);if(e.fin||(n.t==='ab'&&n.e))sign(e);save();closeEdit();render();if(r.b)$('zStampMsg').textContent='Über Mitternacht, auf zwei Tage aufgeteilt (23:59 / 00:00).'};
   box.scrollIntoView({behavior:'smooth',block:'start'})}
 function closeEdit(){edit=null;undo=null;$('zStampMsg').textContent='';$('zEdit').hidden=true;$('zEdit').innerHTML=''}
 
@@ -381,7 +392,7 @@ function wire(){
   $('zBtns').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;stamp(b.dataset.q,b.dataset.t,b.dataset.at)};
   $('zKind').onclick=ev=>{const b=ev.target.closest('[data-k]');if(b)setKind(b.dataset.k)};
   $('zAsk').onclick=ev=>{const b=ev.target.closest('[data-p]');if(b)setPause(b.dataset.p==='x'?$('zPin').value||NaN:b.dataset.p)};
-  $('zMarks').onclick=ev=>{const b=ev.target.closest('[data-m]'),e=act();if(!b||!e)return;openEdit(e.id,cur(e))};
+  $('zMarks').onclick=ev=>{const b=ev.target.closest('[data-m]'),e=act();if(!b||!e)return;openEdit(e.id,cur(e)||askKey(e))};
   $('zStampMsg').onclick=ev=>{if(ev.target.closest('[data-u]'))doUndo()};
   $('zFz').onchange=ev=>setFz(ev.target.value);
   $('zSeg').onclick=ev=>{const b=ev.target.closest('[data-s]');if(b)showSeg(b.dataset.s)};
@@ -392,7 +403,7 @@ function wire(){
   $('zNew').onclick=()=>{if(!Z)return;const b=$('zNewBox');b.innerHTML='<div class="row" style="margin-top:8px"><input id="zNn" placeholder="Name, z. B. Werkstatt oder Kunde" style="flex:1 1 180px"><button class="pri" id="zNo">Anlegen</button></div>';$('zNn').focus();$('zNo').onclick=()=>{const n=$('zNn').value.trim();if(!n)return;const e={id:uid(),nr:'',name:n,fields:{},href:'',file:n,pdf:null,days:{}};Z.list.unshift(e);Z.act=e.id;save();b.innerHTML='';render()}};
   $('zDel').onclick=()=>{const e=act(),b=$('zDel');if(!e)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Mit '+Object.keys(e.days).length+' Tagen löschen?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Einsatz löschen'},5000);return}
     delete b.dataset.sure;b.textContent='Einsatz löschen';Z.list=Z.list.filter(q=>q!==e);H.queue(()=>H.kdel('zp:'+e.id));Z.act=Z.list[0]&&Z.list[0].id||null;if(H.S().eid===e.id){H.S().eid=null;H.saveMeta()}save();closeEdit();render()};
-  $('zFin').onclick=ev=>{const e=act();if(e&&ev.target.closest('[data-f]')){settle(e);save();renderDays()}};
+  $('zFin').onclick=ev=>{const e=act();if(e&&ev.target.closest('[data-f]')){sign(e);save();renderDays()}};
   // Speichern gibt immer beide Dateien aus: XFDF und ausgefüllte PDF
   $('zX').onclick=async()=>{const e=act(),m=$('zWarn'),o=[[baseN(e)+'.xfdf',new Blob([buildXfdf(e)],{type:'application/vnd.adobe.xfdf'})]];let err='';
     if(e.pdf){m.textContent='Erzeuge PDF …';$('zX').disabled=true;try{const b=await H.getB('zp:'+e.id);o.push([baseN(e).replace(/_Daten$/i,'')+' ausgefüllt.pdf',new Blob([await fillPdf(e,b)],{type:'application/pdf'})])}catch(x){err='PDF konnte nicht erzeugt werden, nur die XFDF wird gespeichert: '+x.message}if(!Z)return}
@@ -408,6 +419,11 @@ return{
   attach(h){H=h;wire()},
   async unlock(){Z={...fresh(),...(await H.getJ("zeit")||{})};if(Z.v<3){Z.v=3;for(const l in Z.map){if(Z.map[l]==='liefer'&&/projekt|project/.test(l))Z.map[l]='projekt';else if(guess(l)==='anlage'||guess(l)==='auftrag')delete Z.map[l]}if(autofill().n)H.saveMeta();save()}
     if(Z.v<4){Z.v=4;for(const e of Z.list)for(const[,d]of daysOf(e)){if(d.arr){d.e=d.arr;d.t='an';d.r=true;delete d.live}delete d.arr;delete d.ab;if(d.live&&d.x&&!(+d.p)&&!d.pz&&!d.t)d.aq=true}save()}
+    // v5: gestempelte Arbeitstage bekommen Ende und Reisezeit aus der Fahrzeit, auch nachträglich
+    if(Z.v<5){Z.v=5;for(const e of Z.list){for(const[k,d]of daysOf(e)){if(!d.k||TR[d.t])continue;
+      if(d.live){if(d.fa||d.s===d.k){d.fa=true;if(e.fz!=null)d.fz=+e.fz}else if(d.s)d.fz=Math.max(0,mins(d.k)-mins(d.s));if(d.x&&!d.e){d.ea=true;finish(e,k,d.x)}}
+      else if(d.pz&&e.fz==null&&d.s===d.k&&d.e===d.x)d.fa=d.ea=true}
+      recalc(e)}save()}
     view=new Date();view.setDate(1);$('zRound').value=String(Z.round||0);clearInterval(tick);tick=setInterval(()=>{if(Z&&!edit)renderStamp()},20000);render()},
   lock(){clearInterval(tick);Z=null;edit=null;scId=null;kind=null;undo=null;hold=false;clearTimeout(holdT);$('zSafe').innerHTML='';$('zSafe').hidden=true;$('zDot').hidden=true;$('hStat').hidden=true;for(const i of['zSel','zMap','zFiles','zTrace','zMarks','zLand','zmL','zmA','zAct','zBtns','zDays','zEdit','zmK','zmG','zmD','zNewBox','zFin'])$(i).innerHTML='';for(const i of['zMsg','zDay','zSum','zWarn','zStampMsg','zHow','zmM'])$(i).textContent='';$('zEdit').hidden=true},
   render(){render()},
