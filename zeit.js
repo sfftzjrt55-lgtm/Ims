@@ -50,7 +50,7 @@ function splitNight(d){const ks=['s','k','x','e'],set=ks.filter(q=>d[q]);let cut
 
 // ---------- Zustand ----------
 let H=null,Z=null,view=null,edit=null,tick=null;
-const fresh=()=>({v:5,act:null,list:[],map:{},round:0});
+const fresh=()=>({v:6,act:null,list:[],map:{},round:0});
 const save=()=>{const snap=JSON.parse(JSON.stringify(Z));H.queue(()=>H.putJ('zeit',snap))};
 const ein=id=>Z&&Z.list.find(e=>e.id===id)||null;
 const act=()=>Z?ein(Z.act):null;
@@ -227,11 +227,11 @@ function said(t,e,before){undo={id:e.id,days:before,fin:undoFin};const m=$('zSta
 function doUndo(){const e=undo&&ein(undo.id);if(!e)return;e.days=JSON.parse(undo.days);if(undo.fin)e.fin=undo.fin;else delete e.fin;undo=null;clearTimeout(holdT);hold=false;save();render();$('zStampMsg').textContent='Stempel zurückgenommen.'}
 const blank=()=>({s:'',k:'',x:'',e:'',p:0,n:'',live:true});
 // Arbeitstag: Start = Ankunft minus Fahrzeit (fa), Ende = Fertig plus Fahrzeit (ea). d.fz ist die Fahrzeit dieses Tages; fehlt sie,
-// gelten Ankunft und Fertig, bis sie nachgetragen wird. Zeilen desselben Tages überschneiden sich dabei nie.
-function autoStart(e,key,k,f){let m=mins(k)-f;for(const[q,d]of daysOf(e))if(q!==key&&dk(q)===dk(key)){const z=mins(d.ea?d.x:d.e||d.x);if(z!=null&&z<=mins(k)&&z>m)m=z}return hhmm(Math.max(0,m))}
-function recalc(e){const L=daysOf(e).filter(([,d])=>d.k&&(d.fa||d.ea));for(const[k,d]of L)if(d.fa)d.s=autoStart(e,k,d.k,+d.fz||0);
-  for(const[k,d]of L)if(d.ea&&d.x){let m=mins(d.x)+(+d.fz||0);for(const[q,o]of daysOf(e))if(q!==k&&dk(q)===dk(k)){const z=mins(o.s||o.k);if(z!=null&&z>=mins(d.x)&&z<m)m=z}
-    if(m<1440)d.e=hhmm(m);else{delete d.ea;finish(e,k,hhmm(m-1440))}}}
+// gelten Ankunft und Fertig, bis sie nachgetragen wird. Überschneidungen mit anderen Zeilen meldet overlap().
+const autoStart=(k,f)=>hhmm(Math.max(0,mins(k)-f));
+function recalc(e){for(const[k,d]of daysOf(e)){if(!d.k)continue;if(d.fa)d.s=autoStart(d.k,+d.fz||0);
+    if(d.ea&&d.x){const m=mins(d.x)+(+d.fz||0);if(m<1440)d.e=hhmm(m);else{delete d.ea;finish(e,k,hhmm(m-1440))}}}}
+function overlap(e){const L=daysOf(e),o=new Set();for(let i=1;i<L.length;i++)for(let j=0;j<i;j++)if(dk(L[i][0])===dk(L[j][0])&&L[j][1].e&&mins(L[i][1].s)<mins(L[j][1].e))o.add(deD(L[i][0]).slice(0,6));return[...o]}
 const noFz=e=>daysOf(e).filter(([,d])=>d.k&&(d.fa||d.ea)&&d.fz==null).length;
 function begin(e,t){const k=newKey(e.days,ymd(new Date())),d=e.days[k]=blank();if(TR[t]){d.t=t;d.r=true;d.s=nowT()}else{d.k=nowT();d.fa=true;if(e.fz!=null)d.fz=+e.fz;d.s=d.k}recalc(e);return k}
 // Eintrag beenden; geht er über Mitternacht, werden zwei Zeilen daraus
@@ -242,7 +242,9 @@ function stamp(q,t,at){const e=act();if(!e||hold)return;const b=JSON.stringify(e
   if(q==='new'){delete e.fin;k=begin(e,t);d=e.days[k];m=TR[t]?TR[t]+': Start '+d.s:'Arbeitstag: Ankunft beim Kunden '+d.k+(d.fz!=null?', Start '+d.s:'')}
   else if(!d)return;
   // Wechsel bei laufendem Eintrag: beenden und den nächsten beginnen
-  else if(q==='go'){delete e.fin;const n=nowT();if(d.k&&!d.x)atCust(d);m=finish(e,k,d.k?d.x:n);const z=e.days[begin(e,t)];m=(m?m+' ':'')+(TR[t]?TR[t]+': Start '+z.s:'Arbeitstag: Ankunft beim Kunden '+z.k)}
+  else if(q==='go'){delete e.fin;const n=nowT();if(d.k&&!d.x)atCust(d);
+    // Direkter Wechsel: Die An- oder Abreise ist selbst die Fahrt, dazwischen kommt keine weitere Fahrzeit
+    if(d.k)delete d.ea;m=finish(e,k,d.k?d.x:n);const z=e.days[begin(e,t)];if(z.k){delete z.fa;z.s=z.k}m=(m?m+' ':'')+(TR[t]?TR[t]+': Start '+z.s:'Arbeitstag: Ankunft beim Kunden '+z.k)}
   else if(q==='k'){d.k=nowT();if(!d.s)d.s=d.k;m='Ankunft beim Kunden '+d.k}
   else if(q==='x'){atCust(d);const z=d.x;m='Fertig beim Kunden '+z;const n=finish(e,k,z);recalc(e);if(n)m=n;else if(d.fz!=null)m+=', Ende '+d.e}
   else if(q==='e'){const z=at||nowT();m=finish(e,k,z)||(TR[d.t]||'Arbeitstag')+': Ende '+z;if(d.t==='ab')sign(e);recalc(e)}
@@ -306,7 +308,9 @@ function renderDays(){const e=act();$('zSheet').hidden=!e;if(!e)return;const ds=
   $('zDays').innerHTML=ds.map(([k,d])=>dayRow(e,k,d)).join('');
   if(scDue(e))$('zSum').textContent+=', Sicherheitscheck offen';
   renderFin(e);
-  const over=ds.length>ROWS;$('zWarn').textContent=over?'Das Formular hat nur '+ROWS+' Zeilen. Die übrigen '+(ds.length-ROWS)+' Einträge fehlen im Stundennachweis.':ds.some(([,d])=>calc(d).az>600)?'Rot markierte Tage haben mehr als 10 Stunden Arbeitszeit, auch das PDF färbt sie rot.':'';
+  const w=[],ov=overlap(e);if(ds.length>ROWS)w.push('Das Formular hat nur '+ROWS+' Zeilen. Die übrigen '+(ds.length-ROWS)+' Einträge fehlen im Stundennachweis.');
+  if(ds.some(([,d])=>calc(d).az>600))w.push('Rot markierte Tage haben mehr als 10 Stunden Arbeitszeit, auch das PDF färbt sie rot.');
+  if(ov.length)w.push('Zeilen überschneiden sich am '+ov.join(' ')+' Die Reisezeit zählt dort doppelt. Tippe den Arbeitstag an und setze die Fahrzeit auf 0, falls die Anreise die Fahrt schon enthält.');$('zWarn').textContent=w.join(' ');
   $('zX').disabled=!ds.length||!Object.keys(e.fields).length;$('zHow').textContent=!Object.keys(e.fields).length?'Für den Stundennachweis fehlt die XFDF-Datei. Lade sie im Bereich „Bericht“.':e.pdf?'':'Damit auch die PDF gespeichert wird, lade zusätzlich die PDF-Datei im Bereich „Bericht“.'}
 function monthData(){const ym=view.getFullYear()+'-'+pad(view.getMonth()+1),all=[];for(const e of Z.list)for(const[k,d]of daysOf(e))if(k.startsWith(ym))all.push([e,dk(k),d,k]);all.sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:0);return all}
 const GR=[['Samstage',(k)=>noon(k).getDay()===6],['Sonntage',(k)=>noon(k).getDay()===0],['Feiertage',(k,d)=>!!holiday(k,d)],['Reisetage',(k,d)=>isTravel(d)],['Anreisetage',(k,d)=>isTravel(d)&&d.t==='an'],['Abreisetage',(k,d)=>isTravel(d)&&d.t==='ab']];
@@ -424,6 +428,9 @@ return{
       if(d.live){if(d.fa||d.s===d.k){d.fa=true;if(e.fz!=null)d.fz=+e.fz}else if(d.s)d.fz=Math.max(0,mins(d.k)-mins(d.s));if(d.x&&!d.e){d.ea=true;finish(e,k,d.x)}}
       else if(d.pz&&e.fz==null&&d.s===d.k&&d.e===d.x)d.fa=d.ea=true}
       recalc(e)}save()}
+    // v6: gestempelte Arbeitstage ohne jede Reisezeit nachrechnen; ein geänderter Stundennachweis muss neu gestempelt werden
+    if(Z.v<6){Z.v=6;for(const e of Z.list){const b=JSON.stringify(rowValues(e));for(const[,d]of daysOf(e)){if(!d.k||!d.x||d.live||!d.pz&&!d.aq||TR[d.t]||d.s!==d.k||d.e!==d.x)continue;d.fa=d.ea=true;if(!(+d.fz)){if(e.fz!=null)d.fz=+e.fz;else delete d.fz}}
+      recalc(e);if(e.fin&&JSON.stringify(rowValues(e))!==b)delete e.fin}save()}
     view=new Date();view.setDate(1);$('zRound').value=String(Z.round||0);clearInterval(tick);tick=setInterval(()=>{if(Z&&!edit)renderStamp()},20000);render()},
   lock(){clearInterval(tick);Z=null;edit=null;scId=null;kind=null;undo=null;hold=false;clearTimeout(holdT);$('zSafe').innerHTML='';$('zSafe').hidden=true;$('zDot').hidden=true;$('hStat').hidden=true;for(const i of['zSel','zMap','zFiles','zTrace','zMarks','zLand','zmL','zmA','zAct','zBtns','zDays','zEdit','zmK','zmG','zmD','zNewBox','zFin'])$(i).innerHTML='';for(const i of['zMsg','zDay','zSum','zWarn','zStampMsg','zHow','zmM'])$(i).textContent='';$('zEdit').hidden=true},
   render(){render()},
