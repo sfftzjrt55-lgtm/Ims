@@ -5,7 +5,8 @@ Das Paket enthält Firmenvorlagen und persönliche Angaben. Es gehört NICHT in 
 sondern wird dem Nutzer direkt gegeben und einmal in der App geladen (dort AES-verschlüsselt gespeichert).
 
 Aufruf:  python3 tools/build-vorlagen.py QUELLE profil.json ZIEL.zip
-QUELLE enthält Wartungscheckliste.dotx, Maintenance_Checklist.dotx, Bereitschaft.dotx, Reisekostenabrechnung.xltx, Ersatzbeleg.pdf
+QUELLE enthält Wartungscheckliste.dotx, Maintenance_Checklist.dotx, Bereitschaft.dotx, Reisekostenabrechnung.xltx, Ersatzbeleg.pdf,
+„IMS Inbetriebnahme und Servicebericht.dotx“ und „IMS Commissioning and service report.dotx“
 Benötigt LibreOffice, lxml, pypdf, pillow und reportlab für die leeren PDF-Seiten von Reisekosten und Bereitschaft.
 """
 import io, json, os, subprocess, sys, tempfile, zipfile
@@ -62,6 +63,8 @@ files = {
     'wartung_de': ('Wartungscheckliste.dotx', open(p('Wartungscheckliste.dotx'), 'rb').read()),
     'wartung_en': ('Maintenance Checklist.dotx', open(p('Maintenance_Checklist.dotx'), 'rb').read()),
     'bereit': ('Bereitschaft.dotx', open(p('Bereitschaft.dotx'), 'rb').read()),
+    'bericht_de': ('IMS Inbetriebnahme und Servicebericht.dotx', open(p('IMS Inbetriebnahme und Servicebericht.dotx'), 'rb').read()),
+    'bericht_en': ('IMS Commissioning and service report.dotx', open(p('IMS Commissioning and service report.dotx'), 'rb').read()),
     'rk': ('Reisekostenabrechnung.xltx', open(p('Reisekostenabrechnung.xltx'), 'rb').read()),
     'beleg': ('Ersatzbeleg.pdf', open(p('Ersatzbeleg.pdf'), 'rb').read()),
     'rk_pdf': ('rk.pdf', one_page(to_pdf(base))),

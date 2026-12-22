@@ -1055,7 +1055,7 @@ async function openTrip(id){await storeCur();W_.act=id;add=null;const t=trip();i
 async function newTrip(){if(trip()&&!trip().docs.length&&!Object.keys(trip().rk).length){view('fill');renderAll();return}const t=mkTrip();W_.list.unshift(t);await openTrip(t.id);sayText('Was steht an? IBN, Service, Wartung oder Bereitschaft?')}
 async function delTrip(){const t=trip();for(const d of [...t.docs].reverse())await delDoc(d.id);if(RK)for(const f of RK.fileIds(t))queue(()=>kdel('x:'+f));W_.list=W_.list.filter(x=>x!==t);if(!W_.list.length)W_.list.push(mkTrip());await openTrip(W_.list[0].id)}
 // Funktion mit einem anderen Dokument des Auftrags ausführen, ohne die Anzeige zu wechseln
-async function withDoc(id,fn){if(id===S.did)return fn();const S0=S,t0=tplBytes;clearTimeout(mt);SW={S:S0};try{const n=await loadDocState(id);S=n;tplBytes=S.tplName?await getB('dt:'+id):null;if(ZT)ZT.autofill();return await fn()}finally{SW=null;if(KEY){S=S0;tplBytes=t0}}}
+async function withDoc(id,fn){if(id===S.did){if(ZT&&ZT.autofill()?.n)flushMeta();return fn()}const S0=S,t0=tplBytes;clearTimeout(mt);SW={S:S0};try{const n=await loadDocState(id);S=n;tplBytes=S.tplName?await getB('dt:'+id):null;if(ZT)ZT.autofill();return await fn()}finally{SW=null;if(KEY){S=S0;tplBytes=t0}}}
 // ---------- Feste Vorlagen (verschlüsselt auf dem Gerät, nie im öffentlichen Repo) ----------
 const tplKey=(kind,lang)=>kind==='bereit'?'bereit':kind==='wartung'?'wartung_'+(lang||'de'):'bericht_'+(lang||'de');
 const libGet=async k=>LIB.items[k]?getB('lb:'+k):null;
