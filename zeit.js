@@ -329,6 +329,13 @@ const STEPS=[['s','Abfahrt','Start Einsatz'],['k','Ankunft beim Kunden','Start K
 function cur(e){if(!e)return null;const t=ymd(new Date()),y=addDay(t,-1);let c=null;for(const[k,d]of daysOf(e))if((d.s||d.k)&&!d.e&&(dk(k)===t||(dk(k)===y&&d.live)))c=k;return c}
 // Vergessene Stempel: Uhr läuft ungewöhnlich lange oder ist seit früheren Tagen offen
 function vergessen(){const L=[],now=Date.now();for(const e of aktiv())for(const[k,d]of daysOf(e)){if(!(d.s||d.k)||d.e||!d.live)continue;const t=new Date(dk(k)+'T'+(d.s||d.k)+':00').getTime(),h=Math.floor((now-t)/36e5);if(h>=(TR[d.t]?16:12)&&h<24*60)L.push({e,k,h})}return L}
+// Nach 8 Stunden Arbeitstag nachfragen, ob noch gearbeitet wird; bei „Ja“ nach 2 Stunden erneut
+let fragt=false;
+async function nochDa(){if(!Z||fragt||edit||H.belegt())return;for(const e of aktiv()){const k=cur(e),d=k&&e.days[k];if(!d||!d.k||d.x||TR[d.t])continue;const h=(Date.now()-new Date(dk(k)+'T'+d.k+':00').getTime())/36e5;if(h<8||d.er&&Date.now()-d.er<72e5)continue;fragt=true;
+    try{const v=await H.ask('Arbeitest du noch?',`<p>Bei <b>${esc(src(e).firma||e.name)}</b> läuft die Uhr seit ${esc(d.k)} Uhr, das sind ${hm(Math.floor(h*60))} Stunden${d.ps?' (gerade Pause)':''}.</p>`,[['ja','Ja, ich arbeite noch','pri'],['nein','Vergessen, Ende nachtragen']]);if(!Z||v==null)return;d.er=Date.now();save();if(v==='nein'){Z.act=e.id;H.view('time');render();openEdit(e.id,k)}}finally{fragt=false}return}}
+// Kalendereintrag mit Alarm: Eine geschlossene App kann sich nicht selbst melden
+function erinnern(){const e=act(),k=e&&cur(e),d=k&&e.days[k];if(!d||!d.k)return;const t=new Date(new Date(dk(k)+'T'+d.k+':00').getTime()+288e5),f=x=>x.toISOString().replace(/[-:]|\.\d+/g,''),s=x=>String(x).replace(/([\\,;])/g,'\\$1');d.ek=1;save();render();
+  H.download('Ausstempeln '+deD(dk(k))+'.ics',new Blob([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//IMS IBN Bericht//DE','BEGIN:VEVENT','UID:'+e.id+'-'+k+'@ims','DTSTAMP:'+f(new Date()),'DTSTART:'+f(t),'DTEND:'+f(new Date(t.getTime()+6e5)),'SUMMARY:'+s('Noch am Arbeiten? Ausstempeln nicht vergessen'),'DESCRIPTION:'+s('Uhr läuft seit '+d.k+' Uhr bei '+(src(e).firma||e.name)),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Ausstempeln','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n')],{type:'text/calendar'}))}
 // Arbeitstag, bei dem die Pause noch nicht angegeben ist
 const askKey=e=>(daysOf(e).reverse().find(([,d])=>d.aq)||[])[0]||null;
 function nowT(){const d=new Date();let m=d.getHours()*60+d.getMinutes();const r=+Z.round||0;if(r)m=Math.min(1439,Math.round(m/r)*r);return hhmm(m)}
@@ -399,7 +406,7 @@ function renderHead(){const b=$('hStat'),e=act(),k=e&&cur(e),d=k&&e.days[k];b.hi
 // Jeder Einsatz hat seine eigene Uhr. Reiter: Einsätze des geöffneten Auftrags und alle, bei denen gerade eine Uhr läuft
 function renderTabs(){const ids=H.tripEins(),L=aktiv().filter(e=>ids.includes(e.id)||cur(e)||e.id===Z.act).sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id)),b=$('zTabs');b.hidden=L.length<2;$('zAct').hidden=L.length>1&&aktiv().length===L.length;
   b.innerHTML=b.hidden?'':L.map(e=>{const k=cur(e),n=Object.keys(e.days).length;return`<button class="doc" data-a="${esc(e.id)}" aria-pressed="${e.id===Z.act}"><b>${esc(e.nr||e.name)}</b><i class="${k?'live':''}"></i><span>${esc(k?status(e.days[k]):(src(e).firma||e.name)+(n?', '+n+(n===1?' Eintrag':' Einträge'):''))}</span></button>`}).join('')}
-function renderStamp(){renderHead();const e=act();$('zAct').innerHTML=options(Z.act,'Arbeitsnachweis wählen');renderTabs();$('zClock').textContent=nowRaw();
+function renderStamp(){renderHead();const e=act();{const k=e&&cur(e),d=k&&e.days[k];$('zErin').hidden=!(d&&d.k&&!d.x&&!TR[d.t]&&!d.ek&&Date.now()-new Date(dk(k)+'T'+d.k+':00').getTime()<288e5)}$('zAct').innerHTML=options(Z.act,'Arbeitsnachweis wählen');renderTabs();$('zClock').textContent=nowRaw();
   const dn=$('zDay');$('zTrace').innerHTML='';$('zMarks').innerHTML='';for(const i of['zPause','zKind','zAsk','zFzW'])$(i).hidden=true;$('zWe').innerHTML='';
   if(!e){dn.textContent='Lade zuerst unter „Bericht“ den Arbeitsnachweis oder lege unten einen Eintrag ohne Datei an.';$('zBtns').innerHTML='';return}
   const k=cur(e),d=k&&e.days[k],kd=kindNow(e,d),own=d?(TR[d.t]?d.t:'w'):kd,sw=!!d&&kd!==own,sd=d||(askKey(e)?e.days[askKey(e)]:null),tr=TL[sd&&!d?'w':own],marks=tr?[['s',tr[0]],['e',tr[1]]]:STEPS.map(([q])=>[q,LBL[q]]),ask=askKey(e),open=noFz(e),fz=e.fz!=null?+e.fz:null;
@@ -523,7 +530,7 @@ function wire(){
   $('zFz').onchange=ev=>setFz(ev.target.value);
   $('zSeg').onclick=ev=>{const b=ev.target.closest('[data-s]');if(b)showSeg(b.dataset.s)};
   $('hStat').onclick=()=>H.view('time');
-  $('zPause').onclick=pause;$('zSafe').onclick=safeClick;$('zSafe').onchange=ev=>{const q=ev.target.dataset.q;if(q!=null){scQ[+q]=ev.target.checked;$('zSafe').querySelector('[data-c=ok]').disabled=!scQ.some(Boolean)}};
+  $('zErin').onclick=erinnern;$('zPause').onclick=pause;$('zSafe').onclick=safeClick;$('zSafe').onchange=ev=>{const q=ev.target.dataset.q;if(q!=null){scQ[+q]=ev.target.checked;$('zSafe').querySelector('[data-c=ok]').disabled=!scQ.some(Boolean)}};
   const pick=ev=>{const b=ev.target.closest('[data-d]');if(b)openEdit(b.dataset.e,b.dataset.d)};$('zDays').onclick=pick;$('zmD').onclick=pick;
   $('zAdd').onclick=()=>act()&&openEdit(Z.act,null);
   $('zNew').onclick=()=>{if(!Z)return;const b=$('zNewBox');b.innerHTML='<div class="row" style="margin-top:8px"><input id="zNn" placeholder="Name, z. B. Werkstatt oder Kunde" style="flex:1 1 180px"><button class="pri" id="zNo">Anlegen</button></div>';$('zNn').focus();$('zNo').onclick=()=>{const n=$('zNn').value.trim();if(!n)return;const e={id:uid(),nr:'',name:n,fields:{},href:'',file:n,pdf:null,days:{}};Z.list.unshift(e);Z.act=e.id;save();b.innerHTML='';render()}};
@@ -559,10 +566,10 @@ return{
       if(autofill().n||n)H.saveMeta();save()}
     // Unterschriften aus älteren Versionen: die damals gezeigten Tage festhalten
     for(const e of Z.list)if(e.kd&&!e.kd.n&&kdOk(e))e.kd.n=Object.keys(e.days);
-    view=new Date();view.setDate(1);$('zRound').value=String(Z.round||0);clearInterval(tick);tick=setInterval(()=>{if(Z&&!edit)renderStamp()},20000);render()},
+    view=new Date();view.setDate(1);$('zRound').value=String(Z.round||0);clearInterval(tick);tick=setInterval(()=>{if(Z&&!edit){renderStamp();nochDa()}},20000);render();setTimeout(nochDa,900)},
   lock(){clearInterval(tick);Z=null;edit=null;scId=null;scAuf=null;kind=null;undo=null;hold=false;clearTimeout(holdT);$('zSafe').innerHTML='';$('zSafe').hidden=true;$('zDot').hidden=true;$('hStat').hidden=true;for(const i of['zTabs','zSel','zMap','zFiles','zTrace','zMarks','zLand','zmL','zmA','zAct','zBtns','zDays','zEdit','zmK','zmG','zmD','zNewBox','zFin'])$(i).innerHTML='';for(const i of['zMsg','zDay','zSum','zWarn','zStampMsg','zHow','zmM'])$(i).textContent='';$('zEdit').hidden=true},
   render(){render()},ein,src,daysOf,calc,isTravel,landOf,landName,cityLand,holiday:(k,d)=>holiday(k,d),deD,dk,addDay,mins,hhmm,hm,noon,
-  srcFor:p=>Z?srcFor(p):'',load:f=>importFiles(f),aktiv,archive,alle:()=>Z?Z.list:[],landCode,vergessen,nachtrag:(id,k)=>openEdit(id,k),scDue,laeuft:e=>!!cur(e),pauseOffen:e=>!!askKey(e),kdOk,kunde,pdfOf,scOpen(){const e=act();if(scDue(e)){scAuf=e.id;renderSafe();$('zSafe').scrollTop=0}},
+  nochDa,srcFor:p=>Z?srcFor(p):'',load:f=>importFiles(f),aktiv,archive,alle:()=>Z?Z.list:[],landCode,vergessen,nachtrag:(id,k)=>openEdit(id,k),scDue,laeuft:e=>!!cur(e),pauseOffen:e=>!!askKey(e),kdOk,kunde,pdfOf,scOpen(){const e=act();if(scDue(e)){scAuf=e.id;renderSafe();$('zSafe').scrollTop=0}},
   setAct(id){if(Z&&ein(id)&&Z.act!==id){Z.act=id;kind=null;undo=null;$('zStampMsg').textContent='';save();render()}},
   // Name des Arbeitsnachweises: PDF-Name ohne Endung, sonst Einsatzdatei ohne „_Daten“
   docName:e=>H.safeName(((e.pdf||e.href||e.file||e.name||'').split(/[\\/]/).pop()).replace(/\.(pdf|xfdf)$/i,'').replace(/_Daten$/i,'')),

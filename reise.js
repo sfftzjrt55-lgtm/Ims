@@ -33,7 +33,8 @@ function auto(t,g){const E=g.eins.map(id=>Z.ein(id)).filter(Boolean),o={},info={
   let L=[...by].map(([nr,m])=>({nr,m}));const sum=L.reduce((a,x)=>a+x.m,0);L.forEach(x=>x.p=L.length===1?1000:Math.floor((sum?x.m/sum:1/L.length)*1000));
   if(L.length){const r=1000-L.reduce((a,x)=>a+x.p,0);L.reduce((a,x)=>x.m>a.m?x:a).p+=r}
   L.slice(0,3).forEach((x,i)=>{o['n'+i]=x.nr;o['p'+i]=String(x.p/10).replace('.',',')});info.many=L.length;info.noTime=L.length>1&&!sum;
-  const f=D[0],l=D[D.length-1];o.bd=f?f.k:'';o.bt=f?f.s:'';o.ed=l?l.k:'';o.et=l?l.z:'';
+  // Beginn = Anreisetag mit Abfahrtszeit, Ende = Abreisetag mit Ankunftszeit; ohne An- oder Abreise der erste bzw. letzte Tag
+  const w0=D.find(x=>!x.tr),w1=D.filter(x=>!x.tr).pop(),vor=x=>!w0||x.k+x.s<=w0.k+w0.s,nach=x=>!w1||x.k+x.s>=w1.k+w1.s,f=D.find(x=>x.tr&&x.d.t==='an')||D.find(x=>x.tr&&x.d.t!=='ab'&&vor(x))||D[0],l=D.filter(x=>x.tr&&x.d.t==='ab').pop()||D.filter(x=>x.tr&&x.d.t!=='an'&&nach(x)&&x!==f).pop()||D[D.length-1];o.bd=f?f.k:'';o.bt=f?f.s:'';o.ed=l?l.k:'';o.et=l?l.z:'';
   // Besuchte Länder: Ankunft = Ende der Anreise vor dem ersten Arbeitstag, sonst Ankunft beim Kunden
   const V=E.map(e=>{const own=D.filter(x=>x.e===e),w=own.find(x=>!x.tr),an=own.filter(x=>x.tr&&(!w||x.k+x.s<w.k+w.s)&&x.d.t!=='ab').pop()||null,a=an&&an.z?{k:an.k,t:an.z}:w?{k:w.k,t:w.d.k||w.s}:{k:'',t:''};
     const q=land.get(e),n=q?Z.landName(q.n):'';return{land:n,ort:src.get(e).stadt,...a}}).sort((a,b)=>(a.k+a.t||'9')<(b.k+b.t||'9')?-1:1);
@@ -222,7 +223,7 @@ async function beleg(e){const b=await H.lib('beleg');if(!b)throw new Error('Die 
   out.slice(0,5).forEach((q,i)=>{let z=14;while(z>6&&F.widthOfTextAtSize(q,z)>190)z-=.5;pg.drawText(q,{x:370,y:y-16.2*i,size:z,font:F})});pg.drawText(de(e.d),{x:236,y:HG-573.6,size:14,font:F});return d.save()}
 
 // ---------- Ordner ----------
-async function files(t){const G=groups(t),out=[];for(const g of G){const r=t.rk[g.key];if(!r)continue;const E=g.eins.map(id=>Z.ein(id)),n=nameOf(E),dir=G.length>1?n:'';out.push({dir,name:n+'.xlsx',data:await xlsx(t,g)},{dir,name:n+'.pdf',data:await pdf(t,g)});let i=0,k=0;
+async function files(t,nur){const G=groups(t),out=[];for(const g of G){if(nur&&(G.length<2||!g.eins.every(i=>nur.includes(i))))continue;const r=t.rk[g.key];if(!r)continue;const E=g.eins.map(id=>Z.ein(id)),n=nameOf(E),dir=G.length>1?n:'';out.push({dir,name:n+'.xlsx',data:await xlsx(t,g)},{dir,name:n+'.pdf',data:await pdf(t,g)});let i=0,k=0;
     const add=async(f,l)=>{const b=await H.getB('x:'+f.id);if(b)out.push({dir,name:H.safeName('Beleg '+String(++i).padStart(2,'0')+' '+l)+f.name.slice(f.name.lastIndexOf('.')).toLowerCase(),data:b})};
     if(r.rech)for(const q of r.q){for(const f of q.files)await add(f,plain(q.a)||f.name.replace(/\.[^.]+$/,''));if(q.ers)out.push({dir,name:H.safeName('Ersatzbeleg '+String(++k).padStart(2,'0')+' '+(plain(q.a)||q.ers.g))+'.pdf',data:await beleg(q.ers)})}
     for(const f of r.x)await add(f,f.name.replace(/\.[^.]+$/,''))}

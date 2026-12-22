@@ -293,7 +293,7 @@ textarea.bad,textarea.bad:focus,input.bad,input.bad:focus{border-color:var(--bad
 .askl{margin-top:12px}.askl .yn{margin-bottom:0}
 .docs[hidden]{display:none}.panel .doc[aria-pressed=true]{background:var(--ink);color:var(--night)}.doc i.live{width:9px;height:9px;border-radius:50%;background:var(--pulse);opacity:1}.panel .doc[aria-pressed=true] i.live{background:var(--ok)}
 #ctx.aus{display:none}.slot{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px}.slot.ok{border-color:var(--go)}.slot .drop{margin-top:8px}.sle{margin-top:6px}.sle b,.sle small{display:block;overflow-wrap:anywhere}.sle small{color:var(--mut);font-size:13px}.slk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.slk.two{grid-template-columns:1fr 1fr}.slk button{min-width:0;padding-left:4px;padding-right:4px}
-/* 2.6 */
+/* 2.6 */.frl{display:flex;gap:10px;align-items:center;width:100%;margin:0;cursor:pointer;font-weight:400}.frl input{flex:none;width:24px;height:24px;margin:0}.frl b,.frl small{display:block}.frl small{color:var(--mut)}.fl li.frz{display:block;padding:8px 0}
 :root{--k-see:light-dark(#d6e6ec,#0a1b22);--k-land:light-dark(#fbfcfa,#1c3540);--k-war:light-dark(#ffe39a,#6b5310);--k-rand:light-dark(#b4c6cd,#33525f);--k-txt:light-dark(#29434e,#c4d6dc);--k-pin:light-dark(#c8371b,#ff6a4d)}
 .kwrap{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line)}#akMap{display:block;width:100%;height:min(46vh,420px);touch-action:none;cursor:grab}.kzm{position:absolute;right:8px;top:8px;display:grid;gap:6px}.kzm button{width:40px;min-height:40px;padding:0;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .kst{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-top:10px}.kst b{display:block;font-size:22px;line-height:1.1}.kst span{font-size:12.5px;color:var(--mut)}.kq{font-size:11px;margin:8px 0 0}
@@ -487,10 +487,11 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
   <ul class="fl" id="outDocs" style="margin-bottom:10px"></ul>
   <div id="outSum"></div>
   <h3 class="oh">Ansehen</h3><div class="row" id="outPrev"></div>
-  <label class="okbox"><input type="checkbox" id="okChk"><span>Ich habe alle Punkte geprüft und gebe das Formular frei.</span></label>
+  <label class="okbox"><input type="checkbox" id="okChk"><span id="okTxt">Ich habe alle Punkte geprüft und gebe das Formular frei.</span></label>
   </div>
   <div class="stp" id="st2"><h2><i>2</i>Speichern</h2><p class="mut sph">Zuerst oben den Haken setzen.</p>
-  <div class="row"><button class="pri" id="bMake" disabled>Auftragsordner speichern</button></div>
+  <div class="row"><button class="pri" id="bMake" disabled>Gesamtes Projekt speichern</button></div>
+  <div id="teilW" hidden><button id="bTeil" style="width:100%;margin-top:8px"></button><p class="mut" style="margin-top:6px">Gespeichert wird nur, was du freigegeben hast. Das gesamte Projekt geht, sobald alle Anlagen freigegeben sind.</p></div>
   <div class="row" style="margin-top:8px"><button id="bDoc" class="ghost sm" disabled>Nur Word-Datei</button></div>
   <p class="mut" id="outHow"></p></div>
   <div class="stp" id="st3"><h2><i>3</i>Senden</h2><p class="mut sph">Zuerst oben den Haken setzen.</p><div id="outSend" class="osend"></div></div>
@@ -518,6 +519,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
   <div class="zb"><div id="zBtns"></div><button id="zPause" aria-pressed="false" hidden>Pause</button></div>
   <div id="zWe" class="row" style="margin-top:8px"></div>
   <div class="msg" id="zStampMsg" role="status"></div>
+  <button class="ghost sm" id="zErin" hidden>Erinnerung nach 8 Stunden in den Kalender</button>
 </section>
 <div id="zEdit" hidden></div>
 <section class="card" id="zSafe" hidden></section>
@@ -639,11 +641,11 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <script src="jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG"></script>
 <script src="pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"></script>
 <script src="whisper.js" integrity="sha384-oGwYoktw+Jx/++8TYSCw8tddPFXFssy6KGuc58Y06DWuHX3BsQqS9BwL1U2V9oFS"></script>
-<script src="zeit.js" integrity="sha384-Q+mGLU+pC+FIwtXPzxrCyZBfhqe8RM85l+LxiR2CTbmvJ9E7LzMxTdaP3DGCc0NA"></script>
-<script src="reise.js" integrity="sha384-n8tEpHVApnUzrcAlyFRoqYCqqqvqughPjdLT/XqckCr1fUlexvyXC47IyLc+hKFD"></script>
+<script src="zeit.js" integrity="sha384-t06xV91JhkShZlrV3yXmwxfPcaRMuxTgH8Jt1M21T6hyTr2qd1tTY8ZYmipMbzri"></script>
+<script src="reise.js" integrity="sha384-Va6JiX2+4GQWpyH1zWhkIZ2EmXDzbYizrBm+zyAD4AH8ZkvgRO+9wy+SyWSW8ZKZ"></script>
 <script src="korrektur.js" integrity="sha384-eEqPVJwUV6/vjcnPfQzsTbEBNQMKOQFTLUIhHwuFb1uYh7rSb0iKi3eKzBCOEQAM"></script>
 <script src="karte.js" integrity="sha384-+QWTrvENXYx2VFGTPVjAYQdIZMoW15RGIQba6XuM8bc7bp/9q2gEuoXNsi1cohP9"></script>
 <script src="analyse.js" integrity="sha384-0kxioNONV8IIlN0D7R360Vpguhle9/kAMjSR0uWuSI0YoYr9hMA3CG8ROPxXqTyE"></script>
-<script src="app.js" integrity="sha384-H0vKlL5Gs7sWcyeqF303JDlbtC/Nm0Bp5ZZoCwOToSGKRCP9sNZ9GMv84MqKxkZS"></script>
+<script src="app.js" integrity="sha384-NLQcH0hatV5kuS8IWy9+qxFneMhjjSItc8KWB9wAYKOcwX6mmHaCf+eFt9a7OJDN"></script>
 </body>
 </html>
