@@ -179,23 +179,26 @@ function rowValues(e){const o={},ds=daysOf(e).slice(0,ROWS);let A=0,R=0,A1=0,R1=
 // Die Felder „Auftraggeber“ bleiben leer: dort bestätigt der Kunde die Stunden selbst.
 function sign(e){if(!ich(e))return;e.fin={name:ich(e),d:deD(ymd(new Date())),t:nowRaw()}}
 // ---------- Unterschrift des Kunden ----------
-// Sie gilt nur für genau die Zeiten, die der Kunde gesehen hat. Wird danach etwas geändert, zählt sie nicht mehr.
-const kdH=e=>JSON.stringify(rowValues(e)),kdOk=e=>!!(e&&e.kd&&e.kd.h===kdH(e)),KD=/^AN_.*(auftraggeber|kunde|customer|client)/i;
+// Sie gilt nur für genau die Zeiten, die der Kunde gesehen hat (kd.n). Diese Zeiten sind danach gesperrt; nur die Abreise kann noch dazukommen.
+const kdTeil=e=>e.kd&&e.kd.n?{...e,days:Object.fromEntries(e.kd.n.filter(k=>e.days[k]).map(k=>[k,e.days[k]]))}:e,kdH=e=>JSON.stringify(rowValues(kdTeil(e))),kdNeu=e=>e.kd.n?Object.keys(e.days).length-e.kd.n.length:0,fest=(e,k)=>kdOk(e)&&(!e.kd.n||e.kd.n.includes(k));
+const ZU='Der Kunde hat schon unterschrieben. Die Zeiten sind gesperrt, nur die Abreise geht noch.',zuMsg=()=>{render();$('zStampMsg').textContent=ZU};
+async function aufheben(e){const v=await H.ask('Unterschrift des Kunden löschen?',`<p>Danach kannst du die Zeiten wieder ändern. ${esc(e.kd.name)} muss dann neu unterschreiben.</p>`,[['nein','Behalten','pri'],['ja','Unterschrift löschen']]);if(v!=='ja'||!Z)return;delete e.kd;undo=null;save();closeEdit();H.renderAll()}
+const kdOk=e=>!!(e&&e.kd&&e.kd.h===kdH(e)),KD=/^AN_.*(auftraggeber|kunde|customer|client)/i;
 const kdWert=(e,n)=>!kdOk(e)||!KD.test(n)?null:/dat/i.test(n)?e.kd.d:/name/i.test(n)?e.kd.name:null;
 const kdValues=e=>Object.fromEntries(Object.keys(e.fields).map(n=>[n,kdWert(e,n)]).filter(x=>x[1]));
-function kunde(id){const e=ein(id)||act();if(!e)return;if(!e.fin){if(ohneName(e))return;sign(e);save();render()}const v=src(e),ds=daysOf(e);let a=0,r=0;for(const[,d]of ds){const c=calc(d);a+=c.az;r+=c.rz}
+function kunde(id){const e=ein(id)||act();if(!e)return;if(cur(e)||askKey(e)){Z.act=e.id;render();$('zWarn').textContent=cur(e)?'Die Uhr läuft noch. Beende zuerst den Tag, dann kann der Kunde unterschreiben.':'Gib zuerst oben die Pause an, dann kann der Kunde unterschreiben.';$('zWarn').scrollIntoView({block:'center'});return}if(!e.fin){if(ohneName(e))return;sign(e);save();render()}const v=src(e),ds=daysOf(e);let a=0,r=0;for(const[,d]of ds){const c=calc(d);a+=c.az;r+=c.rz}
   let pad=null;H.full('Unterschrift des Kunden',`<h2 style="margin-top:0">${esc(v.firma||e.name)}</h2><p class="mut">${esc([v.einsatz&&'Einsatz '+v.einsatz,v.anlage&&'Anlage '+v.anlage,'Techniker '+e.fin.name].filter(Boolean).join(', '))}</p>
   <table class="zt"><tr><th>Datum</th><td>Beginn</td><td>Ende</td><td>Pause</td><td>Arbeit</td><td>Reise</td></tr>${ds.map(([k,d])=>{const c=calc(d);return`<tr><th>${deD(k).slice(0,6)}</th><td>${esc(d.k||d.s||'–')}</td><td>${esc(d.x||d.e||'–')}</td><td>${+d.p?d.p+' min':'–'}</td><td>${hm(c.az)}</td><td>${hm(c.rz)}</td></tr>`}).join('')}<tr><th>Summe</th><td></td><td></td><td></td><td><b>${hm(a)}</b></td><td><b>${hm(r)}</b></td></tr></table>
   <label for="kdN" style="margin-top:12px">Name in Druckbuchstaben</label><input id="kdN" autocomplete="off" autocapitalize="words" value="${esc(kdOk(e)?e.kd.name:v.kontakt||'')}">
-  <label style="margin-top:12px">Mit der Unterschrift bestätige ich die oben aufgeführten Zeiten.</label><canvas id="kdC" class="pad" width="640" height="240" role="img" aria-label="Unterschriftenfeld"></canvas><button class="ghost sm" id="kdX" style="margin-top:8px">Feld leeren</button><div class="msg" id="kdM" role="status"></div>`,
+  <label style="margin-top:12px">Mit der Unterschrift bestätige ich die oben aufgeführten Zeiten. Sie können danach nicht mehr geändert werden.</label><canvas id="kdC" class="pad" width="640" height="240" role="img" aria-label="Unterschriftenfeld"></canvas><button class="ghost sm" id="kdX" style="margin-top:8px">Feld leeren</button><div class="msg" id="kdM" role="status"></div>`,
   [['Abbrechen','',()=>H.closeFull()],['Unterschrift übernehmen','pri',async ev=>{const n=$('kdN').value.trim(),m=$('kdM');if(!n){m.textContent='Bitte den Namen eintragen.';m.scrollIntoView({block:'center'});$('kdN').focus();return}if(!pad.s.length||pad.s.reduce((s,l)=>s+l.length,0)<12){m.textContent='Bitte im Feld unterschreiben.';m.scrollIntoView({block:'center'});return}ev.target.disabled=true;m.textContent='PDF wird erstellt …';
-    e.kd={name:n,d:deD(ymd(new Date())),t:nowRaw(),sig:{w:pad.w,h:pad.h,s:pad.s},h:kdH(e)};save();H.renderAll();if(!e.pdf){H.closeFull();$('zWarn').textContent='Unterschrift gespeichert. Für das PDF fehlt noch die PDF-Datei des Arbeitsnachweises.';return}
+    delete e.kd;e.kd={name:n,d:deD(ymd(new Date())),t:nowRaw(),sig:{w:pad.w,h:pad.h,s:pad.s},h:kdH(e),n:Object.keys(e.days)};undo=null;save();H.renderAll();if(!e.pdf){H.closeFull();$('zWarn').textContent='Unterschrift gespeichert. Für das PDF fehlt noch die PDF-Datei des Arbeitsnachweises.';return}
     try{const[b,f]=await pdfOf(e.id);await H.zeigePdf('Unterschriebener Arbeitsnachweis',b,f,{title:'Arbeitsnachweis '+(v.einsatz||e.nr),text:'Arbeitsnachweis '+[v.einsatz||e.nr,v.firma].filter(Boolean).join(', ')})}catch(x){m.textContent='Unterschrift gespeichert, aber das PDF konnte nicht erstellt werden: '+x.message;m.scrollIntoView({block:'center'});ev.target.disabled=false}}]]);
   pad=H.sigPad($('kdC'));$('kdX').onclick=()=>pad.leer()}
 async function pdfOf(id){const e=ein(id),b=e&&e.pdf&&await H.getB('zp:'+e.id);if(!b)throw new Error('Die PDF des Arbeitsnachweises fehlt.');return[await fillPdf(e,b),baseN(e).replace(/_Daten$/i,'')+(kdOk(e)?' unterschrieben':' ausgefüllt')+'.pdf']}
 const finValues=e=>e.fin?{AN_UnterschriftAusfuehrender_Datum_af_date:e.fin.d}:{};
 function renderFin(e){const b=$('zFin');b.hidden=!e.fin&&(!Object.keys(e.days).length||!!cur(e));if(b.hidden){b.innerHTML='';return}
-  b.innerHTML=e.fin?`<span><b>Arbeitsnachweis gestempelt</b><span class="mut">${esc(e.fin.name)}, ${esc(e.fin.d)}, ${esc(e.fin.t)} Uhr.${kdOk(e)?' Unterschrieben von '+esc(e.kd.name)+' am '+esc(e.kd.d)+', '+esc(e.kd.t)+' Uhr.':e.kd?' Die Zeiten wurden nach der Kundenunterschrift geändert. Bitte neu unterschreiben lassen.':''}${e.fin.name!==ich(e)&&ich(e)?' Jetzt eingetragen: '+esc(ich(e))+'.':''}</span></span>${e.fin.name!==ich(e)&&ich(e)?'<button class="sm ghost" data-f="1">Neu stempeln</button>':''}<button class="sm${kdOk(e)?' ghost':' pri'}" data-kd="1">${kdOk(e)?'PDF öffnen':'Kunde unterschreibt'}</button>`:`<span class="mut">Deine Unterschrift fehlt noch. ${esc(andrer(e))}</span><button class="sm" data-f="1">Jetzt stempeln</button>`}
+  b.innerHTML=e.fin?`<span><b>Arbeitsnachweis gestempelt</b><span class="mut">${esc(e.fin.name)}, ${esc(e.fin.d)}, ${esc(e.fin.t)} Uhr.${kdOk(e)?' Unterschrieben von '+esc(e.kd.name)+' am '+esc(e.kd.d)+', '+esc(e.kd.t)+' Uhr. Die Zeiten sind gesperrt.'+(kdNeu(e)?' Die Abreise kam danach dazu.':''):e.kd?' Die Zeiten wurden nach der Kundenunterschrift geändert. Bitte neu unterschreiben lassen.':''}${e.fin.name!==ich(e)&&ich(e)?' Jetzt eingetragen: '+esc(ich(e))+'.':''}</span></span>${e.fin.name!==ich(e)&&ich(e)?'<button class="sm ghost" data-f="1">Neu stempeln</button>':''}<button class="sm${kdOk(e)?' ghost':' pri'}" data-kd="1">${kdOk(e)?'PDF öffnen':'Kunde unterschreibt'}</button>`:`<span class="mut">Deine Unterschrift fehlt noch. ${esc(andrer(e))}</span><button class="sm" data-f="1">Jetzt stempeln</button>`}
 function buildXfdf(e){const all={...e.fields,...rowValues(e),...scValues(e),...finValues(e),...kdValues(e)};
   return '<?xml version="1.0" encoding="utf-8"?><xfdf xmlns="http://ns.adobe.com/xfdf/" xml:space="preserve">\n<fields>\n'+Object.keys(all).map(n=>`<field name="${xe(n)}">\n<value>${xe(all[n])}</value>\n</field>`).join('\n')+`\n</fields>\n<f href="${xe(e.href||e.name+'.pdf')}"/>\n</xfdf>\n`}
 // Ausgefüllte PDF-Kopie. Das Original bleibt unverändert. Alle Felder werden mit ihrer Originaldarstellung und der im Formular
@@ -251,11 +254,11 @@ async function fillPdf(e,bytes){const P=PDFLib,N=x=>P.PDFName.of(x),doc=await P.
     af.set(N('Fields'),cx.obj(top.filter(q=>!done.includes(cx.lookup(q).lookup(N('T')).decodeText()))))}
   // Unterschrift des Kunden in die Felder „Auftraggeber“; gibt es keine, kommt eine eigene Bestätigungsseite dazu
   if(kdOk(e)){const g=e.kd.sig,xs=[],ys=[],ok=t=>[...String(t)].map(c=>{try{helv.encodeText(c);return c}catch(z){return'?'}}).join('');for(const l of g.s)for(let i=0;i<l.length;i+=2){xs.push(l[i]);ys.push(l[i+1])}const x0=Math.min(...xs),y0=Math.min(...ys),gw=Math.max(...xs)-x0||1,gh=Math.max(...ys)-y0||1,ink=P.rgb(.06,.14,.23);
-    const draw=(pg,x,y,w,h)=>{const s=Math.min(w/gw,h/gh),X=q=>x+(q-x0)*s,Y=q=>y+(h-gh*s)/2+(gh-(q-y0))*s;for(const l of g.s)for(let i=0;i+3<l.length;i+=2)pg.drawLine({start:{x:X(l[i]),y:Y(l[i+1])},end:{x:X(l[i+2]),y:Y(l[i+3])},thickness:.9,color:ink,lineCap:P.LineCapStyle.Round})},cap=e.kd.name+', digital unterschrieben am '+e.kd.d+', '+e.kd.t+' Uhr';let n=0;
+    const draw=(pg,x,y,w,h)=>{const s=Math.min(w/gw,h/gh),X=q=>x+(q-x0)*s,Y=q=>y+(h-gh*s)/2+(gh-(q-y0))*s;for(const l of g.s)for(let i=0;i+3<l.length;i+=2)pg.drawLine({start:{x:X(l[i]),y:Y(l[i+1])},end:{x:X(l[i+2]),y:Y(l[i+3])},thickness:.9,color:ink,lineCap:P.LineCapStyle.Round})},cap=e.kd.name+', digital unterschrieben am '+e.kd.d+', '+e.kd.t+' Uhr'+(kdNeu(e)?', Abreise danach ergänzt':''),kv=rowValues(kdTeil(e));let n=0;
     for(const pg of pages){const an=pg.node.Annots();if(!an)continue;const rest=[];for(const ref of an.asArray()){const w=cx.lookup(ref),T=w instanceof P.PDFDict&&inh(w,'T'),nm=T&&T.decodeText?T.decodeText():'';if(!KD.test(nm)||/dat|name/i.test(nm)){rest.push(ref);continue}
         const R=w.lookup(N('Rect'),P.PDFArray).asArray().map(q=>cx.lookup(q).asNumber()),x=Math.min(R[0],R[2]),y=Math.min(R[1],R[3]),bw=Math.abs(R[2]-R[0]),bh=Math.abs(R[3]-R[1]),c=bh>18?6.5:0;draw(pg,x+4,y+c+1,bw-8,Math.max(6,bh-c-2));if(c){let z=6;const t=ok(cap);while(z>3.5&&helv.widthOfTextAtSize(t,z)>bw-6)z-=.25;pg.drawText(t,{x:x+3,y:y+1.5,size:z,font:helv,color:ink})}n++}if(rest.length!==an.size())pg.node.set(N('Annots'),cx.obj(rest))}
     if(n)af.set(N('Fields'),cx.obj(af.lookup(N('Fields'),P.PDFArray).asArray().filter(q=>{const t=cx.lookup(q).lookup(N('T')),m=t?t.decodeText():'';return!KD.test(m)||/dat|name/i.test(m)})));
-    else{const pg=doc.addPage([595.28,841.89]),b=await doc.embedFont(P.StandardFonts.HelveticaBold),v=src(e);let y=770;const t=(s,z,f)=>{pg.drawText(ok(s),{x:56,y,size:z,font:f||helv,color:ink});y-=z*1.7};t('Bestätigung durch den Kunden',17,b);t('Arbeitsnachweis '+(v.einsatz||e.nr)+', '+(v.firma||''),11);t('Arbeitszeit '+deN(rv.AZSUMME2)+' h, Reisezeit '+deN(rv.RZSUMME2)+' h',11);t('Die aufgeführten Zeiten werden bestätigt.',11);y-=70;draw(pg,60,y,220,64);y-=8;pg.drawLine({start:{x:56,y},end:{x:330,y},thickness:.6,color:ink});y-=14;t(cap,9)}}
+    else{const pg=doc.addPage([595.28,841.89]),b=await doc.embedFont(P.StandardFonts.HelveticaBold),v=src(e);let y=770;const t=(s,z,f)=>{pg.drawText(ok(s),{x:56,y,size:z,font:f||helv,color:ink});y-=z*1.7};t('Bestätigung durch den Kunden',17,b);t('Arbeitsnachweis '+(v.einsatz||e.nr)+', '+(v.firma||''),11);t('Arbeitszeit '+deN(kv.AZSUMME2)+' h, Reisezeit '+deN(kv.RZSUMME2)+' h',11);t('Die aufgeführten Zeiten werden bestätigt.',11);y-=70;draw(pg,60,y,220,64);y-=8;pg.drawLine({start:{x:56,y},end:{x:330,y},thickness:.6,color:ink});y-=14;t(cap,9)}}
   return doc.save({updateFieldAppearances:false})}
 
 // ---------- Einsatzdaten → Bericht ----------
@@ -307,7 +310,7 @@ async function importFiles(files){const msg=$('zMsg');if(!await H.vorLaden([...f
         for(const n in own){const o=own[n],m=/^(\d\d)\.(\d\d)\.(\d{4})$/.exec(o.Datum||'');if(!m)continue;const d={s:o.Start||'',k:o.StartKunde||'',x:o.EndeKunde||'',e:o.Ende||'',p:mins(o.Pause)||0,n:''};if(o.Checkbox&&o.Checkbox!=='Off')d.r=true;else if(isTravel(d))d.r=false;days[newKey(days,m[3]+'-'+m[2]+'-'+m[1])]=d}
         const base=Object.fromEntries(Object.entries(x.fields).filter(([n])=>!/^(Datum|Start|StartKunde|EndeKunde|Ende|Pause|Checkbox|AZ|RZ)(\d+|SUMME2?)$|^SC_/.test(n)).map(([n,v])=>[n,/^AN_/.test(n)?'':v])); // alte Stempel und Unterschriften nie übernehmen
         if(!e){e={id:uid(),nr,days:{},pdf:null};Z.list.unshift(e);if(Object.keys(days).length)voll.push(e)}delete e.arch;
-        e.fields=base;e.href=x.href;e.file=f.name;e.name=[nr,x.fields.ANLFIRMA].filter(Boolean).join(' ')||f.name;const have=new Set(Object.keys(e.days).map(dk));for(const k in days)if(!have.has(dk(k)))e.days[k]=days[k];if(!got.includes(e))got.push(e)}
+        e.fields=base;e.href=x.href;e.file=f.name;e.name=[nr,x.fields.ANLFIRMA].filter(Boolean).join(' ')||f.name;const have=new Set(Object.keys(e.days).map(dk));if(!kdOk(e))for(const k in days)if(!have.has(dk(k)))e.days[k]=days[k];if(!got.includes(e))got.push(e)}
       else if(/\.pdf$/i.test(f.name)){const base=q=>q.split(/[\\/]/).pop().toLowerCase(),t=(got.length>1||!e?[...got,...aktiv()].find(q=>(q.href&&base(q.href)===base(f.name))||(q.nr&&f.name.includes(q.nr))):null)||e||rep()||act();if(!t)throw new Error('Bitte zuerst die XFDF-Datei wählen, dann gehört die PDF zum richtigen Einsatz.');
         if(t.fields.ANLFIRMA&&!e&&t.nr&&/\d{8}/.test(f.name)&&!f.name.includes(t.nr))throw new Error('„'+f.name+'“ gehört nicht zu Einsatz '+t.nr+'.');
         const b=new Uint8Array(await f.arrayBuffer());if(String.fromCharCode(...b.slice(0,4))!=='%PDF')throw new Error('„'+f.name+'“ ist keine PDF.');
@@ -348,7 +351,7 @@ function begin(e,t){const k=newKey(e.days,ymd(new Date())),d=e.days[k]=blank();i
 function finish(e,k,at){const d=e.days[k];d.e=at;delete d.live;const r=splitNight(d);if(r.err)return r.err;if(!r.b)return'';delete r.b.fa;delete r.a.ea;
   if(calc(r.a).az>=calc(r.b).az)delete r.b.aq;else delete r.a.aq;e.days[k]=r.a;e.days[newKey(e.days,addDay(k,1))]=r.b;return'Über Mitternacht, auf zwei Tage aufgeteilt (23:59 / 00:00).'}
 function atCust(d){if(d.ps)pauseEnd(d);d.x=nowT();d.ea=true;if(!(+d.p))d.aq=true}
-function stamp(q,t,at){const e=act();if(!e||hold)return;const b=JSON.stringify(e.days);undoFin=e.fin||null;let k=cur(e),d=k&&e.days[k],m='';
+function stamp(q,t,at){const e=act();if(!e||hold)return;if(kdOk(e)&&(q==='new'||q==='go')&&t!=='ab')return zuMsg();const b=JSON.stringify(e.days);undoFin=e.fin||null;let k=cur(e),d=k&&e.days[k],m='';
   if(q==='new'){delete e.fin;k=begin(e,t);d=e.days[k];m=TR[t]?TR[t]+': Start '+d.s:'Arbeitstag: Ankunft beim Kunden '+d.k+(d.fz!=null?', Start '+d.s:'')}
   else if(!d)return;
   // Wechsel bei laufendem Eintrag: beenden und den nächsten beginnen
@@ -359,25 +362,25 @@ function stamp(q,t,at){const e=act();if(!e||hold)return;const b=JSON.stringify(e
   else if(q==='x'){atCust(d);const z=d.x;m='Fertig beim Kunden '+z;const n=finish(e,k,z);recalc(e);if(n)m=n;else if(d.fz!=null)m+=', Ende '+d.e}
   else if(q==='e'){const z=at||nowT();m=finish(e,k,z)||(TR[d.t]||'Arbeitstag')+': Ende '+z;if(d.t==='ab')sign(e);recalc(e)}
   if(e.fin)m+=(/\.$/.test(m)?'':'.')+' Arbeitsnachweis gestempelt.';
-  kind=null;if((q==='k'||(q==='new'||q==='go')&&!TR[t])&&scDue(e))scAuf=e.id;save();render();said(m+(/\.$/.test(m)?'':'.'),e,b)}
+  kind=null;if((q==='k'||(q==='new'||q==='go')&&!TR[t])&&scDue(e))scAuf=e.id;save();render();said(m+(/\.$/.test(m)?'':'.'),e,b);if(q==='k'||(q==='new'||q==='go')&&!TR[t]){const u=undo;H.ankunft(e.id).then(x=>{const s=$('zStampMsg').querySelector('span');if(x&&Z&&undo===u&&s)s.append(' '+x)})}}
 // Direkt zur nächsten Anlage im selben Auftrag: hier „Fertig“, dort „Ankunft“, ohne Fahrzeit dazwischen
-function wechsel(id){const e=act(),o=ein(id),k=e&&cur(e),d=k&&e.days[k];if(!d||!o||hold)return;const b=JSON.stringify(e.days),bo=JSON.stringify(o.days),f=e.fin||null,p=!!+d.p;atCust(d);if(!p)delete d.aq;delete d.ea;const n=finish(e,k,d.x);undoFin=o.fin||null;delete o.fin;const z=o.days[begin(o,'w')];delete z.fa;z.s=z.k;Z.act=o.id;kind=null;if(scDue(o))scAuf=o.id;save();render();said('Gewechselt um '+z.k+'.'+(n?' '+n:'')+(p?'':' Pause bei der ersten Anlage bei Bedarf unten eintragen.'),o,bo);undo.mehr={id:e.id,days:b,fin:f}}
+function wechsel(id){const e=act(),o=ein(id),k=e&&cur(e),d=k&&e.days[k];if(!d||!o||hold)return;if(kdOk(o)){$('zStampMsg').textContent='An der anderen Anlage hat der Kunde schon unterschrieben. Dort sind die Zeiten gesperrt.';return}const b=JSON.stringify(e.days),bo=JSON.stringify(o.days),f=e.fin||null,p=!!+d.p;atCust(d);if(!p)delete d.aq;delete d.ea;const n=finish(e,k,d.x);undoFin=o.fin||null;delete o.fin;const z=o.days[begin(o,'w')];delete z.fa;z.s=z.k;Z.act=o.id;kind=null;if(scDue(o))scAuf=o.id;save();render();said('Gewechselt um '+z.k+'.'+(n?' '+n:'')+(p?'':' Pause bei der ersten Anlage bei Bedarf unten eintragen.'),o,bo);undo.mehr={id:e.id,days:b,fin:f}}
 // Tagesart ist jederzeit frei wählbar. Jede Art bekommt ihre eigene Zeile im Arbeitsnachweis.
-function setKind(t){const e=act();if(!e)return;const k=cur(e),d=k&&e.days[k];$('zStampMsg').textContent='';
+function setKind(t){const e=act();if(!e)return;if(kdOk(e)&&t!=='ab')return zuMsg();const k=cur(e),d=k&&e.days[k];$('zStampMsg').textContent='';
   if(d&&TR[d.t]&&TR[t]&&d.t!==t){if(hold)return;const b=JSON.stringify(e.days);undoFin=e.fin||null;d.t=t;kind=null;save();render();said('In '+TR[t]+' geändert.',e,b);return}
   if(d&&t==='an'&&!TR[d.t]){kind=null;renderStamp();$('zStampMsg').textContent='Der Arbeitstag läuft noch. Beende ihn zuerst.';return}
   kind=t;renderStamp()}
 // Fahrzeit eintragen, auch nachträglich: ergänzt alle Tage ohne Fahrzeit und den heutigen, frühere Tage bleiben
-function setFz(v){const e=act();if(!e)return;v=v===''?null:Math.round(+v);if(v!=null&&!(v>=0&&v<=600)){render();return}e.fz=v;let n=0;
+function setFz(v){const e=act();if(!e)return;if(kdOk(e))return zuMsg();v=v===''?null:Math.round(+v);if(v!=null&&!(v>=0&&v<=600)){render();return}e.fz=v;let n=0;
   if(v!=null){for(const[k,d]of daysOf(e))if(d.k&&(d.fa||d.ea)&&(d.fz==null||d.live||dk(k)===ymd(new Date()))){d.fz=v;n++}if(n){recalc(e);if(e.fin)sign(e)}}
   save();render();if(n)$('zStampMsg').textContent='Fahrzeit '+v+' min eingetragen, Start, Ende und Reisezeit berechnet.'}
-function setPause(m){const e=act(),k=e&&askKey(e),d=k&&e.days[k];if(!d)return;m=Math.round(+m);if(!(m>=0&&m<=600))return;d.p=m;d.pz=true;delete d.aq;if(e.fin)sign(e);save();render();$('zStampMsg').textContent=m?'Pause '+m+' min eingetragen.':'Keine Pause eingetragen.'}
+function setPause(m){const e=act(),k=e&&askKey(e),d=k&&e.days[k];if(!d||fest(e,k))return;m=Math.round(+m);if(!(m>=0&&m<=600))return;d.p=m;d.pz=true;delete d.aq;if(e.fin)sign(e);save();render();$('zStampMsg').textContent=m?'Pause '+m+' min eingetragen.':'Keine Pause eingetragen.'}
 function pauseEnd(d){d.p=(+d.p||0)+Math.max(0,Math.round((Date.now()-d.ps)/60000));delete d.ps}
 function pause(){const e=act(),k=e&&cur(e),d=k&&e.days[k];if(!d)return;if(d.ps)pauseEnd(d);else d.ps=Date.now();save();render()}
 const LBL={s:'Start',k:'Ankunft',x:'Fertig',e:'Ende'};
 let kind=null;
 // Vorauswahl: nach Anreise und Arbeitstag folgt automatisch der nächste Arbeitstag
-const kindNow=(e,d)=>{if(kind)return kind;if(d)return TR[d.t]?d.t:'w';const l=daysOf(e).pop();return!l||l[1].t==='ab'?'an':'w'};
+const kindNow=(e,d)=>{if(kind)return kind;if(d)return TR[d.t]?d.t:'w';if(kdOk(e))return'ab';const l=daysOf(e).pop();return!l||l[1].t==='ab'?'an':'w'};
 
 // ---------- Anzeige ----------
 function render(){if(!H||!Z)return;renderCard();renderStamp();renderLand();renderSafe();renderDays();renderMonth()}
@@ -400,10 +403,10 @@ function renderStamp(){renderHead();const e=act();$('zAct').innerHTML=options(Z.
   const dn=$('zDay');$('zTrace').innerHTML='';$('zMarks').innerHTML='';for(const i of['zPause','zKind','zAsk','zFzW'])$(i).hidden=true;$('zWe').innerHTML='';
   if(!e){dn.textContent='Lade zuerst unter „Bericht“ den Arbeitsnachweis oder lege unten einen Eintrag ohne Datei an.';$('zBtns').innerHTML='';return}
   const k=cur(e),d=k&&e.days[k],kd=kindNow(e,d),own=d?(TR[d.t]?d.t:'w'):kd,sw=!!d&&kd!==own,sd=d||(askKey(e)?e.days[askKey(e)]:null),tr=TL[sd&&!d?'w':own],marks=tr?[['s',tr[0]],['e',tr[1]]]:STEPS.map(([q])=>[q,LBL[q]]),ask=askKey(e),open=noFz(e),fz=e.fz!=null?+e.fz:null;
-  $('zKind').hidden=false;$('zKind').innerHTML=[['an','Anreise','zum Ort'],['w','Arbeitstag','beim Kunden'],['ab','Abreise','vom Ort']].map(([v,n,x])=>`<button data-k="${v}" aria-pressed="${v===kd}">${n}<small>${x}</small></button>`).join('');
+  $('zKind').hidden=false;$('zKind').innerHTML=[['an','Anreise','zum Ort'],['w','Arbeitstag','beim Kunden'],['ab','Abreise','vom Ort']].map(([v,n,x])=>`<button data-k="${v}" aria-pressed="${v===kd}"${kdOk(e)&&v!=='ab'?' disabled':''}>${n}<small>${x}</small></button>`).join('');
   $('zTrace').innerHTML=trace(marks.map(([q])=>!!(sd&&sd[q])));$('zMarks').style.gridTemplateColumns=`repeat(${marks.length},1fr)`;
   $('zMarks').innerHTML=marks.map(([q,l])=>`<button data-m="${q}" class="${sd&&sd[q]?'on':''}"><b>${esc(sd&&sd[q]||'–')}</b><span>${l}</span></button>`).join('');
-  $('zAsk').hidden=!ask;$('zFzW').hidden=kd!=='w'&&!open;$('zFzL').textContent=open?'Fahrzeit fehlt noch, jetzt oder später eintragen':'Fahrzeit zum Kunden (einfach)';if(document.activeElement!==$('zFz'))$('zFz').value=fz==null?'':fz;
+  $('zAsk').hidden=!ask;$('zFzW').hidden=kd!=='w'&&!open||kdOk(e);$('zFzL').textContent=open?'Fahrzeit fehlt noch, jetzt oder später eintragen':'Fahrzeit zum Kunden (einfach)';if(document.activeElement!==$('zFz'))$('zFz').value=fz==null?'':fz;
   const B=(t,q,x='',c=' class="pri"')=>`<button${c} data-q="${q}"${x}>${t}</button>`,go=` data-t="${kd}"`;
   $('zBtns').innerHTML=ask?'':!d?B(kd==='an'?'Anreise starten':kd==='ab'?'Abreise starten':'Arbeitstag starten','new',go)
     :sw?B(kd==='ab'?'Abreise starten':'Angekommen, Arbeitstag starten','go',go)
@@ -415,7 +418,7 @@ function renderStamp(){renderHead();const e=act();$('zAct').innerHTML=options(Z.
   const l=!d&&daysOf(e).pop();
   dn.textContent=ask?'Pause angeben':d?(dk(k)===ymd(new Date())?'':deD(k)+': ')+status(d)+(+d.p?', Pause '+d.p+' min':''):l?'Zuletzt '+deD(l[0]).slice(0,6)+' '+(TR[l[1].t]||(isTravel(l[1])?'Reisetag':'Arbeitstag'))+', '+hm(isTravel(l[1])?calc(l[1]).rz:calc(l[1]).az)+'\u00a0h':'Noch nicht gestempelt'}
 const tags=(k,d)=>{const w=noon(k).getDay(),t=[];if(w===6)t.push('Samstag');if(w===0)t.push('Sonntag');const h=holiday(k,d);if(h)t.push(h);if(isTravel(d))t.push(TR[d.t]||'Reisetag');return t};
-function dayRow(e,k,d,showE){const c=calc(d);return`<li><button data-e="${esc(e.id)}" data-d="${k}"><span class="wd">${WD[noon(k).getDay()]}<b>${+k.slice(8,10)}.${+k.slice(5,7)}.</b></span><span class="tm">${!d.k&&!d.x?esc((d.s||'–')+' bis '+(d.e||'offen')):[d.s,d.k,d.x,d.e].map(x=>`<u>${esc(x||'–')}</u>`).join('')}${+d.p?` <span class="mut">Pause ${esc(d.p)}</span>`:''}${tags(k,d).map(t=>`<i class="tag">${esc(t)}</i>`).join('')}${showE?`<span class="mut">${esc(e.name)}</span>`:''}${d.n?`<span class="mut">${esc(d.n)}</span>`:''}</span><span class="hr${c.az>600?' over':''}"><b>${hm(c.az)}</b><span class="mut">R ${hm(c.rz)}</span></span></button></li>`}
+function dayRow(e,k,d,showE){const c=calc(d);return`<li><button data-e="${esc(e.id)}" data-d="${k}"><span class="wd">${WD[noon(k).getDay()]}<b>${+k.slice(8,10)}.${+k.slice(5,7)}.</b></span><span class="tm">${!d.k&&!d.x?esc((d.s||'–')+' bis '+(d.e||'offen')):[d.s,d.k,d.x,d.e].map(x=>`<u>${esc(x||'–')}</u>`).join('')}${+d.p?` <span class="mut">Pause ${esc(d.p)}</span>`:''}${tags(k,d).map(t=>`<i class="tag">${esc(t)}</i>`).join('')}${showE?`<span class="mut">${esc(e.name)}</span>`:''}${d.n?`<span class="mut">${esc(d.n)}</span>`:''}${fest(e,k)?'<i class="tag">gesperrt</i>':''}</span><span class="hr${c.az>600?' over':''}"><b>${hm(c.az)}</b><span class="mut">R ${hm(c.rz)}</span></span></button></li>`}
 function renderLand(){const e=act(),b=$('zLand');b.hidden=!e;if(!e){b.innerHTML='';return}const l=landOf(e);
   if(l&&!e.askLand){b.innerHTML=`<span>${esc(landName(l.n)||l.n)}${l.auto?' (aus dem Ort ergänzt)':''} · <b>${l.in?'Inland':'Ausland'}</b></span><button class="ghost sm" data-l="ask">Ändern</button>`;b.className='zl';return}
   b.className='zl ask';b.innerHTML=`<span><b>${l?'Wo ist der Einsatz?':'In der Einsatzdatei steht kein Land. Wo ist der Einsatz?'}</b></span><input id="zLn" placeholder="Land (optional)" aria-label="Land" value="${esc(l&&l.n||'')}"><button data-l="in">Inland</button><button data-l="out">Ausland</button>`}
@@ -441,22 +444,23 @@ function renderMonth(){const all=monthData();$('zmT').textContent=MON[view.getMo
   $('zmD').innerHTML=all.length?all.map(([e,,d,k])=>dayRow(e,k,d,true)).join(''):'<li class="mut" style="padding:10px 0">Keine Einträge in diesem Monat.</li>';$('zmC').disabled=!all.length}
 
 // ---------- Tag bearbeiten ----------
-function openEdit(eid,k){const e=alle(eid);if(!e)return;const d=k&&e.days[k]||{s:'',k:'',x:'',e:'',p:0,n:''};edit={eid,k};const box=$('zEdit');
+function openEdit(eid,k){const e=alle(eid);if(!e)return;const d=k&&e.days[k]||{s:'',k:'',x:'',e:'',p:0,n:''};edit={eid,k};const box=$('zEdit'),zu=kdOk(e);
+  if(k&&fest(e,k)){const c=calc(d);box.innerHTML=`<div class="card"><h2>${deD(k)}</h2><p>${esc([['Start',d.s],['Ankunft',d.k],['Fertig',d.x],['Ende',d.e]].filter(x=>x[1]).map(x=>x.join(' ')).join(', '))}${+d.p?', Pause '+d.p+' min':''}<br>Arbeitszeit ${hm(c.az)} h, Reisezeit ${hm(c.rz)} h</p><p class="note">Gesperrt: ${esc(e.kd.name)} hat diese Zeiten am ${esc(e.kd.d)} um ${esc(e.kd.t)} Uhr unterschrieben.</p><div class="row" style="margin-top:12px"><button class="pri" id="zeC">Schließen</button><button class="ghost" id="zeU">Unterschrift des Kunden löschen</button></div></div>`;box.hidden=false;$('zeC').onclick=closeEdit;$('zeU').onclick=()=>aufheben(e);box.scrollIntoView({behavior:'smooth',block:'start'});return}
   const nk=k||ymd(new Date());
-  box.innerHTML=`<div class="card"><h2>${k?'Tag bearbeiten':'Tag nachtragen'}</h2><div class="mut" style="margin-bottom:8px">${esc(e.name)}</div>
+  box.innerHTML=`<div class="card"><h2>${k?'Tag bearbeiten':'Tag nachtragen'}</h2><div class="mut" style="margin-bottom:8px">${esc(e.name)}</div>${zu?`<p class="note">${ZU}</p>`:''}
   <label for="zeD">Datum</label><input id="zeD" type="date" value="${dk(nk)}">
   <div class="g2">${STEPS.map(([q,l,s])=>`<div id="zeB_${q}"><label for="ze_${q}">${esc(s)}</label><input id="ze_${q}" type="time" value="${esc(d[q])}"></div>`).join('')}</div>
   <div id="zeB_t"><label for="zeT">Fahrzeit einfach (Minuten), berechnet Start und Ende</label><input id="zeT" type="number" min="0" max="600" inputmode="numeric" value="${d.fz!=null?esc(d.fz):''}"></div>
   <div class="g2"><div id="zeB_p"><label for="zeP">Pause (Minuten)</label><input id="zeP" type="number" min="0" max="600" inputmode="numeric" value="${esc(+d.p||0)}"></div><div><label for="zeN">Notiz</label><input id="zeN" value="${esc(d.n||'')}"></div></div>
-  <label for="zeR" style="margin-top:10px">Art des Tages</label><select id="zeR">${[['','Arbeitstag'],['an','Anreisetag (Zuhause zum Einsatzort)'],['ab','Abreisetag (Einsatzort nach Hause)'],['r','Reisetag (sonstiger)']].map(([v,n])=>`<option value="${v}"${v===(isTravel(d)&&(d.s||d.k)?TR[d.t]?d.t:'r':'')?' selected':''}>${n}</option>`).join('')}</select>
+  <label for="zeR" style="margin-top:10px">Art des Tages</label><select id="zeR">${[['','Arbeitstag'],['an','Anreisetag (Zuhause zum Einsatzort)'],['ab','Abreisetag (Einsatzort nach Hause)'],['r','Reisetag (sonstiger)']].filter(([v])=>!zu||v==='ab').map(([v,n])=>`<option value="${v}"${v===(isTravel(d)&&(d.s||d.k)?TR[d.t]?d.t:'r':'')?' selected':''}>${n}</option>`).join('')}</select>
   <label class="chk"><input type="checkbox" id="zeF"${d.f?' checked':''}><span>Feiertag im Einsatzland<span class="mut">Feiertage in NRW erkennt die App von selbst.</span></span></label>
   <div class="msg" id="zeM" role="alert"></div>
   <div class="row" style="margin-top:12px"><button class="pri" id="zeS">Speichern</button><button id="zeC">Abbrechen</button>${k?'<button id="zeX" class="ghost">Löschen</button>':''}</div></div>`;
-  box.hidden=false;const auto=()=>isTravel({s:$('ze_s').value,k:$('ze_k').value,x:$('ze_x').value,e:$('ze_e').value});let touched=d.r!=null;
+  box.hidden=false;const auto=()=>isTravel({s:$('ze_s').value,k:$('ze_k').value,x:$('ze_x').value,e:$('ze_e').value});let touched=zu||d.r!=null;
   // An- und Abreise haben nur Start und Ende
   const slim=()=>{const h=!!TR[$('zeR').value];for(const q of['k','x','p','t'])$('zeB_'+q).hidden=h};slim();
   let fa=!!d.fa||!k,ea=!!d.ea||!k;const zt=()=>{const v=$('zeT').value;return v===''||!(+v>=0&&+v<=600)?null:Math.round(+v)};
-  const drive=()=>{const f=zt(),a=mins($('ze_k').value),b=mins($('ze_x').value);if(f==null)return;if(fa&&a!=null)$('ze_s').value=hhmm(Math.max(0,a-f));if(ea&&b!=null)$('ze_e').value=hhmm((b+f)%1440)};
+  const drive=()=>{const f=zt()||0,a=mins($('ze_k').value),b=mins($('ze_x').value);if(fa&&a!=null)$('ze_s').value=hhmm(Math.max(0,a-f));if(ea&&b!=null)$('ze_e').value=hhmm((b+f)%1440)};
   $('zeT').onchange=()=>{fa=ea=true;drive()};if(!k&&e.fz!=null)$('zeT').value=e.fz;
   for(const[q]of STEPS)$('ze_'+q).onchange=()=>{if(!touched)$('zeR').value=auto()?'r':'';if(q==='s')fa=false;else if(q==='e')ea=false;else drive()};$('zeR').onchange=()=>{touched=true;slim()};
   $('zeC').onclick=closeEdit;
@@ -553,6 +557,8 @@ return{
     // v7: SNO ist die Ticketnummer, nicht die Seriennummer. Früher automatisch eingetragene Werte dort wieder leeren.
     if(Z.v<7){Z.v=7;const S=H.S();let n=0;for(const q of S.points)if(/(serien|serial) ?(nr|nummer|no|number)/.test(nl(q.label))&&!Z.map[nl(q.label)]){const a=S.ans[q.id];if(a&&a.auto&&a.text===a.auto){a.text='';delete a.auto;n++}}
       if(autofill().n||n)H.saveMeta();save()}
+    // Unterschriften aus älteren Versionen: die damals gezeigten Tage festhalten
+    for(const e of Z.list)if(e.kd&&!e.kd.n&&kdOk(e))e.kd.n=Object.keys(e.days);
     view=new Date();view.setDate(1);$('zRound').value=String(Z.round||0);clearInterval(tick);tick=setInterval(()=>{if(Z&&!edit)renderStamp()},20000);render()},
   lock(){clearInterval(tick);Z=null;edit=null;scId=null;scAuf=null;kind=null;undo=null;hold=false;clearTimeout(holdT);$('zSafe').innerHTML='';$('zSafe').hidden=true;$('zDot').hidden=true;$('hStat').hidden=true;for(const i of['zTabs','zSel','zMap','zFiles','zTrace','zMarks','zLand','zmL','zmA','zAct','zBtns','zDays','zEdit','zmK','zmG','zmD','zNewBox','zFin'])$(i).innerHTML='';for(const i of['zMsg','zDay','zSum','zWarn','zStampMsg','zHow','zmM'])$(i).textContent='';$('zEdit').hidden=true},
   render(){render()},ein,src,daysOf,calc,isTravel,landOf,landName,cityLand,holiday:(k,d)=>holiday(k,d),deD,dk,addDay,mins,hhmm,hm,noon,
