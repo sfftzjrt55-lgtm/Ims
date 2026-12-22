@@ -50,14 +50,14 @@ def sri(f):
 
 ix = os.path.join(ROOT, 'index.html')
 h = open(ix, encoding='utf-8').read()
-for f in ('jszip.min.js', 'pdf-lib.min.js', 'whisper.js', 'zeit.js', 'app.js'):
+for f in ('jszip.min.js', 'pdf-lib.min.js', 'whisper.js', 'zeit.js', 'reise.js', 'app.js'):
     h = re.sub(r'<script src="%s" integrity="[^"]*"></script>' % re.escape(f), f'<script src="{f}" integrity="{sri(f)}"></script>', h)
 open(ix, 'w', encoding='utf-8').write(h)
 
 sw = os.path.join(ROOT, 'sw.js')
 w = open(sw, encoding='utf-8').read()
-ver = sha(b''.join(open(os.path.join(ROOT, f), 'rb').read() for f in ('index.html', 'app.js', 'zeit.js', 'whisper.js')))[:10]
-w = re.sub(r"const CACHE = '[^']*';", f"const CACHE = 'ims-ibn-1.2.0-{ver}';", w)
+ver = sha(b''.join(open(os.path.join(ROOT, f), 'rb').read() for f in ('index.html', 'app.js', 'zeit.js', 'reise.js', 'whisper.js')))[:10]
+w = re.sub(r"const CACHE = '[^']*';", f"const CACHE = 'ims-ibn-2.0.0-{ver}';", w)
 open(sw, 'w', encoding='utf-8').write(w)
 
 for k, v in man.items():

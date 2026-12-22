@@ -62,7 +62,69 @@ const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random()
 const INL=/^(d|de|deu|ger|deutschland|germany|allemagne|niemcy|bundesrepublik.*)$/i;
 function landOf(e){if(e.land)return{in:e.land.in,n:e.land.n||(e.land.in?'Deutschland':'Ausland')};
   const f=e.fields||{},l=(f.ANLLAND||'').trim();if(l)return{in:INL.test(l),n:l};
-  const m=/^([A-Z]{1,3})[-\s]+\d/.exec((f.ANLPLZORT||'').trim());if(m)return{in:INL.test(m[1]),n:m[1]};return null}
+  const m=/^([A-Z]{1,3})[-\s]+\d/.exec((f.ANLPLZORT||'').trim());if(m)return{in:INL.test(m[1]),n:m[1]};
+  // Nur Stadt oder Straße angegeben: Land aus dem Ortsnamen ergänzen (offline, bekannte Industriestandorte)
+  const c=cityLand(f.ANLPLZORT)||cityLand(f.ANLSTRASSE);return c?{in:c==='Deutschland',n:c,auto:true}:null}
+const CITY=`Deutschland:duisburg,dortmund,bochum,essen,düsseldorf,salzgitter,peine,bremen,eisenhüttenstadt,dillingen,völklingen,siegen,kreuztal,hagen,hamm,witten,krefeld,neuss,grevenbroich,andernach,rasselstein,hamburg,nachterstedt,göttingen,singen,gelsenkirchen,mülheim an der ruhr,oberhausen,ratingen,heiligenhaus,velbert,finnentrop,hohenlimburg,werdohl,altena,plettenberg,lüdenscheid,iserlohn,riesa,gröditz,freital,hennigsdorf,brandenburg an der havel,georgsmarienhütte,lingen,saarbrücken,neunkirchen,burbach,ilsenburg,stuttgart,münchen,köln,berlin,leipzig,osnabrück,wuppertal,remscheid,solingen,düren,trier,koblenz
+Österreich:linz,leoben,donawitz,kapfenberg,mürzzuschlag,krieglach,ranshofen,braunau am inn,kindberg,wien,graz,ternitz,krems,judenburg,ybbsitz,lend
+Schweiz:gerlafingen,emmenbrücke,sierre,chippis,menziken,biel
+Frankreich:dunkerque,fos-sur-mer,florange,mardyck,gravelines,neuf-brisach,issoire,montataire,isbergues,gueugnon,ugine,le creusot,saint-chély-d'apcher,basse-indre,desvres,mouzon,vallourec,aulnoye-aymeries,ruitz
+Belgien:gent,ghent,liège,lüttich,charleroi,genk,geel,duffel,châtelet,seraing,la louvière
+Niederlande:ijmuiden,velsen,koblenz-ijmuiden,delfzijl
+Luxemburg:esch-sur-alzette,belval,differdange,dudelange,bissen,rodange
+Italien:taranto,tarent,terni,cremona,genova,genua,novi ligure,piombino,brescia,dalmine,ravenna,udine,san giorgio di nogaro,cividale,lecco,arvedi,verona,bergamo,mantova,osoppo,fusina
+Spanien:avilés,gijón,sagunto,sagunt,algeciras,los barrios,etxebarri,sestao,basauri,amorebieta,zumarraga,lesaka,castellbisbal,alicante,amorebieta-etxano
+Portugal:seixal,maia
+Großbritannien:port talbot,llanwern,scunthorpe,sheffield,rotherham,shotton,newport,redcar,corby,hartlepool,skinningrove
+Irland:limerick
+Schweden:luleå,borlänge,oxelösund,sandviken,avesta,hofors,hagfors,degerfors,finspång,smedjebacken,surahammar
+Finnland:raahe,tornio,hämeenlinna,pori,imatra
+Norwegen:mo i rana,holmestrand,karmøy
+Dänemark:frederiksværk
+Polen:kraków,krakau,krakow,dąbrowa górnicza,dabrowa gornicza,częstochowa,czestochowa,katowice,kattowitz,ostrowiec świętokrzyski,zawiercie,konin,gliwice,świętochłowice,ruda śląska,stalowa wola,warszawa,skawina,kęty,bochnia
+Tschechien:ostrava,ostrau,třinec,trinec,vítkovice,frýdek-místek,kladno,chomutov,břidličná,bohumín
+Slowakei:košice,kosice,podbrezová,žiar nad hronom
+Ungarn:dunaújváros,dunaujvaros,székesfehérvár,szekesfehervar,ózd,miskolc
+Slowenien:jesenice,ravne na koroškem,štore,kidričevo,slovenska bistrica
+Kroatien:sisak,šibenik
+Serbien:smederevo,sevojno
+Bosnien und Herzegowina:zenica
+Nordmazedonien:skopje
+Rumänien:galați,galati,târgoviște,targoviste,slatina,reșița,câmpia turzii,călărași
+Bulgarien:pernik,burgas,plovdiv
+Griechenland:oinofyta,inofyta,thessaloniki,volos,almyros,elefsina,aspropyrgos
+Türkei:ereğli,eregli,karabük,karabuk,iskenderun,payas,aliağa,aliaga,gebze,gemlik,osmaniye,dilovası,borçelik,bursa,istanbul,kırıkkale,tekirdağ
+Ukraine:mariupol,zaporizhzhia,saporischschja,kryvyi rih,dnipro,kamianske,nikopol
+USA:pittsburgh,burns harbor,east chicago,cleveland,middletown,dearborn,gary,calvert,decatur,sinton,crawfordsville,blytheville,osceola,butler,big river,portage,fairfield,granite city,weirton,davenport,alcoa,lafayette,mobile,berkeley,ghent kentucky
+Kanada:hamilton,sault ste. marie,sault ste marie,nanticoke,kingston
+Mexiko:monterrey,monclova,lázaro cárdenas,lazaro cardenas,pesquería,san luis potosí,san luis potosi,ramos arizpe,puebla
+Brasilien:volta redonda,ipatinga,ouro branco,serra,cubatão,cubatao,pindamonhangaba,timóteo,porto real,são francisco do sul,pecém
+Argentinien:ramallo,san nicolás,puerto madryn,ensenada
+Indien:jamshedpur,kalinganagar,angul,bhilai,rourkela,bokaro,durgapur,vijayanagar,bellary,toranagallu,dolvi,hazira,visakhapatnam,kolkata,mumbai,pune,hirakud,raigarh,salem,jajpur,khopoli,tarapur
+China:shanghai,baoshan,wuhan,anshan,tangshan,handan,maanshan,ma'anshan,taiyuan,benxi,zhangjiagang,jiangyin,qingdao,tianjin,beijing,peking,guangzhou,zhanjiang,ningbo,caofeidian,rizhao,nanjing,chongqing,panzhihua,baotou,lanzhou,wuxi,changzhou,suzhou
+Taiwan:kaohsiung,taichung
+Südkorea:pohang,gwangyang,dangjin,incheon,busan,ulsan,suncheon,seoul,yeongju
+Japan:kimitsu,kashima,mizushima,fukuyama,chiba,kakogawa,nagoya,tokyo,osaka,oita,yawata
+Vietnam:hà tĩnh,ha tinh,phú mỹ,phu my,vung tau
+Thailand:rayong,map ta phut,bang saphan,bangkok
+Malaysia:kuala lumpur,klang,shah alam,gebeng
+Indonesien:cilegon,jakarta,morowali
+Australien:port kembla,whyalla,newcastle nsw
+Südafrika:vanderbijlpark,middelburg,saldanha,richards bay,pietermaritzburg,vereeniging
+Ägypten:ain sokhna,ain suchna,alexandria,suez,sadat city,nag hammadi
+Algerien:annaba,bethioua,jijel
+Saudi-Arabien:jubail,al jubail,hadeed,dammam,rabigh,jeddah
+Vereinigte Arabische Emirate:abu dhabi,dubai,fujairah
+Bahrain:hidd,manama
+Oman:sohar
+Katar:mesaieed
+Iran:isfahan,ahvaz,mobarakeh`;
+let CI=null;const cn=t=>' '+String(t||'').toLowerCase().normalize('NFC').replace(/[^\p{L}'.-]+/gu,' ').trim()+' ';
+function cityLand(t){if(!CI)CI=CITY.split('\n').flatMap(l=>{const[c,o]=l.split(':');return o.split(',').map(q=>[q,c])}).sort((a,b)=>b[0].length-a[0].length);t=cn(t);const h=CI.find(([q])=>t.includes(' '+q+' ')||t.includes(' '+q+'-'));return h?h[1]:null}
+// Landesname auf Deutsch, auch aus Kürzel oder englischer Schreibweise
+const LAND={D:'Deutschland',DE:'Deutschland',A:'Österreich',AT:'Österreich',CH:'Schweiz',F:'Frankreich',FR:'Frankreich',B:'Belgien',BE:'Belgien',NL:'Niederlande',L:'Luxemburg',LU:'Luxemburg',I:'Italien',IT:'Italien',E:'Spanien',ES:'Spanien',P:'Portugal',PT:'Portugal',GB:'Großbritannien',UK:'Großbritannien',IE:'Irland',S:'Schweden',SE:'Schweden',FI:'Finnland',FIN:'Finnland',N:'Norwegen',NO:'Norwegen',DK:'Dänemark',PL:'Polen',CZ:'Tschechien',SK:'Slowakei',H:'Ungarn',HU:'Ungarn',SI:'Slowenien',SLO:'Slowenien',HR:'Kroatien',RS:'Serbien',BA:'Bosnien und Herzegowina',MK:'Nordmazedonien',RO:'Rumänien',BG:'Bulgarien',GR:'Griechenland',TR:'Türkei',UA:'Ukraine',US:'USA',USA:'USA',CA:'Kanada',MX:'Mexiko',BR:'Brasilien',AR:'Argentinien',IN:'Indien',IND:'Indien',CN:'China',TW:'Taiwan',KR:'Südkorea',JP:'Japan',J:'Japan',VN:'Vietnam',TH:'Thailand',MY:'Malaysia',ID:'Indonesien',AU:'Australien',ZA:'Südafrika',EG:'Ägypten',DZ:'Algerien',SA:'Saudi-Arabien',AE:'Vereinigte Arabische Emirate',BH:'Bahrain',OM:'Oman',QA:'Katar',IR:'Iran',
+  GERMANY:'Deutschland',GER:'Deutschland',AUSTRIA:'Österreich',SWITZERLAND:'Schweiz',FRANCE:'Frankreich',BELGIUM:'Belgien',NETHERLANDS:'Niederlande','THE NETHERLANDS':'Niederlande',LUXEMBOURG:'Luxemburg',ITALY:'Italien',SPAIN:'Spanien','UNITED KINGDOM':'Großbritannien','GREAT BRITAIN':'Großbritannien',ENGLAND:'Großbritannien',IRELAND:'Irland',SWEDEN:'Schweden',FINLAND:'Finnland',NORWAY:'Norwegen',DENMARK:'Dänemark',POLAND:'Polen','CZECH REPUBLIC':'Tschechien',CZECHIA:'Tschechien',SLOVAKIA:'Slowakei',HUNGARY:'Ungarn',SLOVENIA:'Slowenien',CROATIA:'Kroatien',SERBIA:'Serbien',ROMANIA:'Rumänien',BULGARIA:'Bulgarien',GREECE:'Griechenland',TURKEY:'Türkei','TÜRKIYE':'Türkei',CANADA:'Kanada',MEXICO:'Mexiko',BRAZIL:'Brasilien',ARGENTINA:'Argentinien',INDIA:'Indien','SOUTH KOREA':'Südkorea',KOREA:'Südkorea',INDONESIA:'Indonesien',AUSTRALIA:'Australien','SOUTH AFRICA':'Südafrika',EGYPT:'Ägypten',ALGERIA:'Algerien','SAUDI ARABIA':'Saudi-Arabien','UNITED ARAB EMIRATES':'Vereinigte Arabische Emirate',QATAR:'Katar'};
+const landName=n=>{n=String(n||'').trim();if(/^ausland$/i.test(n))return'';return LAND[n.toUpperCase()]||n}
 
 // ---------- Sicherheitscheck (Seite 3) ----------
 // Wird am ersten Arbeitstag beim Kunden angeboten. Häkchen und Stempel entstehen nur durch Bestätigung am Gerät,
@@ -164,10 +226,11 @@ async function fillPdf(e,bytes){const P=PDFLib,N=x=>P.PDFName.of(x),doc=await P.
 const SNO=/\bSNO[\s\-–:.#]*(?:(?:nr|no|nummer)\b[\s.:\-–]*)?(\d[\w-]*)/gi;
 function src(e){const f=e.fields||{},g=n=>(f[n]||'').trim(),bem=g('ANP_BEMERKUNG'),ds=daysOf(e),lf=g('AUFTRAGLIEFERAUFTRAGSNUMMER'),nr=lf.replace(/\([^)]*\)/g,' ').match(/[\w.-]+/),kl=/\(\s*([^)]+?)\s*\)/.exec(lf);
   const per=ds.length?(dk(ds[0][0])!==dk(ds[ds.length-1][0])?deD(ds[0][0])+' – '+deD(ds[ds.length-1][0]):deD(ds[0][0])):'';
-  return{firma:g('ANLFIRMA'),strasse:g('ANLSTRASSE'),ort:g('ANLPLZORT'),land:g('ANLLAND'),adresse:[g('ANLSTRASSE'),g('ANLPLZORT'),g('ANLLAND')].filter(Boolean).join(', '),kontakt:g('ANLENAME'),tel:g('ANLTEL'),mobil:g('ANLEMOBIL'),email:g('ANLEMAIL'),
+  const lw=ds.filter(([,d])=>!isTravel(d)&&(d.k||d.s)).pop(),ld=lw?dk(lw[0]):ymd(new Date()),stadt=g('ANLPLZORT').replace(/^([A-Z]{1,3}[-\s]+)?[\d\s-]+/,'').trim(),pj=nr?nr[0]:'',an=kl?kl[1]:'';
+  return{projanl:[pj,an].filter(Boolean).join(' / '),bez:g('AUFTRAGANLAGENTYP_TXT')||g('BETREIBERANLAGE'),monat:ld.slice(5,7)+'/'+ld.slice(0,4),ortdatum:[stadt,deD(ld)].filter(Boolean).join(', '),stadt,firma:g('ANLFIRMA'),strasse:g('ANLSTRASSE'),ort:g('ANLPLZORT'),land:g('ANLLAND'),adresse:[g('ANLSTRASSE'),g('ANLPLZORT'),g('ANLLAND')].filter(Boolean).join(', '),kontakt:g('ANLENAME'),tel:g('ANLTEL'),mobil:g('ANLEMOBIL'),email:g('ANLEMAIL'),
     projekt:nr?nr[0]:'',auftrag:g('AUFTRAG'),anlage:kl?kl[1]:'',einsatz:g('SESERVICEEINSATZ'),liefer:lf,bestell:g('AUFTRAGBESTELLUNG'),art:g('AUFTRAGSART'),betreiber:g('BETREIBERANLAGE'),typ:g('AUFTRAGANLAGENTYP_TXT'),
     sno:[...new Set([...bem.matchAll(SNO)].map(m=>'SNO-'+m[1]))].join(', '),grund:bem.replace(SNO,'').replace(/^[\s,;:\/|-]+|[\s,;:\/|-]+$/g,''),tech:g('PVNAME').replace(/^(Herrn?|Frau|Mr\.?|Mrs\.?|Ms\.?)\s+/i,''),zeitraum:per}}
-const SRC={firma:'Kunde',adresse:'Adresse komplett',strasse:'Straße',ort:'PLZ / Ort',land:'Land',kontakt:'Ansprechpartner',tel:'Telefon',mobil:'Mobil',email:'E-Mail',projekt:'Projektnummer',auftrag:'Auftragsnummer (IMS-Order)',anlage:'Anlagennummer',einsatz:'Serviceeinsatz-Nr.',liefer:'Lieferauftragsnr. komplett',bestell:'Kunden-Bestellnr.',art:'Auftragsart',betreiber:'Betreiberanlage',typ:'Anlagentyp',sno:'Ticketnummer (SNO)',grund:'Servicegrund',tech:'Techniker',zeitraum:'Zeitraum (Stempeluhr)'};
+const SRC={firma:'Kunde',projanl:'Projekt / Anlage',bez:'Anlagenbezeichnung',monat:'Monat / Jahr der Wartung',ortdatum:'Ort, Datum',adresse:'Adresse komplett',strasse:'Straße',ort:'PLZ / Ort',land:'Land',kontakt:'Ansprechpartner',tel:'Telefon',mobil:'Mobil',email:'E-Mail',projekt:'Projektnummer',auftrag:'Auftragsnummer (IMS-Order)',anlage:'Anlagennummer',einsatz:'Serviceeinsatz-Nr.',liefer:'Lieferauftragsnr. komplett',bestell:'Kunden-Bestellnr.',art:'Auftragsart',betreiber:'Betreiberanlage',typ:'Anlagentyp',sno:'Ticketnummer (SNO)',grund:'Servicegrund',tech:'Techniker',zeitraum:'Zeitraum (Stempeluhr)'};
 const nl=s=>String(s||'').toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const GUESS=[[/bestell|customer order|purchase|\bpo\b/,'bestell'],[/projekt|project/,'projekt'],[/liefer\w*auftrag|supply order/,'liefer'],[/service ?einsatz|service order|einsatz ?(nr|nummer|no)/,'einsatz'],
   [/(auftrags?|order) ?(nr|nummer|no|number)\b|^auftrag$|^order$/,'auftrag'],[/auftragsart|type of service/,'art'],
@@ -178,20 +241,24 @@ const GUESS=[[/bestell|customer order|purchase|\bpo\b/,'bestell'],[/projekt|proj
   [/techniker|service engineer|bearbeiter|ersteller|verfasser|author|ausführender|inbetriebnehmer|commissioning engineer/,'tech'],
   [/zeitraum|period|einsatzdauer/,'zeitraum'],[/adresse|anschrift|address/,'adresse'],[/straße|strasse|street/,'strasse'],[/^(plz|ort|standort|einsatzort|location|site|city|plz ort|ort plz)$/,'ort'],[/^land$|^country$/,'land'],
   [/^(kunde|kundenname|customer|client|firma|auftraggeber|endkunde|company|kunde firma|name des kunden|customer name|name of customer)$/,'firma']];
-const usable=p=>p.type==='text'&&p.lay!=='g';
+const usable=p=>p.type==='text'&&!['g','m','n'].includes(p.lay);
+// Felder der Wartungscheckliste (Deutsch und Englisch)
+const GUESS_W=[[/^(projekt anlage|project system)$/,'projanl'],[/^(anlagenbezeichnung|system designation)$/,'bez'],[/^(kunde betreiber|customer operator)$/,'firma'],[/^(serviceauftragsnummer|service order number)$/,'auftrag'],[/durchgeführt von|carried out by|^ims (mitarbeiter|employee)$/,'tech'],[/durchgeführt am|carried out on/,'monat'],[/^(ort datum|place date)$/,'ortdatum']];
+const isW=()=>H.S().job.kind==='wartung',mk=l=>isW()?'w:'+l:l;
 const guess=l=>(GUESS.find(([r])=>r.test(l))||['',''])[1];
-function srcFor(p){if(!usable(p))return'';const l=nl(p.label);return Object.hasOwn(Z.map,l)?Z.map[l]:guess(l)}
+function srcFor(p){if(!usable(p))return'';const l=nl(p.label);return Object.hasOwn(Z.map,mk(l))?Z.map[mk(l)]:isW()?(GUESS_W.find(([r])=>r.test(l))||['',''])[1]:guess(l)}
 function autofill(){const e=Z&&rep(),S=H.S(),r={n:0,kept:0,ziel:0};if(!e||!S.points.length)return r;const v=src(e);
   for(const p of S.points){const k=srcFor(p);if(!k||!(k in v))continue;r.ziel++;const val=v[k];const a=H.A(p.id);
     if(!a.text.trim()||(a.auto!=null&&a.text===a.auto)){if(a.text!==(val||'')){a.text=val||'';r.n++}a.auto=val||''}
     else if(a.text.trim()!==val)r.kept++}
   if(!S.job.name.trim()&&v.einsatz)S.job.name=H.safeName([v.einsatz,v.firma.split(/\s+/).slice(0,2).join(' ')].filter(Boolean).join(' '));
   return r}
-function applyMsg(r){const S=H.S();if(!S.points.length)return'Einsatzdaten geladen. Lade noch deinen Word-Bericht, dann werden die Felder automatisch gefüllt.';
+const filled=()=>H.S().points.filter(p=>{const a=H.S().ans[p.id];return a&&a.auto&&a.text===a.auto}).length;
+function applyMsg(r){const S=H.S();if(!S.points.length)return H.S().did?'Einsatzdaten geladen. Lade noch deinen Word-Bericht, dann werden die Felder automatisch gefüllt.':'Einsatzdaten geladen. Wähle oben, was ansteht.';
   if(!r.ziel)return'Einsatzdaten geladen, aber kein passendes Feld im Bericht erkannt. Ordne die Felder unten einmal zu.';
   return'Bericht gefüllt: '+r.n+(r.n===1?' Feld':' Felder')+' übernommen'+(r.kept?', '+r.kept+' eigene Eintragungen behalten':'')+'.'}
 
-async function importFiles(files){const msg=$('zMsg');let e=null,out='';
+async function importFiles(files){const msg=$('zMsg');let e=null,out='';const got=[];
   const fs=[...files].sort((a,b)=>/\.pdf$/i.test(a.name)-/\.pdf$/i.test(b.name));
   try{for(const f of fs){
       if(/\.xfdf$/i.test(f.name)||/xfdf|xml/.test(f.type)){if(f.size>5e6)throw new Error('Die XFDF-Datei ist zu groß.');
@@ -202,15 +269,15 @@ async function importFiles(files){const msg=$('zMsg');let e=null,out='';
         for(const n in own){const o=own[n],m=/^(\d\d)\.(\d\d)\.(\d{4})$/.exec(o.Datum||'');if(!m)continue;const d={s:o.Start||'',k:o.StartKunde||'',x:o.EndeKunde||'',e:o.Ende||'',p:mins(o.Pause)||0,n:''};if(o.Checkbox&&o.Checkbox!=='Off')d.r=true;else if(isTravel(d))d.r=false;days[newKey(days,m[3]+'-'+m[2]+'-'+m[1])]=d}
         const base=Object.fromEntries(Object.entries(x.fields).filter(([n])=>!/^(Datum|Start|StartKunde|EndeKunde|Ende|Pause|Checkbox|AZ|RZ)(\d+|SUMME2?)$|^SC_/.test(n)));
         if(!e){e={id:uid(),nr,days:{},pdf:null};Z.list.unshift(e)}
-        e.fields=base;e.href=x.href;e.file=f.name;e.name=[nr,x.fields.ANLFIRMA].filter(Boolean).join(' ')||f.name;const have=new Set(Object.keys(e.days).map(dk));for(const k in days)if(!have.has(dk(k)))e.days[k]=days[k]}
-      else if(/\.pdf$/i.test(f.name)){const t=e||rep()||act();if(!t)throw new Error('Bitte zuerst die XFDF-Datei wählen, dann gehört die PDF zum richtigen Einsatz.');
+        e.fields=base;e.href=x.href;e.file=f.name;e.name=[nr,x.fields.ANLFIRMA].filter(Boolean).join(' ')||f.name;const have=new Set(Object.keys(e.days).map(dk));for(const k in days)if(!have.has(dk(k)))e.days[k]=days[k];if(!got.includes(e))got.push(e)}
+      else if(/\.pdf$/i.test(f.name)){const base=q=>q.split(/[\\/]/).pop().toLowerCase(),t=(got.length>1||!e?[...got,...Z.list].find(q=>(q.href&&base(q.href)===base(f.name))||(q.nr&&f.name.includes(q.nr))):null)||e||rep()||act();if(!t)throw new Error('Bitte zuerst die XFDF-Datei wählen, dann gehört die PDF zum richtigen Einsatz.');
         if(t.fields.ANLFIRMA&&!e&&t.nr&&/\d{8}/.test(f.name)&&!f.name.includes(t.nr))throw new Error('„'+f.name+'“ gehört nicht zu Einsatz '+t.nr+'.');
         const b=new Uint8Array(await f.arrayBuffer());if(String.fromCharCode(...b.slice(0,4))!=='%PDF')throw new Error('„'+f.name+'“ ist keine PDF.');
         let orig=true;try{const q=(await PDFLib.PDFDocument.load(b,{ignoreEncryption:true,updateMetadata:false})).getForm();orig=!!q.getFieldMaybe('Datum1')}catch(x){orig=false}
         if(!orig)throw new Error('„'+f.name+'“ hat keine Formularfelder von IMS. Bitte lade den ursprünglichen Stundennachweis, nicht die fertige Kopie.');
-        await H.queue(()=>H.putB('zp:'+t.id,b));t.pdf=f.name;e=t;out='PDF gespeichert. '}
+        await H.queue(()=>H.putB('zp:'+t.id,b));t.pdf=f.name;if(!e)e=t;if(!got.includes(t))got.push(t);out='PDF gespeichert. '}
       else throw new Error('„'+f.name+'“ ist weder XFDF noch PDF.')}
-    if(e){H.S().eid=e.id;Z.act=e.id;save();const r=autofill();H.saveMeta();H.renderAll();$('zMsg').textContent=out+applyMsg(r)}
+    if(got.length){Z.act=got[0].id;save();await H.assign(got.map(q=>q.id));const r=autofill();r.n=filled();H.saveMeta();H.renderAll();$('zMsg').textContent=out+(got.length>1?got.length+' Arbeitsnachweise geladen. ':'')+applyMsg(r)}
   }catch(x){if(e)save();render();msg.textContent=x.message}}
 
 // ---------- Stempeln ----------
@@ -271,9 +338,9 @@ const kindNow=(e,d)=>{if(kind)return kind;if(d)return TR[d.t]?d.t:'w';const l=da
 // ---------- Anzeige ----------
 function render(){if(!H||!Z)return;renderCard();renderStamp();renderLand();renderSafe();renderDays();renderMonth()}
 function options(sel,empty){return(empty?`<option value="">${esc(empty)}</option>`:'')+Z.list.map(e=>`<option value="${esc(e.id)}"${e.id===sel?' selected':''}>${esc(e.name)}</option>`).join('')}
-function renderCard(){const e=rep(),S=H.S();$('zSel').innerHTML=options(S.eid,'Kein Einsatz');$('zSelWrap').hidden=!Z.list.length;$('zMapWrap').hidden=!e;$('zMsg').textContent='';$('zFiles').innerHTML=[['Einsatzdatei',e&&e.file&&e.href?e.file:''],['Stundennachweis',e&&e.pdf||''],['Word-Bericht',S.tplName||'']].map(([n,v])=>`<li class="${v?'on':''}"><b>${n}</b><span>${esc(v||'fehlt noch')}</span></li>`).join('');if(!e){$('zMap').innerHTML='';return}
+function renderCard(){const e=rep(),S=H.S();$('zSel').innerHTML=options(S.eid,'Kein Einsatz');$('zSelWrap').hidden=!Z.list.length;$('zMapWrap').hidden=!e;$('zMsg').textContent='';$('zFiles').innerHTML=[['Einsatzdatei',e&&e.file&&e.href?e.file:''],['Stundennachweis',e&&e.pdf||''],[S.job.kind==='wartung'?'Checkliste':S.job.kind==='bereit'?'Formular':'Word-Bericht',S.tplName||'']].filter((_,i)=>S.job.kind!=='bereit'||i===2).map(([n,v])=>`<li class="${v?'on':''}"><b>${n}</b><span>${esc(v||'fehlt noch')}</span></li>`).join('');if(!e){$('zMap').innerHTML='';return}
   const v=src(e),pts=S.points.filter(usable);
-  $('zMap').innerHTML=Object.keys(SRC).filter(k=>v[k]).map(k=>{const t=pts.filter(p=>srcFor(p)===k);
+  $('zMap').innerHTML=Object.keys(SRC).filter(k=>v[k]&&(isW()||!/^(projanl|bez|monat|ortdatum)$/.test(k))).map(k=>{const t=pts.filter(p=>srcFor(p)===k);
     return`<li><div><span class="mut">${esc(SRC[k])}</span><b>${esc(v[k])}</b></div>${pts.length?`<select data-src="${k}" aria-label="Feld im Bericht für ${esc(SRC[k])}"><option value="">nicht übernehmen</option>${pts.map(p=>`<option value="${esc(nl(p.label))}"${p===t[0]?' selected':''}>→ ${esc(p.label)}</option>`).join('')}</select>`:''}</li>`}).join('')
     +(v.grund?'':'<li><span class="mut">Kein Servicegrund in der Datei. Er wird aus dem Feld „Arbeitsbeschreibung“ gelesen, sobald dort mehr als die SNO-Nummer steht.</span></li>')}
 // Tageslinie: ein Impuls je Stempel – wie im App-Symbol
@@ -302,7 +369,7 @@ function renderStamp(){renderHead();const e=act();$('zAct').innerHTML=options(Z.
 const tags=(k,d)=>{const w=noon(k).getDay(),t=[];if(w===6)t.push('Samstag');if(w===0)t.push('Sonntag');const h=holiday(k,d);if(h)t.push(h);if(isTravel(d))t.push(TR[d.t]||'Reisetag');return t};
 function dayRow(e,k,d,showE){const c=calc(d);return`<li><button data-e="${esc(e.id)}" data-d="${k}"><span class="wd">${WD[noon(k).getDay()]}<b>${+k.slice(8,10)}.${+k.slice(5,7)}.</b></span><span class="tm">${!d.k&&!d.x?esc((d.s||'–')+' bis '+(d.e||'offen')):[d.s,d.k,d.x,d.e].map(x=>`<u>${esc(x||'–')}</u>`).join('')}${+d.p?` <span class="mut">Pause ${esc(d.p)}</span>`:''}${tags(k,d).map(t=>`<i class="tag">${esc(t)}</i>`).join('')}${showE?`<span class="mut">${esc(e.name)}</span>`:''}${d.n?`<span class="mut">${esc(d.n)}</span>`:''}</span><span class="hr${c.az>600?' over':''}"><b>${hm(c.az)}</b><span class="mut">R ${hm(c.rz)}</span></span></button></li>`}
 function renderLand(){const e=act(),b=$('zLand');b.hidden=!e;if(!e){b.innerHTML='';return}const l=landOf(e);
-  if(l&&!e.askLand){b.innerHTML=`<span>${esc(l.n)} · <b>${l.in?'Inland':'Ausland'}</b></span><button class="ghost sm" data-l="ask">Ändern</button>`;b.className='zl';return}
+  if(l&&!e.askLand){b.innerHTML=`<span>${esc(landName(l.n)||l.n)}${l.auto?' (aus dem Ort ergänzt)':''} · <b>${l.in?'Inland':'Ausland'}</b></span><button class="ghost sm" data-l="ask">Ändern</button>`;b.className='zl';return}
   b.className='zl ask';b.innerHTML=`<span><b>${l?'Wo ist der Einsatz?':'In der Einsatzdatei steht kein Land. Wo ist der Einsatz?'}</b></span><input id="zLn" placeholder="Land (optional)" aria-label="Land" value="${esc(l&&l.n||'')}"><button data-l="in">Inland</button><button data-l="out">Ausland</button>`}
 function renderDays(){const e=act();$('zSheet').hidden=!e;if(!e)return;const ds=daysOf(e);let a=0,r=0;for(const[,d]of ds){const c=calc(d);a+=c.az;r+=c.rz}
   $('zSum').textContent=ds.length?(n=>n+(n===1?' Tag':' Tage'))(new Set(ds.map(x=>dk(x[0]))).size)+', Arbeitszeit '+hm(a)+' h, Reisezeit '+hm(r)+' h':'Noch keine Tage erfasst.';
@@ -388,11 +455,11 @@ const setLand=(e,isIn,n)=>{e.land={in:isIn,n:n&&!INL.test(n)===!isIn?n:isIn?'Deu
 
 function showSeg(v){for(const b of $('zSeg').children)b.setAttribute('aria-pressed',b.dataset.s===v);$('zPaneE').hidden=v!=='e';$('zPaneM').hidden=v!=='m'}
 function wire(){
-  $('zFile').onchange=async ev=>{const f=[...ev.target.files];ev.target.value='';if(!f.length||!Z)return;const w=f.filter(x=>/\.(docx|dotx)$/i.test(x.name)),o=f.filter(x=>!w.includes(x));$('zMsg').textContent='Lese …';if(o.length)await importFiles(o);if(w.length){const m=$('zMsg').textContent;await H.loadTpl(w[0]);const r=autofill();$('zMsg').textContent=rep()?applyMsg({...r,n:H.S().points.filter(p=>{const a=H.S().ans[p.id];return a&&a.auto&&a.text===a.auto}).length}):o.length?m:''}};
+  $('zFile').onchange=async ev=>{const f=[...ev.target.files];ev.target.value='';if(!f.length||!Z)return;const pk=f.filter(x=>/\.zip$/i.test(x.name)),w=f.filter(x=>/\.(docx|dotx)$/i.test(x.name)),o=f.filter(x=>!w.includes(x)&&!pk.includes(x));$('zMsg').textContent='Lese …';if(pk.length){try{const t=await H.loadPack(pk[0]);$('zMsg').textContent=t}catch(x){$('zMsg').textContent=x.message}}if(o.length)await importFiles(o);if(w.length){const m=$('zMsg').textContent;await H.loadTpl(w[0]);const r=autofill();$('zMsg').textContent=rep()?applyMsg({...r,n:filled()}):o.length?m:''}};
   $('zSel').onchange=ev=>{H.S().eid=ev.target.value||null;if(ev.target.value)Z.act=ev.target.value;save();const r=autofill();H.saveMeta();H.renderAll();if(ev.target.value)$('zMsg').textContent=applyMsg(r)};
   $('zMap').onchange=ev=>{const k=ev.target.dataset.src;if(!k)return;const S=H.S(),l=ev.target.value;
-    for(const p of S.points)if(srcFor(p)===k&&nl(p.label)!==l){Z.map[nl(p.label)]='';const a=H.A(p.id);if(a.auto!=null&&a.text===a.auto){a.text='';delete a.auto}}
-    if(l)Z.map[l]=k;save();const r=autofill();H.saveMeta();H.renderAll();$('zMsg').textContent=applyMsg(r)+' Die Zuordnung ist gemerkt.'};
+    for(const p of S.points)if(srcFor(p)===k&&nl(p.label)!==l){Z.map[mk(nl(p.label))]='';const a=H.A(p.id);if(a.auto!=null&&a.text===a.auto){a.text='';delete a.auto}}
+    if(l)Z.map[mk(l)]=k;save();const r=autofill();H.saveMeta();H.renderAll();$('zMsg').textContent=applyMsg(r)+' Die Zuordnung ist gemerkt.'};
   $('zAct').onchange=ev=>{kind=null;Z.act=ev.target.value||null;save();closeEdit();render()};
   $('zBtns').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;stamp(b.dataset.q,b.dataset.t,b.dataset.at)};
   $('zKind').onclick=ev=>{const b=ev.target.closest('[data-k]');if(b)setKind(b.dataset.k)};
@@ -437,7 +504,11 @@ return{
       if(autofill().n||n)H.saveMeta();save()}
     view=new Date();view.setDate(1);$('zRound').value=String(Z.round||0);clearInterval(tick);tick=setInterval(()=>{if(Z&&!edit)renderStamp()},20000);render()},
   lock(){clearInterval(tick);Z=null;edit=null;scId=null;kind=null;undo=null;hold=false;clearTimeout(holdT);$('zSafe').innerHTML='';$('zSafe').hidden=true;$('zDot').hidden=true;$('hStat').hidden=true;for(const i of['zSel','zMap','zFiles','zTrace','zMarks','zLand','zmL','zmA','zAct','zBtns','zDays','zEdit','zmK','zmG','zmD','zNewBox','zFin'])$(i).innerHTML='';for(const i of['zMsg','zDay','zSum','zWarn','zStampMsg','zHow','zmM'])$(i).textContent='';$('zEdit').hidden=true},
-  render(){render()},
+  render(){render()},ein,src,daysOf,calc,isTravel,landOf,landName,cityLand,holiday:k=>holiday(k),deD,dk,addDay,mins,hhmm,hm,noon,
+  setAct(id){if(Z&&ein(id)){Z.act=id;save();render()}},
+  // Name des Arbeitsnachweises: PDF-Name ohne Endung, sonst Einsatzdatei ohne „_Daten“
+  docName:e=>H.safeName(((e.pdf||e.href||e.file||e.name||'').split(/[\\/]/).pop()).replace(/\.(pdf|xfdf)$/i,'').replace(/_Daten$/i,'')),
+  setLand(e,isIn,n){e.land={in:isIn,n};delete e.askLand;save();render()},
   autofill(){return Z?autofill():null},
   files(){return files()},
   tree(){const e=Z&&rep();return!!(e&&Object.keys(e.days).length&&Object.keys(e.fields).length)}

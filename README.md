@@ -2,6 +2,13 @@
 
 IMS IBN & Bericht – Offline-App zum Ausfüllen von IBN- und Serviceberichten: https://sfftzjrt55-lgtm.github.io/Ims/
 
+## Aufträge, Modi und Vorlagen
+
+- Ein Auftrag enthält beliebig viele Dokumente (IBN, Service, Wartung, Bereitschaft), je Arbeitsnachweis eines. Speicher: `wsp` (Liste), `doc:<id>` (Stand), `dt:<id>` (Word-Datei), `meta` (geöffnetes Dokument). Alles AES-verschlüsselt.
+- Wartungscheckliste (DE/EN) und Bereitschaft werden am Inhalt erkannt (`docMode` in `app.js`). Die Anlagen-Fragen (`ANL`) setzen fehlende Teile auf „nicht vorhanden“.
+- `reise.js` – Reisekostenabrechnung aus den Arbeitsnachweisen: füllt die Excel-Vorlage (auch die ActiveX-Auswahllisten), PDF-Kopie, Belege, Ersatzbeleg.
+- **Firmenvorlagen und persönliche Angaben gehören nicht in dieses öffentliche Repo.** `tools/build-vorlagen.py` baut daraus „IMS Vorlagen.zip“, das einmal in der App geladen wird.
+
 ## Stempeluhr und Einsatzdaten
 
 - `zeit.js` – liest die IMS-Einsatzdatei (XFDF), füllt passende Felder im Bericht, erfasst Zeiten je Einsatz (Arbeitstag, Anreisetag, Abreisetag) und gibt den Stundennachweis als XFDF und PDF-Kopie aus. Monatsübersicht mit Samstagen, Sonntagen, Feiertagen (NRW), Reisetagen und Inland/Ausland als Excel-Datei. Alles verschlüsselt auf dem Gerät.

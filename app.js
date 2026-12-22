@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 1.2.0 */
+/* IMS IBN & Bericht 2.0.0 */
 {
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -23,18 +23,21 @@ const putJ=(k,o)=>putB(k,te.encode(JSON.stringify(o))),getJ=async k=>{const b=aw
 let saveQ=Promise.resolve();const queue=fn=>(saveQ=saveQ.then(fn).catch(e=>$('secMsg').textContent='Speichern fehlgeschlagen: '+e.message));
 
 // ---------- Zustand ----------
-const fresh=()=>({tplName:null,points:[],ans:{},idx:0,set:{speak:true,rec:false,norm:true,wh:false,whSmall:false},lang:'de',chaps:[],del:[],job:{kind:null,name:''},extra:{fa:[],ec:[]},eid:null});
-const ZT=window.IMSZeit||null;
+const fresh=()=>({tplName:null,points:[],ans:{},idx:0,set:{speak:true,rec:false,norm:true,wh:false,whSmall:false},lang:'de',chaps:[],del:[],job:{kind:null,name:''},extra:{fa:[],ec:[]},eid:null,did:null});
+const ZT=window.IMSZeit||null,RK=window.IMSReise||null;
 let S=fresh(),tplBytes=null;const urls={};
-let mt;function saveMeta(){schedPrev();clearTimeout(mt);mt=setTimeout(()=>{if(KEY){const snap=JSON.parse(JSON.stringify(S));queue(()=>putJ('meta',snap))}},400)}
+// Beim Erzeugen mehrerer Dokumente wird S kurz ausgetauscht (withDoc); gespeichert wird immer der Stand auf dem Bildschirm (SW).
+let SW=null;const snapS=()=>JSON.parse(JSON.stringify(SW?SW.S:S));
+let mt;function saveMeta(){if(SW)return;schedPrev();clearTimeout(mt);mt=setTimeout(flushMeta,400)}
+function flushMeta(){clearTimeout(mt);if(!KEY||SW)return;syncDoc();const snap=snapS();queue(()=>putJ('meta',snap))}
 const A=pid=>S.ans[pid]||(S.ans[pid]={text:'',check:null,files:[]});
 const cur=()=>S.points[S.idx];
 
 // ---------- Sperre ----------
 async function showLock(msg){
-  KEY=null;docEdit=false;placeStep();if(ZT)ZT.lock();stopRec();if(window.IMSWhisper)IMSWhisper.lock();try{speechSynthesis.cancel()}catch(e){}
+  KEY=null;W_=null;SW=null;add=null;LIB={items:{},profil:null};docEdit=false;placeStep();if(ZT)ZT.lock();if(RK)RK.lock();stopRec();if(window.IMSWhisper)IMSWhisper.lock();try{speechSynthesis.cancel()}catch(e){}
   S=fresh();tplBytes=null;for(const k in urls){URL.revokeObjectURL(urls[k]);delete urls[k]}
-  ['thumbs','plist','pwBox','newBox','cleanBox','cleanHint','docView'].forEach(i=>$(i).innerHTML='');for(const k in rowsCache)delete rowsCache[k];for(const k in tplUrls){if(tplUrls[k])URL.revokeObjectURL(tplUrls[k]);delete tplUrls[k]}$('ans').value='';$('tpl').value='';
+  ['thumbs','plist','pwBox','newBox','cleanBox','cleanHint','docView','docs','addBox','tripList','libList','mxBox','outDocs'].forEach(i=>$(i).innerHTML='');for(const k in rowsCache)delete rowsCache[k];for(const k in tplUrls){if(tplUrls[k])URL.revokeObjectURL(tplUrls[k]);delete tplUrls[k]}$('ans').value='';$('tpl').value='';
   document.body.classList.add('locked');
   let neu=true;try{neu=!(await kget('salt'))}catch(e){}
   $('lockTitle').textContent=neu?'Passwort festlegen':'Gesperrt';
@@ -50,13 +53,14 @@ $('lockForm').onsubmit=async ev=>{ev.preventDefault();const pw=$('pw1').value,er
     if(!salt){if(pw.length<8)throw new Error('Mindestens 8 Zeichen.');if(pw!==$('pw2').value)throw new Error('Passwörter stimmen nicht überein.');
       const s=crypto.getRandomValues(new Uint8Array(16));KEY=await derive(pw,s);await kput('salt',s);await putJ('meta',S)}
     else{const k=await derive(pw,salt);let m;try{const o=await kget('meta');m=JSON.parse(td.decode(await decB(o,k)))}catch(e){throw new Error('Falsches Passwort.')}
-      KEY=k;S={...fresh(),...m,set:{...fresh().set,...m.set},job:{...fresh().job,...m.job},extra:{...fresh().extra,...m.extra}};if(S.tplName){tplBytes=await getB('tpl');try{const f=findPoints((await openDocx(tplBytes)).xml);for(const p of S.points){const q=f.find(x=>x.id===p.id);if(q)p.ctx=q.ctx}}catch(e){}}}
-    $('pw1').value='';$('pw2').value='';err.textContent='';document.body.classList.remove('locked');if(window.IMSWhisper)IMSWhisper.unlock({getB,putB});if(ZT)try{await ZT.unlock()}catch(e){ZT.lock();$('secMsg').textContent='Die Arbeitszeiten konnten nicht gelesen werden. Der Bericht funktioniert weiter, gespeicherte Zeiten wurden nicht verändert.'}renderAll();poke();if(window.IMSWhisper)whRefresh();
+      KEY=k;S={...fresh(),...m,set:{...fresh().set,...m.set},job:{...fresh().job,...m.job},extra:{...fresh().extra,...m.extra}};tplBytes=S.tplName?await docBytes(S.did):null}
+    await loadTrips();
+    $('pw1').value='';$('pw2').value='';err.textContent='';if(window.IMSWhisper)IMSWhisper.unlock({getB,putB});if(ZT)try{await ZT.unlock()}catch(e){ZT.lock();$('secMsg').textContent='Die Arbeitszeiten konnten nicht gelesen werden. Der Bericht funktioniert weiter, gespeicherte Zeiten wurden nicht verändert.'}document.body.classList.remove('locked');renderAll();poke();if(window.IMSWhisper)whRefresh();
   }catch(e){err.textContent=e.message}
   $('lockBtn').disabled=false};
 function poke(){clearTimeout(lockT);if(KEY)lockT=setTimeout(()=>{saveMeta();saveQ.then(()=>showLock('Nach 15 Minuten ohne Eingabe automatisch gesperrt.'))},15*60000)}
 for(const x of['pointerdown','keydown'])addEventListener(x,poke,true);
-$('bLock').onclick=()=>{clearTimeout(mt);if(KEY){const snap=JSON.parse(JSON.stringify(S));queue(()=>putJ('meta',snap))}saveQ.then(()=>showLock())};
+$('bLock').onclick=()=>{clearTimeout(mt);if(KEY){const snap=snapS();queue(()=>putJ('meta',snap))}saveQ.then(()=>showLock())};
 
 // ---------- Word lesen ----------
 const kids=(el,n)=>el?[...el.children].filter(c=>c.namespaceURI===W&&c.localName===n):[];
@@ -74,8 +78,8 @@ async function openDocx(bytes){
 }
 const guessType=l=>/bild|foto|photo|picture|abbildung|image|aufnahme|hardcop|screenshot/i.test(l)?'img':/messwert|messung|messdaten|messprotokoll|werte|measur/i.test(l)?'mess':'text';
 function findPoints(xml){
-  const body=xml.documentElement,found=[];
-  realSdts(body).forEach((sdt,i)=>{
+  const body=xml.documentElement,found=[],mode=docMode(xml);
+  if(!mode)realSdts(body).forEach((sdt,i)=>{
     if(sdt.getElementsByTagNameNS(W,'sdt').length)return;const content=kid(sdt,'sdtContent');if(!content||kids(content,'tr').length)return;
     const pr=kid(sdt,'sdtPr'),alias=wv(kid(pr,'alias')),tg=wv(kid(pr,'tag')),tag=tg&&!/^imsv:/.test(tg)?tg:null;
     const isCheck=[...(pr?.children||[])].some(c=>c.localName==='checkbox'),isPic=!!kid(pr,'picture');
@@ -91,19 +95,20 @@ function findPoints(xml){
     const parts=txt(p).split('\u0001');const opts=fs.map((f,k)=>({i:+f.id.slice(4),label:tidy(parts[k+1]||'Option '+(k+1))}));
     const label=tidy(parts[0]).replace(/\s*:$/,'')||'Auswahl';fs.forEach(f=>f.skip=true);
     found.push({id:'pick:'+fs[0].id.slice(4),el:fs[0].el,label,hint:opts.map(o=>o.label).join(' / '),kind:'pick',opts})}
-  all(body,'fldChar').forEach((fc,i)=>{if(wa(fc,'fldCharType')!=='begin')return;const ff=kid(fc,'ffData');if(!ff)return;
+  if(!mode)all(body,'fldChar').forEach((fc,i)=>{if(wa(fc,'fldCharType')!=='begin')return;const ff=kid(fc,'ffData');if(!ff)return;
     const tIn=kid(ff,'textInput'),cb=kid(ff,'checkBox');if(!tIn&&!cb)return;const name=wv(kid(ff,'name'));const help=wv(kid(ff,'statusText'))||wv(kid(ff,'helpText'))||'';
     found.push({id:'ff:'+i,el:fc,label:help||name||('Formularfeld '+(i+1)),hint:help&&name?name:'',kind:cb?'check':''})});
   const seen=new Set();
   all(body,'p').forEach(p=>{for(const m of ownText(p).matchAll(PH)){const n=(m[1]||m[2]||m[3]).trim();if(seen.has(n))continue;seen.add(n);found.push({id:'ph:'+n,el:p,label:n,hint:'',kind:''})}});
-  for(const r of layFind(xml))found.push({id:r.id,el:r.el,label:r.label,opts:r.opts,nrows:r.rows?r.rows.filter(t=>!isClone(t)).length:undefined,hint:r.k==='g'?'Spalten: '+r.cols.join(' · '):r.hint,kind:r.type,lay:r.k,cols:r.cols,ctxT:r.k==='g'||r.k==='b'||r.k==='s'?r.hint:''});
+  for(const r of layFind(xml))if(r.k==='m')found.push({id:r.id,el:r.el,label:r.label,hint:'',kind:'mx',lay:'m',rows:r.rows.map(q=>q.label),opts:OPT5});else found.push({id:r.id,el:r.el,label:r.label,opts:r.opts,opt:r.opt,nrows:r.rows?r.rows.filter(t=>!isClone(t)).length:undefined,hint:r.k==='g'?'Spalten: '+r.cols.join(' · '):r.hint,kind:r.type,lay:r.k,cols:r.cols,ctxT:r.k==='g'||r.k==='b'||r.k==='s'?r.hint:''});
   const list=found.filter(f=>!f.skip);
   list.sort((a,b)=>a.el===b.el?0:(a.el.compareDocumentPosition(b.el)&Node.DOCUMENT_POSITION_FOLLOWING)?-1:1);
   // Kapitel (Überschriften) – zum Löschen ganzer Abschnitte samt Eintrag im Inhaltsverzeichnis
   const bd=kid(body,'body')||body,chapOf=new Map();let curC='';for(const x of bd.children){if(isHead(x))curC=txtOf(x);chapOf.set(x,curC)}
   const topOf=el=>{let x=el;while(x.parentNode&&x.parentNode!==bd)x=x.parentNode;return x};
   for(const f of list){f.chap=isHead(f.el)?txtOf(f.el):(chapOf.get(topOf(f.el))||'')}
-  return list.map(({el,kind,noName,skip,ctxT,...p})=>({...p,ctx:p.lay?(p.lay==='g'?ctxT:''):ctxFor(p,el),type:kind||guessType(p.label+' '+p.hint)}));
+  const pts=list.map(({el,kind,noName,skip,ctxT,...p})=>({...p,ctx:p.lay?(p.lay==='g'?ctxT:''):ctxFor(p,el),type:kind||guessType(p.label+' '+p.hint)}));
+  return mode==='wartung'?[anlPoint(),...pts]:pts;
 }
 function chapters(xml){const b=kid(xml.documentElement,'body')||xml.documentElement;return[...b.children].filter(isHead).map(txtOf)}
 const tidy=s=>String(s||'').replace(/[\u2002\u00A0\s]+/g,' ').trim();
@@ -143,7 +148,58 @@ const brk=p=>!!kid(kid(p,'pPr'),'sectPr')||all(p,'br').some(b=>wa(b,'type')==='p
 const isHead=p=>p.localName==='p'&&/berschrift|heading/i.test(wv(kid(kid(p,'pPr'),'pStyle'))||'')&&!!txtOf(p);
 function boldRow(tr){const rs=all(tr,'r').filter(r=>all(r,'t').some(t=>t.textContent.trim()));if(!rs.length)return false;return rs.every(r=>{const b=kid(kid(r,'rPr'),'b');return!!b&&!/^(0|false)$/.test(wv(b)||'')})}
 const isClone=r=>all(r,'bookmarkStart').some(b=>/^_ims_add/.test(wa(b,'name')||''));
+// ---------- Wartungscheckliste und Bereitschaft ----------
+// Wartungscheckliste: Zeilen mit genau fünf Kästchen (I.O. … nicht vorhanden), „Bemerkungen:“ je Abschnitt, Angaben als „Text :“.
+const isCb=s=>[...(kid(s,'sdtPr')?.children||[])].some(c=>c.localName==='checkbox');
+const cb5=p=>{if(p.localName!=='p')return null;const c=all(p,'sdt').filter(isCb);return c.length===5?c:null};
+const OPT5=['I.O.','nicht I.O.','behoben','nicht bearbeitet','nicht vorhanden'],NV=4;
+const MODES=new WeakMap();
+function docMode(xml){if(MODES.has(xml))return MODES.get(xml);const b=kid(xml.documentElement,'body')||xml.documentElement;let m='';
+  if([...b.children].filter(cb5).length>=10)m='wartung';else{const t=txtOf(b);if(/Bereitschaftsdienst/.test(t)&&/Bereitschaftsart/.test(t))m='bereit'}MODES.set(xml,m);return m}
+const setCb=(sdt,on)=>{const cb=[...kid(sdt,'sdtPr').children].find(x=>x.localName==='checkbox'),ch=[...cb.children].find(x=>x.localName==='checked'),t=all(kid(sdt,'sdtContent'),'t')[0];if(ch)ch.setAttributeNS(NS.w14,'w14:val',on?'1':'0');if(t)t.textContent=on?'☒':'☐'};
+const mkUid=()=>{const ids=new Set();return(k,l)=>{const b='lay:'+k+':'+(l.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'').slice(0,36)||'x');let id=b,i=2;while(ids.has(id))id=b+'-'+i++;ids.add(id);return id}};
+function layWartung(xml){const body=kid(xml.documentElement,'body'),ch=[...body.children],out=[],uid=mkUid();let sec='',m=null,prev='';
+  const slotsFrom=j=>{const a=[];for(;j<ch.length;j++){const x=ch[j];if(isIms(x)){a.push(x);continue}if(x.localName!=='p'||brk(x)||isHead(x)||!blank(x))break;a.push(x)}return a};
+  for(let i=0;i<ch.length;i++){const x=ch[i];
+    if(x.localName==='tbl'){const r=kids(x,'tr'),lab=r.length===2&&kids(r[1],'tc').map(txtOf);if(lab&&lab.length===2&&lab.every(Boolean)&&i>ch.length-5)kids(r[0],'tc').forEach((tc,k)=>out.push({k:'c',id:uid('c',lab[k]),label:lab[k],el:tc,cell:tc,hint:'',type:'text'}));continue}
+    if(x.localName!=='p')continue;
+    if(isHead(x)){sec=txtOf(x);m=null;prev='';const sl=slotsFrom(i+1);if(sl.length){out.push({k:'s',id:uid('s',sec),label:sec,el:x,slots:sl,hint:'',type:guessType(sec),opt:/^(offene punkte|open points)/i.test(sec)});i+=sl.length}continue}
+    const cb=cb5(x);if(cb){if(!m){m={k:'m',id:uid('m',sec),label:sec,el:x,rows:[],type:'mx'};out.push(m)}
+      m.rows.push({p:x,cb,label:tidy(prev+' '+txtOf(x).replace(/[☐☒]/g,' '))});prev='';continue}
+    const t=txtOf(x);if(m&&t&&!brk(x)&&ch[i+1]&&cb5(ch[i+1])){prev=t;continue}
+    if(/^(bemerkung(en)?|remarks?)\s*:?$/i.test(t)){const sl=slotsFrom(i+1);out.push({k:'n',id:uid('n',sec),label:(/^r/i.test(t)?'Remarks':'Bemerkungen')+' – '+sec,el:x,slots:sl,hint:'',type:'text',opt:true});i+=sl.length;m=null;continue}
+    if(/^.{3,60}\s:$/.test(t)&&all(x,'tab').some(q=>q.parentNode.localName==='r'))out.push({k:'l',id:uid('l',t.replace(/\s*:$/,'')),label:t.replace(/\s*:$/,''),el:x,hint:'',type:'text'})}
+  return out}
+function layBereit(xml){const body=kid(xml.documentElement,'body'),out=[],uid=mkUid();
+  for(const tr of all(body,'tr')){const c=kids(tr,'tc');if(c.length!==2)continue;const l=txtOf(c[0]);if(!l)continue;
+    const ps=all(c[1],'p').map(p=>({p,fc:all(p,'fldChar').find(f=>kid(kid(f,'ffData'),'checkBox'))})).filter(q=>q.fc);
+    if(ps.length>1){out.push({k:'f',id:uid('f',l),label:l,el:c[1],boxes:ps.map(q=>q.fc),opts:ps.map(q=>({label:txtOf(q.p)})),type:'pick',hint:''});continue}
+    if(blank(c[1])||kids(c[1],'sdt').some(isIms))out.push({k:'c',id:uid('c',l),label:l,el:c[1],cell:c[1],hint:'',type:'text',opt:/feiertag|heiligabend/i.test(l)})}
+  return out}
+const setFf=(fc,on)=>{const cb=kid(kid(fc,'ffData'),'checkBox');kids(cb,'checked').forEach(n=>n.remove());const c=fc.ownerDocument.createElementNS(W,'w:checked');c.setAttributeNS(W,'w:val',on?'1':'0');cb.appendChild(c)};
+// Anlagen-Fragen: Was mit „Nein“ beantwortet wird, hakt die App in der Checkliste als „nicht vorhanden“ an.
+// s = ganzer Abschnitt, r = einzelne Zeilen (Deutsch und Englisch)
+const ANL=[{q:'Röntgensystem',r:/röntgen|x-ray|hochspannungsstecker|high voltage plug|^generator|clean generator|vorspannung prüfen|contact pressure/i},
+  {q:'Optik (Breitenmessung)',s:/^opti[kc]/i,r:/^sichtfenster|^hinterleuchtung|^objektive|^viewing window|^backlight|^lenses/i,x:(sec,row)=>/^radiometrie/i.test(sec)&&/^kamera$/i.test(row)},
+  {q:'Rückkühler / Kühlgerät',s:/^kühlgeräte|^cooling units/i},{q:'Kühlwasserschrank',s:/^kühlwasser|^cooling water/i},{q:'Druckluft',s:/^druckluft|^compressed air/i},
+  {q:'Beschichtungsmessung',s:/^beschichtung|^coat/i,r:/beschichtungsmessung|coat thickness/i},{q:'LasCon',s:/^lascon/i},{q:'TIAS',r:/\(tias\)/i},
+  {q:'Antrieb: Kette',s:/kettenantrieb|chain drive/i},{q:'Antrieb: direkt betriebene Räder',s:/betriebenen rädern|driven wheels/i},{q:'Antrieb: Oszillation',s:/os[zc]il/i},
+  {q:'Antrieb: Zahnstange',s:/zahnstange|rack/i},{q:'Antrieb: Pneumatik',s:/pneumat/i},{q:'Antrieb: Riemen / Lineareinheit',s:/riemen|belt drive/i}];
+const anlPoint=()=>({id:'anlage',label:'Was hat die Anlage?',hint:'Was du mit Nein beantwortest, wird in der Checkliste als „nicht vorhanden“ angehakt. Jeder Haken bleibt änderbar.',type:'mx',lay:'m',virt:true,rows:ANL.map(a=>a.q),opts:['Ja','Nein'],chap:'',ctx:''});
+const gates=(sec,row)=>ANL.map((a,i)=>(a.s&&a.s.test(sec))||(a.r&&a.r.test(row))||(a.x&&a.x(sec,row))?i:-1).filter(i=>i>=0);
+const vals=p=>{const a=A(p.id);if(!Array.isArray(a.vals))a.vals=p.rows.map(()=>null);if(!a.nv)a.nv={};return a.vals};
+function applyAnl(){const q=S.points.find(p=>p.virt);if(!q)return;const v=vals(q);
+  for(const p of S.points){if(p.lay!=='m'||p.virt)continue;const w=vals(p),nv=A(p.id).nv;p.rows.forEach((r,i)=>{const no=gates(p.label,r).some(g=>v[g]===1);if(no&&(w[i]==null||nv[i])){w[i]=NV;nv[i]=1}else if(!no&&nv[i]){w[i]=null;delete nv[i]}})}
+  // Angaben zur Anlage merken: beim nächsten Einsatz an derselben Anlage sind sie schon ausgefüllt
+  const k=anlKey();if(k&&W_){W_.anl[k]=[...v];saveW()}}
+const anlKey=()=>{const e=ZT&&S.eid&&ZT.ein(S.eid),x=e&&ZT.src(e);return x&&(x.anlage||x.projekt)?[x.firma,x.projekt,x.anlage].join('|'):''};
+function prefillAnl(){const q=S.points.find(p=>p.virt),k=q&&anlKey(),o=k&&W_&&W_.anl[k];if(!o||vals(q).some(x=>x!=null))return;A(q.id).vals=q.rows.map((_,i)=>o[i]??null);applyAnl()}
+// Abschnitt fehlt an dieser Anlage komplett: beim Durchgehen überspringen
+const allNv=p=>p.lay==='m'&&!p.virt&&vals(p).every((x,i)=>x===NV&&A(p.id).nv[i]);
+const isSkip=p=>allNv(p)||(p.lay==='n'&&S.points.some(q=>q.lay==='m'&&q.chap===p.chap&&allNv(q)));
+const isOpen=p=>!isDone(p)&&!isDel(p)&&!p.opt;
 function layFind(xml){
+  const mode=docMode(xml);if(mode==='wartung')return layWartung(xml);if(mode==='bereit')return layBereit(xml);
   const body=kid(xml.documentElement,'body')||xml.documentElement,out=[],ids=new Set(),used=new Set();
   const uid=(k,l)=>{const b='lay:'+k+':'+(l.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'').slice(0,36)||'x');let id=b,i=2;while(ids.has(id))id=b+'-'+i++;ids.add(id);return id};
   const top=el=>{let x=el;while(x.parentNode&&x.parentNode!==body)x=x.parentNode;return x};
@@ -191,6 +247,9 @@ function layReset(r,F){let n=0,im=0;const pics=el=>el.getElementsByTagNameNS(W,'
   if(r.k==='c'){im+=pics(r.cell);n+=resetCell(r.cell,F)}
   else if(r.k==='b'||r.k==='g'){for(const tr of r.rows)if(isClone(tr)){im+=pics(tr);n++;tr.remove()}r.rows=r.rows.filter(t=>t.isConnected);for(const tr of r.rows)for(const tc of kids(tr,'tc')){im+=pics(tc);n+=resetCell(tc,F)}}
   else if(r.k==='s'){for(const s of r.slots)im+=pics(s);const x=resetSlots(r.slots,F);r.slots=x.slots;n+=x.n}
+  else if(r.k==='n'){for(const s of r.slots)im+=pics(s);r.slots=r.slots.filter(s=>{if(isIms(s)&&/^ims:0/.test(tagOf(s))){s.remove();n++;return false}return true});if(r.slots.length){const x=resetSlots(r.slots,F);r.slots=x.slots;n+=x.n}}
+  else if(r.k==='l'){for(const s of kids(r.el,'sdt'))if(isIms(s)){s.remove();n++}}
+  else if(r.k==='f'){for(const f of r.boxes){const c=kid(kid(kid(f,'ffData'),'checkBox'),'checked');if(c&&!/^(0|false)$/.test(wv(c)||'1')){setFf(f,false);n++}}}
   else if(r.k==='x'){for(const t of r.boxes)if(t.textContent.includes('☒')){t.textContent=t.textContent.replace('☒','☐');n++}}
   return{n,im}}
 // Kapitel samt Inhalt und Eintrag im Inhaltsverzeichnis entfernen
@@ -230,15 +289,20 @@ async function setTemplate(name,bytes,wipe){
   if(!pts.length)throw new Error('In „'+name+'“ wurden keine ausfüllbaren Punkte gefunden. Erkannt werden Inhaltssteuerelemente, Word-Formularfelder und Platzhalter wie {{Befund}}.');
   const keep={};if(!wipe)for(const p of pts){const o=S.points.find(q=>q.id===p.id&&q.label===p.label);if(o){p.type=o.type;if(S.ans[p.id])keep[p.id]=S.ans[p.id]}}
   for(const id in S.ans)if(!keep[id])await dropFiles(S.ans[id]);
-  if(wipe){for(const k of['fa','ec'])for(const f of S.extra[k])queue(()=>kdel('x:'+f.id));S.extra={fa:[],ec:[]};S.job={kind:null,name:''};S.eid=null}
-  S.lang=docLang(xml);S.chaps=chapters(xml);if(wipe||name!==S.tplName)S.del=[];S.del=(S.del||[]).filter(c=>S.chaps.includes(c));S.tplName=name;S.points=pts;S.ans=keep;S.idx=0;tplBytes=bytes;await queue(()=>putB('tpl',bytes));if(ZT)ZT.autofill();saveMeta();return pts}
+  if(wipe){for(const k of['fa','ec'])for(const f of S.extra[k])queue(()=>kdel('x:'+f.id));S.extra={fa:[],ec:[]};S.job={kind:S.job.kind,name:''}}
+  S.lang=docLang(xml);S.chaps=chapters(xml);if(wipe||name!==S.tplName)S.del=[];S.del=(S.del||[]).filter(c=>S.chaps.includes(c));S.tplName=name;S.points=pts;S.ans=keep;S.idx=0;tplBytes=bytes;await queue(()=>putB('dt:'+S.did,bytes));if(ZT)ZT.autofill();prefillAnl();saveMeta();return pts}
 async function loadTpl(f){const msg=$('tplMsg');msg.textContent='Lese '+f.name+' …';$('cleanBox').innerHTML='';
-  try{const bytes=new Uint8Array(await f.arrayBuffer());const pts=await setTemplate(f.name,bytes,false);
+  try{const bytes=new Uint8Array(await f.arrayBuffer()),mode=docMode((await openDocx(bytes)).xml);
+    // Checkliste oder Bereitschaft ersetzt nie einen angefangenen Bericht, sondern wird ein eigenes Dokument
+    const md=k=>isForm(k)?'':k;
+    if(!S.did||(S.points.length&&mode!==md(S.job.kind)))await newDoc({kind:mode||(add&&isForm(add.kind)?add.kind:null),eid:mode==='bereit'?null:S.eid,name:f.name,bytes});
+    else{if(mode)S.job.kind=mode;await setTemplate(f.name,bytes,false)}
+    add=null;const pts=S.points;if(!mode)await learn(f.name,bytes);
     msg.textContent=pts.length+' Punkte erkannt.';$('tpl').value='';renderAll();
     const c=await cleanDocx(bytes);const tot=c.fields+c.checks+c.imgs;
     $('cleanHint').innerHTML=tot?`<div class="card" style="margin-top:10px"><b>Das Dokument enthält bereits Eintragungen</b> – ${esc(c.fields)} ausgefüllte Felder, ${esc(c.imgs)} Bilder, ${esc(c.checks)} gesetzte Häkchen.<div class="row" style="margin-top:10px"><button class="pri" id="hClean">Jetzt bereinigen</button><button id="hKeep">So lassen</button></div></div>`:'';
     if(tot){$('hClean').onclick=()=>openClean();$('hKeep').onclick=()=>$('cleanHint').innerHTML='';sayText('Das Dokument enthält bereits Eintragungen. Soll ich es bereinigen?')}
-    else{const cnt=t=>S.points.filter(p=>p.type===t).length;sayText('Ich habe das Dokument analysiert und '+S.points.length+' Punkte gefunden: '+[[cnt('text'),'Textfelder'],[cnt('img'),'Bildfelder'],[cnt('mess'),'Messwertfelder'],[cnt('check'),'Ankreuzfelder']].filter(x=>x[0]).map(x=>x[0]+' '+x[1]).join(', ')+'.'+(S.job.kind?'':' Ist das eine IBN oder ein Serviceauftrag?'));if(!S.job.kind)reveal($('secJob'));else setTimeout(say,200)}
+    else{const cnt=t=>S.points.filter(p=>p.type===t).length;sayText('Ich habe das Dokument analysiert und '+S.points.length+' Punkte gefunden: '+[[cnt('text'),'Textfelder'],[cnt('img'),'Bildfelder'],[cnt('mess'),'Messwertfelder'],[cnt('check'),'Ankreuzfelder']].filter(x=>x[0]).map(x=>x[0]+' '+x[1]).join(', ')+'.'+(S.job.kind?'':' Ist das eine IBN, ein Serviceauftrag oder eine Wartung?'));if(!S.job.kind)reveal($('secJob'));else setTimeout(say,200)}
   }catch(e){msg.textContent=e.message}}
 $('tpl').onchange=ev=>{const f=ev.target.files[0];if(f)loadTpl(f)};
 
@@ -301,24 +365,24 @@ $('bTplDl').onclick=async()=>{const msg=$('tplMsg');try{const c=await cleanDocx(
 
 // ---------- Geführte Eingabe ----------
 const TYPE_Q={text:'Was soll hier stehen?',img:'Bitte füge die Bilder hinzu.',mess:'Bitte füge die Messwerte hinzu, als Datei oder Bild, oder sprich sie.',check:'Ja oder nein?',pick:'Bitte wählen.'};
-function isDone(p){const a=S.ans[p.id];if(!a)return false;return p.type==='check'||p.type==='pick'?a.check!=null:!!(a.text.trim()||a.files.length)}
+function isDone(p){const a=S.ans[p.id];if(!a)return false;if(p.lay==='m')return!!a.vals&&p.rows.every((_,i)=>a.vals[i]!=null);return p.type==='check'||p.type==='pick'?a.check!=null:!!(a.text.trim()||a.files.length)}
 function renderStep(){
-  const has=S.points.length;document.body.classList.toggle('has',!!has);$('secTpl').classList.toggle('done-tpl',!!has);$('secDoc').hidden=!has;$('tplTools').hidden=!has;$('secJob').hidden=!has;$('treeWrap').hidden=!has;$('secStep').hidden=!has;$('secList').hidden=!has;$('secOut').hidden=!has;
+  const has=S.points.length;document.body.classList.toggle('has',!!has);$('secTpl').classList.toggle('done-tpl',!!has);$('secDoc').hidden=!has;$('tplTools').hidden=!has;$('secJob').hidden=!has;$('treeWrap').hidden=!has;$('secStep').hidden=!has;$('secList').hidden=!has;
   $('tplLine').textContent=S.tplName||'Noch kein Bericht geladen';
-  if(!has)return;S.idx=Math.max(0,Math.min(S.idx,S.points.length-1));
+  if(!has){renderCtx();$('zMsg').textContent='';return}S.idx=Math.max(0,Math.min(S.idx,S.points.length-1));
   const p=cur(),a=A(p.id);
   $('stepNo').firstElementChild.textContent='Punkt '+(S.idx+1)+' von '+S.points.length;$('stepChap').textContent=p.chap&&p.chap!==p.label?p.chap:'';
-  const act=S.points.filter(q=>!isDel(q)),dn=act.filter(isDone).length;$('progBar').style.width=(act.length?dn/act.length*100:0)+'%';{const op=act.length-dn;$('bOpen').hidden=!op||(op===1&&!isDone(p)&&!isDel(p));$('bOpen').textContent=op+(op===1?' offener':' offene')}
+  const act=S.points.filter(q=>!isDel(q)&&(!q.opt||isDone(q))),dn=act.filter(isDone).length;$('progBar').style.width=(act.length?dn/act.length*100:0)+'%';{const op=act.length-dn;$('bOpen').hidden=!op||(op===1&&isOpen(p));$('bOpen').textContent=op+(op===1?' offener':' offene')}
   renderChips();renderCtx();
   $('stepLabel').textContent=p.label;$('stepHint').textContent=[p.ctx?'Im Dokument: '+p.ctx:'',p.hint&&!(p.ctx||'').includes(p.hint)?p.hint:''].filter(Boolean).join(' · ');
   for(const b of $('seg').children)b.setAttribute('aria-pressed',b.dataset.t===p.type);
-  $('ynBox').hidden=p.type!=='check';$('txtBox').hidden=p.type==='check'||p.type==='pick'||p.lay==='g';$('gridBox').hidden=p.lay!=='g';if(p.lay==='g')renderGrid();
+  $('ynBox').hidden=p.type!=='check';$('txtBox').hidden=p.type==='check'||p.type==='pick'||p.lay==='g'||p.lay==='m';$('mxBox').hidden=p.lay!=='m';if(p.lay==='m')renderMx();$('datBox').hidden=!isZeitraum(p);if(isZeitraum(p))renderDat();$('gridBox').hidden=p.lay!=='g';if(p.lay==='g')renderGrid();
   $('delNote').hidden=!isDel(p);if(isDel(p))$('delNote').innerHTML=`Kapitel „${esc(p.chap)}“ ist aus dem Dokument entfernt. <button class="ghost" id="bUndel">Wiederherstellen</button>`;$('pickBox').hidden=p.type!=='pick';$('seg').hidden=p.type==='pick'||!!p.lay;
-  if(p.type==='pick')$('pickBox').innerHTML=p.opts.map((o,k)=>`<button data-k="${k}" aria-pressed="${a.check===k}">${esc(o.label)}</button>`).join('');$('fileBox').hidden=!['img','mess'].includes(p.type);
+  if(p.type==='pick')$('pickBox').innerHTML=p.opts.map((o,k)=>`<button data-k="${k}" aria-pressed="${a.check===k}">${esc(o.label)}</button>`).join('');$('fileBox').hidden=!['img','mess'].includes(p.type)&&p.lay!=='n';
   $('ansLbl').textContent=p.type==='text'?'Antwort':p.type==='img'?'Beschreibung zu den Bildern (optional)':'Messwerte oder Bemerkung (optional) – auch diktieren';
   $('ans').value=a.text;$('bYes').setAttribute('aria-pressed',a.check===true);$('bNo').setAttribute('aria-pressed',a.check===false);
-  $('fileTxt').textContent=p.type==='img'?'Bilder hinzufügen (Kamera oder Galerie)':'Messwert-Dateien (CSV, TXT, XLSX) oder Bilder hinzufügen';
-  $('fIn').accept=p.type==='img'?'image/*':'.csv,.txt,.tsv,.xlsx,text/csv,text/plain,image/*';
+  $('fileTxt').textContent=p.type==='img'||p.lay==='n'?'Bilder hinzufügen (Kamera oder Galerie)':'Messwert-Dateien (CSV, TXT, XLSX) oder Bilder hinzufügen';
+  $('fIn').accept=p.type==='img'||p.lay==='n'?'image/*':'.csv,.txt,.tsv,.xlsx,text/csv,text/plain,image/*';
   $('bPrev').disabled=S.idx===0;$('bNext').textContent=S.idx===S.points.length-1?'Zum Abschluss':'Weiter';
   $('bMic').hidden=!micReady()&&!(WH&&WH.available);$('bMic').classList.toggle('soft',!micReady());if(!live()&&!rec)$('bMic').querySelector('span').textContent=micReady()?'Diktieren':'Diktieren einrichten';
   renderFiles();markCur();
@@ -333,7 +397,7 @@ async function dropFiles(a){for(const f of a.files||[]){queue(()=>kdel('f:'+f.id
 let normT;
 function applyNorm(){const ta=$('ans'),p=cur();if(!p||!S.set.norm)return;const v=ta.value,n=normSpeech(v);if(n===v)return;
   const atEnd=ta.selectionEnd>=v.length-1,fromEnd=v.length-ta.selectionEnd;ta.value=n;const pos=atEnd?n.length:Math.max(0,n.length-fromEnd);try{ta.setSelectionRange(pos,pos)}catch(e){}A(p.id).text=n;saveMeta();renderList()}
-$('ans').oninput=e=>{A(cur().id).text=$('ans').value;saveMeta();renderList();clearTimeout(normT);if(S.set.norm)normT=setTimeout(applyNorm,e.inputType==='insertText'&&e.data&&e.data.length<2?1200:400)};
+$('ans').oninput=e=>{A(cur().id).text=$('ans').value;saveMeta();renderList();clearTimeout(normT);if(S.set.norm)normT=setTimeout(applyNorm,e.inputType==='insertText'&&e.data&&e.data.length<2?1200:400);if(isZeitraum(cur()))bereitAuto()};
 $('ans').onblur=()=>{clearTimeout(normT);applyNorm()};
 $('bAnsRead').onclick=()=>{const t=$('ans').value.trim();sayText(t?'Ich habe notiert: '+t.replace(/\n/g,'. '):'Noch nichts eingetragen.')};
 $('seg').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;cur().type=b.dataset.t;saveMeta();renderAll()};
@@ -373,9 +437,43 @@ function gridHeard(p,t,c){if(cur()!==p)return;
   if(/^(stopp|stop)$/.test(c)){stopRec();return}
   if(gAsk)return;
   const rows=gRows(p);let v=joinT((rows[gCur.r][gCur.c]||'').trim(),whClean(t));if(S.set.norm)v=normSpeech(v);rows[gCur.r][gCur.c]=v.replace(/\s*\|\s*/g,' / ');gSave(p);gStep(p,1);gTell(p)}
-$('pickBox').onclick=e=>{const b=e.target.closest('[data-k]');if(b)setCheck(+b.dataset.k)};
+$('pickBox').onclick=e=>{const b=e.target.closest('[data-k]');if(b)setCheck(A(cur().id).check===+b.dataset.k&&cur().lay==='f'?null:+b.dataset.k)};
+// ---------- Checkliste: ein Abschnitt je Schritt, eine Antwort je Zeile ----------
+let mR=0;const SHORT5=['I.O.','n. I.O.','behoben','n. bearb.','n. vorh.'];
+const mFirst=p=>{const i=vals(p).findIndex(x=>x==null);return i<0?p.rows.length-1:i};
+function renderMx(){const p=cur();if(!p||p.lay!=='m')return;const v=vals(p),nv=A(p.id).nv,L=p.virt?p.opts:SHORT5;if(mR>=p.rows.length)mR=0;
+  const rest=v.filter(x=>x==null).length;
+  $('mxBox').innerHTML=`<div class="mq"${rest?'':' hidden'}>${p.virt?'<button class="sm" data-all="1">Rest: Nein</button><button class="sm" data-all="0">Rest: Ja</button>':'<button class="sm" data-all="0">Rest: I.O.</button><button class="sm" data-all="4">Rest: nicht vorhanden</button>'}</div>`+
+    p.rows.map((r,i)=>`<div class="mr${i===mR?' cur':''}" data-r="${i}"><div class="ml">${esc(r)}${nv[i]?'<i class="tag">aus Anlage</i>':''}</div><div class="mb${p.virt?' two':''}" role="group" aria-label="${esc(r)}">${L.map((l,k)=>`<button data-k="${k}" class="k${p.virt?'v':''}${k}" aria-pressed="${v[i]===k}" aria-label="${esc(p.opts[k])}">${l}</button>`).join('')}</div></div>`).join('')}
+function mSet(p,i,k,toggle){const a=A(p.id),v=vals(p);v[i]=toggle&&v[i]===k?null:k;delete a.nv[i];if(p.virt)applyAnl();saveMeta()}
+function mAll(p,k){const v=vals(p);v.forEach((x,i)=>{if(x==null)v[i]=k});if(p.virt)applyAnl();saveMeta()}
+$('mxBox').onclick=e=>{const p=cur();if(!p||p.lay!=='m')return;const q=e.target.closest('[data-all]');if(q){mAll(p,+q.dataset.all);renderStep();renderList();return}
+  const b=e.target.closest('[data-k]'),r=e.target.closest('[data-r]');if(!r)return;const i=+r.dataset.r;if(!b){mR=i;renderMx();return}mSet(p,i,+b.dataset.k,true);const n=vals(p).findIndex((x,j)=>j>i&&x==null);mR=n<0?mFirst(p):n;renderStep();renderList()};
+const mQ=p=>p.rows[mR].replace(/\((.*?)\)/g,', $1,')+'?';
+function mTell(p){renderStep();renderList();if(!S.set.speak)return;const on=!!(WH&&WH.listening);if(on)stopRec();sayThen(mQ(p),()=>{if(on&&cur()===p)startRec()})}
+const MX5=[[/^(alles |der |den )?rest(liche[ns]?)?( ist| sind)? (in ordnung|i ?o|okay|ok)$|^(alle|alles)( ist| sind)? (in ordnung|i ?o|okay|ok)$/,'all0'],[/^(alles |der |den )?rest(liche[ns]?)?( ist| sind)? nicht vorhanden$|^alles nicht vorhanden$/,'all4'],
+  [/^nicht (in ordnung|i ?o|okay|ok)$|^defekt$|^not ok(ay)?$/,1],[/^(in ordnung|i ?o|okay|ok|gut|passt)$/,0],[/^(behoben|repariert|erledigt|corrected)$/,2],[/^nicht (bearbeitet|gemacht|geprüft)$|^not done$/,3],[/^nicht (vorhanden|da|verfügbar)$|^gibt es nicht$|^not available$/,4]];
+const MX2=[[/^(der )?rest (nein|nicht)$|^alles nein$/,'all1'],[/^(der )?rest ja$|^alles ja$/,'all0'],[/^(ja|ja bitte|vorhanden|yes)$/,0],[/^(nein|nein danke|nicht vorhanden|gibt es nicht|no)$/,1]];
+function mxHeard(p,t,c){if(cur()!==p)return;c=c.replace(/-/g,' ').replace(/\bi\s*o\b/,'io').replace(/\s+/g,' ');
+  if(/^(stopp|stop)$/.test(c)){stopRec();return}if(/^(fertig|nächster punkt|nächster abschnitt)$/.test(c))return next(live());
+  const bm=/^bemerkung(?:en)?\W+(.+)$/is.exec(t.trim());if(bm&&!p.virt){const q=S.points.find(x=>x.lay==='n'&&x.chap===p.chap);if(q){let x=joinT(getAns(q).replace(/[ \t]+$/,''),whClean(bm[1]));if(S.set.norm)x=normSpeech(x);A(q.id).text=x;saveMeta();renderList();$('recState').textContent='Bemerkung notiert: '+x}return}
+  if(/^(weiter|überspringen)$/.test(c)){if(mR+1<p.rows.length){mR++;mTell(p)}else next(live());return}
+  if(c==='zurück'){if(mR>0){mR--;mTell(p)}else prev(live());return}
+  const h=(p.virt?MX2:MX5).find(([r])=>r.test(c));if(!h){$('recState').textContent='„'+t+'“ nicht erkannt. Sag z. B. '+(p.virt?'„ja“ oder „nein“.':'„in Ordnung“, „nicht vorhanden“ oder „Rest in Ordnung“.');return}
+  if(typeof h[1]==='string')mAll(p,+h[1].slice(3));else mSet(p,mR,h[1]);
+  const n=vals(p).findIndex((x,j)=>j>mR&&x==null),m=n<0?vals(p).findIndex(x=>x==null):n;if(m<0){renderStep();renderList();next(live())}else{mR=m;mTell(p)}}
+// ---------- Bereitschaft: Zeitraum wählen, Feiertage trägt die App selbst ein ----------
+const isZeitraum=p=>!!p&&S.job.kind==='bereit'&&p.label==='Zeitraum';
+const zrOf=t=>{const m=[...String(t||'').matchAll(/(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})/g)].map(x=>(x[3].length===2?'20'+x[3]:x[3])+'-'+pad(x[2])+'-'+pad(x[1]));return m.length?[m[0],m[1]||m[0]]:null};
+function renderDat(){const z=zrOf(A(cur().id).text)||['',''];$('dV').value=z[0];$('dB').value=z[1]}
+function setDat(){const a=$('dV').value,b=$('dB').value||a;if(!a)return;const d=x=>x.split('-').reverse().join('.');A(cur().id).text=d(a)+' - '+d(b<a?a:b);bereitAuto();saveMeta();renderAll()}
+$('dV').onchange=setDat;$('dB').onchange=setDat;
+function bereitAuto(){if(!ZT)return;const z=zrOf(getAns(S.points.find(isZeitraum)));if(!z)return;const f=[],h=[];let k=z[0];for(let i=0;i<120&&k<=z[1];i++){const n=ZT.holiday(k);if(n)f.push(ZT.deD(k)+' ('+n+')');if(/-12-24$/.test(k))h.push('Heiligabend '+ZT.deD(k));if(/-12-31$/.test(k))h.push('Silvester '+ZT.deD(k));k=ZT.addDay(k,1)}
+  const put=(p,v)=>{if(!p)return;const a=A(p.id);if(!a.text.trim()||a.text===a.auto){a.text=v||'';a.auto=v||''}};
+  for(let i=0;i<3;i++)put(S.points.find(p=>p.label===(i+1)+'. Feiertag'),i===2&&f.length>3?f.slice(2).join(', '):f[i]);put(S.points.find(p=>/^Heiligabend/.test(p.label)),h.join(', '))}
 $('bYes').onclick=()=>setCheck(true);$('bNo').onclick=()=>setCheck(false);
-function go(i,keep){clearTimeout(normT);applyNorm();if(!keep)stopRec();S.idx=i;const gp=S.points[i];if(gp&&gp.lay==='g'){gCur=gFirstEmpty(gp);gAsk=false}saveMeta();renderAll();if(!docEdit)reveal($('secStep'));say()}
+let keepRow=false;
+function go(i,keep){clearTimeout(normT);applyNorm();if(!keep)stopRec();S.idx=i;const gp=S.points[i];if(gp&&gp.lay==='g'){gCur=gFirstEmpty(gp);gAsk=false}if(gp&&gp.lay==='m'&&!keepRow)mR=mFirst(gp);keepRow=false;saveMeta();renderAll();if(!docEdit)reveal($('secStep'));say()}
 // ---------- Bereiche (Tab-Leiste) ----------
 // Im Dokument bearbeiten: dieselbe Eingabekarte sitzt dann als Leiste unter dem Dokument
 let docEdit=false;
@@ -389,9 +487,9 @@ if(window.visualViewport){const kb=()=>{document.documentElement.style.setProper
 function view(v){if(document.body.dataset.view===v)return;if(v!=='doc')closeSheet();document.body.dataset.view=v;for(const b of document.querySelectorAll('.tabbar [data-v]'))b.setAttribute('aria-current',b.dataset.v===(v==='list'?'fill':v)?'page':'false');window.scrollTo({top:0});if(v==='doc')schedPrev()}
 function reveal(el){const v=el.closest('.view')?.dataset.view;if(v)view(v);requestAnimationFrame(()=>el.scrollIntoView({behavior:'smooth',block:'start'}))}
 document.querySelector('.tabbar').onclick=e=>{const b=e.target.closest('[data-v]');if(b)view(b.dataset.v)};
-const next=keep=>{let j=S.idx+1;while(j<S.points.length&&isDel(S.points[j]))j++;if(j<S.points.length)go(j,keep===true);else{stopRec();reveal($('secOut'))}};
-const prev=keep=>{let j=S.idx-1;while(j>0&&isDel(S.points[j]))j--;if(j>=0)go(j,keep===true)};
-const openFrom=i=>{const n=S.points.length;for(let k=0;k<n;k++){const j=(i+k)%n,q=S.points[j];if(!isDone(q)&&!isDel(q))return j}return-1};
+const next=keep=>{let j=S.idx+1;while(j<S.points.length&&(isDel(S.points[j])||isSkip(S.points[j])))j++;if(j<S.points.length)go(j,keep===true);else{stopRec();reveal($('secOut'))}};
+const prev=keep=>{let j=S.idx-1;while(j>0&&(isDel(S.points[j])||isSkip(S.points[j])))j--;if(j>=0)go(j,keep===true)};
+const openFrom=i=>{const n=S.points.length;for(let k=0;k<n;k++){const j=(i+k)%n,q=S.points[j];if(isOpen(q))return j}return-1};
 $('bOpen').onclick=()=>{const j=openFrom(S.idx+1);if(j>=0)go(j)};$('stepNo').onclick=()=>view('list');
 const live=()=>!!(WH&&WH.listening);
 $('bNext').onclick=()=>next();$('bPrev').onclick=()=>prev();
@@ -424,7 +522,7 @@ $('fIn').onchange=async ev=>{const p=cur(),a=A(p.id),msg=$('fileMsg');const fs=[
 // ---------- Sprache ----------
 function voice(){const vs=speechSynthesis.getVoices().filter(v=>/^de/i.test(v.lang));return vs.find(v=>v.localService&&/de-DE/i.test(v.lang))||vs.find(v=>v.localService)||null}
 function say(){if(!S.set.speak||!window.speechSynthesis||!cur())return;const p=cur();if(live())stopRec();
-  const cx=p.ctx&&p.ctx!==p.label?' Im Dokument steht: '+p.ctx.replace(/…/g,', Lücke, ')+'.':'';const u=new SpeechSynthesisUtterance('Punkt '+(S.idx+1)+' von '+S.points.length+'. '+p.label+'.'+cx+' '+(p.type==='pick'?'Bitte wählen: '+p.opts.map(o=>o.label).join(', ')+'.':p.lay==='g'?gQ(p)+'?':TYPE_Q[p.type]));u.lang='de-DE';const v=voice();if(v)u.voice=v;else if(speechSynthesis.getVoices().length&&!speechSynthesis.getVoices().some(x=>x.localService))return;
+  const cx=p.ctx&&p.ctx!==p.label?' Im Dokument steht: '+p.ctx.replace(/…/g,', Lücke, ')+'.':'';const u=new SpeechSynthesisUtterance('Punkt '+(S.idx+1)+' von '+S.points.length+'. '+p.label+'.'+cx+' '+(p.type==='pick'?'Bitte wählen: '+p.opts.map(o=>o.label).join(', ')+'.':p.lay==='g'?gQ(p)+'?':p.lay==='m'?mQ(p):TYPE_Q[p.type]));u.lang='de-DE';const v=voice();if(v)u.voice=v;else if(speechSynthesis.getVoices().length&&!speechSynthesis.getVoices().some(x=>x.localService))return;
   u.onend=()=>{if((whOn()||S.set.rec)&&p.type!=='img'&&cur()===p)startRec()};speechSynthesis.cancel();speechSynthesis.speak(u)}
 $('bSpeak').onclick=()=>{const s=S.set.speak;S.set.speak=true;say();S.set.speak=s};
 // ---------- Gesprochene Zahlen und Satzzeichen umwandeln ----------
@@ -477,7 +575,7 @@ function startRec(){if(whOn()){whStart();return}const C=SR();if(!C||!S.set.rec)r
   recWant=true;recRestarts=0;recBase=$('ans').value.replace(/\s+$/,'');openRec()}
 function openRec(){const C=SR(),p=cur();if(!p)return;const r=new C();rec=r;r.lang='de-DE';r.interimResults=true;r.continuous=true;r.maxAlternatives=1;const done=new Set();
   r.onresult=e=>{if(rec!==r)return;
-    if(p.lay==='g'||[...e.results].some(x=>x.isFinal&&(DEL.test(x[0].transcript.toLowerCase().replace(/[.!?,;:…]+/g,'').trim())||UNDEL.test(x[0].transcript.toLowerCase().replace(/[.!?,;:…]+/g,'').trim())))){for(let i=0;i<e.results.length;i++){const x=e.results[i];if(x.isFinal&&!done.has(i)){done.add(i);whText(p,(x[0].transcript||'').trim())}}return}
+    if(p.lay==='g'||p.lay==='m'||[...e.results].some(x=>x.isFinal&&(DEL.test(x[0].transcript.toLowerCase().replace(/[.!?,;:…]+/g,'').trim())||UNDEL.test(x[0].transcript.toLowerCase().replace(/[.!?,;:…]+/g,'').trim())))){for(let i=0;i<e.results.length;i++){const x=e.results[i];if(x.isFinal&&!done.has(i)){done.add(i);whText(p,(x[0].transcript||'').trim())}}return}
     const fin=[];let inter='',cmd=null;
     for(let i=0;i<e.results.length;i++){const res=e.results[i],t=(res[0]?.transcript||'').trim();if(!t)continue;
       if(!res.isFinal){inter+=(inter?' ':'')+t;continue}
@@ -487,7 +585,7 @@ function openRec(){const C=SR(),p=cur();if(!p)return;const r=new C();rec=r;r.lan
       if(/^(weiter|nächster punkt|zurück|stopp|stop|fertig)$/.test(c)||(p.type==='check'&&/^(ja|nein)$/.test(c))){if(!done.has(i)){done.add(i);cmd=c}continue}
       fin.push(t)}
     let add=fin.reduce((a,t)=>t==='\n'?a.replace(/ $/,'')+'\n':joinT(a,t),'');let text=joinT(recBase,add);if(S.set.norm)text=normSpeech(text);
-    if(p.type!=='check'){$('ans').value=text;A(p.id).text=text;saveMeta();renderList()}
+    if(p.type!=='check'&&p.type!=='pick'){$('ans').value=text;A(p.id).text=text;saveMeta();renderList()}
     $('recLive').textContent=inter?'… '+(S.set.norm?normSpeech(inter):inter):'';
     if(cmd&&cmd.startsWith('goto:')){goSpoken(cmd.slice(5));return}
     if(cmd){if(cmd==='zurück')prev();else if(/^(stopp|stop|fertig)$/.test(cmd))stopRec();else if(cmd==='ja'||cmd==='nein'){stopRec();setCheck(cmd==='ja')}else next()}};
@@ -540,6 +638,7 @@ function whText(p,t){poke();const c=t.toLowerCase().replace(/[.!?,;:…]+/g,'').
   if(delSpoken(c))return;
   if(goSpoken(c))return;
   if(p.lay==='g'){gridHeard(p,t,c);return}
+  if(p.lay==='m'){mxHeard(p,t,c);return}
   if(p.type==='pick'){if(cur()!==p)return;const k=p.opts.findIndex(o=>nrm(o.label)===nrm(c)||nrm(c).endsWith(nrm(o.label)));if(k>=0){setCheck(k);return}}
   if(/^(neue zeile|neuer absatz|absatz)$/.test(c)){if(p.type!=='check')setAns(p,getAns(p).replace(/[ \t]+$/,'')+'\n');return}
   if(/^(weiter|nächster punkt|zurück|stopp|stop|fertig)$/.test(c)||(p.type==='check'&&/^(ja|nein)$/.test(c))){if(cur()!==p)return;
@@ -573,9 +672,9 @@ if(WH){
 
 // ---------- Live-Dokument ----------
 const rowsCache={},tplUrls={};let prevT=null,prevGen=0;
-function schedPrev(){clearTimeout(prevT);prevT=setTimeout(renderPreview,350)}
+function schedPrev(){if(SW)return;clearTimeout(prevT);prevT=setTimeout(renderPreview,350)}
 const MIME={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',bmp:'image/bmp',webp:'image/webp'};
-async function renderPreview(){if(!KEY||!tplBytes||!S.points.length)return;const gen=++prevGen;
+async function renderPreview(){if(SW){prevT=setTimeout(renderPreview,500);return}if(!KEY||!tplBytes||!S.points.length)return;const gen=++prevGen;
   try{const imgMap={};const {xml,z,rels}=await buildDocx({preview:true,imgMap});
     const relMap={};for(const r of rels.getElementsByTagName('Relationship'))relMap[r.getAttribute('Id')]=r.getAttribute('Target');
     const src=async rid=>{if(imgMap[rid])return fileURL(imgMap[rid]);const t=relMap[rid];if(!t)return'';const path=t.startsWith('/')?t.slice(1):'word/'+t.replace(/^\.\//,'');const key=S.tplName+'|'+path;
@@ -583,7 +682,12 @@ async function renderPreview(){if(!KEY||!tplBytes||!S.points.length)return;const
     const pidOf=el=>{const a=el.getAttribute('fapid');if(a)return a;const tg=wv(kid(kid(el,'sdtPr'),'tag'))||'';const m=IMS_RE.exec(tg);if(m)return m[2]||'';return tg.startsWith('fa:ph:')?'ph:'+tg.slice(6):''};
     const pa=id=>id?` data-pid="${esc(id)}"`:'';
     const phMark=t=>{let o='',last=0;for(const m of t.matchAll(PH)){o+=esc(t.slice(last,m.index))+`<mark class="pt" data-pid="${esc('ph:'+(m[1]||m[2]||m[3]).trim())}">${esc(m[0])}</mark>`;last=m.index+m[0].length}return o+esc(t.slice(last))};
-    async function para(p){const pp=kid(p,'pPr'),stl=wv(kid(pp,'pStyle'))||'',jc=wv(kid(pp,'jc'))||'';const head=/heading|berschrift|title|titel/i.test(stl);let h='';const st={code:false,pend:'',open:0};
+    let mxTop=false;
+    async function para(p){
+      if(p.hasAttribute('farow')){const c=cb5(p)||[],i=p.getAttribute('farow'),q=S.points.find(x=>x.id===p.getAttribute('fapid')),hd=mxTop?'':`<div class="mxh"><span></span>${OPT5.map(o=>`<i>${o}</i>`).join('')}</div>`;mxTop=true;
+        return hd+`<div class="mxr" data-pid="${esc(p.getAttribute('fapid'))}" data-r="${i}"><span>${esc(q?q.rows[i]:'')}</span>${c.map((s,k)=>`<button data-k="${k}" aria-label="${OPT5[k]}">${txtOf(s)}</button>`).join('')}</div>`}
+      if(txtOf(p))mxTop=false;
+      const pp=kid(p,'pPr'),stl=wv(kid(pp,'pStyle'))||'',jc=wv(kid(pp,'jc'))||'';const head=/heading|berschrift|title|titel/i.test(stl);let h='';const st={code:false,pend:'',open:0};
       async function inl(el){for(const n of el.children){if(n.namespaceURI!==W)continue;const ln=n.localName;
         if(ln==='r')await run(n);else if(ln==='sdt'){const c=kid(n,'sdtContent'),id=pidOf(n);h+=`<span class="${id?'pt':''}"${pa(id)}>`;if(c)await inl(c);h+='</span>'}
         else if(['hyperlink','smartTag','ins','fldSimple','customXml'].includes(ln))await inl(n)}}
@@ -606,7 +710,7 @@ async function renderPreview(){if(!KEY||!tplBytes||!S.points.length)return;const
         for(const {tc,id} of cells){const sp=+wv(kid(kid(tc,'tcPr'),'gridSpan'))||1;const inner=await blocks(tc);h+=`<td${sp>1?` colspan="${sp}"`:''}>${id?`<div class="pt"${pa(id)}>${inner}</div>`:inner}</td>`}h+='</tr>'}
       return h+'</table>'}
     async function blocks(el){let h='';for(const n of el.children){if(n.namespaceURI!==W)continue;const ln=n.localName;
-      if(ln==='p'){const id=n.getAttribute('fapid');h+=id?`<div class="pt"${pa(id)}>${await para(n)}</div>`:await para(n)}else if(ln==='tbl')h+=await table(n);else if(ln==='sdt'){const c=kid(n,'sdtContent'),id=pidOf(n);h+=`<div class="${id?'pt':''}"${pa(id)}>`+(c?await blocks(c):'')+'</div>'}}return h}
+      if(ln==='p'){const id=n.getAttribute('fapid');h+=id&&!n.hasAttribute('farow')?`<div class="pt"${pa(id)}>${await para(n)}</div>`:await para(n)}else if(ln==='tbl')h+=await table(n);else if(ln==='sdt'){const c=kid(n,'sdtContent'),id=pidOf(n);h+=`<div class="${id?'pt':''}"${pa(id)}>`+(c?await blocks(c):'')+'</div>'}}return h}
     const html=await blocks(kid(xml.documentElement,'body')||xml.documentElement);
     if(gen!==prevGen)return;const dv=$('docView'),top=dv.scrollTop;dv.innerHTML=html;dv.scrollTop=top;markCur(true);
   }catch(e){$('docView').textContent='Vorschau nicht möglich: '+e.message}}
@@ -614,11 +718,14 @@ let lastCur='';
 function markCur(force){const dv=$('docView'),p=cur();if(!dv||!p)return;dv.querySelectorAll('.cur').forEach(e=>e.classList.remove('cur'));
   const els=[...dv.querySelectorAll('[data-pid]')].filter(e=>e.dataset.pid===p.id);els.forEach(e=>e.classList.add('cur'));
   if(els[0]){if(lastCur!==p.id){const r=els[0].getBoundingClientRect(),d=dv.getBoundingClientRect();dv.scrollTo({top:dv.scrollTop+r.top-d.top-dv.clientHeight/3,behavior:'smooth'})}lastCur=p.id}}
-$('docView').onclick=e=>{const el=e.target.closest('[data-pid]');if(!el)return;const i=S.points.findIndex(p=>p.id===el.dataset.pid);if(i<0)return;docEdit=true;placeStep();go(i)};
+$('docView').onclick=e=>{const el=e.target.closest('[data-pid]');if(!el)return;const i=S.points.findIndex(p=>p.id===el.dataset.pid);if(i<0)return;
+  // Kästchen direkt im Dokument antippen: sofort setzen, ohne die Leiste zu öffnen
+  const bx=e.target.closest('[data-k]');if(bx&&el.dataset.r!=null){const p=S.points[i],r=+el.dataset.r,k=+bx.dataset.k;mSet(p,r,k,true);const v=vals(p)[r];el.querySelectorAll('[data-k]').forEach((b,j)=>b.textContent=j===v?'☒':'☐');if(S.idx===i||docEdit){S.idx=i;mR=r}renderStep();renderList();return}
+  if(el.dataset.r!=null){mR=+el.dataset.r;keepRow=true}docEdit=true;placeStep();go(i)};
 // Dokument vorlesen
 function readDoc(){if(!window.speechSynthesis)return;stopRec();speechSynthesis.cancel();const dv=$('docView');
-  const items=[...dv.querySelectorAll(':scope > p, :scope > div > p, :scope > div p, tr')].filter(e=>!(e.tagName==='P'&&e.closest('td')));
-  const say=e=>{let t=e.tagName==='TR'?[...e.children].map(td=>td.innerText.trim()).filter(Boolean).join(', '):e.innerText;
+  const items=[...dv.querySelectorAll(':scope > p, :scope > div > p, :scope > div p, tr, .mxr')].filter(e=>!(e.tagName==='P'&&e.closest('td')));
+  const say=e=>{if(e.classList.contains('mxr')){const k=[...e.querySelectorAll('button')].findIndex(b=>b.textContent==='☒');return e.firstElementChild.innerText+': '+(k<0?'noch offen':OPT5[k])}let t=e.tagName==='TR'?[...e.children].map(td=>td.innerText.trim()).filter(Boolean).join(', '):e.innerText;
     t=t.replace(/\{\{\s*([^{}]+?)\s*\}\}|«([^«»]+)»|\[\[([^\[\]]+)\]\]/g,(m,a,b,c)=>(a||b||c)+', noch leer,').replace(/☒/g,' angekreuzt ').replace(/☐/g,' nicht angekreuzt ').replace(/[\u2002]+/g,' leer ').replace(/\s+/g,' ').trim();return t};
   const list=items.map(e=>({e,t:say(e)})).filter(x=>x.t&&x.t!=='leer');if(!list.length)return;
   $('bRead').hidden=true;$('bStop').hidden=false;const v=voice();
@@ -629,13 +736,13 @@ function stopRead(){try{speechSynthesis.cancel()}catch(e){}$('bRead').hidden=fal
 $('bRead').onclick=readDoc;$('bStop').onclick=stopRead;
 
 // ---------- Liste ----------
-function summary(p){const a=S.ans[p.id];if(!a)return'—';if(p.type==='check')return a.check==null?'—':a.check?'Ja':'Nein';if(p.type==='pick')return a.check==null?'—':(p.opts[a.check]||{}).label||'—';if(p.lay==='g'){const n=a.text.trim()?a.text.trim().split('\n').length:0;return n?n+(n===1?' Zeile':' Zeilen')+' · '+a.text.split('\n')[0].replace(/ \| /g,' · ').slice(0,60):'—'}
+function summary(p){const a=S.ans[p.id];if(!a)return'—';if(p.lay==='m'){const v=vals(p),n=v.filter(x=>x!=null).length,c=k=>v.filter(x=>x===k).length;return!n?'—':p.virt?'Vorhanden: '+(p.rows.filter((_,i)=>v[i]===0).map(x=>x.replace('Antrieb: ','')).join(', ')||'nichts angegeben')+(n<v.length?' · '+(v.length-n)+' offen':''):allNv(p)?'nicht vorhanden':n+' von '+v.length+[1,2,3].map(k=>c(k)?' · '+c(k)+' '+OPT5[k]:'').join('')}if(p.type==='check')return a.check==null?'—':a.check?'Ja':'Nein';if(p.type==='pick')return a.check==null?'—':(p.opts[a.check]||{}).label||'—';if(p.lay==='g'){const n=a.text.trim()?a.text.trim().split('\n').length:0;return n?n+(n===1?' Zeile':' Zeilen')+' · '+a.text.split('\n')[0].replace(/ \| /g,' · ').slice(0,60):'—'}
   const ni=a.files.filter(f=>f.kind==='img').length,nd=a.files.length-ni;return [a.text.trim().slice(0,80),ni?ni+' Bild(er)':'',nd?nd+' Messwert-Datei(en)':''].filter(Boolean).join(' · ')||'—'}
 function renderList(){if(!S.points.length)return;
   $('plist').innerHTML=S.points.map((p,i)=>`<li${isDel(p)?' class="del"':''}><button data-i="${i}"${i===S.idx?' aria-current="step"':''}><span class="dot${isDone(p)?' ok':''}"></span><span><b>${esc(p.label)}</b><br><span class="s">${isDel(p)?'Kapitel entfernt':esc(summary(p))}</span></span><span class="mut">${i+1}</span></button></li>`).join('');
   $('chapList').innerHTML=(S.chaps||[]).map((c,i)=>{const d=(S.del||[]).includes(c);return`<li${d?' class="del"':''}><span><span class="mut">${i+1}</span> ${esc(c)}</span><button class="${d?'':'ghost'}" data-chap="${i}">${d?'Wiederherstellen':'Entfernen'}</button></li>`}).join('');
-  const open=S.points.filter(p=>!isDone(p)&&!isDel(p));
-  $('outSum').innerHTML=open.length?`<p>${open.length===1?'Ein Punkt ist':open.length+' Punkte sind'} noch leer. Leere Punkte bleiben im Dokument unverändert.</p><div class="openl">${open.map(p=>`<button class="sm" data-i="${S.points.indexOf(p)}">${esc(p.label)}</button>`).join('')}</div>`:`<p>Alle ${S.points.length} Punkte sind ausgefüllt.</p>`}
+  const open=S.points.filter(isOpen);
+  $('outSum').innerHTML=open.length>12?`<p>${open.length} Punkte sind noch leer. Leere Punkte bleiben im Dokument unverändert.</p><button class="sm" data-i="${S.points.indexOf(open[0])}">Zum ersten offenen Punkt</button>`:open.length?`<p>${open.length===1?'Ein Punkt ist':open.length+' Punkte sind'} noch leer. Leere Punkte bleiben im Dokument unverändert.</p><div class="openl">${open.map(p=>`<button class="sm" data-i="${S.points.indexOf(p)}">${esc(p.label)}</button>`).join('')}</div>`:`<p>Alle ${S.points.length} Punkte sind ausgefüllt.</p>`}
 $('outSum').onclick=e=>{const b=e.target.closest('[data-i]');if(b)go(+b.dataset.i)};
 $('plist').onclick=e=>{const b=e.target.closest('[data-i]');if(b)go(+b.dataset.i)};
 $('chapList').onclick=e=>{const b=e.target.closest('[data-chap]');if(!b)return;const c=S.chaps[+b.dataset.chap];setChap(c,!(S.del||[]).includes(c),false)};
@@ -647,7 +754,7 @@ $('chips').onclick=e=>{const b=e.target.closest('[data-i]');if(b)go(+b.dataset.i
 // Formular & Auftrag: eingeklappt, sobald alles gewählt ist
 let ctxOpen=false;
 function renderCtx(){const has=S.points.length,k=S.job.kind;const fold=has&&k&&!ctxOpen&&!$('cleanHint').innerHTML&&!$('cleanBox').innerHTML;$('ctx').classList.toggle('fold',!!fold);
-  $('ctxLine').innerHTML=has&&k?`<b>${esc(folderName())}</b><span>${k==='ibn'?'IBN':'Serviceauftrag'}</span>`:'';$('ctxEdit').textContent=fold?'Ändern':'Einklappen';$('ctxEdit').hidden=!(has&&k)}
+  $('ctxLine').innerHTML=has&&k?`<b>${esc(folderName())}</b><span>${KN[k]}${S.lang==='en'?', Englisch':''}</span>`:'';$('ctxEdit').textContent=fold?'Ändern':'Einklappen';$('ctxEdit').hidden=!(has&&k)}
 $('ctxEdit').onclick=()=>{ctxOpen=!ctxOpen;renderCtx()};
 $('stepHint').onclick=e=>e.currentTarget.classList.toggle('open');
 
@@ -724,10 +831,16 @@ async function buildDocx(opts={}){
     const inner=(lines.length?lines:['']).map((l,i)=>`<w:p>${pp}${i===0?bm:''}${runsT(l,rp)}</w:p>`).join('');
     tc.replaceChildren(...kids(tc,'tcPr'),...frag(wrapL(n,id,inner)))};
   const linesOf=t=>t.replace(/\s+$/,'').split('\n').map(l=>l.replace(/\s+$/,''));
+  const wart=docMode(xml)==='wartung',padB=(n,t,pp,files)=>wart?`<w:p>${pp}</w:p>`.repeat(Math.max(0,n-(t?t.split('\n').length:0)-files*8)):'';
   for(const r of regs){const p=byId[r.id];
-    if(!p||!isDone(p)){if(PV){if(r.k==='x')r.el.setAttribute('fapid',r.id);else if(r.k==='c')r.cell.setAttribute('fapid',r.id);else if(r.k==='s')r.slots.forEach(x=>x.setAttribute('fapid',r.id));else r.rows.forEach(tr=>kids(tr,'tc').forEach(tc=>tc.setAttribute('fapid',r.id)))}continue}
+    if(r.k==='m'){const v=(S.ans[r.id]||{}).vals||[];r.rows.forEach((q,i)=>{q.cb.forEach((s,k)=>setCb(s,v[i]===k));if(PV){q.p.setAttribute('fapid',r.id);q.p.setAttribute('farow',i)}});continue}
+    if(r.k==='f'){const v=(S.ans[r.id]||{}).check;r.boxes.forEach((f,k)=>setFf(f,v===k));if(PV)r.el.setAttribute('fapid',r.id);continue}
+    if(!p||!isDone(p)){if(PV){if(r.k==='x')r.el.setAttribute('fapid',r.id);else if(r.k==='c')r.cell.setAttribute('fapid',r.id);else if(r.k==='l')r.el.setAttribute('fapid',r.id);else if(r.k==='n')[r.el,...r.slots].forEach(x=>x.setAttribute('fapid',r.id));else if(r.k==='s')r.slots.forEach(x=>x.setAttribute('fapid',r.id));else r.rows.forEach(tr=>kids(tr,'tc').forEach(tc=>tc.setAttribute('fapid',r.id)))}continue}
     layReset(r,frag);const a=S.ans[p.id],L=linesOf(a.text||'');
     if(r.k==='x'){if(PV)r.el.setAttribute('fapid',r.id);const t=r.boxes[a.check];if(t)t.textContent=t.textContent.replace('☐','☒');continue}
+    if(r.k==='l'){const rp=rpOfP(r.el);r.el.append(...frag(wrapL(0,r.id,runsT(L.join(', '),rp))));continue}
+    if(r.k==='n'){const sl=r.slots,p0=sl.find(x=>x.localName==='p'),pp=p0?pPrOf(p0):'',cc=await content(p,pp,rpOfP(p0)),ref=sl[0]||r.el.nextSibling;let b=cc.blocks;if(!b)continue;if(!b.startsWith('<w:p'))b=`<w:p>${pp}</w:p>`+b;
+      frag(wrapL(sl.length,r.id,b+padB(sl.length,a.text.trim(),pp,a.files.length))).forEach(x=>r.el.parentNode.insertBefore(x,ref));sl.forEach(x=>x.remove());continue}
     if(r.k==='c')fillCell(r.cell,L,r.id);
     else if(r.k==='b'||r.k==='g'){const rows=r.rows,tmpl=rows[rows.length-1].cloneNode(true),body1=r.k==='b'&&rows.length===1;
       if(body1)fillCell(kids(rows[0],'tc')[0],L,r.id);
@@ -736,7 +849,7 @@ async function buildDocx(opts={}){
         let parts=l.split(/\s*\|\s*/);if(parts.length>cells.length)parts=[...parts.slice(0,cells.length-1),parts.slice(cells.length-1).join(' | ')];
         cells.forEach((tc,j)=>fillCell(tc,[parts[j]||''],r.id,mark&&j===0))})}}
     else if(r.k==='s'){const sl=r.slots;if(!sl.length)continue;const p0=sl.find(x=>x.localName==='p')||sl[0],pp=pPrOf(p0),rp=rpOfP(p0);const cc=await content(p,pp,rp);let b=cc.blocks;if(!b)continue;if(!b.startsWith('<w:p'))b=`<w:p>${pp}</w:p>`+b;
-      frag(wrapL(sl.length,r.id,b)).forEach(x=>sl[0].parentNode.insertBefore(x,sl[0]));sl.forEach(x=>x.remove())}}
+      frag(wrapL(sl.length,r.id,b+padB(sl.length,a.text.trim(),pp,a.files.length))).forEach(x=>sl[0].parentNode.insertBefore(x,sl[0]));sl.forEach(x=>x.remove())}}
   const nDel=delChapters(xml,S.del||[]);
   if(PV)return{xml,z,rels};
   if(nDel){const sf=z.file('word/settings.xml');if(sf){let st=await sf.async('string');if(!/<w:updateFields\b/.test(st))st=st.replace(/<\/w:settings>\s*$/,'<w:updateFields w:val="true"/></w:settings>');z.file('word/settings.xml',st)}}
@@ -748,10 +861,12 @@ async function buildDocx(opts={}){
 // ---------- Auftrag (IBN / Service) ----------
 const safeName=s=>String(s||'').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'_').replace(/\s+/g,' ').replace(/^[ .]+|[ .]+$/g,'').slice(0,100);
 const tplBase=()=>(S.tplName||'Formular').replace(/\.(docx|dotx)$/i,'');
-const jobLabel=()=>S.job.kind==='ibn'?'IBN':S.job.kind==='service'?'Service':'';
-const folderName=()=>safeName(S.job.name)||safeName(jobLabel()+' '+tplBase()+' '+today())||'Auftrag';
+const KN={ibn:'IBN',service:'Service',wartung:'Wartung',bereit:'Bereitschaft'},jobLabel=()=>KN[S.job.kind]||'';
+const isForm=k=>k!=='wartung'&&k!=='bereit';
+const folderName=()=>{if(S.job.kind==='bereit'){const p=S.points.find(isZeitraum),z=p&&S.ans[p.id]&&S.ans[p.id].text;return safeName(S.job.name)||safeName('Bereitschaft '+(z||today()))}
+  const n=safeName(S.job.name),t=trip();if(n)return t&&t.docs.length>1&&!n.startsWith(jobLabel())?safeName(jobLabel()+' '+n):n;return safeName((isForm(S.job.kind)?jobLabel()+' '+tplBase():jobLabel())+' '+today())||'Auftrag'};
 function sayText(t,keep){if(!S.set.speak||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';const v=voice();if(v)u.voice=v;if(!keep)speechSynthesis.cancel();speechSynthesis.speak(u)}
-function askJob(){reveal($('secJob'));sayText('Ist das eine IBN oder ein Serviceauftrag?')}
+function askJob(){reveal(S.points.length&&!S.job.kind?$('secJob'):$('tripCard'));sayText(S.points.length?'Ist das eine IBN oder ein Serviceauftrag?':'Was steht an? IBN, Service, Wartung oder Bereitschaft?')}
 function setJob(k){const first=!S.job.kind;S.job.kind=k;if(!S.job.name.trim())S.job.name=safeName((k==='ibn'?'IBN':'Service')+' '+tplBase()+' '+today());saveMeta();renderJob();if(first&&S.points.length){const j=openFrom(S.idx);go(j<0?S.idx:j)}}
 $('jIbn').onclick=()=>setJob('ibn');$('jSrv').onclick=()=>setJob('service');
 $('jName').oninput=e=>{S.job.name=e.target.value;saveMeta();renderTree()};
@@ -760,10 +875,13 @@ function renderTree(){const ibn=S.job.kind==='ibn',n=folderName();const pics=[],
   const D=dirs();const lines=[n+'/','├─ '+n+'.docx','├─ '+n+'.pdf','├─ '+D.pic+'/  ('+pics.length+')',''+(ibn?'├':'└')+'─ '+D.mess+'/  ('+mess.length+')'];
   if(ibn)lines.push('├─ '+D.fa+'/  ('+S.extra.fa.length+')','└─ '+D.ec+'/  ('+S.extra.ec.length+')');
   if(ZT&&ZT.tree())lines.splice(3,0,'├─ '+D.zeit+'/');
+  const t=trip();if(t&&t.docs.length>1){lines.forEach((l,i)=>lines[i]='   '+l);lines.unshift(tripName(t)+'/','   (je Dokument ein Ordner, hier das aktuelle)')}
+  if(RK&&t&&RK.started(t))lines.push((t.docs.length>1?'   ':'')+'└─ Reisekosten/');
   $('faName').textContent=D.fa;$('ecName').textContent=D.ec;
   $('tree').textContent=S.job.kind?lines.join('\n'):'Wähle zuerst die Art des Auftrags.'}
 function renderX(listId,arr){$(listId).innerHTML=arr.map((f,i)=>`<li><span>${esc(f.name)} <span class="mut">${(f.size/1024).toFixed(0)} KB</span></span><button data-x="${listId}" data-i="${i}" aria-label="Entfernen">✕</button></li>`).join('')}
 function renderJob(){if(!S.points.length)return;const k=S.job.kind;
+  $('jobYn').hidden=!isForm(k);
   $('jIbn').setAttribute('aria-pressed',k==='ibn');$('jSrv').setAttribute('aria-pressed',k==='service');
   $('jobQ').hidden=!!k;
   if(document.activeElement!==$('jName'))$('jName').value=S.job.name;$('ibnBox').hidden=k!=='ibn';
@@ -786,7 +904,19 @@ async function docxToPdf(xml,z,rels){
   const relMap={};for(const r of rels.getElementsByTagName('Relationship'))relMap[r.getAttribute('Id')]=r.getAttribute('Target');
   const cache={};const img=async rid=>{if(rid in cache)return cache[rid];const t=relMap[rid];const f=t&&z.file(t.startsWith('/')?t.slice(1):'word/'+t.replace(/^\.\//,''));let o=null;
     if(f){const b=await f.async('uint8array');try{o=b[0]===0xFF&&b[1]===0xD8?await pdf.embedJpg(b):b[0]===0x89&&b[1]===0x50?await pdf.embedPng(b):null}catch(e){}}return cache[rid]=o};
-  const PW=595.28,PH_=841.89,M=50,CW=PW-2*M;let page,y;const newPage=()=>{page=pdf.addPage([PW,PH_]);y=PH_-M};newPage();
+  const PW=595.28,PH_=841.89,M=docMode(xml)==='wartung'?56:50,CW=PW-2*M;let page,y;const newPage=()=>{page=pdf.addPage([PW,PH_]);y=PH_-M};newPage();
+  const wart=docMode(xml)==='wartung';let mxTop=false,blanks=0,h1=0,h2=0;
+  // Kästchen als echte Linien zeichnen
+  const box=(x,yy,s,on)=>{page.drawRectangle({x,y:yy,width:s,height:s,borderColor:L.rgb(0,0,0),borderWidth:.7});if(on)for(const[a,b]of[[[0,0],[s,s]],[[0,s],[s,0]]])page.drawLine({start:{x:x+a[0]+1.4*(a[0]?-1:1),y:yy+a[1]+1.4*(a[1]?-1:1)},end:{x:x+b[0]+1.4*(b[0]?-1:1),y:yy+b[1]+1.4*(b[1]?-1:1)},thickness:1.2,color:L.rgb(0,0,0)})};
+  let coverDone=false;const docTitle=S.lang==='en'?'Maintenance Checklist':'Wartungscheckliste';
+  // Logos aus der Vorlage: das mit Schriftzug (411 × 160) für die Titelseite, das breite für die Kopfzeile
+  const logo=async big=>{let best=null;for(const n of Object.keys(z.files))if(/^word\/media\/image\d+\.jpe?g$/i.test(n))try{const b=await pdf.embedJpg(await z.file(n).async('uint8array')),r=b.width/b.height;if(!best||(big?r<best.r:r>best.r))best={b,r}}catch(e){}return best&&best.b};
+  const HD=S.lang==='en'?['OK','Not OK','Corrected','Not done','Not available']:OPT5,BX=i=>M+CW-88+i*18;
+  // Spaltenköpfe stehen wie im Original rechts neben der Überschrift
+  const mxHead=()=>{y=Math.min(y,PH_-M-62);HD.forEach((t,i)=>page.drawText(pdfSafe(t),{x:BX(i)+8.5,y:y+3,size:8,font:F,rotate:L.degrees(90)}));mxTop=true};
+  const mxLab={};{let q=null;for(const c of kid(xml.documentElement,'body').children){const t=c.localName==='p'?txtOf(c):'';if(cb5(c)){if(q&&q.t&&!isHead(q.p)){(mxLab.skip=mxLab.skip||new Set()).add(q.p);(mxLab.pre=mxLab.pre||new Map()).set(c,q.t)}q=null}else q=t&&!brk(c)&&!/^(bemerkung|remark)/i.test(t)?{p:c,t}:null}}
+  function mxRow(p,cb){const lab=pdfSafe(tidy(((mxLab.pre&&mxLab.pre.get(p))||'')+' '+txtOf(p).replace(/[☐☒]/g,' '))),need=mxTop?16:32;if(y-need<M){newPage();mxTop=false}if(!mxTop)mxHead();
+    let z=9.5;while(z>6&&F.widthOfTextAtSize(lab,z)>CW-100)z-=.25;page.drawText(lab,{x:M,y:y-11,size:z,font:F});cb.forEach((s,i)=>box(BX(i),y-12.5,9.5,/☒/.test(txtOf(s))));page.drawLine({start:{x:M,y:y-15.5},end:{x:M+CW,y:y-15.5},thickness:.3,color:L.rgb(.8,.8,.8)});y-=16}
   const atomsOf=(p)=>{const out=[],st={code:false};
     const walk=el=>{for(const n of el.children){if(n.namespaceURI!==W)continue;const ln=n.localName;
       if(ln==='r')run(n);else if(ln==='sdt'){const c=kid(n,'sdtContent');if(c)walk(c)}else if(['hyperlink','smartTag','ins','fldSimple','customXml'].includes(ln))walk(n)}};
@@ -796,7 +926,10 @@ async function docxToPdf(xml,z,rels){
         if(st.code)continue;
         if(ln==='t')out.push({t:'x',s:c.textContent,bold,sz});else if(ln==='tab')out.push({t:'x',s:'    ',bold,sz});else if(ln==='br'||ln==='cr')out.push({t:'br'});
         else if(ln==='drawing'||ln==='AlternateContent'){const bl=c.getElementsByTagNameNS(NS.a,'blip')[0],ex=c.getElementsByTagNameNS(NS.wp,'extent')[0];if(bl)out.push({t:'img',rid:bl.getAttributeNS(NS.r,'embed'),w:(+ex?.getAttribute('cx')||1270000)/12700,h:(+ex?.getAttribute('cy')||1270000)/12700})}}};
-    walk(p);return out};
+    walk(p);
+    // Seitenzahlen im Verzeichnis (in der Vorlage überall „3“) weglassen
+    if(wart&&/^(verzeichnis|toc)/i.test(wv(kid(kid(p,'pPr'),'pStyle'))||''))while(out.length&&/^\s*\d*\s*$/.test(out[out.length-1].s||''))out.pop();
+    if(wart&&isHead(p)){const two=/2$/.test(wv(kid(kid(p,'pPr'),'pStyle'))||'');if(two)h2++;else{h1++;h2=0}while(out[0]&&out[0].t==='br')out.shift();out.unshift({t:'x',s:(two?h1+'.'+h2:h1)+'   ',bold:true,sz:0})}return out};
   const pInfo=p=>{const pp=kid(p,'pPr'),st=wv(kid(pp,'pStyle'))||'',jc=wv(kid(pp,'jc'))||'';const head=/heading|berschrift|title|titel/i.test(st);return{head,size:head?(/1|title|titel/i.test(st)?16:13):10,align:/center/.test(jc)?'c':/right|end/.test(jc)?'r':'l'}};
   async function layout(atoms,width,info){const lines=[];let cur={items:[],w:0,h:info.size*1.35};const push=()=>{lines.push(cur);cur={items:[],w:0,h:info.size*1.35}};
     for(const a of atoms){if(a.t==='br'){push();continue}
@@ -809,19 +942,30 @@ async function docxToPdf(xml,z,rels){
     if(cur.items.length||!lines.length)push();return lines}
   const drawLines=(lines,x,width,align,top)=>{let yy=top;for(const ln of lines){let xx=x+(align==='c'?(width-ln.w)/2:align==='r'?width-ln.w:0);
       for(const it of ln.items){if(it.t==='img')page.drawImage(it.im,{x:xx,y:yy-it.h-2,width:it.w,height:it.h});else page.drawText(it.s,{x:xx,y:yy-ln.h+ln.h*0.28,size:it.size,font:it.f,color:L.rgb(0,0,0)});xx+=it.w}yy-=ln.h}return top-yy};
-  async function para(p){const info=pInfo(p),lines=await layout(atomsOf(p),CW,info);for(const ln of lines){if(y-ln.h<M)newPage();drawLines([ln],M,CW,info.align,y);y-=ln.h}y-=info.head?6:4}
+  async function para(p){
+    if(wart){const cb=cb5(p);if(cb)return mxRow(p,cb);if(mxLab.skip&&mxLab.skip.has(p))return;
+      if(all(p,'br').some(b=>wa(b,'type')==='page')||kid(kid(p,'pPr'),'sectPr')){mxTop=false;if(y<PH_-M-1)newPage();if(!txtOf(p)&&!hasPic(p))return}
+      if(!txtOf(p)&&!hasPic(p)&&!p.getElementsByTagNameNS(NS.a,'blip').length){if(++blanks>3||y>PH_-M-1)return}else blanks=0;if(isHead(p)){mxTop=false;let q=p.nextElementSibling,pic=false;for(let i=0;q&&i<3&&!isHead(q);i++,q=q.nextElementSibling)if(q.getElementsByTagNameNS(NS.a,'blip').length)pic=true;if(y<M+(pic?330:130))newPage();else if(y<PH_-M-1)y-=14}}
+    const info=pInfo(p),lines=await layout(atomsOf(p),CW,info);for(const ln of lines){if(y-ln.h<M)newPage();drawLines([ln],M,CW,info.align,y);y-=ln.h}y-=info.head?6:4}
   const cellBlocks=tc=>{const ps=[];const walk=el=>{for(const n of el.children){if(n.namespaceURI!==W)continue;if(n.localName==='p')ps.push(n);else if(n.localName==='tbl')all(n,'p').forEach(x=>ps.push(x));else if(n.localName==='sdt'){const c=kid(n,'sdtContent');if(c)walk(c)}}};walk(tc);return ps};
-  async function table(t){const grid=kids(kid(t,'tblGrid'),'gridCol').map(g=>+wa(g,'w')||1000);const tot=grid.reduce((a,b)=>a+b,0)||1;const cw=grid.map(g=>g/tot*CW);
+  async function table(t){if(wart&&!coverDone){coverDone=true;const b=await logo(true);if(b){const w=130,h=w*b.height/b.width;page.drawImage(b,{x:PW-M-w,y:PH_-M-h,width:w,height:h})}
+      page.drawRectangle({x:M,y:PH_-M-70,width:110,height:4,color:L.rgb(0,.33,.6)});page.drawRectangle({x:M+114,y:PH_-M-70,width:CW-114,height:4,color:L.rgb(.95,.58,.08)});page.drawText(pdfSafe(docTitle),{x:M+114,y:PH_-240,size:26,font:FB});
+      let yy=PH_-290;for(const p of S.points.filter(p=>p.lay==='l')){const v=pdfSafe(A(p.id).text.trim());if(!v)continue;page.drawText(pdfSafe(p.label),{x:M+114,y:yy,size:9,font:F,color:L.rgb(.35,.35,.35)});let z=12;while(z>7&&F.widthOfTextAtSize(v,z)>CW-114)z-=.5;page.drawText(v,{x:M+114,y:yy-15,size:z,font:F});yy-=38}newPage();return}
+    const grid=kids(kid(t,'tblGrid'),'gridCol').map(g=>+wa(g,'w')||1000);const tot=grid.reduce((a,b)=>a+b,0)||1;const cw=grid.map(g=>g/tot*CW);
     const rows=[];const collectRows=el=>{for(const n of el.children){if(n.namespaceURI!==W)continue;if(n.localName==='tr')rows.push(n);else if(n.localName==='sdt'){const c=kid(n,'sdtContent');if(c)collectRows(c)}}};collectRows(t);
     for(const tr of rows){const cells=[];const collect=el=>{for(const n of el.children){if(n.namespaceURI!==W)continue;if(n.localName==='tc')cells.push(n);else if(n.localName==='sdt'){const c=kid(n,'sdtContent');if(c)collect(c)}}};collect(tr);
       let gi=0;const lay=[];for(const tc of cells){const span=+wv(kid(kid(tc,'tcPr'),'gridSpan'))||1;const w=cw.slice(gi,gi+span).reduce((a,b)=>a+b,0)||CW/cells.length;const x=M+cw.slice(0,gi).reduce((a,b)=>a+b,0);gi+=span;
         const blocks=[];for(const p of cellBlocks(tc)){const info=pInfo(p);info.size=Math.min(info.size,9);blocks.push({info,lines:await layout(atomsOf(p),w-8,info)})}
         lay.push({x,w,blocks,h:blocks.reduce((a,b)=>a+b.lines.reduce((s,l)=>s+l.h,0),0)+6})}
       const rh=Math.max(14,...lay.map(c=>c.h));if(y-rh<M&&y<PH_-M-1)newPage();
-      for(const c of lay){page.drawRectangle({x:c.x,y:y-rh,width:c.w,height:rh,borderColor:L.rgb(.55,.55,.55),borderWidth:.5});let top=y-3;for(const b of c.blocks)top-=drawLines(b.lines,c.x+4,c.w-8,b.info.align,top)}
+      if(wart&&rows.length===2&&tr===rows[1])for(const c of lay)page.drawLine({start:{x:c.x+20,y},end:{x:c.x+c.w-20,y},thickness:.6});
+      for(const c of lay){if(!wart)page.drawRectangle({x:c.x,y:y-rh,width:c.w,height:rh,borderColor:L.rgb(.55,.55,.55),borderWidth:.5});let top=y-3;for(const b of c.blocks)top-=drawLines(b.lines,c.x+4,c.w-8,b.info.align,top)}
       y-=rh}y-=8}
   async function blocks(el){for(const n of el.children){if(n.namespaceURI!==W)continue;const ln=n.localName;if(ln==='p')await para(n);else if(ln==='tbl')await table(n);else if(ln==='sdt'){const c=kid(n,'sdtContent');if(c)await blocks(c)}}}
   await blocks(kid(xml.documentElement,'body')||xml.documentElement);
+  if(wart){let ver='';for(const n of Object.keys(z.files))if(!ver&&/^word\/footer\d+\.xml$/.test(n)){const m=/Vers\.:\s*[\d.]+/.exec((await z.file(n).async('string')).replace(/<[^>]+>/g,''));if(m)ver=m[0]}
+    const b=await logo(false),pp=pdf.getPages(),g=L.rgb(.6,.6,.6);pp.forEach((p,i)=>{if(!i)return;if(b)p.drawImage(b,{x:M,y:PH_-41,width:42,height:42*b.height/b.width});p.drawText(docTitle,{x:(PW-F.widthOfTextAtSize(docTitle,8))/2,y:PH_-38,size:8,font:F});p.drawLine({start:{x:M,y:PH_-45},end:{x:PW-M,y:PH_-45},thickness:.5,color:g});
+      const n=(i+1)+'/'+pp.length;p.drawLine({start:{x:M,y:38},end:{x:PW-M,y:38},thickness:.5,color:g});p.drawText(n,{x:M,y:28,size:7.5,font:F});p.drawText(ver,{x:(PW-F.widthOfTextAtSize(ver,7.5))/2,y:28,size:7.5,font:F})})}
   return pdf.save();
 }
 
@@ -844,30 +988,138 @@ async function plan(){
   const {blob,z,xml,rels}=await buildDocx();const n=folderName();const files=[];const used={};
   const uniq=(dir,name)=>{name=safeName(name.replace(/\.[^.]+$/,''))+extOf(name).toLowerCase();let k=dir+'/'+name.toLowerCase(),i=2,b=name;while(used[k]){name=b.replace(/(\.[^.]*)?$/,' ('+(i++)+')$1');k=dir+'/'+name.toLowerCase()}used[k]=1;return name};
   files.push({dir:'',name:n+'.docx',data:blob});
-  $('outMsg').textContent='Erzeuge PDF-Kopie …';files.push({dir:'',name:n+'.pdf',data:new Blob([await docxToPdf(xml,z,rels)],{type:'application/pdf'})});
+  $('outMsg').textContent='Erzeuge PDF-Kopie …';files.push({dir:'',name:n+'.pdf',data:new Blob([S.job.kind==='bereit'?await bereitPdf():await docxToPdf(xml,z,rels)],{type:'application/pdf'})});
   const D=dirs();
   for(const [i,p] of S.points.entries())for(const f of (S.ans[p.id]?.files||[])){const dir=p.type==='mess'?D.mess:D.pic;
     if(f.kind==='img'){const b=await getB('f:'+f.id);if(b)files.push({dir,name:uniq(dir,pad(i+1)+' '+f.name.replace(/\.[^.]+$/,'')+'.jpg'),data:b})}
     else{const o=await getB('o:'+f.id);if(o)files.push({dir:D.mess,name:uniq(D.mess,f.name),data:o});else{const rows=await getJ('f:'+f.id);if(rows)files.push({dir:D.mess,name:uniq(D.mess,f.name.replace(/\.[^.]+$/,'')+'.csv'),data:csvOf(rows)})}}}
-  const dl=[D.pic,D.mess];
+  const dl=S.job.kind==='bereit'?[]:[D.pic,D.mess];
   if(S.job.kind==='ibn'){dl.push(D.fa,D.ec);for(const [key,dir] of [['fa',D.fa],['ec',D.ec]])for(const f of S.extra[key]){const b=await getB('x:'+f.id);if(b)files.push({dir,name:uniq(dir,f.name),data:b})}}
   if(ZT)for(const f of await ZT.files()){const dir=D.zeit;if(!dl.includes(dir))dl.push(dir);files.push({dir,name:f.name,data:f.data})}
   return{n,dirs:dl,files}}
 async function writeZip({n,dirs,files}){const zz=new JSZip();const root=zz.folder(n);for(const d of dirs)root.folder(d);for(const f of files)(f.dir?root.folder(f.dir):root).file(f.name,f.data);
   download(n+'.zip',await zz.generateAsync({type:'blob',compression:'DEFLATE'}));return n+'.zip'}
+// Kompletter Auftrag: bei einem Dokument wie bisher, bei mehreren je Dokument ein Unterordner, dazu der Reisekosten-Ordner
+async function planTrip(say){const t=trip(),parts=[],used=new Set();
+  for(const [i,d] of t.docs.entries()){if(t.docs.length>1)say('Erzeuge Dokument '+(i+1)+' von '+t.docs.length+' …');const p=await withDoc(d.id,()=>S.points.length?plan():null);if(p)parts.push(p)}
+  if(!parts.length)throw new Error('Es ist noch kein Dokument geladen.');
+  let out=parts[0];if(t.docs.length>1){out={n:tripName(t),dirs:[],files:[]};for(const p of parts){let n=p.n,i=2;while(used.has(n.toLowerCase()))n=p.n+' '+i++;used.add(n.toLowerCase());
+    for(const d of p.dirs)out.dirs.push(n+'/'+d);for(const f of p.files)out.files.push({...f,name:!f.dir?n+extOf(f.name):f.name,dir:n+(f.dir?'/'+f.dir:'')})}}
+  if(RK&&RK.started(t)){say('Erzeuge Reisekosten …');for(const f of await RK.files(t))out.files.push({...f,dir:'Reisekosten'+(f.dir?'/'+f.dir:'')});out.dirs.push('Reisekosten')}
+  return out}
 const canGo=()=>$('okChk').checked;
 $('okChk').onchange=()=>{$('bMake').disabled=!canGo();$('bDoc').disabled=!canGo()};
 $('bMake').onclick=async()=>{const msg=$('outMsg');if(!S.job.kind){msg.textContent='Bitte zuerst wählen: IBN oder Serviceauftrag.';askJob();return}
   $('bMake').disabled=true;msg.textContent='Erzeuge Word-Datei …';
-  try{await saveQ;const pl=await plan();let where;
-    msg.textContent='Packe ZIP-Datei …';where=await writeZip(pl);msg.textContent='Gespeichert: '+where+' – kompletter Hauptordner mit '+pl.dirs.join(', ')+', Word-Datei und PDF-Kopie.'
-  }catch(e){msg.textContent='Fehler: '+e.message}$('bMake').disabled=!canGo()};
+  try{flushMeta();await saveQ;const pl=await planTrip(t=>msg.textContent=t);msg.textContent='Packe ZIP-Datei …';const w=await writeZip(pl);msg.textContent='Gespeichert: '+w}
+  catch(e){msg.textContent='Fehler: '+e.message}$('bMake').disabled=!canGo()};
 $('bDoc').onclick=async()=>{const msg=$('outMsg');$('bDoc').disabled=true;msg.textContent='Erzeuge Word-Datei …';
   try{await saveQ;const {blob}=await buildDocx();const name=folderName()+'.docx';download(name,blob);msg.textContent='Gespeichert: '+name}catch(e){msg.textContent='Fehler: '+e.message}$('bDoc').disabled=!canGo()};
-$('bNew').onclick=()=>{$('newBox').innerHTML='<div class="card" style="margin-top:12px">Alle Antworten, Bilder, Messwerte und Auftragsdateien löschen? Die Vorlage bleibt gespeichert.<div class="row" style="margin-top:10px"><button class="pri" id="nYes">Ja, löschen</button><button id="nNo">Abbrechen</button></div></div>';
-  $('nNo').onclick=()=>$('newBox').innerHTML='';
-  $('nYes').onclick=async()=>{for(const id in S.ans)await dropFiles(S.ans[id]);for(const k of['fa','ec'])for(const f of S.extra[k])queue(()=>kdel('x:'+f.id));
-    S.ans={};S.idx=0;S.del=[];S.job={kind:null,name:''};S.extra={fa:[],ec:[]};S.eid=null;saveMeta();$('newBox').innerHTML='';$('okChk').checked=false;$('bMake').disabled=true;$('bDoc').disabled=true;$('outMsg').textContent='';renderAll();askJob()}};
+$('bNew').onclick=()=>newTrip();
+
+// ---------- Aufträge: mehrere Dokumente (IBN, Service, Wartung, Bereitschaft) und Arbeitsnachweise in einem Auftrag ----------
+// „wsp“ hält die Liste, „doc:<id>“ den Stand eines Dokuments, „dt:<id>“ dessen Word-Datei. Das geöffnete Dokument steht wie bisher in S („meta“).
+let W_=null,add=null,LIB={items:{},profil:null};
+const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2);
+const trip=()=>W_&&W_.list.find(t=>t.id===W_.act)||null;
+const docIdx=()=>{const t=trip();return t&&S.did?t.docs.find(d=>d.id===S.did):null};
+const mkTrip=()=>({id:uid(),name:'',docs:[],rk:{}});
+const saveW=()=>{if(!KEY||!W_)return;const o=JSON.parse(JSON.stringify(W_));queue(()=>putJ('wsp',o))};
+const docBytes=async id=>(id&&await getB('dt:'+id))||await getB('tpl');
+const tripName=t=>{const n=safeName(t.name);if(n)return n;const e=tripEins(t).map(id=>ZT.ein(id)),k=[...new Set(e.map(x=>(ZT.src(x).firma||x.name).split(/\s+/).slice(0,2).join(' ')))];return safeName([t.docs.some(d=>d.kind==='bereit')?'Bereitschaft':'Auftrag',...e.map(x=>x.nr).filter(Boolean).slice(0,3),...k.slice(0,2)].join(' ')+(e.length?'':' '+today()))};
+const tripEins=t=>[...new Set(t.docs.map(d=>d.eid).filter(Boolean))].filter(id=>ZT&&ZT.ein(id));
+function syncDoc(){const d=docIdx();if(!d)return;const act=S.points.filter(q=>!isDel(q)&&(!q.opt||isDone(q)));const n={kind:S.job.kind,eid:S.eid,lang:S.lang,tpl:!!S.tplName,n:act.length,d:act.filter(isDone).length,name:S.job.name};
+  if(Object.keys(n).some(k=>d[k]!==n[k])){Object.assign(d,n);saveW();renderTrip()}}
+async function loadTrips(){W_=await getJ('wsp');LIB={items:{},profil:null,...(await getJ('lib')||{})};
+  if(!W_){const t=mkTrip();W_={v:1,act:t.id,list:[t],anl:{}};
+    // Bisheriger Bericht wird das erste Dokument
+    if(S.tplName||S.job.kind||S.eid){S.did=uid();t.docs.push({id:S.did,kind:S.job.kind,eid:S.eid});if(tplBytes){const b=tplBytes;await queue(()=>putB('dt:'+S.did,b))}}await queue(()=>putJ('meta',snapS()));saveW()}
+  if(!trip()){if(!W_.list.length)W_.list.push(mkTrip());W_.act=W_.list[0].id}
+  if(S.did&&!docIdx()){const t=W_.list.find(t=>t.docs.some(d=>d.id===S.did));if(t)W_.act=t.id;else S.did=null}
+  if(S.tplName&&tplBytes&&isForm(S.job.kind))try{await learn(S.tplName,tplBytes)}catch(e){}}
+async function storeCur(){clearTimeout(mt);if(!KEY||!S.did)return;syncDoc();const o=snapS();delete o.set;await queue(()=>putJ('doc:'+o.did,o))}
+async function loadDocState(id){const m=await getJ('doc:'+id);return{...fresh(),...(m||{}),set:S.set,did:id}}
+async function openDoc(id){if(id===S.did)return;closeSheet();stopRec();await storeCur();const n=await loadDocState(id);S=n;tplBytes=S.tplName?await getB('dt:'+id):null;lastCur='';ctxOpen=false;resetOut();await queue(()=>putJ('meta',snapS()));if(ZT)ZT.autofill();saveMeta();renderAll()}
+const blankS=()=>({...fresh(),set:S.set});
+function resetOut(){$('okChk').checked=false;$('bMake').disabled=true;$('bDoc').disabled=true;$('outMsg').textContent='';for(const i of['cleanHint','cleanBox','docView'])$(i).innerHTML='';$('tplMsg').textContent=''}
+// Dokument anlegen; Vorlage kommt aus dem festen Vorrat, wenn vorhanden
+async function newDoc({kind,lang,eid,name,bytes}){closeSheet();stopRec();await storeCur();const t=trip();if(kind==='bereit'&&t.split==null&&tripEins(t).length>1)t.split=false;S=blankS();tplBytes=null;S.did=uid();S.job.kind=kind||null;S.eid=eid||null;if(lang)S.lang=lang;t.docs.push({id:S.did,kind:S.job.kind,eid:S.eid,lang:S.lang});resetOut();ctxOpen=false;
+  if(!bytes){const k=tplKey(kind,lang),b=k&&await libGet(k);if(b){bytes=b;name=LIB.items[k].name}}
+  if(bytes)await setTemplate(name,bytes,false);
+  if(kind==='bereit'){const p=S.points.find(p=>/^Name/.test(p.label)),q=LIB.profil;if(p&&q)A(p.id).text=q.name+', '+q.vorname}
+  await queue(()=>putJ('meta',snapS()));saveW();saveMeta()}
+async function delDoc(id){const t=trip(),cur0=id===S.did,m=cur0?S:await loadDocState(id);await dropFiles({files:Object.values(m.ans||{}).flatMap(a=>a.files||[])});for(const k of['fa','ec'])for(const f of (m.extra||{})[k]||[])queue(()=>kdel('x:'+f.id));
+  t.docs=t.docs.filter(d=>d.id!==id);if(cur0){clearTimeout(mt);S=blankS();tplBytes=null;resetOut()}
+  if(cur0&&t.docs[0])await openDoc(t.docs[0].id);else if(cur0)await queue(()=>putJ('meta',snapS()));queue(()=>kdel('doc:'+id));queue(()=>kdel('dt:'+id));saveW();renderAll()}
+async function openTrip(id){await storeCur();W_.act=id;add=null;const t=trip();if(t.docs[0]){S=blankS();await openDoc(t.docs[0].id)}else{S=blankS();tplBytes=null;resetOut();await queue(()=>putJ('meta',snapS()))}saveW();$('tripList').innerHTML='';renderAll();view('fill')}
+async function newTrip(){if(trip()&&!trip().docs.length&&!Object.keys(trip().rk).length){view('fill');renderAll();return}const t=mkTrip();W_.list.unshift(t);await openTrip(t.id);sayText('Was steht an? IBN, Service, Wartung oder Bereitschaft?')}
+async function delTrip(){const t=trip();for(const d of [...t.docs].reverse())await delDoc(d.id);if(RK)for(const f of RK.fileIds(t))queue(()=>kdel('x:'+f));W_.list=W_.list.filter(x=>x!==t);if(!W_.list.length)W_.list.push(mkTrip());await openTrip(W_.list[0].id)}
+// Funktion mit einem anderen Dokument des Auftrags ausführen, ohne die Anzeige zu wechseln
+async function withDoc(id,fn){if(id===S.did)return fn();const S0=S,t0=tplBytes;clearTimeout(mt);SW={S:S0};try{const n=await loadDocState(id);S=n;tplBytes=S.tplName?await getB('dt:'+id):null;if(ZT)ZT.autofill();return await fn()}finally{SW=null;if(KEY){S=S0;tplBytes=t0}}}
+// ---------- Feste Vorlagen (verschlüsselt auf dem Gerät, nie im öffentlichen Repo) ----------
+const tplKey=(kind,lang)=>kind==='bereit'?'bereit':kind==='wartung'?'wartung_'+(lang||'de'):'bericht_'+(lang||'de');
+const libGet=async k=>LIB.items[k]?getB('lb:'+k):null;
+const saveLib=()=>{const o=JSON.parse(JSON.stringify(LIB));return queue(()=>putJ('lib',o))};
+const LN={bericht_de:'Bericht Deutsch',bericht_en:'Bericht Englisch',wartung_de:'Wartungscheckliste Deutsch',wartung_en:'Wartungscheckliste Englisch',bereit:'Bereitschaft',rk:'Reisekostenabrechnung',beleg:'Ersatzbeleg'};
+// Ein geladener Bericht wird bereinigt als feste Vorlage behalten, dann muss er nie wieder geladen werden
+async function learn(name,bytes,force){const {xml}=await openDocx(bytes);if(docMode(xml))return;const k='bericht_'+docLang(xml);if(LIB.items[k]&&!force)return;const c=await cleanDocx(bytes);await queue(()=>putB('lb:'+k,c.bytes));LIB.items[k]={name};await saveLib()}
+async function loadPack(file){const z=await JSZip.loadAsync(await file.arrayBuffer()),mf=z.file('manifest.json');let m=null;try{m=JSON.parse(await mf.async('string'))}catch(e){}
+  if(!m||m.type!=='ims-vorlagen')throw new Error('„'+file.name+'“ ist kein Vorlagenpaket für diese App.');
+  for(const k in m.files){if(!/^[a-z_]{2,20}$/.test(k))continue;const f=z.file('files/'+k);if(!f)continue;const b=await f.async('uint8array');await queue(()=>putB('lb:'+k,b));LIB.items[k]={name:String(m.files[k])}}
+  if(m.profil)LIB.profil=m.profil;await saveLib();renderAll();return Object.keys(m.files).filter(k=>LN[k]).length+' Vorlagen sind jetzt fest in der App gespeichert.'}
+function renderLib(){$('libList').innerHTML=Object.keys(LN).map(k=>{const it=LIB.items[k];return`<li class="${it?'on':''}"><b>${LN[k]}</b><span>${esc(it?it.name:/^bericht/.test(k)?'fehlt, einmal unter „Dateien laden“ öffnen':'fehlt, Vorlagenpaket laden')}</span></li>`}).join('')}
+$('libFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const m=$('libMsg');m.textContent='Lese …';try{if(/\.(docx|dotx)$/i.test(f.name)){const b=new Uint8Array(await f.arrayBuffer());if(docMode((await openDocx(b)).xml))throw new Error('Checkliste und Bereitschaft kommen aus dem Vorlagenpaket.');await learn(f.name,b,true);m.textContent='Berichtsvorlage gespeichert.';renderAll()}else m.textContent=await loadPack(f)}catch(x){m.textContent=x.message}};
+// ---------- Modus wählen ----------
+// add: {kind, eins:[Einsatz-IDs]} – Auswahl läuft, Sprache fehlt noch
+const langsOf=k=>['de','en'].filter(l=>LIB.items[tplKey(k,l)]);
+async function pickKind(k){if(S.did&&S.points.length&&!S.job.kind&&isForm(k)){setJob(k);add=null;renderAll();return}
+  const t=trip();if(k==='bereit'&&t.docs.some(d=>d.kind==='bereit')){add=null;await openDoc(t.docs.find(d=>d.kind==='bereit').id);return}
+  add={eins:add&&add.eins&&add.eins.length?add.eins:tripEins(t).slice(-1),...add,kind:k};if(!(add.eins||[]).length)add.eins=S.eid?[S.eid]:[];
+  if(k==='bereit')return LIB.items.bereit?makeDocs(null):renderTrip();
+  const l=langsOf(k);if(l.length&&l.length<2)return makeDocs(l[0]);
+  renderTrip();if(l.length)sayText(k==='wartung'?'Checkliste auf Deutsch oder Englisch?':'Bericht auf Deutsch oder Englisch?')}
+async function makeDocs(lang){const a=add;add=null;const L=a.kind==='bereit'?[null]:a.eins.length?a.eins:[null];let first=null;
+  for(const id of L){const k=a.mixed?artKind(ZT.ein(id))||'service':a.kind,ls=langsOf(k);await newDoc({kind:k,lang:ls.includes(lang)?lang:ls[0]||lang,eid:id});first=first||S.did}
+  if(L.length>1)await openDoc(first);if(ZT){ZT.autofill();if(S.eid)ZT.setAct(S.eid)}renderAll();
+  if(a.kind==='bereit'){const i=S.points.findIndex(isZeitraum);if(i>=0)go(i)}else if(a.kind==='wartung'){if(S.points.length)go(0);if(!S.eid)$('tplMsg').textContent='Lade jetzt den Arbeitsnachweis (XFDF und PDF), dann werden Kunde und Nummern eingetragen.'}else if(S.points.length)reveal($('ctx'))}
+// Geladene Arbeitsnachweise zuordnen: erst dem offenen Dokument ohne Einsatz, dann je Einsatz ein eigenes Dokument
+const artKind=e=>{const t=ZT.src(e).art;return/wartung|maintenance/i.test(t)?'wartung':/inbetrieb|commission|\bibn\b/i.test(t)?'ibn':/service|störung|reparatur|repair/i.test(t)?'service':null};
+async function assign(ids){const t=trip();for(const id of ids){const have=t.docs.find(d=>d.eid===id);if(have){if(ids.length===1)await openDoc(have.id);continue}
+    if(!t.docs.length){add={kind:null,...add};add.eins=[...new Set([...(add.eins||[]),id])];continue}
+    if(S.did&&!S.eid&&S.job.kind!=='bereit'){S.eid=id;prefillAnl();continue}
+    const free=t.docs.find(d=>!d.eid&&d.kind!=='bereit'&&d.id!==S.did);if(free){await openDoc(free.id);S.eid=id;ZT.autofill();continue}
+    const last=[...t.docs].reverse().find(d=>d.kind&&d.kind!=='bereit'),k=artKind(ZT.ein(id))||(last?last.kind:'service'),ls=langsOf(k),l=last&&ls.includes(last.lang)?last.lang:ls[0];
+    if(!last&&ls.length>1){add={kind:k,eins:[...(add&&add.eins||[]),id],mixed:!!(add&&add.kind&&add.kind!==k)};continue}await newDoc({kind:k,lang:l,eid:id})}
+  if(add&&!add.kind&&add.eins.length){const k=[...new Set(add.eins.map(id=>artKind(ZT.ein(id))))];if(k.length===1&&k[0])add.hint=k[0]}
+  saveMeta()}
+const KBTN=[['ibn','IBN','Inbetriebnahme'],['service','Service','Serviceauftrag'],['wartung','Wartung','Checkliste'],['bereit','Bereitschaft','Rufbereitschaft']];
+function renderTrip(){const t=trip();if(!t)return;const n=t.docs.length,ask=!n||add;
+  $('tripT').innerHTML=n?`<b>${esc(n>1?tripName(t):'Dokumente')}</b>`:'<b>Was steht an?</b>';
+  $('docs').innerHTML=t.docs.map(d=>{const e=d.eid&&ZT&&ZT.ein(d.eid);return`<button class="doc" data-d="${esc(d.id)}" aria-pressed="${d.id===S.did}"><b>${esc(KN[d.kind]||'Bericht')}</b><i>${d.tpl?(d.d||0)+'/'+(d.n||0):'Vorlage fehlt'}</i><span>${esc(e?[e.nr,ZT.src(e).firma].filter(Boolean).join(' ')||e.name:d.kind==='bereit'?'Formular':'ohne Einsatz')}</span></button>`}).join('')+(n&&!add?'<button class="doc plus" data-plus="1" aria-label="Dokument hinzufügen">＋</button>':'');
+  let h='';if(ask){const a=add||{};
+    if(n)h+='<div class="mh" style="margin-top:10px"><b>Weiteres Dokument</b><button class="ghost sm" data-x="1">Abbrechen</button></div>';
+    if(a.eins&&a.eins.length)h+=`<p class="mut" style="margin:6px 0 0">Geladen: ${a.eins.map(id=>esc(ZT.ein(id)?ZT.ein(id).name:'')).join(', ')}${a.eins.length>1?'. Je Arbeitsnachweis entsteht ein eigenes Dokument.':''}</p>`;
+    h+=`<div class="modes">${KBTN.map(([k,x,y])=>`<button data-kind="${k}" aria-pressed="${a.kind===k&&!a.mixed}"${a.hint===k?' class="tip"':''}>${x}<small>${a.hint===k?'laut Arbeitsnachweis':y}</small></button>`).join('')}</div>`;
+    const mk=a.eins&&a.eins.length>1?a.eins.map(id=>artKind(ZT.ein(id))):[],mixed=mk.length&&mk.every(Boolean)&&new Set(mk).size>1;
+    if(mixed)h+=`<button data-mixed="1" class="tip" aria-pressed="${!!a.mixed}" style="width:100%;margin-top:8px;min-height:50px">Gemischt laut Arbeitsnachweis: ${[...new Set(mk)].map(k=>KN[k]).join(' und ')}</button>`;
+    if(a.kind){const l=langsOf(a.kind),bad=a.kind==='bereit'?!LIB.items.bereit:!l.length;
+      if(!bad&&a.kind!=='bereit')h+=`<div class="askl"><b>${a.mixed?'Dokumente':a.kind==='wartung'?'Checkliste':'Bericht'} auf Deutsch oder Englisch?</b><div class="yn"><button data-lang="de">Deutsch</button><button data-lang="en">Englisch</button></div></div>`;
+      else if(bad)h+=isForm(a.kind)?'<p class="note">Die Berichtsvorlage fehlt noch. Lade sie einmal unter „Dateien laden“, danach ist sie fest gespeichert.</p>':'<div class="note"><span>Für diesen Modus fehlt das Vorlagenpaket. Du lädst es nur einmal.</span><button class="sm" data-pack="1">Paket laden</button></div>'}}
+  $('addBox').innerHTML=h;$('ctx').classList.toggle('nodoc',!n)}
+$('docs').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.plus){add={kind:null};renderTrip()}else openDoc(b.dataset.d)};
+$('addBox').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x){add=null;renderTrip()}else if(b.dataset.pack)$('libFile').click();else if(b.dataset.lang)makeDocs(b.dataset.lang);else if(b.dataset.mixed){add.kind='wartung';add.mixed=true;const L=add.eins.map(id=>artKind(ZT.ein(id)));add.kind=L.find(k=>langsOf(k).length>1)||L.find(k=>!langsOf(k).length)||L[0];renderTrip()}else if(b.dataset.kind){if(add)delete add.mixed;pickKind(b.dataset.kind)}};
+$('tripMenu').onclick=()=>{const b=$('tripList');if(b.innerHTML){b.innerHTML='';return}const t=trip();
+  b.innerHTML=`<ul class="plist">${W_.list.map(x=>`<li><button data-t="${esc(x.id)}"${x===t?' aria-current="step"':''}><span class="dot${x===t?' ok':''}"></span><span><b>${esc(x.docs.length?tripName(x):'Neuer Auftrag')}</b><br><span class="s">${x.docs.map(d=>KN[d.kind]||'Bericht').join(', ')||'noch leer'}</span></span></button></li>`).join('')}</ul>
+  <div class="row" style="margin-top:8px"><button class="pri sm" data-new="1">Neuer Auftrag</button>${t.docs.length>1&&S.did?'<button class="sm ghost" data-deld="1">Dieses Dokument löschen</button>':''}<button class="sm ghost" data-del="1">Diesen Auftrag löschen</button></div>`};
+$('tripList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.new){$('tripList').innerHTML='';return newTrip()}if(b.dataset.t){if(b.dataset.t===W_.act){$('tripList').innerHTML='';return}return openTrip(b.dataset.t)}
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Wirklich löschen?';return}if(b.dataset.deld){const id=S.did;$('tripList').innerHTML='';return delDoc(id)}if(b.dataset.del)return delTrip()};
+function renderOut(){const t=trip();if(!t)return;$('secOut').hidden=!t.docs.length;$('outDocs').innerHTML=(t.docs.length>1?t.docs.map(d=>`<li class="${d.n&&d.d>=d.n?'on':''}"><b>${esc(KN[d.kind]||'Bericht')}${d.id===S.did?' (geöffnet)':''}</b><span>${d.d||0} von ${d.n||0} Punkten</span></li>`).join(''):'')+(RK&&tripEins(t).length?`<li class="${RK.started(t)?'on':''}"><b>Reisekosten</b><span>${RK.started(t)?RK.state(t):'noch nicht angefangen'}</span></li>`:'')}
+// ---------- Bereitschaft als PDF auf dem Originalformular ----------
+async function bereitPdf(){const L=PDFLib,b=await libGet('bereit_pdf');if(!b){const {z,xml,rels}=await buildDocx();return docxToPdf(xml,z,rels)}
+  const pdf=await L.PDFDocument.load(b),pg=pdf.getPages()[0],F=await pdf.embedFont(L.StandardFonts.Helvetica),H=pg.getHeight();pdf.setTitle(folderName());
+  const art=S.points.find(p=>p.lay==='f'),k=art&&A(art.id).check;if(k!=null){const y=H-[130,153,176,199][k],x=236.9;for(const[a,c]of[[[x+1.5,y-1.5],[x+7.5,y-7.5]],[[x+7.5,y-1.5],[x+1.5,y-7.5]]])pg.drawLine({start:{x:a[0],y:a[1]},end:{x:c[0],y:c[1]},thickness:1.4})}
+  for(const[l,top]of[['Name, Vorname',222.5],['Zeitraum',316],['1. Feiertag',339.3],['2. Feiertag',362.6],['3. Feiertag',385.9],['Heiligabend, Silvester',409.2]]){const p=S.points.find(q=>q.label===l),t=p&&pdfSafe(A(p.id).text.trim().replace(/\s*\n\s*/g,', '));if(!t)continue;let z=10;while(z>5&&F.widthOfTextAtSize(t,z)>300)z-=.25;pg.drawText(t,{x:235.8,y:H-top-8,size:z,font:F})}
+  return pdf.save()}
 
 // ---------- Einstellungen ----------
 $('sSpeak').onchange=e=>{S.set.speak=e.target.checked;saveMeta()};
@@ -879,22 +1131,23 @@ $('bPw').onclick=()=>{$('pwBox').innerHTML=`<div class="card" style="margin-top:
     m.textContent='Verschlüssle neu …';await saveQ;const s=crypto.getRandomValues(new Uint8Array(16)),nk=await derive(pw,s);
     const keys=(await kkeys()).filter(k=>k!=='salt');const plain={};for(const k of keys)plain[k]=await getB(k);
     for(const k of keys)await kput(k,await encB(plain[k],nk));await kput('salt',s);KEY=nk;$('pwBox').innerHTML='';m.textContent='Passwort geändert.'}};
-$('bWipe').onclick=()=>{$('pwBox').innerHTML='<div class="card" style="margin-top:10px"><b>Wirklich alles löschen?</b> Vorlage, Antworten, Bilder, Messwerte, alle Arbeitszeiten und das Passwort werden von diesem Gerät entfernt.<div class="row" style="margin-top:10px"><button class="pri" id="wYes">Alles löschen</button><button id="wNo">Abbrechen</button></div></div>';
+$('bWipe').onclick=()=>{$('pwBox').innerHTML='<div class="card" style="margin-top:10px"><b>Wirklich alles löschen?</b> Alle Aufträge, Vorlagen, Bilder, Messwerte, Belege, Arbeitszeiten und das Passwort werden von diesem Gerät entfernt.<div class="row" style="margin-top:10px"><button class="pri" id="wYes">Alles löschen</button><button id="wNo">Abbrechen</button></div></div>';
   $('wNo').onclick=()=>$('pwBox').innerHTML='';$('wYes').onclick=async()=>{clearTimeout(mt);await saveQ;await kclear();if(window.IMSWhisper)await IMSWhisper.wipe();showLock('Alles gelöscht.')}};
 
-function renderAll(){if(WH){$('sWh').checked=!!S.set.wh;$('sWhSmall').checked=!!S.set.whSmall}$('sNorm').checked=S.set.norm!==false;$('sSpeak').checked=S.set.speak;$('sRec').checked=S.set.rec;renderStep();renderList();renderJob();if(ZT)ZT.render();schedPrev()}
+function renderAll(){if(WH){$('sWh').checked=!!S.set.wh;$('sWhSmall').checked=!!S.set.whSmall}$('sNorm').checked=S.set.norm!==false;$('sSpeak').checked=S.set.speak;$('sRec').checked=S.set.rec;if(!W_)return;syncDoc();renderTrip();renderStep();renderList();renderJob();if(ZT)ZT.render();if(RK)RK.render();renderOut();renderLib();schedPrev()}
 if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{};
 // Sperre, wenn die App länger als 2 Minuten im Hintergrund war
-let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();try{speechSynthesis.cancel()}catch(e){}stopRec();if(KEY){clearTimeout(mt);const snap=JSON.parse(JSON.stringify(S));queue(()=>putJ('meta',snap))}}
+let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();try{speechSynthesis.cancel()}catch(e){}stopRec();if(KEY){clearTimeout(mt);const snap=snapS();queue(()=>putJ('meta',snap))}}
   else if(KEY&&hiddenAt&&Date.now()-hiddenAt>120000)saveQ.then(()=>showLock('Gesperrt, weil die App im Hintergrund war.'))});
 // Offline-Betrieb und Updates
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('sw.js',{scope:'./'}).then(reg=>{
-  const offer=w=>{const b=$('updBar');b.hidden=false;$('updGo').onclick=()=>{clearTimeout(mt);const snap=KEY?JSON.parse(JSON.stringify(S)):null;(snap?queue(()=>putJ('meta',snap)):Promise.resolve()).then(()=>saveQ).then(()=>{window.__updReq=true;w.postMessage('skip')})}};
+  const offer=w=>{const b=$('updBar');b.hidden=false;$('updGo').onclick=()=>{clearTimeout(mt);const snap=KEY?snapS():null;(snap?queue(()=>putJ('meta',snap)):Promise.resolve()).then(()=>saveQ).then(()=>{window.__updReq=true;w.postMessage('skip')})}};
   if(reg.waiting&&navigator.serviceWorker.controller)offer(reg.waiting);
   reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)offer(w)})});
   setInterval(()=>reg.update().catch(()=>{}),6*3600*1000)}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(window.__updReq){window.__updReq=false;location.reload()}})}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-if(ZT)ZT.attach({getJ,putJ,getB,putB,kdel,queue,S:()=>S,A,saveMeta,renderAll,download,downloadAll,safeName,loadTpl,view});
+if(ZT)ZT.attach({getJ,putJ,getB,putB,kdel,queue,S:()=>S,A,saveMeta,renderAll,download,downloadAll,safeName,loadTpl,view,assign,loadPack,profil:()=>LIB.profil});
+if(RK)RK.attach({getB,putB,kdel,queue,trip,tripEins,saveW:()=>{saveW();renderOut()},saved:()=>saveQ,lib:libGet,profil:()=>LIB.profil,download,safeName,toJpeg,uid,pdfSafe,view,KN,isIOS});
 showLock();
 }
