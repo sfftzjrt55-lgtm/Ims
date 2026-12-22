@@ -180,16 +180,25 @@ const setHold=v=>{hold=v;for(const b of $('zBtns').querySelectorAll('button'))b.
 function lockBtns(){clearTimeout(holdT);setHold(true);holdT=setTimeout(()=>setHold(false),900)}
 function said(t,e,before){undo={id:e.id,days:before};const m=$('zStampMsg');m.innerHTML=`<span>${esc(t)}</span><button class="sm" data-u="1">Rückgängig</button>`;lockBtns()}
 function doUndo(){const e=undo&&ein(undo.id);if(!e)return;e.days=JSON.parse(undo.days);undo=null;clearTimeout(holdT);hold=false;save();render();$('zStampMsg').textContent='Stempel zurückgenommen.'}
-function stamp(q,typ){const e=act();if(!e||hold)return;const before=JSON.stringify(e.days);const k=openDay(e),d=e.days[k]||(e.days[k]={s:'',k:'',x:'',e:'',p:0,n:''});d.live=true;
+function stamp(q,typ,at){const e=act();if(!e||hold)return;const before=JSON.stringify(e.days);const k=openDay(e),d=e.days[k]||(e.days[k]={s:'',k:'',x:'',e:'',p:0,n:''});d.live=true;
   if(typ){d.t=typ;d.r=true}
   if(d.ps&&(q==='x'||q==='e'))pauseEnd(d);
-  d[q]=nowT();if(q==='k'&&!d.s)d.s=d.k;if(q==='e')delete d.live;
+  d[q]=at||nowT();if(q==='k')delete d.arr;if(q==='k'&&!d.s)d.s=d.k;if(q==='e')delete d.live;
   let info='';
   if(q==='e'){const r=splitNight(d);if(r.err)info=r.err;else if(r.b){const nk=addDay(k,1);if(e.days[nk]&&(e.days[nk].s||e.days[nk].k))info='Über Mitternacht: Für den Folgetag gibt es schon einen Eintrag, bitte von Hand aufteilen.';else{e.days[k]=r.a;e.days[nk]=r.b;info='Über Mitternacht – auf zwei Tage aufgeteilt (23:59 / 00:00).'}}}
   save();render();kind=null;said(info||(TR[d.t]?TR[d.t]+(q==='e'?', Ankunft':', Abfahrt'):LBL[q])+' '+(e.days[k]&&e.days[k][q]||nowT())+' gestempelt.',e,before)}
-// Tagesart wählen; ein begonnener Tag lässt sich umstellen, solange noch keine Kundenzeit gestempelt ist
+// Tagesart ist jederzeit frei wählbar. Anreise, Arbeit und Abreise am selben Tag ergeben eine Zeile im Stundennachweis.
 function setKind(t){const e=act(),d=e&&e.days[openDay(e)];if(!e)return;if(!d){kind=t;renderStamp();return}
-  if(hold||d.k||d.e||kindNow(e,d)===t)return;const b=JSON.stringify(e.days);if(TR[t]){d.t=t;d.r=true}else{delete d.t;delete d.r}save();render();said('Als '+(TR[t]||'Arbeitstag')+' markiert.',e,b)}
+  if(hold||kindNow(e,d)===t)return;kind=null;const b=JSON.stringify(e.days);let m='';
+  if(!d.k){
+    if(t==='w'){if(d.e){d.arr=d.e;d.e='';d.live=true;m='Die Anreise gehört jetzt zum Arbeitstag. Stempele die Ankunft beim Kunden.'}else m='Als Arbeitstag markiert.';delete d.t;delete d.r}
+    else{d.t=t;d.r=true;m='Als '+TR[t]+' markiert.'}}
+  else if(t==='an'){renderStamp();$('zStampMsg').textContent='Du bist heute schon beim Kunden gestempelt. Deine Anreise ist die Zeit bei „Abfahrt“, tippe darauf, um sie zu ändern.';return}
+  else if(t==='w'){if(d.ab){delete d.ab;m='Als Arbeitstag markiert.'}else{renderStamp();return}}
+  else if(d.x&&!d.e){d.ab=true;m='Abreise läuft seit '+d.x+'.'}
+  else{kind='ab';renderStamp();$('zStampMsg').textContent='';return}
+  save();render();said(m,e,b)}
+function startLeave(){const e=act(),d=e&&e.days[openDay(e)];if(!d||hold)return;const b=JSON.stringify(e.days);if(d.ps)pauseEnd(d);if(!d.x)d.x=nowT();d.e='';d.ab=true;d.live=true;kind=null;save();render();said('Abreise '+nowT()+' gestempelt.',e,b)}
 function setPause(m){const e=act(),d=e&&e.days[openDay(e)];if(!d)return;m=Math.round(+m);if(!(m>=0&&m<=600))return;d.p=m;d.pz=true;save();render();$('zStampMsg').textContent=m?'Pause '+m+' min eingetragen.':'Keine Pause eingetragen.'}
 function pauseEnd(d){d.p=(+d.p||0)+Math.max(0,Math.round((Date.now()-d.ps)/60000));delete d.ps}
 function pause(){const e=act();if(!e)return;const d=e.days[openDay(e)];if(!d)return;if(d.ps)pauseEnd(d);else d.ps=Date.now();save();render()}
@@ -197,7 +206,8 @@ const LBL={s:'Abfahrt',k:'Ankunft',x:'Fertig',e:'Zurück'};
 // Nach „Fertig beim Kunden“ muss die Pause beantwortet sein (0 oder Minuten)
 const needPause=d=>!!(d&&d.live&&d.x&&!(+d.p)&&!d.pz&&!TR[d.t]);
 let kind=null;
-const kindNow=(e,d)=>d?(TR[d.t]?d.t:'w'):kind||(Object.keys(e.days).length?'w':'an');
+// ab: Abreise am Arbeitstag begonnen (Tageseinsatz) · arr: Ankunft einer Anreise, der am selben Tag Arbeit folgt
+const kindNow=(e,d)=>d?kind||(TR[d.t]?d.t:d.ab?'ab':'w'):kind||(Object.keys(e.days).length?'w':'an');
 const nextStep=d=>!d?'s':d.e?null:!d.s&&!d.k?'s':!d.k?'k':!d.x?'x':'e';
 
 // ---------- Anzeige ----------
@@ -212,18 +222,18 @@ function renderCard(){const e=rep(),S=H.S();$('zSel').innerHTML=options(S.eid,'K
 function trace(on){const N=on.length,X=on.map((_,i)=>N===2?(i?273:91):44+92*i),n=on.lastIndexOf(true);let p='M0 40';X.forEach((x,i)=>{p+=on[i]?` L${x-12} 40 Q${x-5} 40 ${x} 8 Q${x+5} 40 ${x+12} 40`:` L${x} 40`});p+=' L364 40';
   return`<svg viewBox="0 0 364 48" class="trace" aria-hidden="true"><path d="${p}" class="t0"/><path d="${p}" class="t1" style="clip-path:inset(0 ${n<0?100:n===N-1?0:Math.round((1-(X[n]+14)/364)*100)}% 0 0)"/></svg>`}
 function status(d){if(!d)return'Heute noch nicht gestempelt';const c=calc(d),tr=TR[d.t],run=t=>hm(Math.max(0,(mins(nowRaw())-mins(t)+1440)%1440));
-  if(d.e&&tr)return tr+' beendet, Reisezeit '+hm(c.rz)+' h';if(tr)return tr+' seit '+run(d.s)+' h';if(d.e)return'Arbeitszeit '+hm(c.az)+' h, Reisezeit '+hm(c.rz)+' h';if(d.ps)return'Pause seit '+hm((Date.now()-d.ps)/60000)+' h';if(needPause(d))return'Pause angeben';if(d.x)return'Rückweg seit '+run(d.x)+' h';if(d.k)return'Beim Kunden seit '+run(d.k)+' h';return'Unterwegs seit '+run(d.s)+' h'}
+  if(d.e&&tr)return tr+' beendet, Reisezeit '+hm(c.rz)+' h';if(tr)return tr+' seit '+run(d.s)+' h';if(d.e)return'Arbeitszeit '+hm(c.az)+' h, Reisezeit '+hm(c.rz)+' h';if(d.ps)return'Pause seit '+hm((Date.now()-d.ps)/60000)+' h';if(needPause(d))return'Pause angeben';if(d.x)return(d.ab?'Abreise seit ':'Rückweg seit ')+run(d.x)+' h';if(d.arr)return'Angekommen um '+d.arr;if(d.k)return'Beim Kunden seit '+run(d.k)+' h';return'Unterwegs seit '+run(d.s)+' h'}
 function renderHead(){const b=$('hStat'),e=act();const k=e&&openDay(e),d=e&&e.days[k],live=d&&(d.s||d.k)&&!d.e;b.hidden=!e;if(!e)return;b.classList.toggle('live',!!live);b.lastElementChild.textContent=live?status(d).replace('Beim Kunden','Kunde').replace(' seit','').replace(/ h$/,''):'Stempeln'}
 function renderStamp(){renderHead();const e=act();$('zAct').innerHTML=options(Z.act,'Einsatz wählen');$('zClock').textContent=nowRaw();
   const dn=$('zDay');$('zTrace').innerHTML='';$('zMarks').innerHTML='';if(!e){dn.textContent='Lade zuerst die Einsatzdatei im Bereich Bericht oder lege unten einen Einsatz ohne Datei an.';$('zBtns').innerHTML='';$('zPause').hidden=true;$('zKind').hidden=true;$('zAsk').hidden=true;return}
   const k=openDay(e),d=e.days[k],nx=nextStep(d);
-  const kd=kindNow(e,d),tr=TL[kd],marks=tr?[['s',tr[0]],['e',tr[1]]]:STEPS.map(([q])=>[q,LBL[q]]),fix=!!(d&&(d.k||d.e));
-  $('zKind').hidden=false;$('zKind').innerHTML=[['an','Anreise','zum Ort'],['w','Arbeitstag','beim Kunden'],['ab','Abreise','vom Ort']].map(([v,n,x])=>`<button data-k="${v}" aria-pressed="${v===kd}"${fix&&v!==kd?' disabled':''}>${n}<small>${x}</small></button>`).join('');
+  const kd=kindNow(e,d),tr=TL[d?d.t:kd],marks=tr?[['s',tr[0]],['e',tr[1]]]:STEPS.map(([q])=>[q,LBL[q]]),work=!!(d&&d.k);
+  $('zKind').hidden=false;$('zKind').innerHTML=[['an','Anreise','zum Ort'],['w','Arbeitstag','beim Kunden'],['ab','Abreise','vom Ort']].map(([v,n,x])=>`<button data-k="${v}" aria-pressed="${v===kd}">${n}<small>${x}</small></button>`).join('');
   $('zTrace').innerHTML=trace(marks.map(([q])=>!!(d&&d[q])));$('zMarks').style.gridTemplateColumns=`repeat(${marks.length},1fr)`;
   $('zMarks').innerHTML=marks.map(([q,l])=>`<button data-m="${q}" class="${d&&d[q]?'on':''}"><b>${esc(d&&d[q]||'–')}</b><span>${l}</span></button>`).join('');
-  const ask=needPause(d);$('zAsk').hidden=!ask;$('zBtns').innerHTML=ask?'':!d?`<button class="pri" data-q="s"${tr?` data-t="${kd}"`:''}>${tr?(kd==='an'?'Anreise starten':'Abreise starten'):'Arbeitstag starten'}</button>`:d.e?'<button data-m="new">Weiteren Tag nachtragen</button>':tr?'<button class="pri" data-q="e">Angekommen</button>':`<button class="pri" data-q="${nx}">${esc(STEPS.find(x=>x[0]===nx)[1])}</button>`;
+  const ask=needPause(d);$('zAsk').hidden=!ask;$('zBtns').innerHTML=ask?'':!d?`<button class="pri" data-q="s"${tr?` data-t="${kd}"`:''}>${tr?(kd==='an'?'Anreise starten':'Abreise starten'):'Arbeitstag starten'}</button>`:work&&kind==='ab'?'<button class="pri" data-go="1">Abreise starten</button>':d.e?'<button data-m="new">Weiteren Tag nachtragen</button>':tr||(work&&d.ab)?'<button class="pri" data-q="e">Angekommen</button>':d.arr?`<button class="pri" data-q="k">Ankunft beim Kunden</button><button data-q="k" data-at="${esc(d.arr)}">War um ${esc(d.arr)}</button>`:`<button class="pri" data-q="${nx}">${esc(STEPS.find(x=>x[0]===nx)[1])}</button>`;
   if(hold)setHold(true);
-  $('zPause').hidden=!(d&&d.k&&!d.x);$('zPause').textContent=d&&d.ps?'Pause beenden':'Pause';$('zPause').setAttribute('aria-pressed',!!(d&&d.ps));
+  $('zPause').hidden=!(d&&d.k&&!d.x)||kind==='ab';$('zPause').textContent=d&&d.ps?'Pause beenden':'Pause';$('zPause').setAttribute('aria-pressed',!!(d&&d.ps));
   dn.textContent=(k===ymd(new Date())?'':deD(k)+': ')+status(d)+(d&&+d.p?', Pause '+d.p+' min':'')}
 const tags=(k,d)=>{const w=noon(k).getDay(),t=[];if(w===6)t.push('Samstag');if(w===0)t.push('Sonntag');const h=holiday(k,d);if(h)t.push(h);if(isTravel(d))t.push(TR[d.t]||'Reisetag');return t};
 function dayRow(e,k,d,showE){const c=calc(d);return`<li><button data-e="${esc(e.id)}" data-d="${k}"><span class="wd">${WD[noon(k).getDay()]}<b>${+k.slice(8)}.${+k.slice(5,7)}.</b></span><span class="tm">${!d.k&&!d.x?esc((d.s||'–')+' bis '+(d.e||'offen')):[d.s,d.k,d.x,d.e].map(x=>`<u>${esc(x||'–')}</u>`).join('')}${+d.p?` <span class="mut">Pause ${esc(d.p)}</span>`:''}${tags(k,d).map(t=>`<i class="tag">${esc(t)}</i>`).join('')}${showE?`<span class="mut">${esc(e.name)}</span>`:''}${d.n?`<span class="mut">${esc(d.n)}</span>`:''}</span><span class="hr${c.az>600?' over':''}"><b>${hm(c.az)}</b><span class="mut">R ${hm(c.rz)}</span></span></button></li>`}
@@ -267,7 +277,7 @@ function openEdit(eid,k){const e=ein(eid);if(!e)return;const d=k&&e.days[k]||{s:
     const n={s:$('ze_s').value,k:$('ze_k').value,x:$('ze_x').value,e:$('ze_e').value,p:Math.max(0,Math.round(+$('zeP').value||0)),n:$('zeN').value.trim()};
     if(!n.s&&!n.k&&!n.x&&!n.e){m.textContent='Bitte mindestens eine Uhrzeit eintragen.';return}
     if(!!n.k!==!!n.x&&n.e){m.textContent='Start und Ende beim Kunden gehören zusammen.';return}
-    const ty=$('zeR').value;if(TR[ty]){n.t=ty;n.r=true}else if(!!ty!==auto())n.r=!!ty;if($('zeF').checked)n.f=true;if(n.k&&n.x)n.pz=true;if(d.live&&!n.e)n.live=true;if(d.ps&&!n.x&&!n.e)n.ps=d.ps;
+    const ty=$('zeR').value;if(TR[ty]){n.t=ty;n.r=true}else if(!!ty!==auto())n.r=!!ty;if($('zeF').checked)n.f=true;if(n.k&&n.x)n.pz=true;if(d.live&&!n.e)n.live=true;if(d.ab&&n.x)n.ab=true;if(d.ps&&!n.x&&!n.e)n.ps=d.ps;
     if(D!==k&&e.days[D]){m.textContent='Für '+deD(D)+' gibt es in diesem Einsatz schon einen Eintrag.';return}
     const r=splitNight(n);if(r.err){m.textContent=r.err;return}
     if(r.b&&e.days[addDay(D,1)]&&addDay(D,1)!==k){m.textContent='Die Zeiten gehen über Mitternacht, aber für den Folgetag gibt es schon einen Eintrag.';return}
@@ -312,7 +322,7 @@ function wire(){
     for(const p of S.points)if(srcFor(p)===k&&nl(p.label)!==l){Z.map[nl(p.label)]='';const a=H.A(p.id);if(a.auto!=null&&a.text===a.auto){a.text='';delete a.auto}}
     if(l)Z.map[l]=k;save();const r=autofill();H.saveMeta();H.renderAll();$('zMsg').textContent=applyMsg(r)+' Die Zuordnung ist gemerkt.'};
   $('zAct').onchange=ev=>{kind=null;Z.act=ev.target.value||null;save();closeEdit();render()};
-  $('zBtns').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.m)openEdit(Z.act,null);else stamp(b.dataset.q,b.dataset.t)};
+  $('zBtns').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.m)openEdit(Z.act,null);else if(b.dataset.go)startLeave();else stamp(b.dataset.q,b.dataset.t,b.dataset.at)};
   $('zKind').onclick=ev=>{const b=ev.target.closest('[data-k]');if(b)setKind(b.dataset.k)};
   $('zAsk').onclick=ev=>{const b=ev.target.closest('[data-p]');if(b)setPause(b.dataset.p==='x'?$('zPin').value||NaN:b.dataset.p)};
   $('zMarks').onclick=ev=>{const b=ev.target.closest('[data-m]'),e=act();if(!b||!e)return;const k=openDay(e);openEdit(e.id,e.days[k]?k:null)};
