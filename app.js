@@ -291,17 +291,19 @@ async function setTemplate(name,bytes,wipe){
   for(const id in S.ans)if(!keep[id])await dropFiles(S.ans[id]);
   if(wipe){for(const k of['fa','ec'])for(const f of S.extra[k])queue(()=>kdel('x:'+f.id));S.extra={fa:[],ec:[]};S.job={kind:S.job.kind,name:''}}
   S.lang=docLang(xml);S.chaps=chapters(xml);if(wipe||name!==S.tplName)S.del=[];S.del=(S.del||[]).filter(c=>S.chaps.includes(c));S.tplName=name;S.points=pts;S.ans=keep;S.idx=0;tplBytes=bytes;await queue(()=>putB('dt:'+S.did,bytes));if(ZT)ZT.autofill();prefillAnl();saveMeta();return pts}
+const sumClean=c=>[[c.fields,'ausgefülltes Feld','ausgefüllte Felder'],[c.imgs,'Bild','Bilder'],[c.checks,'Häkchen','Häkchen']].filter(x=>x[0]).map(x=>x[0]+' '+(x[0]===1?x[1]:x[2])).join(', ');
 async function loadTpl(f){const msg=$('tplMsg');msg.textContent='Lese '+f.name+' …';$('cleanBox').innerHTML='';
-  try{const bytes=new Uint8Array(await f.arrayBuffer()),mode=docMode((await openDocx(bytes)).xml);
+  try{const raw=new Uint8Array(await f.arrayBuffer()),mode=docMode((await openDocx(raw)).xml);
+    // Ein neues Projekt beginnt immer mit einem leeren Dokument: alte Eintragungen werden beim Laden entfernt
+    const c=await cleanDocx(raw),tot=c.fields+c.checks+c.imgs,bytes=tot?c.bytes:raw;$('cleanHint').innerHTML='';
     // Checkliste oder Bereitschaft ersetzt nie einen angefangenen Bericht, sondern wird ein eigenes Dokument
     const md=k=>isForm(k)?'':k;
     if(!S.did||(S.points.length&&mode!==md(S.job.kind)))await newDoc({kind:mode||(add&&isForm(add.kind)?add.kind:null),eid:mode==='bereit'?null:S.eid,name:f.name,bytes});
     else{if(mode)S.job.kind=mode;await setTemplate(f.name,bytes,false)}
     add=null;const pts=S.points;if(!mode)await learn(f.name,bytes);
     msg.textContent=pts.length+' Punkte erkannt.';$('tpl').value='';renderAll();
-    const c=await cleanDocx(bytes);const tot=c.fields+c.checks+c.imgs;
-    $('cleanHint').innerHTML=tot?`<div class="card" style="margin-top:10px"><b>Das Dokument enthält bereits Eintragungen</b> – ${esc(c.fields)} ausgefüllte Felder, ${esc(c.imgs)} Bilder, ${esc(c.checks)} gesetzte Häkchen.<div class="row" style="margin-top:10px"><button class="pri" id="hClean">Jetzt bereinigen</button><button id="hKeep">So lassen</button></div></div>`:'';
-    if(tot){$('hClean').onclick=()=>openClean();$('hKeep').onclick=()=>$('cleanHint').innerHTML='';sayText('Das Dokument enthält bereits Eintragungen. Soll ich es bereinigen?')}
+    if(tot){$('cleanHint').innerHTML=`<div class="card" style="margin-top:10px"><b>Automatisch bereinigt</b><p class="mut" style="margin:6px 0">In der Datei standen schon Eintragungen: ${esc(sumClean(c))}. Du startest mit dem leeren Dokument, deine Datei selbst bleibt unverändert.</p><div class="row"><button class="pri" id="hOk">Leer weiter</button><button id="hBack">Eintragungen zurückholen</button></div></div>`;
+      const did=S.did;$('hOk').onclick=()=>{$('cleanHint').innerHTML='';renderCtx()};$('hBack').onclick=async()=>{if(S.did!==did)return;$('cleanHint').innerHTML='';try{await setTemplate(f.name,raw,false);msg.textContent='Eintragungen sind wieder da.';renderAll()}catch(e){msg.textContent=e.message}};sayText('In der Datei standen schon Eintragungen. Ich habe sie bereinigt.')}
     else{const cnt=t=>S.points.filter(p=>p.type===t).length;sayText('Ich habe das Dokument analysiert und '+S.points.length+' Punkte gefunden: '+[[cnt('text'),'Textfelder'],[cnt('img'),'Bildfelder'],[cnt('mess'),'Messwertfelder'],[cnt('check'),'Ankreuzfelder']].filter(x=>x[0]).map(x=>x[0]+' '+x[1]).join(', ')+'.'+(S.job.kind?'':' Ist das eine IBN, ein Serviceauftrag oder eine Wartung?'));if(!S.job.kind)reveal($('secJob'));else setTimeout(say,200)}
   }catch(e){msg.textContent=e.message}}
 $('tpl').onchange=ev=>{const f=ev.target.files[0];if(f)loadTpl(f)};
@@ -1133,7 +1135,7 @@ const LN={bericht_de:'Bericht Deutsch',bericht_en:'Bericht Englisch',wartung_de:
 async function learn(name,bytes,force){const {xml}=await openDocx(bytes);if(docMode(xml))return;const k='bericht_'+docLang(xml);if(LIB.items[k]&&!force)return;const c=await cleanDocx(bytes);await queue(()=>putB('lb:'+k,c.bytes));LIB.items[k]={name};await saveLib()}
 async function loadPack(file){const z=await JSZip.loadAsync(await file.arrayBuffer()),mf=z.file('manifest.json');let m=null;try{m=JSON.parse(await mf.async('string'))}catch(e){}
   if(!m||m.type!=='ims-vorlagen')throw new Error('„'+file.name+'“ ist kein Vorlagenpaket für diese App.');
-  for(const k in m.files){if(!/^[a-z_]{2,20}$/.test(k))continue;const f=z.file('files/'+k);if(!f)continue;const b=await f.async('uint8array');await queue(()=>putB('lb:'+k,b));LIB.items[k]={name:String(m.files[k])}}
+  for(const k in m.files){if(!/^[a-z_]{2,20}$/.test(k))continue;const f=z.file('files/'+k);if(!f)continue;let b=await f.async('uint8array');if(/\.(docx|dotx)$/i.test(m.files[k])){const c=await cleanDocx(b);if(c.fields+c.checks+c.imgs)b=c.bytes}await queue(()=>putB('lb:'+k,b));LIB.items[k]={name:String(m.files[k])}}
   if(m.profil)LIB.profil=m.profil;await saveLib();renderAll();return Object.keys(m.files).filter(k=>LN[k]).length+' Vorlagen sind jetzt fest in der App gespeichert.'}
 function renderLib(){$('libList').innerHTML=Object.keys(LN).map(k=>{const it=LIB.items[k];return`<li class="${it?'on':''}"><b>${LN[k]}</b><span>${esc(it?it.name:/^bericht/.test(k)?'fehlt, einmal unter „Dateien laden“ öffnen':'fehlt, Vorlagenpaket laden')}</span></li>`}).join('')}
 $('libFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const m=$('libMsg');m.textContent='Lese …';try{if(/\.(docx|dotx)$/i.test(f.name)){const b=new Uint8Array(await f.arrayBuffer());if(docMode((await openDocx(b)).xml))throw new Error('Checkliste und Bereitschaft kommen aus dem Vorlagenpaket.');await learn(f.name,b,true);m.textContent='Berichtsvorlage gespeichert.';renderAll()}else m.textContent=await loadPack(f)}catch(x){m.textContent=x.message}};

@@ -194,12 +194,15 @@ async function fillPdf(e,bytes){const P=PDFLib,N=x=>P.PDFName.of(x),doc=await P.
     if(!w)return fonts[n]={ref:helv.ref,w:b=>b.reduce((a,c)=>a+helv.widthOfTextAtSize(c>126&&c<161?'n':String.fromCharCode(c),1),0)};
     const fc=f.lookup(N('FirstChar'),P.PDFNumber).asNumber(),ws=w.asArray().map(x=>cx.lookup(x).asNumber());return fonts[n]={ref:dfs.get(N(n)),w:b=>b.reduce((a,c)=>a+(ws[c-fc]||0),0)/1000}};
   const inh=(d,k)=>{for(let i=0;d&&i<9;i++){const v=d.lookup(N(k));if(v!==undefined)return v;d=d.lookupMaybe(N('Parent'),P.PDFDict)}};
+  // Zeilen, die in einer schon ausgefüllten PDF standen, aber hier nicht mehr vorkommen, bleiben leer
+  const hatV=w=>{const V=inh(w,'V');return!!(V&&V.decodeText&&V.decodeText().trim())},alt=new Set();for(const pg of pages){const an=pg.node.Annots();if(an)for(const r of an.asArray()){const w=cx.lookup(r),T=w instanceof P.PDFDict&&inh(w,'T'),m=T&&T.decodeText&&/^(?:Datum|Start|StartKunde|EndeKunde|Ende)(\d+)$/.exec(T.decodeText());if(m&&hatV(w))alt.add(m[1])}}
+  const weg=(n,w)=>{const m=/^(?:Datum|Start|StartKunde|EndeKunde|Ende|Pause|AZ|RZ)(\d+)$/.exec(n);return m?alt.has(m[1]):/^SC_(Datum|Teilnehmer)/.test(n)&&hatV(w)};
   const F2=v=>String(+v.toFixed(3)),op=(pg,t)=>pg.node.addContentStream(cx.register(cx.stream(t))),keep=new Set();let id=0;
   for(const pg of pages){const an=pg.node.Annots();if(!an)continue;let out='';const rest=[];
     for(const ref of an.asArray()){const w=cx.lookup(ref);if(!(w instanceof P.PDFDict)||String(w.get(N('Subtype')))!=='/Widget'){rest.push(ref);continue}
       const T=inh(w,'T'),n=T?T.decodeText():'',ft=String(inh(w,'FT')),v=vals[n],flag=w.lookupMaybe(N('F'),P.PDFNumber);
-      if(ft==='/Sig'||(/^AN_/.test(n)&&(v==null||v===''||v==='Off'))){rest.push(ref);keep.add(n);continue}
-      if(flag&&flag.asNumber()&34||(/^[AR]ZSUMME$/.test(n)&&v===null))continue;
+      if(ft==='/Sig'||(/^AN_/.test(n)&&(v==null||v===''||v==='Off'))){if(ft==='/Tx'&&hatV(w)){for(let d=w,i=0;d&&i<9;i++){d.delete(N('V'));d=d.lookupMaybe(N('Parent'),P.PDFDict)}w.delete(N('AP'))}rest.push(ref);keep.add(n);continue}
+      if(ft==='/Tx'&&v==null&&weg(n,w))continue;if(flag&&flag.asNumber()&34||(/^[AR]ZSUMME$/.test(n)&&v===null))continue;
       const R=w.lookup(N('Rect'),P.PDFArray).asArray().map(x=>cx.lookup(x).asNumber()),x=Math.min(R[0],R[2]),y=Math.min(R[1],R[3]),bw=Math.abs(R[2]-R[0]),bh=Math.abs(R[3]-R[1]);
       if(ft==='/Tx'&&v!=null){const num=/^(AZ|RZ)(\d+|SUMME2?)$/.test(n),da=inh(w,'DA'),m=/\/([^\s]+)\s+([\d.]+)\s+Tf/.exec(da?da.decodeText():'')||['','Helv','8'],f=fontOf(m[1]),q=inh(w,'Q'),al=q?q.asNumber():0,ff=inh(w,'Ff'),multi=ff&&ff.asNumber()&4096;let fs=+m[2]||8;
         const txt=num?deN(v):String(v),lines=[];
@@ -268,7 +271,7 @@ function applyMsg(r){const S=H.S();if(!S.points.length)return H.S().did?'Einsatz
   if(!r.ziel)return'Einsatzdaten geladen, aber kein passendes Feld im Bericht erkannt. Ordne die Felder unten einmal zu.';
   return'Bericht gefüllt: '+r.n+(r.n===1?' Feld':' Felder')+' übernommen'+(r.kept?', '+r.kept+' eigene Eintragungen behalten':'')+'.'}
 
-async function importFiles(files){const msg=$('zMsg');let e=null,out='';const got=[];
+async function importFiles(files){const msg=$('zMsg');let e=null,out='';const got=[],voll=[];
   const fs=[...files].sort((a,b)=>/\.pdf$/i.test(a.name)-/\.pdf$/i.test(b.name));
   try{for(const f of fs){
       if(/\.xfdf$/i.test(f.name)||/xfdf|xml/.test(f.type)){if(f.size>5e6)throw new Error('Die XFDF-Datei ist zu groß.');
@@ -277,8 +280,8 @@ async function importFiles(files){const msg=$('zMsg');let e=null,out='';const go
         e=Z.list.find(q=>nr&&q.nr===nr);const days={};const own={};
         for(const n in x.fields){const m=/^(Datum|Start|StartKunde|EndeKunde|Ende|Pause|Checkbox)(\d+)$/.exec(n);if(m)(own[m[2]]=own[m[2]]||{})[m[1]]=x.fields[n];}
         for(const n in own){const o=own[n],m=/^(\d\d)\.(\d\d)\.(\d{4})$/.exec(o.Datum||'');if(!m)continue;const d={s:o.Start||'',k:o.StartKunde||'',x:o.EndeKunde||'',e:o.Ende||'',p:mins(o.Pause)||0,n:''};if(o.Checkbox&&o.Checkbox!=='Off')d.r=true;else if(isTravel(d))d.r=false;days[newKey(days,m[3]+'-'+m[2]+'-'+m[1])]=d}
-        const base=Object.fromEntries(Object.entries(x.fields).filter(([n])=>!/^(Datum|Start|StartKunde|EndeKunde|Ende|Pause|Checkbox|AZ|RZ)(\d+|SUMME2?)$|^SC_/.test(n)));
-        if(!e){e={id:uid(),nr,days:{},pdf:null};Z.list.unshift(e)}delete e.arch;
+        const base=Object.fromEntries(Object.entries(x.fields).filter(([n])=>!/^(Datum|Start|StartKunde|EndeKunde|Ende|Pause|Checkbox|AZ|RZ)(\d+|SUMME2?)$|^SC_/.test(n)).map(([n,v])=>[n,/^AN_/.test(n)?'':v])); // alte Stempel und Unterschriften nie übernehmen
+        if(!e){e={id:uid(),nr,days:{},pdf:null};Z.list.unshift(e);if(Object.keys(days).length)voll.push(e)}delete e.arch;
         e.fields=base;e.href=x.href;e.file=f.name;e.name=[nr,x.fields.ANLFIRMA].filter(Boolean).join(' ')||f.name;const have=new Set(Object.keys(e.days).map(dk));for(const k in days)if(!have.has(dk(k)))e.days[k]=days[k];if(!got.includes(e))got.push(e)}
       else if(/\.pdf$/i.test(f.name)){const base=q=>q.split(/[\\/]/).pop().toLowerCase(),t=(got.length>1||!e?[...got,...aktiv()].find(q=>(q.href&&base(q.href)===base(f.name))||(q.nr&&f.name.includes(q.nr))):null)||e||rep()||act();if(!t)throw new Error('Bitte zuerst die XFDF-Datei wählen, dann gehört die PDF zum richtigen Einsatz.');
         if(t.fields.ANLFIRMA&&!e&&t.nr&&/\d{8}/.test(f.name)&&!f.name.includes(t.nr))throw new Error('„'+f.name+'“ gehört nicht zu Einsatz '+t.nr+'.');
@@ -287,6 +290,8 @@ async function importFiles(files){const msg=$('zMsg');let e=null,out='';const go
         if(!orig)throw new Error('„'+f.name+'“ hat keine Formularfelder von IMS. Bitte lade den ursprünglichen Stundennachweis, nicht die fertige Kopie.');
         await H.queue(()=>H.putB('zp:'+t.id,b));t.pdf=f.name;if(!e)e=t;if(!got.includes(t))got.push(t);out='PDF gespeichert. '}
       else throw new Error('„'+f.name+'“ ist weder XFDF noch PDF.')}
+    // Schon ausgefüllter Arbeitsnachweis: Zeiten nur mit Zustimmung entfernen oder übernehmen
+    if(voll.length){const v=await H.ask('Es stehen schon Zeiten drin',`<ul>${voll.map(q=>`<li><b>${esc(q.name)}</b>: ${Object.keys(q.days).length===1?'1 Eintrag':Object.keys(q.days).length+' Einträge'}</li>`).join('')}</ul><p class="mut">Alte Stempel und Unterschriften sind schon entfernt. Deine Datei selbst bleibt unverändert.</p>`,[['leer','Leer anfangen','pri'],['zeiten','Zeiten übernehmen']]);if(!Z)return;if(v==='leer')for(const q of voll)q.days={}}
     if(got.length){Z.act=got[0].id;save();if(await H.assign(got.map(q=>q.id))){$('zMsg').textContent='Arbeitsnachweis geladen. Wähle oben noch die Sprache.';return}const r=autofill();r.n=filled();H.saveMeta();H.renderAll();$('zMsg').textContent=out+(got.length>1?got.length+' Arbeitsnachweise geladen. ':'')+applyMsg(r);await H.askOld(got.map(q=>q.id))}
   }catch(x){if(e)save();render();msg.textContent=x.message}}
 
