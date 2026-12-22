@@ -52,7 +52,11 @@ function splitNight(d){const ks=['s','k','x','e'],set=ks.filter(q=>d[q]);let cut
 let H=null,Z=null,view=null,edit=null,tick=null;
 const fresh=()=>({v:7,act:null,list:[],map:{},round:0});
 const save=()=>{const snap=JSON.parse(JSON.stringify(Z));H.queue(()=>H.putJ('zeit',snap))};
-const ein=id=>Z&&Z.list.find(e=>e.id===id)||null;
+// Gelöschte Stundennachweise bleiben nur mit ihren Tagen für die Monatsübersicht erhalten (arch)
+const alle=id=>Z&&Z.list.find(e=>e.id===id)||null,ein=id=>{const e=alle(id);return e&&!e.arch?e:null},aktiv=()=>Z?Z.list.filter(e=>!e.arch):[];
+function archive(id){const e=ein(id);if(!e)return;H.queue(()=>H.kdel('zp:'+id));
+  if(!Object.keys(e.days).length)Z.list=Z.list.filter(q=>q!==e);else{e.arch=true;e.pdf=null;e.href='';e.fields=Object.fromEntries(Object.entries(e.fields).filter(([k])=>/^(ANLFIRMA|ANLSTRASSE|ANLPLZORT|ANLLAND|SESERVICEEINSATZ)$/.test(k)));delete e.sc;delete e.fin}
+  if(Z.act===id)Z.act=aktiv()[0]&&aktiv()[0].id||null;save();render()}
 const act=()=>Z?ein(Z.act):null;
 const rep=()=>ein(H.S().eid);
 const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2);
@@ -135,7 +139,7 @@ const firstWork=e=>(daysOf(e).find(([,d])=>d.k&&!isTravel(d))||[])[0]||null;
 const scDue=e=>!!(e&&!e.sc&&Object.keys(e.fields).length&&firstWork(e));
 function scValues(e){const c=e.sc,o={};const t=src(e).tech;if(t)o.PVNAME=t;if(!c)return o;for(const k of c.kind)o[k]='Ja';c.q.forEach((v,i)=>{if(v)o[i<9?'SC_Quickcheck_0'+(i+1)+'_checkbox':'SC_Unterweisung_checkbox']='Ja'});o.SC_Teilnehmer_Firma_01_txt='IMS';o.SC_Datum_date=c.d;return o}
 let scQ=null,scK=null,scId=null;
-function renderSafe(){const e=act(),b=$('zSafe'),due=scDue(e);$('zDot').hidden=!Z.list.some(scDue);
+function renderSafe(){const e=act(),b=$('zSafe'),due=scDue(e);$('zDot').hidden=!aktiv().some(scDue);
   if(!e||(!due&&!e.sc)){b.hidden=true;b.innerHTML='';return}b.hidden=false;
   if(e.sc){const op=QC.filter((_,i)=>!e.sc.q[i]);b.className='card scok';b.innerHTML=`<span><b>Sicherheitscheck ${op.length?'gestempelt, '+op.length+' offen':'gestempelt'}</b><span class="mut">${esc(e.sc.name)}, ${esc(e.sc.d)}, ${esc(e.sc.t)} Uhr${op.length?'. Offen: '+esc(op.join('; ')):''}</span></span><button class="ghost sm" data-c="redo">Neu ausfüllen</button>`;return}
   b.className='card';
@@ -270,16 +274,16 @@ async function importFiles(files){const msg=$('zMsg');let e=null,out='';const go
         for(const n in x.fields){const m=/^(Datum|Start|StartKunde|EndeKunde|Ende|Pause|Checkbox)(\d+)$/.exec(n);if(m)(own[m[2]]=own[m[2]]||{})[m[1]]=x.fields[n];}
         for(const n in own){const o=own[n],m=/^(\d\d)\.(\d\d)\.(\d{4})$/.exec(o.Datum||'');if(!m)continue;const d={s:o.Start||'',k:o.StartKunde||'',x:o.EndeKunde||'',e:o.Ende||'',p:mins(o.Pause)||0,n:''};if(o.Checkbox&&o.Checkbox!=='Off')d.r=true;else if(isTravel(d))d.r=false;days[newKey(days,m[3]+'-'+m[2]+'-'+m[1])]=d}
         const base=Object.fromEntries(Object.entries(x.fields).filter(([n])=>!/^(Datum|Start|StartKunde|EndeKunde|Ende|Pause|Checkbox|AZ|RZ)(\d+|SUMME2?)$|^SC_/.test(n)));
-        if(!e){e={id:uid(),nr,days:{},pdf:null};Z.list.unshift(e)}
+        if(!e){e={id:uid(),nr,days:{},pdf:null};Z.list.unshift(e)}delete e.arch;
         e.fields=base;e.href=x.href;e.file=f.name;e.name=[nr,x.fields.ANLFIRMA].filter(Boolean).join(' ')||f.name;const have=new Set(Object.keys(e.days).map(dk));for(const k in days)if(!have.has(dk(k)))e.days[k]=days[k];if(!got.includes(e))got.push(e)}
-      else if(/\.pdf$/i.test(f.name)){const base=q=>q.split(/[\\/]/).pop().toLowerCase(),t=(got.length>1||!e?[...got,...Z.list].find(q=>(q.href&&base(q.href)===base(f.name))||(q.nr&&f.name.includes(q.nr))):null)||e||rep()||act();if(!t)throw new Error('Bitte zuerst die XFDF-Datei wählen, dann gehört die PDF zum richtigen Einsatz.');
+      else if(/\.pdf$/i.test(f.name)){const base=q=>q.split(/[\\/]/).pop().toLowerCase(),t=(got.length>1||!e?[...got,...aktiv()].find(q=>(q.href&&base(q.href)===base(f.name))||(q.nr&&f.name.includes(q.nr))):null)||e||rep()||act();if(!t)throw new Error('Bitte zuerst die XFDF-Datei wählen, dann gehört die PDF zum richtigen Einsatz.');
         if(t.fields.ANLFIRMA&&!e&&t.nr&&/\d{8}/.test(f.name)&&!f.name.includes(t.nr))throw new Error('„'+f.name+'“ gehört nicht zu Einsatz '+t.nr+'.');
         const b=new Uint8Array(await f.arrayBuffer());if(String.fromCharCode(...b.slice(0,4))!=='%PDF')throw new Error('„'+f.name+'“ ist keine PDF.');
         let orig=true;try{const q=(await PDFLib.PDFDocument.load(b,{ignoreEncryption:true,updateMetadata:false})).getForm();orig=!!q.getFieldMaybe('Datum1')}catch(x){orig=false}
         if(!orig)throw new Error('„'+f.name+'“ hat keine Formularfelder von IMS. Bitte lade den ursprünglichen Stundennachweis, nicht die fertige Kopie.');
         await H.queue(()=>H.putB('zp:'+t.id,b));t.pdf=f.name;if(!e)e=t;if(!got.includes(t))got.push(t);out='PDF gespeichert. '}
       else throw new Error('„'+f.name+'“ ist weder XFDF noch PDF.')}
-    if(got.length){Z.act=got[0].id;save();await H.assign(got.map(q=>q.id));const r=autofill();r.n=filled();H.saveMeta();H.renderAll();$('zMsg').textContent=out+(got.length>1?got.length+' Arbeitsnachweise geladen. ':'')+applyMsg(r)}
+    if(got.length){Z.act=got[0].id;save();await H.assign(got.map(q=>q.id));const r=autofill();r.n=filled();H.saveMeta();H.renderAll();$('zMsg').textContent=out+(got.length>1?got.length+' Arbeitsnachweise geladen. ':'')+applyMsg(r);await H.askOld(got.map(q=>q.id))}
   }catch(x){if(e)save();render();msg.textContent=x.message}}
 
 // ---------- Stempeln ----------
@@ -339,8 +343,8 @@ const kindNow=(e,d)=>{if(kind)return kind;if(d)return TR[d.t]?d.t:'w';const l=da
 
 // ---------- Anzeige ----------
 function render(){if(!H||!Z)return;renderCard();renderStamp();renderLand();renderSafe();renderDays();renderMonth()}
-function options(sel,empty){return(empty?`<option value="">${esc(empty)}</option>`:'')+Z.list.map(e=>`<option value="${esc(e.id)}"${e.id===sel?' selected':''}>${esc(e.name)}</option>`).join('')}
-function renderCard(){const e=rep(),S=H.S();$('zSel').innerHTML=options(S.eid,'Kein Einsatz');$('zSelWrap').hidden=!Z.list.length;$('zMapWrap').hidden=!e;$('zMsg').textContent='';$('zFiles').innerHTML=[['Einsatzdatei',e&&e.file&&e.href?e.file:''],['Stundennachweis',e&&e.pdf||''],[S.job.kind==='wartung'?'Checkliste':S.job.kind==='bereit'?'Formular':'Word-Bericht',S.tplName||'']].filter((_,i)=>S.job.kind!=='bereit'||i===2).map(([n,v])=>`<li class="${v?'on':''}"><b>${n}</b><span>${esc(v||'fehlt noch')}</span></li>`).join('');if(!e){$('zMap').innerHTML='';return}
+function options(sel,empty){return(empty?`<option value="">${esc(empty)}</option>`:'')+aktiv().map(e=>`<option value="${esc(e.id)}"${e.id===sel?' selected':''}>${esc(e.name)}</option>`).join('')}
+function renderCard(){const e=rep(),S=H.S();$('zSel').innerHTML=options(S.eid,'Kein Einsatz');$('zSelWrap').hidden=!aktiv().length;$('zMapWrap').hidden=!e;$('zMsg').textContent='';$('zFiles').innerHTML=[['Einsatzdatei',e&&e.file&&e.href?e.file:''],['Stundennachweis',e&&e.pdf||''],[S.job.kind==='wartung'?'Checkliste':S.job.kind==='bereit'?'Formular':'Word-Bericht',S.tplName||'']].filter((_,i)=>S.job.kind!=='bereit'||i===2).map(([n,v])=>`<li class="${v?'on':''}"><b>${n}</b><span>${esc(v||'fehlt noch')}</span></li>`).join('');if(!e){$('zMap').innerHTML='';return}
   const v=src(e),pts=S.points.filter(usable);
   $('zMap').innerHTML=Object.keys(SRC).filter(k=>v[k]&&(isW()||!/^(projanl|bez|monat|ortdatum)$/.test(k))).map(k=>{const t=pts.filter(p=>srcFor(p)===k);
     return`<li><div><span class="mut">${esc(SRC[k])}</span><b>${esc(v[k])}</b></div>${pts.length?`<select data-src="${k}" aria-label="Feld im Bericht für ${esc(SRC[k])}"><option value="">nicht übernehmen</option>${pts.map(p=>`<option value="${esc(nl(p.label))}"${p===t[0]?' selected':''}>→ ${esc(p.label)}</option>`).join('')}</select>`:''}</li>`}).join('')
@@ -395,7 +399,7 @@ function renderMonth(){const all=monthData();$('zmT').textContent=MON[view.getMo
   $('zmD').innerHTML=all.length?all.map(([e,,d,k])=>dayRow(e,k,d,true)).join(''):'<li class="mut" style="padding:10px 0">Keine Einträge in diesem Monat.</li>';$('zmC').disabled=!all.length}
 
 // ---------- Tag bearbeiten ----------
-function openEdit(eid,k){const e=ein(eid);if(!e)return;const d=k&&e.days[k]||{s:'',k:'',x:'',e:'',p:0,n:''};edit={eid,k};const box=$('zEdit');
+function openEdit(eid,k){const e=alle(eid);if(!e)return;const d=k&&e.days[k]||{s:'',k:'',x:'',e:'',p:0,n:''};edit={eid,k};const box=$('zEdit');
   const nk=k||ymd(new Date());
   box.innerHTML=`<div class="card"><h2>${k?'Tag bearbeiten':'Tag nachtragen'}</h2><div class="mut" style="margin-bottom:8px">${esc(e.name)}</div>
   <label for="zeD">Datum</label><input id="zeD" type="date" value="${dk(nk)}">
@@ -476,7 +480,7 @@ function wire(){
   $('zAdd').onclick=()=>act()&&openEdit(Z.act,null);
   $('zNew').onclick=()=>{if(!Z)return;const b=$('zNewBox');b.innerHTML='<div class="row" style="margin-top:8px"><input id="zNn" placeholder="Name, z. B. Werkstatt oder Kunde" style="flex:1 1 180px"><button class="pri" id="zNo">Anlegen</button></div>';$('zNn').focus();$('zNo').onclick=()=>{const n=$('zNn').value.trim();if(!n)return;const e={id:uid(),nr:'',name:n,fields:{},href:'',file:n,pdf:null,days:{}};Z.list.unshift(e);Z.act=e.id;save();b.innerHTML='';render()}};
   $('zDel').onclick=()=>{const e=act(),b=$('zDel');if(!e)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Mit '+Object.keys(e.days).length+' Tagen löschen?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Einsatz löschen'},5000);return}
-    delete b.dataset.sure;b.textContent='Einsatz löschen';Z.list=Z.list.filter(q=>q!==e);H.queue(()=>H.kdel('zp:'+e.id));Z.act=Z.list[0]&&Z.list[0].id||null;if(H.S().eid===e.id){H.S().eid=null;H.saveMeta()}save();closeEdit();render()};
+    delete b.dataset.sure;b.textContent='Einsatz löschen';Z.list=Z.list.filter(q=>q!==e);H.queue(()=>H.kdel('zp:'+e.id));Z.act=aktiv()[0]&&aktiv()[0].id||null;if(H.S().eid===e.id){H.S().eid=null;H.saveMeta()}save();closeEdit();render()};
   $('zFin').onclick=ev=>{const e=act();if(e&&ev.target.closest('[data-f]')){sign(e);save();renderDays()}};
   // Speichern gibt immer beide Dateien aus: XFDF und ausgefüllte PDF
   $('zX').onclick=async()=>{const e=act(),m=$('zWarn'),o=[[baseN(e)+'.xfdf',new Blob([buildXfdf(e)],{type:'application/vnd.adobe.xfdf'})]];let err='';
@@ -485,7 +489,7 @@ function wire(){
   $('zmP').onclick=()=>{if(!Z)return;view.setMonth(view.getMonth()-1);renderMonth()};$('zmN').onclick=()=>{if(!Z)return;view.setMonth(view.getMonth()+1);renderMonth()};
   $('zmC').onclick=async()=>{if(!Z)return;const m=$('zmM');m.textContent='';const o=landCount(monthData()).miss;if(o.length&&!$('zmC').dataset.sure){$('zmC').dataset.sure=1;m.textContent='Bei '+o.length+(o.length===1?' Einsatz':' Einsätzen')+' fehlt das Land. Wähle oben Inland oder Ausland. Nochmal tippen speichert trotzdem.';$('zmA').scrollIntoView({behavior:'smooth',block:'center'});return}
     delete $('zmC').dataset.sure;try{H.download('Arbeitszeit '+view.getFullYear()+'-'+pad(view.getMonth()+1)+'.xlsx',await xlsx())}catch(x){m.textContent='Fehler: '+x.message}};
-  $('zmA').onclick=ev=>{const b=ev.target.closest('[data-l]');if(b){delete $('zmC').dataset.sure;$('zmM').textContent='';setLand(ein(b.dataset.e),b.dataset.l==='in')}};
+  $('zmA').onclick=ev=>{const b=ev.target.closest('[data-l]');if(b){delete $('zmC').dataset.sure;$('zmM').textContent='';setLand(alle(b.dataset.e),b.dataset.l==='in')}};
   $('zLand').onclick=ev=>{const b=ev.target.closest('[data-l]'),e=act();if(!b||!e)return;if(b.dataset.l==='ask'){e.askLand=true;renderLand();return}setLand(e,b.dataset.l==='in',$('zLn').value.trim())};
   $('zRound').onchange=ev=>{if(!Z)return;Z.round=+ev.target.value;save()}}
 
@@ -507,6 +511,7 @@ return{
     view=new Date();view.setDate(1);$('zRound').value=String(Z.round||0);clearInterval(tick);tick=setInterval(()=>{if(Z&&!edit)renderStamp()},20000);render()},
   lock(){clearInterval(tick);Z=null;edit=null;scId=null;kind=null;undo=null;hold=false;clearTimeout(holdT);$('zSafe').innerHTML='';$('zSafe').hidden=true;$('zDot').hidden=true;$('hStat').hidden=true;for(const i of['zSel','zMap','zFiles','zTrace','zMarks','zLand','zmL','zmA','zAct','zBtns','zDays','zEdit','zmK','zmG','zmD','zNewBox','zFin'])$(i).innerHTML='';for(const i of['zMsg','zDay','zSum','zWarn','zStampMsg','zHow','zmM'])$(i).textContent='';$('zEdit').hidden=true},
   render(){render()},ein,src,daysOf,calc,isTravel,landOf,landName,cityLand,holiday:k=>holiday(k),deD,dk,addDay,mins,hhmm,hm,noon,
+  aktiv,archive,scDue,laeuft:e=>!!cur(e),
   setAct(id){if(Z&&ein(id)){Z.act=id;save();render()}},
   // Name des Arbeitsnachweises: PDF-Name ohne Endung, sonst Einsatzdatei ohne „_Daten“
   docName:e=>H.safeName(((e.pdf||e.href||e.file||e.name||'').split(/[\\/]/).pop()).replace(/\.(pdf|xfdf)$/i,'').replace(/_Daten$/i,'')),

@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.0.0 */
+/* IMS IBN & Bericht 2.1.0 */
 {
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -35,7 +35,7 @@ const cur=()=>S.points[S.idx];
 
 // ---------- Sperre ----------
 async function showLock(msg){
-  KEY=null;W_=null;SW=null;add=null;LIB={items:{},profil:null};docEdit=false;placeStep();if(ZT)ZT.lock();if(RK)RK.lock();stopRec();if(window.IMSWhisper)IMSWhisper.lock();try{speechSynthesis.cancel()}catch(e){}
+  KEY=null;closeDlg(null);W_=null;SW=null;add=null;LIB={items:{},profil:null};docEdit=false;placeStep();if(ZT)ZT.lock();if(RK)RK.lock();stopRec();if(window.IMSWhisper)IMSWhisper.lock();try{speechSynthesis.cancel()}catch(e){}
   S=fresh();tplBytes=null;for(const k in urls){URL.revokeObjectURL(urls[k]);delete urls[k]}
   ['thumbs','plist','pwBox','newBox','cleanBox','cleanHint','docView','docs','addBox','tripList','libList','mxBox','outDocs'].forEach(i=>$(i).innerHTML='');for(const k in rowsCache)delete rowsCache[k];for(const k in tplUrls){if(tplUrls[k])URL.revokeObjectURL(tplUrls[k]);delete tplUrls[k]}$('ans').value='';$('tpl').value='';
   document.body.classList.add('locked');
@@ -997,7 +997,7 @@ async function plan(){
   if(S.job.kind==='ibn'){dl.push(D.fa,D.ec);for(const [key,dir] of [['fa',D.fa],['ec',D.ec]])for(const f of S.extra[key]){const b=await getB('x:'+f.id);if(b)files.push({dir,name:uniq(dir,f.name),data:b})}}
   if(ZT)for(const f of await ZT.files()){const dir=D.zeit;if(!dl.includes(dir))dl.push(dir);files.push({dir,name:f.name,data:f.data})}
   return{n,dirs:dl,files}}
-async function writeZip({n,dirs,files}){const zz=new JSZip();const root=zz.folder(n);for(const d of dirs)root.folder(d);for(const f of files)(f.dir?root.folder(f.dir):root).file(f.name,f.data);
+async function writeZip({n,dirs,files}){zipTime();const zz=new JSZip();const root=zz.folder(n);for(const d of dirs)root.folder(d);for(const f of files)(f.dir?root.folder(f.dir):root).file(f.name,f.data);
   download(n+'.zip',await zz.generateAsync({type:'blob',compression:'DEFLATE'}));return n+'.zip'}
 // Kompletter Auftrag: bei einem Dokument wie bisher, bei mehreren je Dokument ein Unterordner, dazu der Reisekosten-Ordner
 async function planTrip(say){const t=trip(),parts=[],used=new Set();
@@ -1007,11 +1007,14 @@ async function planTrip(say){const t=trip(),parts=[],used=new Set();
     for(const d of p.dirs)out.dirs.push(n+'/'+d);for(const f of p.files)out.files.push({...f,name:!f.dir?n+extOf(f.name):f.name,dir:n+(f.dir?'/'+f.dir:'')})}}
   if(RK&&RK.started(t)){say('Erzeuge Reisekosten …');for(const f of await RK.files(t))out.files.push({...f,dir:'Reisekosten'+(f.dir?'/'+f.dir:'')});out.dirs.push('Reisekosten')}
   return out}
+// ZIP kennt keine Zeitzone: Ortszeit eintragen, sonst zeigt das iPhone eine Stunde zu wenig
+const zipTime=()=>{const d=new Date();JSZip.defaults.date=new Date(d.getTime()-d.getTimezoneOffset()*60000)};
 const canGo=()=>$('okChk').checked;
 $('okChk').onchange=()=>{$('bMake').disabled=!canGo();$('bDoc').disabled=!canGo()};
 $('bMake').onclick=async()=>{const msg=$('outMsg');if(!S.job.kind){msg.textContent='Bitte zuerst wählen: IBN oder Serviceauftrag.';askJob();return}
+  msg.textContent='';if(!await checkSave())return;
   $('bMake').disabled=true;msg.textContent='Erzeuge Word-Datei …';
-  try{flushMeta();await saveQ;const pl=await planTrip(t=>msg.textContent=t);msg.textContent='Packe ZIP-Datei …';const w=await writeZip(pl);msg.textContent='Gespeichert: '+w}
+  try{flushMeta();await saveQ;const pl=await planTrip(t=>msg.textContent=t);msg.textContent='Packe ZIP-Datei …';const w=await writeZip(pl),t=trip();if(t){t.saved=Date.now();saveW()}msg.textContent='Gespeichert: '+w}
   catch(e){msg.textContent='Fehler: '+e.message}$('bMake').disabled=!canGo()};
 $('bDoc').onclick=async()=>{const msg=$('outMsg');$('bDoc').disabled=true;msg.textContent='Erzeuge Word-Datei …';
   try{await saveQ;const {blob}=await buildDocx();const name=folderName()+'.docx';download(name,blob);msg.textContent='Gespeichert: '+name}catch(e){msg.textContent='Fehler: '+e.message}$('bDoc').disabled=!canGo()};
@@ -1028,7 +1031,7 @@ const saveW=()=>{if(!KEY||!W_)return;const o=JSON.parse(JSON.stringify(W_));queu
 const docBytes=async id=>(id&&await getB('dt:'+id))||await getB('tpl');
 const tripName=t=>{const n=safeName(t.name);if(n)return n;const e=tripEins(t).map(id=>ZT.ein(id)),k=[...new Set(e.map(x=>(ZT.src(x).firma||x.name).split(/\s+/).slice(0,2).join(' ')))];return safeName([t.docs.some(d=>d.kind==='bereit')?'Bereitschaft':'Auftrag',...e.map(x=>x.nr).filter(Boolean).slice(0,3),...k.slice(0,2)].join(' ')+(e.length?'':' '+today()))};
 const tripEins=t=>[...new Set(t.docs.map(d=>d.eid).filter(Boolean))].filter(id=>ZT&&ZT.ein(id));
-function syncDoc(){const d=docIdx();if(!d)return;const act=S.points.filter(q=>!isDel(q)&&(!q.opt||isDone(q)));const n={kind:S.job.kind,eid:S.eid,lang:S.lang,tpl:!!S.tplName,n:act.length,d:act.filter(isDone).length,name:S.job.name};
+function syncDoc(){const d=docIdx();if(!d)return;const act=S.points.filter(q=>!isDel(q)&&(!q.opt||isDone(q)));const fz=t=>S.points.filter(p=>p.type===t).length?S.points.filter(p=>p.type===t).reduce((a,p)=>a+((S.ans[p.id]||{}).files||[]).length,0):null;const n={pics:fz('img'),mess:S.points.some(p=>p.type==='mess')?S.points.filter(p=>p.type==='mess'&&isDone(p)).length:null,kind:S.job.kind,eid:S.eid,lang:S.lang,tpl:!!S.tplName,n:act.length,d:act.filter(isDone).length,name:S.job.name};
   if(Object.keys(n).some(k=>d[k]!==n[k])){Object.assign(d,n);saveW();renderTrip()}}
 async function loadTrips(){W_=await getJ('wsp');LIB={items:{},profil:null,...(await getJ('lib')||{})};
   if(!W_){const t=mkTrip();W_={v:1,act:t.id,list:[t],anl:{}};
@@ -1052,7 +1055,7 @@ async function delDoc(id){const t=trip(),cur0=id===S.did,m=cur0?S:await loadDocS
   t.docs=t.docs.filter(d=>d.id!==id);if(cur0){clearTimeout(mt);S=blankS();tplBytes=null;resetOut()}
   if(cur0&&t.docs[0])await openDoc(t.docs[0].id);else if(cur0)await queue(()=>putJ('meta',snapS()));queue(()=>kdel('doc:'+id));queue(()=>kdel('dt:'+id));saveW();renderAll()}
 async function openTrip(id){await storeCur();W_.act=id;add=null;const t=trip();if(t.docs[0]){S=blankS();await openDoc(t.docs[0].id)}else{S=blankS();tplBytes=null;resetOut();await queue(()=>putJ('meta',snapS()))}saveW();$('tripList').innerHTML='';renderAll();view('fill')}
-async function newTrip(){if(trip()&&!trip().docs.length&&!Object.keys(trip().rk).length){view('fill');renderAll();return}const t=mkTrip();W_.list.unshift(t);await openTrip(t.id);sayText('Was steht an? IBN, Service, Wartung oder Bereitschaft?')}
+async function newTrip(still){if(trip()&&!trip().docs.length&&!Object.keys(trip().rk).length){view('fill');renderAll();return}const t=mkTrip();W_.list.unshift(t);await openTrip(t.id);if(!still)sayText('Was steht an? IBN, Service, Wartung oder Bereitschaft?')}
 async function delTrip(){const t=trip();for(const d of [...t.docs].reverse())await delDoc(d.id);if(RK)for(const f of RK.fileIds(t))queue(()=>kdel('x:'+f));W_.list=W_.list.filter(x=>x!==t);if(!W_.list.length)W_.list.push(mkTrip());await openTrip(W_.list[0].id)}
 // Funktion mit einem anderen Dokument des Auftrags ausführen, ohne die Anzeige zu wechseln
 async function withDoc(id,fn){if(id===S.did){if(ZT&&ZT.autofill()?.n)flushMeta();return fn()}const S0=S,t0=tplBytes;clearTimeout(mt);SW={S:S0};try{const n=await loadDocState(id);S=n;tplBytes=S.tplName?await getB('dt:'+id):null;if(ZT)ZT.autofill();return await fn()}finally{SW=null;if(KEY){S=S0;tplBytes=t0}}}
@@ -1084,7 +1087,11 @@ async function makeDocs(lang){const a=add;add=null;const L=a.kind==='bereit'?[nu
   if(a.kind==='bereit'){const i=S.points.findIndex(isZeitraum);if(i>=0)go(i)}else if(a.kind==='wartung'){if(S.points.length)go(0);if(!S.eid)$('tplMsg').textContent='Lade jetzt den Arbeitsnachweis (XFDF und PDF), dann werden Kunde und Nummern eingetragen.'}else if(S.points.length)reveal($('ctx'))}
 // Geladene Arbeitsnachweise zuordnen: erst dem offenen Dokument ohne Einsatz, dann je Einsatz ein eigenes Dokument
 const artKind=e=>{const t=ZT.src(e).art;return/wartung|maintenance/i.test(t)?'wartung':/inbetrieb|commission|\bibn\b/i.test(t)?'ibn':/service|störung|reparatur|repair/i.test(t)?'service':null};
-async function assign(ids){const t=trip();for(const id of ids){const have=t.docs.find(d=>d.eid===id);if(have){if(ids.length===1)await openDoc(have.id);continue}
+async function assign(ids){
+  // Neuer Arbeitsnachweis, obwohl der Auftrag schon einen hat: gleicher Auftrag oder neues Projekt?
+  {const t=trip(),have=tripEins(t),neu=ids.filter(id=>!have.includes(id));if(have.length&&neu.length&&!t.docs.some(d=>d.kind==='bereit')){const n=neu.map(id=>ZT.ein(id).name).join(', ');
+    if(await ask('Neues Projekt?',`<p>Der Arbeitsnachweis <b>${esc(n)}</b> ist neu. Offen ist gerade <b>${esc(tripName(t))}</b>.</p>`,[['neu','Neues Projekt starten','pri'],['dazu','Weitere Anlage im selben Auftrag']])!=='dazu')await newTrip(true)}}
+  const t=trip();for(const id of ids){const have=t.docs.find(d=>d.eid===id);if(have){if(ids.length===1)await openDoc(have.id);continue}
     if(!t.docs.length){add={kind:null,...add};add.eins=[...new Set([...(add.eins||[]),id])];continue}
     if(S.did&&!S.eid&&S.job.kind!=='bereit'){S.eid=id;prefillAnl();continue}
     const free=t.docs.find(d=>!d.eid&&d.kind!=='bereit'&&d.id!==S.did);if(free){await openDoc(free.id);S.eid=id;ZT.autofill();continue}
@@ -1092,6 +1099,39 @@ async function assign(ids){const t=trip();for(const id of ids){const have=t.docs
     if(!last&&ls.length>1){add={kind:k,eins:[...(add&&add.eins||[]),id],mixed:!!(add&&add.kind&&add.kind!==k)};continue}await newDoc({kind:k,lang:l,eid:id})}
   if(add&&!add.kind&&add.eins.length){const k=[...new Set(add.eins.map(id=>artKind(ZT.ein(id))))];if(k.length===1&&k[0])add.hint=k[0]}
   saveMeta()}
+// ---------- Rückfragen ----------
+let dlgRes=null;
+function closeDlg(v){const d=$('dlg');d.hidden=true;$('dlgIn').innerHTML='';const r=dlgRes;dlgRes=null;if(r)r(v)}
+function ask(title,html,btns){closeDlg(null);$('dlgIn').innerHTML=`<h2 id="dlgT">${esc(title)}</h2>${html}<div class="db">${btns.map(([v,l,c])=>`<button data-v="${v}" class="${c||''}">${esc(l)}</button>`).join('')}</div>`;$('dlg').hidden=false;$('dlgIn').querySelector('button').focus({preventScroll:true});return new Promise(r=>dlgRes=r)}
+$('dlg').onclick=e=>{const b=e.target.closest('[data-v]');if(b)closeDlg(b.dataset.v)};
+// Neues Projekt mit neuem Stundennachweis: fragen, ob die alten gelöscht werden sollen
+async function askOld(neu){const t=trip();if(!t)return;const mine=new Set([...tripEins(t),...(add&&add.eins||[]),...neu,...(t.keep||[])]),old=ZT.aktiv().filter(e=>!mine.has(e.id)&&Object.keys(e.fields).length);if(!old.length)return;
+  const tr=W_.list.filter(x=>x!==t&&x.docs.some(d=>old.some(e=>e.id===d.eid))),open=tr.filter(x=>!x.saved),one=old.length===1;
+  const v=await ask(one?'Alten Stundennachweis löschen?':'Alte Stundennachweise löschen?',`<ul>${old.map(e=>`<li><b>${esc(e.name)}</b></li>`).join('')}</ul><p class="mut">Deine Zeiten und Reisetage bleiben in der Monatsübersicht erhalten.${tr.length?' Reisekosten zu diesem Auftrag kannst du nach dem Löschen nicht mehr erstellen.':''}</p>${open.length?`<p class="note">Noch nicht als Auftragsordner gespeichert: ${open.map(x=>esc(tripName(x))).join(', ')}</p>`:''}`,
+    [['nein','Behalten','pri'],['ja',one?'Stundennachweis löschen':'Stundennachweise löschen'],...(tr.length?[['alles','Auch Berichte und Reisekosten dazu löschen']]:[])]);
+  if(!v||!KEY)return;if(v==='nein'){t.keep=[...new Set([...(t.keep||[]),...old.map(e=>e.id)])];saveW();return}
+  const act=W_.act;for(const x of tr)if(!x.name)x.name=tripName(x);for(const e of old)ZT.archive(e.id);
+  if(v==='alles'){const ids=new Set(old.map(e=>e.id));for(const x of tr){if(x.docs.some(d=>d.eid&&!ids.has(d.eid)&&ZT.ein(d.eid)))continue;await dropTrip(x)}}
+  W_.act=act;saveW();renderAll();$('zMsg').textContent=(one?'Alter Stundennachweis':'Alte Stundennachweise')+' gelöscht'+(v==='alles'?', Berichte und Reisekosten dazu auch':'')+'.'}
+// Auftrag löschen, der gerade nicht geöffnet ist
+async function dropTrip(t){for(const d of t.docs){const m=await loadDocState(d.id);await dropFiles({files:Object.values(m.ans||{}).flatMap(a=>a.files||[])});for(const k of['fa','ec'])for(const f of (m.extra||{})[k]||[])queue(()=>kdel('x:'+f.id));queue(()=>kdel('doc:'+d.id));queue(()=>kdel('dt:'+d.id))}
+  if(RK)for(const f of RK.fileIds(t))queue(()=>kdel('x:'+f));W_.list=W_.list.filter(x=>x!==t)}
+// Was fehlt noch, bevor der Auftragsordner gespeichert wird? [Text, Ziel, Dokument]
+function missing(){const t=trip(),L=[],many=t.docs.length>1;
+  if(RK&&tripEins(t).length)for(const m of RK.missing(t))L.push([m,'rk']);
+  for(const d of t.docs){const e=d.eid&&ZT.ein(d.eid),n=many?(KN[d.kind]||'Bericht')+(e&&e.nr?' '+e.nr:'')+': ':'',add=(x,v)=>L.push([n+x,v,d.id]);
+    if(!d.tpl){add('Vorlage fehlt','fill');continue}
+    if(d.kind!=='bereit'){if(!e||!Object.keys(e.fields).length)add('Stundennachweis fehlt','fill');else{if(!e.pdf)add('PDF des Stundennachweises fehlt, es gibt nur die XFDF','fill');
+        if(!Object.keys(e.days).length)add('Im Stundennachweis sind keine Zeiten eingetragen','time');else{if(ZT.laeuft(e))add('Die Stempeluhr läuft noch','time');else if(!e.fin)add('Deine Unterschrift im Stundennachweis fehlt','time');if(ZT.scDue(e))add('Sicherheitscheck ist noch offen','time')}}
+      if(d.pics===0)add('Keine Bilder hinzugefügt','fill');if(d.mess===0)add('Keine Messwerte hinzugefügt','fill')}
+    const o=(d.n||0)-(d.d||0);if(o>0)add(o===1?'1 Punkt ist noch leer':o+' Punkte sind noch leer','fill')}
+  return L}
+// true = speichern, sonst zurück oder direkt zur fehlenden Stelle
+async function checkSave(){syncDoc();const L=missing();if(!L.length)return true;
+  const v=await ask('Bist du sicher? Es fehlt noch etwas','<p class="mut">Tippe auf einen Punkt, um ihn zu ergänzen.</p><div class="dl">'+L.map(([x],i)=>`<button data-v="${i}"><span>${esc(x)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`).join('')+'</div>',[['x','Zurück','pri'],['ok','Trotzdem speichern']]);
+  if(v==='ok')return true;const m=L[+v];if(v==null||v==='x'||!m)return false;if(m[2]&&m[2]!==S.did)await openDoc(m[2]);
+  if(m[1]==='time'&&S.eid)ZT.setAct(S.eid);if(m[1]!=='fill'){view(m[1]);return false}
+  const want=/Bilder/.test(m[0])?'img':/Messwerte/.test(m[0])?'mess':'';if(/Stundennachweis|Vorlage/.test(m[0])){ctxOpen=true;renderCtx();reveal($('ctx'))}else{const j=want?S.points.findIndex(p=>p.type===want):openFrom(0);if(j>=0)go(j);else view('fill')}return false}
 const KBTN=[['ibn','IBN','Inbetriebnahme'],['service','Service','Serviceauftrag'],['wartung','Wartung','Checkliste'],['bereit','Bereitschaft','Rufbereitschaft']];
 function renderTrip(){const t=trip();if(!t)return;const n=t.docs.length,ask=!n||add;
   $('tripT').innerHTML=n?`<b>${esc(n>1?tripName(t):'Dokumente')}</b>`:'<b>Was steht an?</b>';
@@ -1147,7 +1187,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   setInterval(()=>reg.update().catch(()=>{}),6*3600*1000)}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(window.__updReq){window.__updReq=false;location.reload()}})}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-if(ZT)ZT.attach({getJ,putJ,getB,putB,kdel,queue,S:()=>S,A,saveMeta,renderAll,download,downloadAll,safeName,loadTpl,view,assign,loadPack,profil:()=>LIB.profil});
-if(RK)RK.attach({getB,putB,kdel,queue,trip,tripEins,saveW:()=>{saveW();renderOut()},saved:()=>saveQ,lib:libGet,profil:()=>LIB.profil,download,safeName,toJpeg,uid,pdfSafe,view,KN,isIOS});
+if(ZT)ZT.attach({getJ,putJ,getB,putB,kdel,queue,S:()=>S,A,saveMeta,renderAll,download,downloadAll,safeName,loadTpl,view,assign,askOld,loadPack,profil:()=>LIB.profil});
+if(RK)RK.attach({getB,putB,kdel,queue,trip,tripEins,saveW:()=>{saveW();renderOut()},saved:()=>saveQ,lib:libGet,profil:()=>LIB.profil,download,safeName,toJpeg,uid,pdfSafe,view,KN,isIOS,zipTime});
 showLock();
 }

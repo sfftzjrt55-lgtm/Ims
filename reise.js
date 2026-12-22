@@ -126,7 +126,7 @@ function wire(){const b=$('rkBox');
     if(d.fx){const L=d.fx==='x'?r.x:r.q[+d.fx].files,f=L.splice(+d.j,1)[0];if(f)H.queue(()=>H.kdel('x:'+f.id));return done(true)}
     if(d.ers){const q=r.q[+d.ers],s=sumOf(q);q.ers={b:s?eur(s):'',g:plain(q.a)+(val(r,a,'ziel')?' '+val(r,a,'ziel'):''),d:today()};return done(true)}
     if(d.ex){r.q[+d.ex.slice(1)].ers=null;return done(true)}
-    if(x.id==='rkSave'){const m=$('rkMsg');x.disabled=true;m.textContent='Erzeuge Reisekosten …';try{await H.saved();const G=groups(t).length,fs=await files(t),z=new JSZip(),n=G>1?'Reisekosten '+Z.docName(a.E[0])+' und '+(G-1)+' weitere':nameOf(a.E),root=z.folder(n);for(const f of fs)(f.dir?root.folder(f.dir):root).file(f.name,f.data);H.download(n+'.zip',await z.generateAsync({type:'blob',compression:'DEFLATE'}));m.textContent='Gespeichert: '+n+'.zip'}catch(q){m.textContent='Fehler: '+q.message}x.disabled=false}});
+    if(x.id==='rkSave'){const m=$('rkMsg');x.disabled=true;m.textContent='Erzeuge Reisekosten …';try{await H.saved();const G=groups(t).length,fs=await files(t),z=(H.zipTime(),new JSZip()),n=G>1?'Reisekosten '+Z.docName(a.E[0])+' und '+(G-1)+' weitere':nameOf(a.E),root=z.folder(n);for(const f of fs)(f.dir?root.folder(f.dir):root).file(f.name,f.data);H.download(n+'.zip',await z.generateAsync({type:'blob',compression:'DEFLATE'}));m.textContent='Gespeichert: '+n+'.zip'}catch(q){m.textContent='Fehler: '+q.message}x.disabled=false}});
   const inputs=(e,fin)=>{const x=e.target,c=ctx();if(!c)return;const{r,a}=c,d=x.dataset,mark=bad=>x.classList.toggle('miss',!!bad);
     if(x.id==='rkBem'){r.bem=x.value;return done()}
     if(d.f){if(x.value===String(a.o[d.f]??''))delete r.ov[d.f];else r.ov[d.f]=x.value;if(d.f==='region'&&fin)return done(true);mark(!x.value&&a.info.miss.includes(d.f));done();return tail(c)}
@@ -220,5 +220,7 @@ async function files(t){const G=groups(t),out=[];for(const g of G){const r=t.rk[
   return out}
 return{attach(h){H=h;wire()},render(){try{render()}catch(e){const b=$('rkBox');if(b)b.textContent='Reisekosten: '+e.message}},lock(){sel=null;openAuto=false;arts=null;kzMem='';const b=$('rkBox');if(b)b.innerHTML=''},files,
   started:t=>!!t&&groups(t).some(g=>t.rk[g.key]),state(t){const n=groups(t).reduce((s,g)=>s+(t.rk[g.key]?openItems(t,g,t.rk[g.key],auto(t,g)).length:1),0);return n?n+(n===1?' Angabe offen':' Angaben offen'):'vollständig'},
+  // Fehlendes für die Rückfrage beim Speichern
+  missing:t=>{const G=groups(t);return G.flatMap(g=>{const n=G.length>1?'Reisekosten '+(Z.ein(g.eins[0]).nr||'')+' ':'Reisekosten ',r=t.rk[g.key];if(!r)return[n+'noch nicht ausgefüllt'];const o=openItems(t,g,r,auto(t,g));return o.length?[n+'unvollständig: '+o.join(', ')]:[]})},
   fileIds:t=>Object.values(t.rk).flatMap(r=>[...r.x,...r.q.flatMap(q=>q.files)]).map(f=>f.id),_auto:auto,_groups:groups};
 })();

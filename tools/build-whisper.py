@@ -57,7 +57,7 @@ open(ix, 'w', encoding='utf-8').write(h)
 sw = os.path.join(ROOT, 'sw.js')
 w = open(sw, encoding='utf-8').read()
 ver = sha(b''.join(open(os.path.join(ROOT, f), 'rb').read() for f in ('index.html', 'app.js', 'zeit.js', 'reise.js', 'whisper.js')))[:10]
-w = re.sub(r"const CACHE = '[^']*';", f"const CACHE = 'ims-ibn-2.0.0-{ver}';", w)
+w = re.sub(r"const CACHE = '[^']*';", f"const CACHE = 'ims-ibn-2.1.0-{ver}';", w)
 open(sw, 'w', encoding='utf-8').write(w)
 
 for k, v in man.items():

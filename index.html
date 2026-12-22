@@ -267,6 +267,12 @@ details.help{margin:0 0 8px 34px}details.help summary{cursor:pointer;color:var(-
 #secOut .row button{flex:1 1 180px}
 .okbox{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:12px;background:var(--card2);margin:12px 0;color:var(--ink);font-size:15px;font-weight:500}
 progress{accent-color:var(--acc)}
+/* Rückfragen */
+#dlg{position:fixed;inset:0;z-index:25;background:rgba(3,14,20,.6);display:flex;align-items:flex-end;justify-content:center;padding:12px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#dlgIn{width:min(520px,100%);max-height:86dvh;overflow:auto;background:var(--card);border-radius:18px;padding:18px 16px 16px}
+#dlgIn p{margin:0 0 10px}#dlgIn ul{margin:0 0 10px;padding-left:20px}
+#dlgIn .db{display:grid;gap:8px;margin-top:14px}#dlgIn .db button{min-height:50px;font-size:16px}
+.dl button{width:100%;justify-content:space-between;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 2px;min-height:46px;font-weight:500;line-height:1.3}.dl svg{color:var(--mut)}
 /* Auftrag: Dokumente und Modi */
 .docs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:8px -12px 0;padding:0 12px}.docs:empty{display:none}
 .docs::-webkit-scrollbar{display:none}
@@ -518,13 +524,14 @@ progress{accent-color:var(--acc)}
   <button data-v="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4"/></svg>Mehr</button>
 </nav>
 <div id="saveBar" hidden role="dialog" aria-label="Datei sichern"><span>Bereit: <b id="saveName"></b></span><button class="pri" id="saveGo">Sichern oder teilen</button><button id="saveX" aria-label="Schließen">✕</button></div>
+<div id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT"><div id="dlgIn"></div></div>
 <div id="updBar" hidden role="dialog" aria-label="Update"><span>Eine neue Version der App ist bereit.</span><button class="pri" id="updGo">Jetzt aktualisieren</button></div>
 
 <script src="jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG"></script>
 <script src="pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"></script>
 <script src="whisper.js" integrity="sha384-oGwYoktw+Jx/++8TYSCw8tddPFXFssy6KGuc58Y06DWuHX3BsQqS9BwL1U2V9oFS"></script>
-<script src="zeit.js" integrity="sha384-3cSWgdAJYOut0RI7iCPGQrOP47P7qsxush8ba0cyaXq4wufIZX3jW0RfiL+7+mus"></script>
-<script src="reise.js" integrity="sha384-BGK0s08DfLC8XZw/MhmS4pMoNMmwRk1/pX3q4jvmQHd8R5Wq8d5/+3GKBJEHnHZN"></script>
-<script src="app.js" integrity="sha384-+lSPKqsLRBuEPP3C06WPB374FOvVoG0k17i8mhA9gIJTDHB4lnM89432Sy4XdoxJ"></script>
+<script src="zeit.js" integrity="sha384-wpZiKFdyGhtw2rQZ9DRQoMlQEtBQ6JUJ2O8oUmPhXblu8nVZ9rIl4MxH7QqWqJrQ"></script>
+<script src="reise.js" integrity="sha384-ise0ptVibMlmRHlkiB1QiziFb/Kym2XpZTiAHpMR5zSEvy9eX/DYxF7f0suIJ73j"></script>
+<script src="app.js" integrity="sha384-bPMht1/im1sctTcsToq6HBjdqWyziX4gSxZ6cELtVhyCdhySM9aV9ZO9wLLXVQx6"></script>
 </body>
 </html>
