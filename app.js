@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.1.0 */
+/* IMS IBN & Bericht 2.2.0 */
 {
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1042,7 +1042,7 @@ async function loadTrips(){W_=await getJ('wsp');LIB={items:{},profil:null,...(aw
   if(S.tplName&&tplBytes&&isForm(S.job.kind))try{await learn(S.tplName,tplBytes)}catch(e){}}
 async function storeCur(){clearTimeout(mt);if(!KEY||!S.did)return;syncDoc();const o=snapS();delete o.set;await queue(()=>putJ('doc:'+o.did,o))}
 async function loadDocState(id){const m=await getJ('doc:'+id);return{...fresh(),...(m||{}),set:S.set,did:id}}
-async function openDoc(id){if(id===S.did)return;closeSheet();stopRec();await storeCur();const n=await loadDocState(id);S=n;tplBytes=S.tplName?await getB('dt:'+id):null;lastCur='';ctxOpen=false;resetOut();await queue(()=>putJ('meta',snapS()));if(ZT)ZT.autofill();saveMeta();renderAll()}
+async function openDoc(id){if(id===S.did)return;closeSheet();stopRec();await storeCur();const n=await loadDocState(id);S=n;tplBytes=S.tplName?await getB('dt:'+id):null;lastCur='';ctxOpen=false;resetOut();await queue(()=>putJ('meta',snapS()));if(ZT){ZT.autofill();if(S.eid)ZT.setAct(S.eid)}saveMeta();renderAll()}
 const blankS=()=>({...fresh(),set:S.set});
 function resetOut(){$('okChk').checked=false;$('bMake').disabled=true;$('bDoc').disabled=true;$('outMsg').textContent='';for(const i of['cleanHint','cleanBox','docView'])$(i).innerHTML='';$('tplMsg').textContent=''}
 // Dokument anlegen; Vorlage kommt aus dem festen Vorrat, wenn vorhanden
@@ -1075,9 +1075,12 @@ $('libFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
 // ---------- Modus wählen ----------
 // add: {kind, eins:[Einsatz-IDs]} – Auswahl läuft, Sprache fehlt noch
 const langsOf=k=>['de','en'].filter(l=>LIB.items[tplKey(k,l)]);
+// Weiteres Dokument: immer erst fragen, welcher Arbeitsnachweis dazugehört
+const needSrc=()=>!!(add&&add.kind&&add.kind!=='bereit'&&!add.src&&!(add.eins&&add.eins.length)&&trip().docs.length);
 async function pickKind(k){if(S.did&&S.points.length&&!S.job.kind&&isForm(k)){setJob(k);add=null;renderAll();return}
   const t=trip();if(k==='bereit'&&t.docs.some(d=>d.kind==='bereit')){add=null;await openDoc(t.docs.find(d=>d.kind==='bereit').id);return}
-  add={eins:add&&add.eins&&add.eins.length?add.eins:tripEins(t).slice(-1),...add,kind:k};if(!(add.eins||[]).length)add.eins=S.eid?[S.eid]:[];
+  add={...add,eins:add&&add.eins||[],kind:k};
+  if(needSrc()){renderTrip();sayText('Welcher Arbeitsnachweis gehört dazu?');return}
   if(k==='bereit')return LIB.items.bereit?makeDocs(null):renderTrip();
   const l=langsOf(k);if(l.length&&l.length<2)return makeDocs(l[0]);
   renderTrip();if(l.length)sayText(k==='wartung'?'Checkliste auf Deutsch oder Englisch?':'Bericht auf Deutsch oder Englisch?')}
@@ -1088,8 +1091,10 @@ async function makeDocs(lang){const a=add;add=null;const L=a.kind==='bereit'?[nu
 // Geladene Arbeitsnachweise zuordnen: erst dem offenen Dokument ohne Einsatz, dann je Einsatz ein eigenes Dokument
 const artKind=e=>{const t=ZT.src(e).art;return/wartung|maintenance/i.test(t)?'wartung':/inbetrieb|commission|\bibn\b/i.test(t)?'ibn':/service|störung|reparatur|repair/i.test(t)?'service':null};
 async function assign(ids){
+  // Nachweis für ein weiteres Dokument geladen: keine Frage nach neuem Projekt, direkt weiter mit der Sprache
+  if(add&&add.kind&&add.kind!=='bereit'&&trip().docs.length){add.eins=[...new Set(ids)];add.src=true;await pickKind(add.kind);return!!add}
   // Neuer Arbeitsnachweis, obwohl der Auftrag schon einen hat: gleicher Auftrag oder neues Projekt?
-  {const t=trip(),have=tripEins(t),neu=ids.filter(id=>!have.includes(id));if(have.length&&neu.length&&!t.docs.some(d=>d.kind==='bereit')){const n=neu.map(id=>ZT.ein(id).name).join(', ');
+  {const t=trip(),have=tripEins(t),neu=ids.filter(id=>!have.includes(id));if(have.length&&neu.length&&!(S.did&&!S.eid&&S.job.kind)&&!t.docs.some(d=>d.kind==='bereit')){const n=neu.map(id=>ZT.ein(id).name).join(', ');
     if(await ask('Neues Projekt?',`<p>Der Arbeitsnachweis <b>${esc(n)}</b> ist neu. Offen ist gerade <b>${esc(tripName(t))}</b>.</p>`,[['neu','Neues Projekt starten','pri'],['dazu','Weitere Anlage im selben Auftrag']])!=='dazu')await newTrip(true)}}
   const t=trip();for(const id of ids){const have=t.docs.find(d=>d.eid===id);if(have){if(ids.length===1)await openDoc(have.id);continue}
     if(!t.docs.length){add={kind:null,...add};add.eins=[...new Set([...(add.eins||[]),id])];continue}
@@ -1098,7 +1103,7 @@ async function assign(ids){
     const last=[...t.docs].reverse().find(d=>d.kind&&d.kind!=='bereit'),k=artKind(ZT.ein(id))||(last?last.kind:'service'),ls=langsOf(k),l=last&&ls.includes(last.lang)?last.lang:ls[0];
     if(!last&&ls.length>1){add={kind:k,eins:[...(add&&add.eins||[]),id],mixed:!!(add&&add.kind&&add.kind!==k)};continue}await newDoc({kind:k,lang:l,eid:id})}
   if(add&&!add.kind&&add.eins.length){const k=[...new Set(add.eins.map(id=>artKind(ZT.ein(id))))];if(k.length===1&&k[0])add.hint=k[0]}
-  saveMeta()}
+  saveMeta();return false}
 // ---------- Rückfragen ----------
 let dlgRes=null;
 function closeDlg(v){const d=$('dlg');d.hidden=true;$('dlgIn').innerHTML='';const r=dlgRes;dlgRes=null;if(r)r(v)}
@@ -1142,7 +1147,9 @@ function renderTrip(){const t=trip();if(!t)return;const n=t.docs.length,ask=!n||
     h+=`<div class="modes">${KBTN.map(([k,x,y])=>`<button data-kind="${k}" aria-pressed="${a.kind===k&&!a.mixed}"${a.hint===k?' class="tip"':''}>${x}<small>${a.hint===k?'laut Arbeitsnachweis':y}</small></button>`).join('')}</div>`;
     const mk=a.eins&&a.eins.length>1?a.eins.map(id=>artKind(ZT.ein(id))):[],mixed=mk.length&&mk.every(Boolean)&&new Set(mk).size>1;
     if(mixed)h+=`<button data-mixed="1" class="tip" aria-pressed="${!!a.mixed}" style="width:100%;margin-top:8px;min-height:50px">Gemischt laut Arbeitsnachweis: ${[...new Set(mk)].map(k=>KN[k]).join(' und ')}</button>`;
-    if(a.kind){const l=langsOf(a.kind),bad=a.kind==='bereit'?!LIB.items.bereit:!l.length;
+    if(needSrc()){const used=id=>t.docs.filter(d=>d.eid===id).map(d=>KN[d.kind]||'Bericht').join(', '),all=new Set(W_.list.flatMap(x=>x.docs).map(d=>d.eid)),mine=tripEins(t),L=[...mine,...ZT.aktiv().filter(e=>!all.has(e.id)&&Object.keys(e.fields).length).map(e=>e.id)];
+      h+=`<div class="askl"><b>Welcher Arbeitsnachweis gehört dazu?</b><div class="srcs"><label class="drop main">Neuen Arbeitsnachweis laden<input type="file" id="addFile" multiple></label>${L.map(id=>`<button data-src="${esc(id)}"><span>${esc(ZT.ein(id).name)}<small>${mine.includes(id)?'derselbe wie '+esc(used(id))+', gemeinsame Zeiten':'schon geladen'}</small></span></button>`).join('')}<button class="ghost" data-src="">Später laden</button></div></div>`}
+    else if(a.kind){const l=langsOf(a.kind),bad=a.kind==='bereit'?!LIB.items.bereit:!l.length;
       if(!bad&&a.kind!=='bereit')h+=`<div class="askl"><b>${a.mixed?'Dokumente':a.kind==='wartung'?'Checkliste':'Bericht'} auf Deutsch oder Englisch?</b><div class="yn"><button data-lang="de">Deutsch</button><button data-lang="en">Englisch</button></div></div>`;
       else if(bad)h+=isForm(a.kind)?'<p class="note">Die Berichtsvorlage fehlt noch. Lade sie einmal unter „Dateien laden“, danach ist sie fest gespeichert.</p>':'<div class="note"><span>Für diesen Modus fehlt das Vorlagenpaket. Du lädst es nur einmal.</span><button class="sm" data-pack="1">Paket laden</button></div>'}}
   // Geladene Arbeitsnachweise, die zu keinem Auftrag gehören
@@ -1153,7 +1160,9 @@ $('docs').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.datas
 $('addBox').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.use){add={kind:null,eins:[b.dataset.use]};const k=artKind(ZT.ein(b.dataset.use));if(k)add.hint=k;renderTrip();return}
   if(b.dataset.rm){const e=ZT.ein(b.dataset.rm);if(e&&await ask('Stundennachweis löschen?',`<p><b>${esc(e.name)}</b></p><p class="mut">Deine Zeiten und Reisetage bleiben in der Monatsübersicht erhalten.</p>`,[['nein','Behalten','pri'],['ja','Löschen']])==='ja'&&KEY){ZT.archive(e.id);renderAll()}return}
-  if(b.dataset.x){add=null;renderTrip()}else if(b.dataset.pack)$('libFile').click();else if(b.dataset.lang)makeDocs(b.dataset.lang);else if(b.dataset.mixed){add.kind='wartung';add.mixed=true;const L=add.eins.map(id=>artKind(ZT.ein(id)));add.kind=L.find(k=>langsOf(k).length>1)||L.find(k=>!langsOf(k).length)||L[0];renderTrip()}else if(b.dataset.kind){if(add)delete add.mixed;pickKind(b.dataset.kind)}};
+  if(b.dataset.src!=null){add.eins=b.dataset.src?[b.dataset.src]:[];add.src=true;await pickKind(add.kind);return}
+  if(b.dataset.x){add=null;if(S.eid&&ZT)ZT.setAct(S.eid);renderTrip()}else if(b.dataset.pack)$('libFile').click();else if(b.dataset.lang)makeDocs(b.dataset.lang);else if(b.dataset.mixed){add.kind='wartung';add.mixed=true;const L=add.eins.map(id=>artKind(ZT.ein(id)));add.kind=L.find(k=>langsOf(k).length>1)||L.find(k=>!langsOf(k).length)||L[0];renderTrip()}else if(b.dataset.kind){if(add)delete add.mixed;pickKind(b.dataset.kind)}};
+$('addBox').addEventListener('change',async e=>{if(e.target.id!=='addFile')return;const f=[...e.target.files];e.target.value='';if(f.length)await ZT.load(f)});
 $('tripMenu').onclick=()=>{const b=$('tripList');if(b.innerHTML){b.innerHTML='';return}const t=trip();
   b.innerHTML=`<ul class="plist">${W_.list.map(x=>`<li><button data-t="${esc(x.id)}"${x===t?' aria-current="step"':''}><span class="dot${x===t?' ok':''}"></span><span><b>${esc(x.docs.length?tripName(x):'Neuer Auftrag')}</b><br><span class="s">${x.docs.map(d=>KN[d.kind]||'Bericht').join(', ')||'noch leer'}</span></span></button></li>`).join('')}</ul>
   <div class="row" style="margin-top:8px"><button class="pri sm" data-new="1">Neuer Auftrag</button>${t.docs.length>1&&S.did?'<button class="sm ghost" data-deld="1">Dieses Dokument löschen</button>':''}<button class="sm ghost" data-del="1">Diesen Auftrag löschen</button></div>`};
@@ -1198,7 +1207,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   setInterval(()=>reg.update().catch(()=>{}),6*3600*1000)}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(window.__updReq){window.__updReq=false;location.reload()}})}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-if(ZT)ZT.attach({getJ,putJ,getB,putB,kdel,queue,S:()=>S,A,saveMeta,renderAll,download,downloadAll,safeName,loadTpl,view,assign,askOld,ask,loadPack,profil:()=>LIB.profil});
+if(ZT)ZT.attach({getJ,putJ,getB,putB,kdel,queue,S:()=>S,A,saveMeta,renderAll,download,downloadAll,safeName,loadTpl,view,assign,askOld,ask,tripEins:()=>trip()?tripEins(trip()):[],loadPack,profil:()=>LIB.profil});
 if(RK)RK.attach({getB,putB,kdel,queue,trip,tripEins,saveW:()=>{saveW();renderOut()},saved:()=>saveQ,lib:libGet,profil:()=>LIB.profil,download,safeName,toJpeg,uid,pdfSafe,view,KN,isIOS,zipTime});
 showLock();
 }

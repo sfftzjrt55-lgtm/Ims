@@ -283,7 +283,7 @@ async function importFiles(files){const msg=$('zMsg');let e=null,out='';const go
         if(!orig)throw new Error('„'+f.name+'“ hat keine Formularfelder von IMS. Bitte lade den ursprünglichen Stundennachweis, nicht die fertige Kopie.');
         await H.queue(()=>H.putB('zp:'+t.id,b));t.pdf=f.name;if(!e)e=t;if(!got.includes(t))got.push(t);out='PDF gespeichert. '}
       else throw new Error('„'+f.name+'“ ist weder XFDF noch PDF.')}
-    if(got.length){Z.act=got[0].id;save();await H.assign(got.map(q=>q.id));const r=autofill();r.n=filled();H.saveMeta();H.renderAll();$('zMsg').textContent=out+(got.length>1?got.length+' Arbeitsnachweise geladen. ':'')+applyMsg(r);await H.askOld(got.map(q=>q.id))}
+    if(got.length){Z.act=got[0].id;save();if(await H.assign(got.map(q=>q.id))){$('zMsg').textContent='Arbeitsnachweis geladen. Wähle oben noch die Sprache.';return}const r=autofill();r.n=filled();H.saveMeta();H.renderAll();$('zMsg').textContent=out+(got.length>1?got.length+' Arbeitsnachweise geladen. ':'')+applyMsg(r);await H.askOld(got.map(q=>q.id))}
   }catch(x){if(e)save();render();msg.textContent=x.message}}
 
 // ---------- Stempeln ----------
@@ -355,7 +355,10 @@ function trace(on){const N=on.length,X=on.map((_,i)=>N===2?(i?273:91):44+92*i),n
 function status(d){const c=calc(d),tr=TR[d.t],run=t=>hm(Math.max(0,(mins(nowRaw())-mins(t)+1440)%1440));
   if(d.e&&tr)return tr+' beendet, Reisezeit '+hm(c.rz)+' h';if(tr)return tr+' seit '+run(d.s)+' h';if(d.e)return'Arbeitszeit '+hm(c.az)+' h, Reisezeit '+hm(c.rz)+' h';if(d.ps)return'Pause seit '+hm((Date.now()-d.ps)/60000)+' h';if(d.aq)return'Pause angeben';if(d.x)return'Rückweg seit '+run(d.x)+' h';if(d.k)return'Beim Kunden seit '+run(d.k)+' h';return'Unterwegs seit '+run(d.s)+' h'}
 function renderHead(){const b=$('hStat'),e=act(),k=e&&cur(e),d=k&&e.days[k];b.hidden=!e;if(!e)return;b.classList.toggle('live',!!d);b.lastElementChild.textContent=d?status(d).replace('Beim Kunden','Kunde').replace(' seit','').replace(/ h$/,''):'Stempeln'}
-function renderStamp(){renderHead();const e=act();$('zAct').innerHTML=options(Z.act,'Einsatz wählen');$('zClock').textContent=nowRaw();
+// Jeder Einsatz hat seine eigene Uhr. Reiter: Einsätze des geöffneten Auftrags und alle, bei denen gerade eine Uhr läuft
+function renderTabs(){const ids=H.tripEins(),L=aktiv().filter(e=>ids.includes(e.id)||cur(e)||e.id===Z.act).sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id)),b=$('zTabs');b.hidden=L.length<2;$('zAct').hidden=L.length>1&&aktiv().length===L.length;
+  b.innerHTML=b.hidden?'':L.map(e=>{const k=cur(e),n=Object.keys(e.days).length;return`<button class="doc" data-a="${esc(e.id)}" aria-pressed="${e.id===Z.act}"><b>${esc(e.nr||e.name)}</b><i class="${k?'live':''}"></i><span>${esc(k?status(e.days[k]):(src(e).firma||e.name)+(n?', '+n+(n===1?' Eintrag':' Einträge'):''))}</span></button>`}).join('')}
+function renderStamp(){renderHead();const e=act();$('zAct').innerHTML=options(Z.act,'Einsatz wählen');renderTabs();$('zClock').textContent=nowRaw();
   const dn=$('zDay');$('zTrace').innerHTML='';$('zMarks').innerHTML='';for(const i of['zPause','zKind','zAsk','zFzW'])$(i).hidden=true;
   if(!e){dn.textContent='Lade zuerst die Einsatzdatei im Bereich Bericht oder lege unten einen Einsatz ohne Datei an.';$('zBtns').innerHTML='';return}
   const k=cur(e),d=k&&e.days[k],kd=kindNow(e,d),own=d?(TR[d.t]?d.t:'w'):kd,sw=!!d&&kd!==own,sd=d||(askKey(e)?e.days[askKey(e)]:null),tr=TL[sd&&!d?'w':own],marks=tr?[['s',tr[0]],['e',tr[1]]]:STEPS.map(([q])=>[q,LBL[q]]),ask=askKey(e),open=noFz(e),fz=e.fz!=null?+e.fz:null;
@@ -467,6 +470,7 @@ function wire(){
     for(const p of S.points)if(srcFor(p)===k&&nl(p.label)!==l){Z.map[mk(nl(p.label))]='';const a=H.A(p.id);if(a.auto!=null&&a.text===a.auto){a.text='';delete a.auto}}
     if(l)Z.map[mk(l)]=k;save();const r=autofill();H.saveMeta();H.renderAll();$('zMsg').textContent=applyMsg(r)+' Die Zuordnung ist gemerkt.'};
   $('zAct').onchange=ev=>{kind=null;Z.act=ev.target.value||null;save();closeEdit();render()};
+  $('zTabs').onclick=ev=>{const b=ev.target.closest('[data-a]');if(!b||b.dataset.a===Z.act)return;kind=null;undo=null;$('zStampMsg').textContent='';Z.act=b.dataset.a;save();closeEdit();render()};
   $('zBtns').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;stamp(b.dataset.q,b.dataset.t,b.dataset.at)};
   $('zKind').onclick=ev=>{const b=ev.target.closest('[data-k]');if(b)setKind(b.dataset.k)};
   $('zAsk').onclick=ev=>{const b=ev.target.closest('[data-p]');if(b)setPause(b.dataset.p==='x'?$('zPin').value||NaN:b.dataset.p)};
@@ -510,10 +514,10 @@ return{
     if(Z.v<7){Z.v=7;const S=H.S();let n=0;for(const q of S.points)if(/(serien|serial) ?(nr|nummer|no|number)/.test(nl(q.label))&&!Z.map[nl(q.label)]){const a=S.ans[q.id];if(a&&a.auto&&a.text===a.auto){a.text='';delete a.auto;n++}}
       if(autofill().n||n)H.saveMeta();save()}
     view=new Date();view.setDate(1);$('zRound').value=String(Z.round||0);clearInterval(tick);tick=setInterval(()=>{if(Z&&!edit)renderStamp()},20000);render()},
-  lock(){clearInterval(tick);Z=null;edit=null;scId=null;kind=null;undo=null;hold=false;clearTimeout(holdT);$('zSafe').innerHTML='';$('zSafe').hidden=true;$('zDot').hidden=true;$('hStat').hidden=true;for(const i of['zSel','zMap','zFiles','zTrace','zMarks','zLand','zmL','zmA','zAct','zBtns','zDays','zEdit','zmK','zmG','zmD','zNewBox','zFin'])$(i).innerHTML='';for(const i of['zMsg','zDay','zSum','zWarn','zStampMsg','zHow','zmM'])$(i).textContent='';$('zEdit').hidden=true},
+  lock(){clearInterval(tick);Z=null;edit=null;scId=null;kind=null;undo=null;hold=false;clearTimeout(holdT);$('zSafe').innerHTML='';$('zSafe').hidden=true;$('zDot').hidden=true;$('hStat').hidden=true;for(const i of['zTabs','zSel','zMap','zFiles','zTrace','zMarks','zLand','zmL','zmA','zAct','zBtns','zDays','zEdit','zmK','zmG','zmD','zNewBox','zFin'])$(i).innerHTML='';for(const i of['zMsg','zDay','zSum','zWarn','zStampMsg','zHow','zmM'])$(i).textContent='';$('zEdit').hidden=true},
   render(){render()},ein,src,daysOf,calc,isTravel,landOf,landName,cityLand,holiday:k=>holiday(k),deD,dk,addDay,mins,hhmm,hm,noon,
-  aktiv,archive,scDue,laeuft:e=>!!cur(e),
-  setAct(id){if(Z&&ein(id)){Z.act=id;save();render()}},
+  load:f=>importFiles(f),aktiv,archive,scDue,laeuft:e=>!!cur(e),
+  setAct(id){if(Z&&ein(id)&&Z.act!==id){Z.act=id;kind=null;undo=null;$('zStampMsg').textContent='';save();render()}},
   // Name des Arbeitsnachweises: PDF-Name ohne Endung, sonst Einsatzdatei ohne „_Daten“
   docName:e=>H.safeName(((e.pdf||e.href||e.file||e.name||'').split(/[\\/]/).pop()).replace(/\.(pdf|xfdf)$/i,'').replace(/_Daten$/i,'')),
   setLand(e,isIn,n){e.land={in:isIn,n};delete e.askLand;save();render()},

@@ -284,6 +284,8 @@ progress{accent-color:var(--acc)}
 .modes button{flex-direction:column;gap:0;min-height:60px;font-size:17px}.modes small{font-size:12px;font-weight:500;opacity:.7}
 .modes .tip{border-color:var(--go);box-shadow:inset 0 0 0 1px var(--go)}
 .askl{margin-top:12px}.askl .yn{margin-bottom:0}
+.docs[hidden]{display:none}.panel .doc[aria-pressed=true]{background:var(--ink);color:var(--night)}.doc i.live{width:9px;height:9px;border-radius:50%;background:var(--pulse);opacity:1}.panel .doc[aria-pressed=true] i.live{background:var(--ok)}
+.srcs{display:grid;gap:8px;margin-top:8px}.srcs>button{justify-content:flex-start;text-align:left;min-height:54px}.srcs small{display:block;font-size:12px;font-weight:500;color:var(--mut)}.srcs .ghost{justify-content:center;min-height:44px}
 /* Checkliste */
 .mq{display:flex;gap:6px;margin:8px 0}.mq[hidden]{display:none}.mq button{flex:1}
 .mr{padding:9px 0;border-top:1px solid var(--line)}
@@ -436,6 +438,7 @@ progress{accent-color:var(--acc)}
 
 <div class="view" data-view="time">
 <section class="panel">
+  <div class="docs" id="zTabs" role="group" aria-label="Einsatz" style="margin:0 -12px 8px" hidden></div>
   <select id="zAct" aria-label="Einsatz"></select>
   <div class="zl" id="zLand" hidden></div>
   <div class="kind" id="zKind" role="group" aria-label="Art des Tages" hidden></div>
@@ -531,8 +534,8 @@ progress{accent-color:var(--acc)}
 <script src="jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG"></script>
 <script src="pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"></script>
 <script src="whisper.js" integrity="sha384-oGwYoktw+Jx/++8TYSCw8tddPFXFssy6KGuc58Y06DWuHX3BsQqS9BwL1U2V9oFS"></script>
-<script src="zeit.js" integrity="sha384-X3sWQ8eIF4FefQpQPr53U/8qFE0QzbDPRHgpgzyvOMdSpzwQc59A7OAhezmVPA9L"></script>
+<script src="zeit.js" integrity="sha384-EtypXiBRqWDYRjw0eHuD1/ayUpz89ACMqdBCdqqejjhV+WVlWeTh495DVpK3MZVu"></script>
 <script src="reise.js" integrity="sha384-ise0ptVibMlmRHlkiB1QiziFb/Kym2XpZTiAHpMR5zSEvy9eX/DYxF7f0suIJ73j"></script>
-<script src="app.js" integrity="sha384-m5URDTpjsfMEBAhuz1Zsza+ltvXILPleMlu2Nj/JjTsWVJfrMRiRdfzR81VKVy3f"></script>
+<script src="app.js" integrity="sha384-iiVi8x5wfJmj8O7F0J2JEVR0at+2kcnGqgJRp8D4MysISzhiMKvmGdDUJb1bjg0Q"></script>
 </body>
 </html>
