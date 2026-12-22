@@ -271,7 +271,7 @@ function applyMsg(r){const S=H.S();if(!S.points.length)return H.S().did?'Einsatz
   if(!r.ziel)return'Einsatzdaten geladen, aber kein passendes Feld im Bericht erkannt. Ordne die Felder unten einmal zu.';
   return'Bericht gefüllt: '+r.n+(r.n===1?' Feld':' Felder')+' übernommen'+(r.kept?', '+r.kept+' eigene Eintragungen behalten':'')+'.'}
 
-async function importFiles(files){const msg=$('zMsg');let e=null,out='';const got=[],voll=[];
+async function importFiles(files){const msg=$('zMsg');if(!await H.vorLaden([...files])){msg.textContent='';return}if(!Z)return;let e=null,out='';const got=[],voll=[];
   const fs=[...files].sort((a,b)=>/\.pdf$/i.test(a.name)-/\.pdf$/i.test(b.name));
   try{for(const f of fs){
       if(/\.xfdf$/i.test(f.name)||/xfdf|xml/.test(f.type)){if(f.size>5e6)throw new Error('Die XFDF-Datei ist zu groß.');

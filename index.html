@@ -292,6 +292,7 @@ textarea.bad,textarea.bad:focus,input.bad,input.bad:focus{border-color:var(--bad
 .modes .tip{border-color:var(--go);box-shadow:inset 0 0 0 1px var(--go)}
 .askl{margin-top:12px}.askl .yn{margin-bottom:0}
 .docs[hidden]{display:none}.panel .doc[aria-pressed=true]{background:var(--ink);color:var(--night)}.doc i.live{width:9px;height:9px;border-radius:50%;background:var(--pulse);opacity:1}.panel .doc[aria-pressed=true] i.live{background:var(--ok)}
+#ctx.aus{display:none}.slot{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px}.slot.ok{border-color:var(--go)}.slot .drop{margin-top:8px}.sle{margin-top:6px}.sle b,.sle small{display:block;overflow-wrap:anywhere}.sle small{color:var(--mut);font-size:13px}.slk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.slk.two{grid-template-columns:1fr 1fr}.slk button{min-width:0;padding-left:4px;padding-right:4px}
 .srcs{display:grid;gap:8px;margin-top:8px}.srcs>button{justify-content:flex-start;text-align:left;min-height:54px}.srcs small{display:block;font-size:12px;font-weight:500;color:var(--mut)}.srcs .ghost{justify-content:center;min-height:44px}
 /* Checkliste */
 .mq{display:flex;gap:6px;margin:8px 0}.mq[hidden]{display:none}.mq button{flex:1}
@@ -354,7 +355,7 @@ textarea.bad,textarea.bad:focus,input.bad,input.bad:focus{border-color:var(--bad
   <div class="ctxhead"><div class="ctxline" id="ctxLine"></div><button id="ctxEdit" class="ghost sm" hidden>Ändern</button></div>
   <div class="ctxbody">
   <label class="drop main">Dateien laden<input type="file" id="zFile" multiple aria-describedby="zFiles"></label>
-  <p class="mut" style="margin:6px 0 0">Arbeitsnachweise als XFDF und PDF, auch mehrere auf einmal. Kunde und Nummern werden übernommen.</p>
+  <p class="mut" id="zHint" style="margin:6px 0 0">Arbeitsnachweise als XFDF und PDF, auch mehrere auf einmal. Kunde und Nummern werden übernommen.</p>
   <ul class="fl" id="zFiles"></ul>
   <div id="zSelWrap" hidden style="margin-top:10px"><label for="zSel">Einsatz für diesen Bericht</label><select id="zSel"></select></div>
   <div id="secTpl">
@@ -563,9 +564,9 @@ textarea.bad,textarea.bad:focus,input.bad,input.bad:focus{border-color:var(--bad
 <script src="jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG"></script>
 <script src="pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"></script>
 <script src="whisper.js" integrity="sha384-oGwYoktw+Jx/++8TYSCw8tddPFXFssy6KGuc58Y06DWuHX3BsQqS9BwL1U2V9oFS"></script>
-<script src="zeit.js" integrity="sha384-WDpSRDS508IhziWqGWjA5w5raHKxoPXnRuyqSpzrlPg0Rsnt9utzS/E6TBh68/xf"></script>
+<script src="zeit.js" integrity="sha384-7BFoB3m0mJOD/nsEoPF1cA28R6Mm7dcuh3i/5vzCFt7F8Ohkf7UiN2+vjPWVEEdy"></script>
 <script src="reise.js" integrity="sha384-F5gfsaka7O5J8H4Bh4FAq1dHnFMUzs31A2xw8UbzhO9ZwRGQ0ag8JsM1Q1VKyLt/"></script>
 <script src="korrektur.js" integrity="sha384-eEqPVJwUV6/vjcnPfQzsTbEBNQMKOQFTLUIhHwuFb1uYh7rSb0iKi3eKzBCOEQAM"></script>
-<script src="app.js" integrity="sha384-PJXliH6X93el+w6NVG0RC8qbr3xs44Exx10wsQgIokUioTX+XWSGv5kO+xJpKWk1"></script>
+<script src="app.js" integrity="sha384-mKIPDpWFqQHrjSy3tKJZSIcoNn5lFRXZkQZKEc+ofI/8+QIXuNJ2tZpNV/4tE+aa"></script>
 </body>
 </html>
