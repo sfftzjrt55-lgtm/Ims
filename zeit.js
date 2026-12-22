@@ -555,7 +555,7 @@ return{
       if(autofill().n||n)H.saveMeta();save()}
     view=new Date();view.setDate(1);$('zRound').value=String(Z.round||0);clearInterval(tick);tick=setInterval(()=>{if(Z&&!edit)renderStamp()},20000);render()},
   lock(){clearInterval(tick);Z=null;edit=null;scId=null;scAuf=null;kind=null;undo=null;hold=false;clearTimeout(holdT);$('zSafe').innerHTML='';$('zSafe').hidden=true;$('zDot').hidden=true;$('hStat').hidden=true;for(const i of['zTabs','zSel','zMap','zFiles','zTrace','zMarks','zLand','zmL','zmA','zAct','zBtns','zDays','zEdit','zmK','zmG','zmD','zNewBox','zFin'])$(i).innerHTML='';for(const i of['zMsg','zDay','zSum','zWarn','zStampMsg','zHow','zmM'])$(i).textContent='';$('zEdit').hidden=true},
-  render(){render()},ein,src,daysOf,calc,isTravel,landOf,landName,cityLand,holiday:k=>holiday(k),deD,dk,addDay,mins,hhmm,hm,noon,
+  render(){render()},ein,src,daysOf,calc,isTravel,landOf,landName,cityLand,holiday:(k,d)=>holiday(k,d),deD,dk,addDay,mins,hhmm,hm,noon,
   srcFor:p=>Z?srcFor(p):'',load:f=>importFiles(f),aktiv,archive,alle:()=>Z?Z.list:[],landCode,vergessen,nachtrag:(id,k)=>openEdit(id,k),scDue,laeuft:e=>!!cur(e),pauseOffen:e=>!!askKey(e),kdOk,kunde,pdfOf,scOpen(){const e=act();if(scDue(e)){scAuf=e.id;renderSafe();$('zSafe').scrollTop=0}},
   setAct(id){if(Z&&ein(id)&&Z.act!==id){Z.act=id;kind=null;undo=null;$('zStampMsg').textContent='';save();render()}},
   // Name des Arbeitsnachweises: PDF-Name ohne Endung, sonst Einsatzdatei ohne „_Daten“

@@ -447,7 +447,8 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
   <div id="korrBox"></div>
   <button id="bIns" class="ghost sm" hidden>Text einfügen …</button>
   <div id="fileBox" hidden style="margin-top:10px">
-    <label class="drop"><span id="fileTxt">Bilder hinzufügen</span><input type="file" id="fIn" multiple></label>
+    <div class="row"><label class="drop" style="flex:1 1 140px;padding:8px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg><span>Foto aufnehmen</span><input type="file" id="fCam" accept="image/*" capture="environment"></label>
+    <label class="drop" style="flex:1 1 140px;padding:8px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9h.01"/></svg><span id="fileTxt">Aus Galerie</span><input type="file" id="fIn" multiple></label></div>
     <div class="thumbs" id="thumbs"></div>
     <div class="mut" id="fileMsg" role="status"></div>
   </div>
@@ -595,7 +596,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <details class="card fold" id="secBak"><summary>Sicherungskopie</summary>
   <p class="mut">Eine Datei mit allen Aufträgen, Vorlagen, Bildern und Zeiten, verschlüsselt mit deinem jetzigen Passwort. Bewahre sie außerhalb des Handys auf.</p>
   <p id="bakT" style="font-weight:600"></p>
-  <div class="row"><button class="pri" id="bakS">Sicherung speichern</button><label class="drop" style="flex:1 1 140px">Sicherung laden<input type="file" id="bakF"></label></div>
+  <div class="row"><button class="pri" id="bakS">Sicherung speichern</button><label class="drop" style="flex:1 1 140px;padding:8px">Sicherung laden<input type="file" id="bakF"></label></div>
   <div class="msg" id="bakM" role="status"></div>
 </details>
 <details class="card fold" id="secSp"><summary>Sprache und Diktieren</summary>
@@ -638,11 +639,11 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <script src="jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG"></script>
 <script src="pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"></script>
 <script src="whisper.js" integrity="sha384-oGwYoktw+Jx/++8TYSCw8tddPFXFssy6KGuc58Y06DWuHX3BsQqS9BwL1U2V9oFS"></script>
-<script src="zeit.js" integrity="sha384-uXBAHnQOF4MLmb8jIAqn9YNj0AzBWbEhUhqciyg+9LhD8N//pik6xqUEIQPY7pXK"></script>
-<script src="reise.js" integrity="sha384-Jj21oy1RN5p/Qc29BUO0TokTNsjsXyEoeS3bvavC3HbJc2f0E4kQgbKllJez8B+c"></script>
+<script src="zeit.js" integrity="sha384-ZDe55HeJ5AkjxrzDM/pErmq2I+EZNQGYVjaGdbCAtS603oaRvMNVSOudC5at/+VL"></script>
+<script src="reise.js" integrity="sha384-n8tEpHVApnUzrcAlyFRoqYCqqqvqughPjdLT/XqckCr1fUlexvyXC47IyLc+hKFD"></script>
 <script src="korrektur.js" integrity="sha384-eEqPVJwUV6/vjcnPfQzsTbEBNQMKOQFTLUIhHwuFb1uYh7rSb0iKi3eKzBCOEQAM"></script>
-<script src="karte.js" integrity="sha384-THENGXzfZ79Pl7b37CaRq7mUhLITjN6TXHHr5x+N10zTXg/EYwVpW9x8dXoFYYT5"></script>
+<script src="karte.js" integrity="sha384-5IY40O4/UfpehNv0/JmWZunZ7DLXzhhrOqavTNUw6BdKfu50RIHE544HYOphXy3z"></script>
 <script src="analyse.js" integrity="sha384-0kxioNONV8IIlN0D7R360Vpguhle9/kAMjSR0uWuSI0YoYr9hMA3CG8ROPxXqTyE"></script>
-<script src="app.js" integrity="sha384-jn4KAegy6k+dL6p8tQbAy+64Z4L5kIvQfS7ta7g5Z5S9lTCsPNTajalEnih4bxfW"></script>
+<script src="app.js" integrity="sha384-5n62ez37KzSxbb+2boP8TP+DWVzpc2r/EZmygXiqzHL9KE4XeWS0K4RbHd1XT97B"></script>
 </body>
 </html>
