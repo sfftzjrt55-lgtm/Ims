@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.4.0 */
+/* IMS IBN & Bericht 2.5.0 */
 {
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -35,7 +35,7 @@ const cur=()=>S.points[S.idx];
 
 // ---------- Sperre ----------
 async function showLock(msg){
-  KEY=null;kLast=null;xKey='';KO.setOwn([]);KO.setExtra('');closeDlg(null);W_=null;SW=null;add=null;slAt=null;slMsg='';LIB={items:{},profil:null};sigOn=false;sigP=null;drawSig();for(const i of['meV','meN','meP','meS'])$(i).value='';$('meView').innerHTML='';docEdit=false;placeStep();if(ZT)ZT.lock();if(RK)RK.lock();stopRec();if(window.IMSWhisper)IMSWhisper.lock();try{speechSynthesis.cancel()}catch(e){}
+  KEY=null;kLast=null;xKey='';KO.setOwn([]);KO.setExtra('');closeDlg(null);W_=null;SW=null;add=null;slAt=null;slMsg='';LIB={items:{},profil:null};pre=null;altD=null;closeFull();for(const i of['nxCard','bakNote','boxCard','altCard','outPrev','outSend','doneBox','bauL','grpBar'])$(i).innerHTML='';$('bauT').value='';sigOn=false;sigP=null;drawSig();for(const i of['meV','meN','meP','meS'])$(i).value='';$('meView').innerHTML='';docEdit=false;placeStep();if(ZT)ZT.lock();if(RK)RK.lock();stopRec();if(window.IMSWhisper)IMSWhisper.lock();try{speechSynthesis.cancel()}catch(e){}
   S=fresh();tplBytes=null;for(const k in urls){URL.revokeObjectURL(urls[k]);delete urls[k]}
   ['thumbs','plist','pwBox','newBox','cleanBox','cleanHint','docView','docs','addBox','tripList','libList','mxBox','outDocs','korrBox'].forEach(i=>$(i).innerHTML='');for(const k in rowsCache)delete rowsCache[k];for(const k in tplUrls){if(tplUrls[k])URL.revokeObjectURL(tplUrls[k]);delete tplUrls[k]}$('ans').value='';$('tpl').value='';
   document.body.classList.add('locked');
@@ -43,7 +43,7 @@ async function showLock(msg){
   $('lockTitle').textContent=neu?'Passwort festlegen':'Gesperrt';
   $('lockText').textContent=neu?'Lege ein Passwort fest (mindestens 8 Zeichen). Damit wird alles auf diesem Gerät verschlüsselt. Ein vergessenes Passwort lässt sich nicht wiederherstellen.':'Gib dein Passwort ein, um deine Formulare zu entschlüsseln.';
   $('pw2wrap').hidden=!neu;$('lockBtn').textContent=neu?'Festlegen & starten':'Entsperren';
-  $('pw1').autocomplete=neu?'new-password':'current-password';$('pw1').value='';$('pw2').value='';$('lockErr').textContent=msg||'';
+  $('lockBak').hidden=!neu;fidLock(neu);$('pw1').autocomplete=neu?'new-password':'current-password';$('pw1').value='';$('pw2').value='';$('lockErr').textContent=msg||'';
   if(!window.crypto?.subtle||!window.indexedDB)$('lockErr').textContent='Dieser Browser bietet hier keine Verschlüsselung oder keinen Speicher. Bitte in Chrome, Edge, Firefox oder Safari öffnen.';
   setTimeout(()=>{if(document.activeElement===document.body||document.activeElement===$('lockBtn'))$('pw1').focus()},50);
 }
@@ -410,10 +410,10 @@ async function korrExtra(){const k=S.did+'|'+S.tplName+'|'+S.eid;if(k===xKey||!t
 function isDone(p){const a=S.ans[p.id];if(!a)return false;if(p.lay==='m')return!!a.vals&&p.rows.every((_,i)=>a.vals[i]!=null);return p.type==='check'||p.type==='pick'?a.check!=null:!!(a.text.trim()||a.files.length)}
 function renderStep(){
   const has=S.points.length;document.body.classList.toggle('has',!!has);$('secTpl').classList.toggle('done-tpl',!!has);$('secDoc').hidden=!has;$('tplTools').hidden=!has;$('secJob').hidden=!has;$('treeWrap').hidden=!has;$('secStep').hidden=!has;$('secList').hidden=!has;
-  $('tplLine').textContent=S.tplName||'Noch kein Bericht geladen';
+  kopf();
   if(!has){renderCtx();$('zMsg').textContent='';return}S.idx=Math.max(0,Math.min(S.idx,S.points.length-1));
   const p=cur(),a=A(p.id);
-  $('stepNo').firstElementChild.textContent='Punkt '+(S.idx+1)+' von '+S.points.length;$('stepChap').textContent=p.chap&&p.chap!==p.label?p.chap:'';
+  $('stepNo').firstElementChild.textContent='Punkt '+(S.idx+1)+' von '+S.points.length;$('bIns').hidden=p.type==='check'||p.type==='pick'||p.lay==='g'||p.lay==='m'||!!dKind(p);renderGrp();$('stepChap').textContent=p.chap&&p.chap!==p.label?p.chap:'';
   const act=S.points.filter(q=>!isDel(q)&&(!q.opt||isDone(q))),dn=act.filter(isDone).length;$('progBar').style.width=(act.length?dn/act.length*100:0)+'%';{const op=act.length-dn;$('bOpen').hidden=!op||(op===1&&isOpen(p));$('bOpen').textContent=op+(op===1?' offener':' offene')}
   renderChips();renderCtx();
   $('stepLabel').textContent=p.label;$('stepHint').textContent=[p.ctx?'Im Dokument: '+p.ctx:'',p.hint&&!(p.ctx||'').includes(p.hint)?p.hint:''].filter(Boolean).join(' · ');
@@ -522,7 +522,7 @@ function bereitAuto(){if(!ZT)return;const z=zrOf(getAns(S.points.find(isZeitraum
   for(let i=0;i<3;i++)put(S.points.find(p=>p.label===(i+1)+'. Feiertag'),i===2&&f.length>3?f.slice(2).join(', '):f[i]);put(S.points.find(p=>/^Heiligabend/.test(p.label)),h.join(', '))}
 $('bYes').onclick=()=>setCheck(true);$('bNo').onclick=()=>setCheck(false);
 let keepRow=false;
-function go(i,keep){clearTimeout(normT);applyNorm(true);if(kLast&&kLast.nav++>0)kLast=null;if(!keep)stopRec();S.idx=i;const gp=S.points[i];if(gp&&gp.lay==='g'){gCur=gFirstEmpty(gp);gAsk=false}if(gp&&gp.lay==='m'&&!keepRow)mR=mFirst(gp);keepRow=false;saveMeta();renderAll();if(!docEdit)reveal($('secStep'));say()}
+function go(i,keep){clearTimeout(normT);applyNorm(true);if(kLast&&kLast.nav++>0)kLast=null;if(!keep)stopRec();S.idx=i;const gp=S.points[i];if(gp&&gp.lay==='g'){gCur=gFirstEmpty(gp);gAsk=false}if(gp&&gp.lay==='m'&&!keepRow)mR=mFirst(gp);keepRow=false;saveMeta();renderAll();if(!docEdit){setFocus(true);reveal($('secStep'))}say()}
 // ---------- Bereiche (Tab-Leiste) ----------
 // Im Dokument bearbeiten: dieselbe Eingabekarte sitzt dann als Leiste unter dem Dokument
 let docEdit=false;
@@ -533,9 +533,9 @@ $('bDocDone').onclick=closeSheet;
 function fitDoc(){const dv=$('docView');dv.style.maxHeight=docEdit?Math.max(120,$('docSheet').getBoundingClientRect().top-dv.getBoundingClientRect().top-8)+'px':'';if(docEdit){lastCur='';markCur()}}
 if(window.ResizeObserver)new ResizeObserver(fitDoc).observe($('docSheet'));
 if(window.visualViewport){const kb=()=>{document.documentElement.style.setProperty('--kb',Math.max(0,Math.round(innerHeight-visualViewport.height-visualViewport.offsetTop))+'px');if(docEdit)requestAnimationFrame(fitDoc)};visualViewport.addEventListener('resize',kb);visualViewport.addEventListener('scroll',kb)}
-function view(v){if(document.body.dataset.view===v)return;if(v!=='doc')closeSheet();document.body.dataset.view=v;for(const b of document.querySelectorAll('.tabbar [data-v]'))b.setAttribute('aria-current',b.dataset.v===(v==='list'?'fill':v)?'page':'false');window.scrollTo({top:0});if(v==='doc')schedPrev()}
-function reveal(el){const v=el.closest('.view')?.dataset.view;if(v)view(v);requestAnimationFrame(()=>el.scrollIntoView({behavior:'smooth',block:'start'}))}
-document.querySelector('.tabbar').onclick=e=>{const b=e.target.closest('[data-v]');if(b)view(b.dataset.v)};
+function view(v){if(document.body.dataset.view===v)return;if(v!=='doc')closeSheet();document.body.dataset.view=v;for(const b of document.querySelectorAll('.tabbar [data-v]'))b.setAttribute('aria-current',b.dataset.v===(v==='list'||v==='doc'?'fill':v)?'page':'false');window.scrollTo({top:0});if(v==='doc')schedPrev();kopf()}
+function reveal(el){if(/^(ctx|tripCard|secJob)$/.test(el.id))setFocus(false);const v=el.closest('.view')?.dataset.view;if(v)view(v);requestAnimationFrame(()=>el.scrollIntoView({behavior:'smooth',block:'start'}))}
+document.querySelector('.tabbar').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;if(b.dataset.v==='fill'&&document.body.dataset.view==='fill')setFocus(false);view(b.dataset.v)};
 // Falsches Datum oder falsche Uhrzeit: erst korrigieren, dann weiter
 function stopBad(){clearTimeout(normT);applyNorm(true);const p=cur(),a=p&&A(p.id);if(!a||(a.bad==null&&!a.gbad))return false;if(p.lay==='g'){renderGrid();$('ansErr').textContent='Rot markierte Felder sind nicht übernommen. Datum so: 01.01.2027, Uhrzeit so: 19:00'}else{markAns();$('ans').focus()}return true}
 const next=keep=>{if(stopBad())return;let j=S.idx+1;while(j<S.points.length&&(isDel(S.points[j])||isSkip(S.points[j])))j++;if(j<S.points.length)go(j,keep===true);else{stopRec();reveal($('secOut'))}};
@@ -790,7 +790,7 @@ $('bRead').onclick=readDoc;$('bStop').onclick=stopRead;
 function summary(p){const a=S.ans[p.id];if(!a)return'—';if(a.bad!=null)return'Bitte korrigieren: '+a.bad;if(a.gbad)return a.gbad+(a.gbad===1?' Feld':' Felder')+' bitte korrigieren';if(p.lay==='m'){const v=vals(p),n=v.filter(x=>x!=null).length,c=k=>v.filter(x=>x===k).length;return!n?'—':p.virt?'Vorhanden: '+(p.rows.filter((_,i)=>v[i]===0).map(x=>x.replace('Antrieb: ','')).join(', ')||'nichts angegeben')+(n<v.length?' · '+(v.length-n)+' offen':''):allNv(p)?'nicht vorhanden':n+' von '+v.length+[1,2,3].map(k=>c(k)?' · '+c(k)+' '+OPT5[k]:'').join('')}if(p.type==='check')return a.check==null?'—':a.check?'Ja':'Nein';if(p.type==='pick')return a.check==null?'—':(p.opts[a.check]||{}).label||'—';if(p.lay==='g'){const n=a.text.trim()?a.text.trim().split('\n').length:0;return n?n+(n===1?' Zeile':' Zeilen')+' · '+a.text.split('\n')[0].replace(/ \| /g,' · ').slice(0,60):'—'}
   const ni=a.files.filter(f=>f.kind==='img').length,nd=a.files.length-ni;return [a.text.trim().slice(0,80),ni?ni+' Bild(er)':'',nd?nd+' Messwert-Datei(en)':''].filter(Boolean).join(' · ')||'—'}
 function renderList(){if(!S.points.length)return;
-  $('plist').innerHTML=S.points.map((p,i)=>`<li${isDel(p)?' class="del"':''}><button data-i="${i}"${i===S.idx?' aria-current="step"':''}><span class="dot${isBad(p)?' bad':isDone(p)?' ok':''}"></span><span><b>${esc(p.label)}</b><br><span class="s">${isDel(p)?'Kapitel entfernt':esc(summary(p))}</span></span><span class="mut">${i+1}</span></button></li>`).join('');
+  const oo=$('onlyOpen').checked;let lg='';$('plist').innerHTML=S.points.map((p,i)=>oo&&!isOpen(p)&&!isBad(p)?'':(grp(p)!==lg?`<li class="gh">${GN[lg=grp(p)]}</li>`:'')+`<li${isDel(p)?' class="del"':''}><button data-i="${i}"${i===S.idx?' aria-current="step"':''}><span class="dot${isBad(p)?' bad':isDone(p)?' ok':''}"></span><span><b>${esc(p.label)}</b><br><span class="s">${isDel(p)?'Kapitel entfernt':esc(summary(p))}</span></span><span class="mut">${i+1}</span></button></li>`).join('')||'<li class="mut" style="padding:10px 0">Alles ausgefüllt.</li>';
   $('chapList').innerHTML=(S.chaps||[]).map((c,i)=>{const d=(S.del||[]).includes(c);return`<li${d?' class="del"':''}><span><span class="mut">${i+1}</span> ${esc(c)}</span><button class="${d?'':'ghost'}" data-chap="${i}">${d?'Wiederherstellen':'Entfernen'}</button></li>`}).join('');
   const open=S.points.filter(isOpen);
   $('outSum').innerHTML=open.length>12?`<p>${open.length} Punkte sind noch leer. Leere Punkte bleiben im Dokument unverändert.</p><button class="sm" data-i="${S.points.indexOf(open[0])}">Zum ersten offenen Punkt</button>`:open.length?`<p>${open.length===1?'Ein Punkt ist':open.length+' Punkte sind'} noch leer. Leere Punkte bleiben im Dokument unverändert.</p><div class="openl">${open.map(p=>`<button class="sm" data-i="${S.points.indexOf(p)}">${esc(p.label)}</button>`).join('')}</div>`:`<p>Alle ${S.points.length} Punkte sind ausgefüllt.</p>`}
@@ -799,7 +799,7 @@ $('plist').onclick=e=>{const b=e.target.closest('[data-i]');if(b)go(+b.dataset.i
 $('chapList').onclick=e=>{const b=e.target.closest('[data-chap]');if(!b)return;const c=S.chaps[+b.dataset.chap];setChap(c,!(S.del||[]).includes(c),false)};
 $('delNote').onclick=e=>{if(e.target.id==='bUndel')setChap(cur().chap,false,false)};
 // Punkte-Leiste (Chips) zum schnellen Springen
-function renderChips(){const box=$('chips');if(!box||!S.points.length)return;box.innerHTML=S.points.map((p,i)=>`<button data-i="${i}" class="chip${isBad(p)?' bad':isDone(p)?' ok':''}${isDel(p)?' del':''}"${i===S.idx?' aria-current="step"':''} title="${esc(p.label)}">${i+1}</button>`).join('');
+function renderChips(){const box=$('chips');if(!box||!S.points.length)return;const g0=grp(cur());box.innerHTML=S.points.map((p,i)=>grp(p)!==g0?'':`<button data-i="${i}" class="chip${isBad(p)?' bad':isDone(p)?' ok':''}${isDel(p)?' del':''}"${i===S.idx?' aria-current="step"':''} title="${esc(p.label)}">${i+1}</button>`).join('');box.hidden=false;
   const c=box.querySelector('[aria-current]');if(c){const l=c.offsetLeft-box.clientWidth/2+c.clientWidth/2;box.scrollTo({left:l,behavior:'smooth'})}}
 $('chips').onclick=e=>{const b=e.target.closest('[data-i]');if(b)go(+b.dataset.i)};
 // Formular & Auftrag: eingeklappt, sobald alles gewählt ist
@@ -1025,9 +1025,9 @@ const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='M
 function anchorSave(name,blob){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
 function download(name,blob){return downloadAll([[name,blob]])}
 // Eine oder mehrere Dateien speichern. Am iPhone gemeinsam über „Teilen“; nimmt iOS sie nicht zusammen an, nacheinander.
-function downloadAll(list){let fs=null;try{fs=list.map(([n,b])=>new File([b],n,{type:b.type||'application/octet-stream'}))}catch(e){}
+function downloadAll(list,teilen){let fs=null;try{fs=list.map(([n,b])=>new File([b],n,{type:b.type||'application/octet-stream'}))}catch(e){}
   const can=f=>{try{return!!(navigator.canShare&&navigator.canShare({files:f}))}catch(e){return false}};
-  if(isIOS&&fs){if(can(fs)){showSave([fs]);return}if(fs.length>1){showSave(fs.map(f=>[f]));return}}
+  if((isIOS||teilen)&&fs){if(!isIOS&&!can(fs)){list.forEach(([n,b],i)=>setTimeout(()=>anchorSave(n,b),i*600));return}if(can(fs)){showSave([fs]);return}if(fs.length>1){showSave(fs.map(f=>[f]));return}}
   list.forEach(([n,b],i)=>setTimeout(()=>anchorSave(n,b),i*600))}
 function showSave(steps){const bar=$('saveBar'),fs=steps[0],next=()=>{if(steps.length>1)showSave(steps.slice(1));else bar.hidden=true};bar.hidden=false;$('saveName').textContent=(fs.length>1?fs.map(f=>f.name.split('.').pop().toUpperCase()).join(' und '):fs[0].name)+(steps.length>1?' (danach noch '+(steps.length-1)+')':'');
   const plain=()=>{fs.forEach((f,i)=>setTimeout(()=>anchorSave(f.name,f),i*600));next()};
@@ -1036,7 +1036,7 @@ function showSave(steps){const bar=$('saveBar'),fs=steps[0],next=()=>{if(steps.l
 const extOf=n=>(n.match(/\.[^.]+$/)||[''])[0];
 const csvOf=rows=>te.encode('\uFEFF'+rows.map(r=>r.map(c=>/[;"\n]/.test(c)?'"'+String(c).replace(/"/g,'""')+'"':c).join(';')).join('\r\n'));
 async function plan(){
-  const {blob,z,xml,rels}=await buildDocx();const n=folderName();const files=[];const used={};
+  const {blob,z,xml,rels}=await buildDocx();if(histOn)await histSave(blob);const n=folderName();const files=[];const used={};
   const uniq=(dir,name)=>{name=safeName(name.replace(/\.[^.]+$/,''))+extOf(name).toLowerCase();let k=dir+'/'+name.toLowerCase(),i=2,b=name;while(used[k]){name=b.replace(/(\.[^.]*)?$/,' ('+(i++)+')$1');k=dir+'/'+name.toLowerCase()}used[k]=1;return name};
   files.push({dir:'',name:n+'.docx',data:blob});
   $('outMsg').textContent='Erzeuge PDF-Kopie …';files.push({dir:'',name:n+'.pdf',data:new Blob([S.job.kind==='bereit'?await bereitPdf():await docxToPdf(xml,z,rels)],{type:'application/pdf'})});
@@ -1061,11 +1061,11 @@ async function planTrip(say){const t=trip(),parts=[],used=new Set();
 // ZIP kennt keine Zeitzone: Ortszeit eintragen, sonst zeigt das iPhone eine Stunde zu wenig
 const zipTime=()=>{const d=new Date();JSZip.defaults.date=new Date(d.getTime()-d.getTimezoneOffset()*60000)};
 const canGo=()=>$('okChk').checked;
-$('okChk').onchange=()=>{$('bMake').disabled=!canGo();$('bDoc').disabled=!canGo()};
+$('okChk').onchange=()=>{$('bMake').disabled=!canGo();$('bDoc').disabled=!canGo();renderSend()};
 $('bMake').onclick=async()=>{const msg=$('outMsg');if(!S.job.kind){msg.textContent='Bitte zuerst wählen: IBN oder Serviceauftrag.';askJob();return}
   msg.textContent='';if(!await checkSave())return;
   $('bMake').disabled=true;msg.textContent='Erzeuge Word-Datei …';
-  try{flushMeta();await saveQ;const pl=await planTrip(t=>msg.textContent=t);msg.textContent='Packe ZIP-Datei …';const w=await writeZip(pl),t=trip();if(t){t.saved=Date.now();saveW()}msg.textContent='Gespeichert: '+w}
+  try{flushMeta();await saveQ;histOn=true;let pl;try{pl=await planTrip(t=>msg.textContent=t)}finally{histOn=false}msg.textContent='Packe ZIP-Datei …';const w=await writeZip(pl),t=trip();if(t){t.saved=Date.now();saveW();renderOut()}msg.textContent='Gespeichert: '+w}
   catch(e){msg.textContent='Fehler: '+e.message}$('bMake').disabled=!canGo()};
 $('bDoc').onclick=async()=>{const msg=$('outMsg');$('bDoc').disabled=true;msg.textContent='Erzeuge Word-Datei …';
   try{await saveQ;const {blob}=await buildDocx();const name=folderName()+'.docx';download(name,blob);msg.textContent='Gespeichert: '+name}catch(e){msg.textContent='Fehler: '+e.message}$('bDoc').disabled=!canGo()};
@@ -1095,7 +1095,7 @@ async function storeCur(){clearTimeout(mt);if(!KEY||!S.did)return;syncDoc();cons
 async function loadDocState(id){const m=await getJ('doc:'+id);return{...fresh(),...(m||{}),set:S.set,did:id}}
 async function openDoc(id){if(id===S.did)return;closeSheet();stopRec();await storeCur();const n=await loadDocState(id);S=n;tplBytes=S.tplName?await getB('dt:'+id):null;lastCur='';ctxOpen=false;resetOut();await queue(()=>putJ('meta',snapS()));if(ZT){ZT.autofill();if(S.eid)ZT.setAct(S.eid)}saveMeta();renderAll()}
 const blankS=()=>({...fresh(),set:S.set});
-function resetOut(){$('okChk').checked=false;$('bMake').disabled=true;$('bDoc').disabled=true;$('outMsg').textContent='';for(const i of['cleanHint','cleanBox','docView'])$(i).innerHTML='';$('tplMsg').textContent=''}
+function resetOut(){$('okChk').checked=false;$('bMake').disabled=true;$('bDoc').disabled=true;$('outSend').innerHTML='';$('outMsg').textContent='';for(const i of['cleanHint','cleanBox','docView'])$(i).innerHTML='';$('tplMsg').textContent=''}
 // Dokument anlegen; Vorlage kommt aus dem festen Vorrat, wenn vorhanden
 async function newDoc({kind,lang,eid,name,bytes}){closeSheet();stopRec();await storeCur();const t=trip();if(kind==='bereit'&&t.split==null&&tripEins(t).length>1)t.split=false;S=blankS();tplBytes=null;S.did=uid();S.job.kind=kind||null;S.eid=eid||null;if(lang)S.lang=lang;t.docs.push({id:S.did,kind:S.job.kind,eid:S.eid,lang:S.lang});resetOut();ctxOpen=false;
   if(!bytes){const k=tplKey(kind,lang),b=k&&await libGet(k);if(b){bytes=b;name=LIB.items[k].name}}
@@ -1104,10 +1104,10 @@ async function newDoc({kind,lang,eid,name,bytes}){closeSheet();stopRec();await s
   await queue(()=>putJ('meta',snapS()));saveW();saveMeta()}
 async function delDoc(id){const t=trip(),cur0=id===S.did,m=cur0?S:await loadDocState(id);await dropFiles({files:Object.values(m.ans||{}).flatMap(a=>a.files||[])});for(const k of['fa','ec'])for(const f of (m.extra||{})[k]||[])queue(()=>kdel('x:'+f.id));
   t.docs=t.docs.filter(d=>d.id!==id);if(cur0){clearTimeout(mt);S=blankS();tplBytes=null;resetOut()}
-  if(cur0&&t.docs[0])await openDoc(t.docs[0].id);else if(cur0)await queue(()=>putJ('meta',snapS()));queue(()=>kdel('doc:'+id));queue(()=>kdel('dt:'+id));saveW();renderAll()}
-async function openTrip(id){await storeCur();W_.act=id;add=null;const t=trip();if(t.docs[0]){S=blankS();await openDoc(t.docs[0].id)}else{S=blankS();tplBytes=null;resetOut();await queue(()=>putJ('meta',snapS()))}saveW();$('tripList').innerHTML='';renderAll();view('fill')}
-async function newTrip(still){if(trip()&&!trip().docs.length&&!Object.keys(trip().rk).length&&!slEins(trip()).length){const t=trip();delete t.n;delete t.sl;add=null;saveW();view('fill');renderAll();return}const t=mkTrip();W_.list.unshift(t);await openTrip(t.id);if(!still)sayText('Hat der Einsatz eine Anlage oder mehrere?')}
-async function delTrip(){const t=trip();for(const d of [...t.docs].reverse())await delDoc(d.id);if(RK)for(const f of RK.fileIds(t))queue(()=>kdel('x:'+f));W_.list=W_.list.filter(x=>x!==t);if(!W_.list.length)W_.list.push(mkTrip());await openTrip(W_.list[0].id)}
+  if(cur0&&t.docs[0])await openDoc(t.docs[0].id);else if(cur0)await queue(()=>putJ('meta',snapS()));queue(()=>kdel('doc:'+id));queue(()=>kdel('dt:'+id));queue(()=>kdel('al:'+id));saveW();renderAll()}
+async function openTrip(id){setFocus(false);await storeCur();W_.act=id;add=null;const t=trip();if(t.docs[0]){S=blankS();await openDoc(t.docs[0].id)}else{S=blankS();tplBytes=null;resetOut();await queue(()=>putJ('meta',snapS()))}saveW();$('tripList').innerHTML='';renderAll();view('fill')}
+async function newTrip(still){if(trip()&&!trip().docs.length&&!Object.keys(trip().rk).length&&!slEins(trip()).length&&!(trip().box||[]).length){const t=trip();delete t.n;delete t.sl;add=null;saveW();view('fill');renderAll();return}const t=mkTrip();W_.list.unshift(t);await openTrip(t.id);if(!still)sayText('Hat der Einsatz eine Anlage oder mehrere?')}
+async function delTrip(){const t=trip();for(const d of [...t.docs].reverse())await delDoc(d.id);if(RK)for(const f of RK.fileIds(t))queue(()=>kdel('x:'+f));for(const f of t.box||[])queue(()=>kdel('x:'+f.id));W_.list=W_.list.filter(x=>x!==t);if(!W_.list.length)W_.list.push(mkTrip());await openTrip(W_.list[0].id)}
 // Funktion mit einem anderen Dokument des Auftrags ausführen, ohne die Anzeige zu wechseln
 async function withDoc(id,fn){if(id===S.did){if(ZT&&ZT.autofill()?.n)flushMeta();return fn()}const S0=S,t0=tplBytes;clearTimeout(mt);SW={S:S0};try{const n=await loadDocState(id);S=n;tplBytes=S.tplName?await getB('dt:'+id):null;if(ZT)ZT.autofill();return await fn()}finally{SW=null;if(KEY){S=S0;tplBytes=t0}}}
 // ---------- Feste Vorlagen (verschlüsselt auf dem Gerät, nie im öffentlichen Repo) ----------
@@ -1123,7 +1123,7 @@ function renderMe(){const m=mich(),n=!m.name||!m.vorname;for(const[i,k]of[['meV'
   $('meView').innerHTML=m.voll?`<b>${esc(m.voll)}</b><span>Digital bestätigt am ${today().split('-').reverse().join('.')}, 08:00 Uhr</span>`:'<span>Hier erscheint dein Stempel.</span>';$('meCard').hidden=!n;drawSig()}
 const setMe=o=>{LIB.me={...LIB.me,...o};saveLib()};
 for(const[i,k]of[['meV','vorname'],['meN','name'],['meP','nr'],['meS','start']]){$(i).oninput=()=>{if(!KEY)return;setMe({[k]:$(i).value});renderMe()};$(i).onchange=()=>{if(!KEY)return;if(ZT&&ZT.autofill()?.n)saveMeta();renderAll()}}
-$('meGo').onclick=()=>{view('set');$('meV').focus()};
+$('meGo').onclick=()=>{view('set');$('secMe').open=true;$('meV').focus()};
 $('meSigB').onclick=()=>{if(!sigOn)setMe({sig:null});sigOn=!sigOn;renderMe()};
 $('meSigX').onclick=()=>{sigOn=false;setMe({sig:null});renderMe()};
 {const c=$('meSig'),at=e=>{const r=c.getBoundingClientRect();return[Math.round((e.clientX-r.left)*c.width/r.width),Math.round((e.clientY-r.top)*c.height/r.height)]};
@@ -1137,7 +1137,7 @@ async function loadPack(file){const z=await JSZip.loadAsync(await file.arrayBuff
   if(!m||m.type!=='ims-vorlagen')throw new Error('„'+file.name+'“ ist kein Vorlagenpaket für diese App.');
   for(const k in m.files){if(!/^[a-z_]{2,20}$/.test(k))continue;const f=z.file('files/'+k);if(!f)continue;let b=await f.async('uint8array');if(/\.(docx|dotx)$/i.test(m.files[k])){const c=await cleanDocx(b);if(c.fields+c.checks+c.imgs)b=c.bytes}await queue(()=>putB('lb:'+k,b));LIB.items[k]={name:String(m.files[k])}}
   if(m.profil)LIB.profil=m.profil;await saveLib();renderAll();return Object.keys(m.files).filter(k=>LN[k]).length+' Vorlagen sind jetzt fest in der App gespeichert.'}
-function renderLib(){$('libList').innerHTML=Object.keys(LN).map(k=>{const it=LIB.items[k];return`<li class="${it?'on':''}"><b>${LN[k]}</b><span>${esc(it?it.name:/^bericht/.test(k)?'fehlt, einmal unter „Dateien laden“ öffnen':'fehlt, Vorlagenpaket laden')}</span></li>`}).join('')}
+function renderLib(){if(W_&&!Object.keys(LIB.items).length)$('secLib').open=true;$('libList').innerHTML=Object.keys(LN).map(k=>{const it=LIB.items[k];return`<li class="${it?'on':''}"><b>${LN[k]}</b><span>${esc(it?it.name:/^bericht/.test(k)?'fehlt, Vorlagenpaket laden':'fehlt, Vorlagenpaket laden')}</span></li>`}).join('')}
 $('libFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const m=$('libMsg');m.textContent='Lese …';try{if(/\.(docx|dotx)$/i.test(f.name)){const b=new Uint8Array(await f.arrayBuffer());if(docMode((await openDocx(b)).xml))throw new Error('Checkliste und Bereitschaft kommen aus dem Vorlagenpaket.');await learn(f.name,b,true);m.textContent='Berichtsvorlage gespeichert.';renderAll()}else m.textContent=await loadPack(f)}catch(x){m.textContent=x.message}};
 // ---------- Modus wählen ----------
 // add: {kind, eins:[Einsatz-IDs]} – Auswahl läuft, Sprache fehlt noch
@@ -1154,7 +1154,7 @@ async function pickKind(k){if(S.did&&S.points.length&&!S.job.kind&&isForm(k)){se
 async function makeDocs(lang){const a=add;add=null;const L=a.kind==='bereit'?[null]:a.eins.length?a.eins:[null];let first=null;
   for(const id of L){const k=a.mixed?artKind(ZT.ein(id))||'service':a.kind,ls=langsOf(k);await newDoc({kind:k,lang:ls.includes(lang)?lang:ls[0]||lang,eid:id});first=first||S.did}
   if(L.length>1)await openDoc(first);if(ZT){ZT.autofill();if(S.eid)ZT.setAct(S.eid)}renderAll();
-  if(a.kind==='bereit'){const i=S.points.findIndex(isZeitraum);if(i>=0)go(i)}else if(a.kind==='wartung'){if(S.points.length)go(0);if(!S.eid)$('tplMsg').textContent='Lade jetzt den Arbeitsnachweis (XFDF und PDF), dann werden Kunde und Nummern eingetragen.'}else if(S.points.length)reveal($('ctx'))}
+  if(a.kind==='bereit'){const i=S.points.findIndex(isZeitraum);if(i>=0)go(i)}else if(a.kind==='wartung'){setFocus(false);if(!S.eid)$('tplMsg').textContent='Lade jetzt den Arbeitsnachweis (XFDF und PDF), dann werden Kunde und Nummern eingetragen.'}else{setFocus(false);window.scrollTo({top:0})}}
 // Geladene Arbeitsnachweise zuordnen: erst dem offenen Dokument ohne Einsatz, dann je Einsatz ein eigenes Dokument
 const artKind=e=>{const t=ZT.src(e).art;return/wartung|maintenance/i.test(t)?'wartung':/inbetrieb|commission|\bibn\b/i.test(t)?'ibn':/service|störung|reparatur|repair/i.test(t)?'service':null};
 async function assign(ids){
@@ -1162,8 +1162,8 @@ async function assign(ids){
   // Nachweis für ein weiteres Dokument geladen: keine Frage nach neuem Projekt, direkt weiter mit der Sprache
   if(add&&add.kind&&add.kind!=='bereit'&&trip().docs.length){add.eins=[...new Set(ids)];add.src=true;await pickKind(add.kind);return!!add}
   // Neuer Arbeitsnachweis, obwohl der Auftrag schon einen hat: gleicher Auftrag oder neues Projekt?
-  {const t=trip(),have=tripEins(t),neu=ids.filter(id=>!have.includes(id));if(have.length&&neu.length&&!t.docs.some(d=>!d.eid&&d.kind&&d.kind!=='bereit')&&!t.docs.some(d=>d.kind==='bereit')){const n=neu.map(id=>ZT.ein(id).name).join(', ');
-    if(await ask('Neues Projekt?',`<p>Der Arbeitsnachweis <b>${esc(n)}</b> ist neu. Offen ist gerade <b>${esc(tripName(t))}</b>.</p>`,[['neu','Neues Projekt starten','pri'],['dazu','Weitere Anlage im selben Auftrag']])!=='dazu'){await newTrip(true);trip().n=ids.length>1?2:1;saveW();if(ids.length>1){slFill(ids);return false}}}}
+  {const t=trip(),have=tripEins(t),neu=ids.filter(id=>!have.includes(id));if(have.length&&neu.length&&!t.docs.some(d=>!d.eid&&d.kind&&d.kind!=='bereit')&&!t.docs.some(d=>d.kind==='bereit')){
+    if((pre?pre.p:'neu')!=='dazu'){await newTrip(true);trip().n=ids.length>1?2:1;saveW();if(ids.length>1){slFill(ids);return false}}}}
   const t=trip();if(!t.docs.length&&t.n===1&&add)add.eins=[];for(const id of ids){const have=t.docs.find(d=>d.eid===id);if(have){if(ids.length===1)await openDoc(have.id);continue}
     if(!t.docs.length){add={kind:null,...add};add.eins=[...new Set([...(add.eins||[]),id])];continue}
     if(S.did&&!S.eid&&S.job.kind!=='bereit'){S.eid=id;prefillAnl();continue}
@@ -1177,35 +1177,45 @@ let dlgRes=null;
 function closeDlg(v){const d=$('dlg');d.hidden=true;$('dlgIn').innerHTML='';const r=dlgRes;dlgRes=null;if(r)r(v)}
 function ask(title,html,btns){closeDlg(null);$('dlgIn').innerHTML=`<h2 id="dlgT">${esc(title)}</h2>${html}<div class="db">${btns.map(([v,l,c])=>`<button data-v="${v}" class="${c||''}">${esc(l)}</button>`).join('')}</div>`;$('dlg').hidden=false;$('dlgIn').querySelector('button').focus({preventScroll:true});return new Promise(r=>dlgRes=r)}
 $('dlg').onclick=e=>{const b=e.target.closest('[data-v]');if(b)closeDlg(b.dataset.v)};
-// Neues Projekt mit neuem Stundennachweis: fragen, ob die alten gelöscht werden sollen
-async function askOld(neu){const t=trip();if(!t)return;const mine=new Set([...tripEins(t),...slEins(t),...(add&&add.eins||[]),...neu,...(t.keep||[])]),old=ZT.aktiv().filter(e=>!mine.has(e.id)&&Object.keys(e.fields).length);if(!old.length)return;
-  const tr=W_.list.filter(x=>x!==t&&x.docs.some(d=>old.some(e=>e.id===d.eid))),open=tr.filter(x=>!x.saved),one=old.length===1;
-  const v=await ask(one?'Alten Stundennachweis löschen?':'Alte Stundennachweise löschen?',`<ul>${old.map(e=>`<li><b>${esc(e.name)}</b></li>`).join('')}</ul><p class="mut">Deine Zeiten und Reisetage bleiben in der Monatsübersicht erhalten.${tr.length?' Reisekosten zu diesem Auftrag kannst du nach dem Löschen nicht mehr erstellen.':''}</p>${open.length?`<p class="note">Noch nicht als Auftragsordner gespeichert: ${open.map(x=>esc(tripName(x))).join(', ')}</p>`:''}`,
-    [['nein','Behalten','pri'],['ja',one?'Stundennachweis löschen':'Stundennachweise löschen'],...(tr.length?[['alles','Auch Berichte und Reisekosten dazu löschen']]:[])]);
-  if(!v||!KEY)return;if(v==='nein'){t.keep=[...new Set([...(t.keep||[]),...old.map(e=>e.id)])];saveW();return}
+// Neues Projekt mit neuem Arbeitsnachweis: fragen, ob die alten gelöscht werden sollen
+const oldList=(neu,ohne)=>{const t=trip(),mine=new Set([...(ohne?[]:[...tripEins(t),...(t.keep||[])]),...slEins(t),...(add&&add.eins||[]),...neu]);return ZT.aktiv().filter(e=>!mine.has(e.id)&&Object.keys(e.fields).length)};
+let pre=null;
+// Alle Fragen beim Laden eines Arbeitsnachweises in einem Fenster
+async function frage(ids,voll){const t=trip();if(!t)return{};const have=tripEins(t),neu=ids.filter(id=>!have.includes(id)),proj=have.length&&neu.length&&!(add&&add.kind)&&!t.docs.some(d=>!d.eid&&d.kind&&d.kind!=='bereit')&&!t.docs.some(d=>d.kind==='bereit'),st={z:'zeiten',p:'neu',a:'nein'};
+  const old=()=>add&&add.kind&&t.docs.length?[]:oldList(ids,proj&&st.p==='neu'),seg=(k,o)=>`<div class="opts">${o.map(([v,l])=>`<button data-st="${k},${v}" aria-pressed="${st[k]===v}">${esc(l)}</button>`).join('')}</div>`;
+  const html=()=>{const O=old();return(proj?`<b>Der Arbeitsnachweis ist neu. Wohin gehört er?</b>${seg('p',[['neu','Neuer Auftrag'],['dazu','Weitere Anlage im offenen Auftrag „'+tripName(t)+'“']])}`:'')
+    +(voll.length?`<b>Es stehen schon Zeiten drin</b><p class="mut">${voll.map(q=>esc(q.name)+': '+(Object.keys(q.days).length===1?'1 Eintrag':Object.keys(q.days).length+' Einträge')).join('<br>')}. Alte Stempel und Unterschriften sind schon entfernt.</p>${seg('z',[['zeiten','Zeiten übernehmen'],['leer','Leer anfangen']])}`:'')
+    +(O.length?`<b>Noch geladen</b><p class="mut">${O.map(e=>esc(e.name)).join('<br>')}<br>Zeiten und Reisetage bleiben in der Monatsübersicht. Reisekosten dazu kannst du nach dem Löschen nicht mehr erstellen.</p>${W_.list.some(x=>x!==t&&!x.saved&&x.docs.some(d=>O.some(e=>e.id===d.eid)))||(proj&&st.p==='neu'&&!t.saved)?'<p class="note">Der Auftrag dazu ist noch nicht gespeichert.</p>':''}${seg('a',[['nein','Behalten'],['ja','Arbeitsnachweis löschen'],...(W_.list.some(x=>x.docs.some(d=>O.some(e=>e.id===d.eid)))?[['alles','Auch Berichte und Reisekosten dazu löschen']]:[])])}`:'')};
+  if(!proj&&!voll.length&&!old().length)return pre={...st};
+  const p=ask('Arbeitsnachweis geladen','<div id="frH">'+html()+'</div>',[['ok','Weiter','pri']]);$('frH').onclick=e=>{const b=e.target.closest('[data-st]');if(!b)return;const[k,v]=b.dataset.st.split(',');st[k]=v;$('frH').innerHTML=html()};await p;if(!KEY)return{};
+  if(voll.length&&st.z==='leer')for(const q of voll)q.days={};return pre={...st}}
+async function askOld(neu){const t=trip(),v=pre?pre.a:'nein';pre=null;if(!t)return;const old=oldList(neu);if(!old.length||v==='nein'){if(old.length){t.keep=[...new Set([...(t.keep||[]),...old.map(e=>e.id)])];saveW()}return}
+  const tr=W_.list.filter(x=>x!==t&&x.docs.some(d=>old.some(e=>e.id===d.eid))),one=old.length===1;
   const act=W_.act;for(const x of tr)if(!x.name)x.name=tripName(x);for(const e of old)ZT.archive(e.id);
   if(v==='alles'){const ids=new Set(old.map(e=>e.id));for(const x of tr){if(x.docs.some(d=>d.eid&&!ids.has(d.eid)&&ZT.ein(d.eid)))continue;await dropTrip(x)}}
-  W_.act=act;saveW();renderAll();$('zMsg').textContent=(one?'Alter Stundennachweis':'Alte Stundennachweise')+' gelöscht'+(v==='alles'?', Berichte und Reisekosten dazu auch':'')+'.'}
+  W_.act=act;saveW();renderAll();$('zMsg').textContent=(one?'Alter Arbeitsnachweis':'Alte Arbeitsnachweise')+' gelöscht'+(v==='alles'?', Berichte und Reisekosten dazu auch':'')+'.'}
 // Auftrag löschen, der gerade nicht geöffnet ist
-async function dropTrip(t){for(const d of t.docs){const m=await loadDocState(d.id);await dropFiles({files:Object.values(m.ans||{}).flatMap(a=>a.files||[])});for(const k of['fa','ec'])for(const f of (m.extra||{})[k]||[])queue(()=>kdel('x:'+f.id));queue(()=>kdel('doc:'+d.id));queue(()=>kdel('dt:'+d.id))}
-  if(RK)for(const f of RK.fileIds(t))queue(()=>kdel('x:'+f));W_.list=W_.list.filter(x=>x!==t)}
+async function dropTrip(t){for(const d of t.docs){const m=await loadDocState(d.id);await dropFiles({files:Object.values(m.ans||{}).flatMap(a=>a.files||[])});for(const k of['fa','ec'])for(const f of (m.extra||{})[k]||[])queue(()=>kdel('x:'+f.id));queue(()=>kdel('doc:'+d.id));queue(()=>kdel('dt:'+d.id));queue(()=>kdel('al:'+d.id))}
+  for(const f of t.box||[])queue(()=>kdel('x:'+f.id));  if(RK)for(const f of RK.fileIds(t))queue(()=>kdel('x:'+f));W_.list=W_.list.filter(x=>x!==t)}
 // Was fehlt noch, bevor der Auftragsordner gespeichert wird? [Text, Ziel, Dokument]
 function missing(){const t=trip(),L=[],many=t.docs.length>1;
-  if(RK&&tripEins(t).length)for(const m of RK.missing(t))L.push([m,'rk']);
-  for(const d of t.docs){const e=d.eid&&ZT.ein(d.eid),n=many?(KN[d.kind]||'Bericht')+(e&&e.nr?' '+e.nr:'')+': ':'',add=(x,v)=>L.push([n+x,v,d.id]);
-    if(!d.tpl){add('Vorlage fehlt','fill');continue}
-    if(d.kind!=='bereit'){if(!e||!Object.keys(e.fields).length)add('Stundennachweis fehlt','fill');else{if(!e.pdf)add('PDF des Stundennachweises fehlt, es gibt nur die XFDF','fill');
-        if(!Object.keys(e.days).length)add('Im Stundennachweis sind keine Zeiten eingetragen','time');else{if(ZT.laeuft(e))add('Die Stempeluhr läuft noch','time');else if(!e.fin)add('Deine Unterschrift im Stundennachweis fehlt','time');if(ZT.scDue(e))add('Sicherheitscheck ist noch offen','time')}}
+  for(const d of t.docs){const e=d.eid&&ZT.ein(d.eid),n=many?(KN[d.kind]||'Bericht')+(e&&e.nr?' '+e.nr:'')+(e?' '+(ZT.src(e).firma||''):''):KN[d.kind]||'Bericht',add=(x,v,s)=>L.push([x,v,d.id,s||'y',n]);
+    if(!d.tpl){add('Vorlage fehlt','fill','r');continue}
+    if(d.bad)add(d.bad===1?'1 Datum oder eine Uhrzeit ist falsch geschrieben':d.bad+' Punkte mit falschem Datum oder falscher Uhrzeit','bad','r');
+    if(d.kind!=='bereit'){if(!e||!Object.keys(e.fields).length)add('Arbeitsnachweis fehlt','fill','r');else{
+        if(!Object.keys(e.days).length)add('Im Arbeitsnachweis sind keine Zeiten eingetragen','time','r');else{if(ZT.laeuft(e))add('Die Stempeluhr läuft noch','time','r');else if(!e.fin)add('Deine Unterschrift im Arbeitsnachweis fehlt','time','r');if(ZT.scDue(e))add('Sicherheitscheck ist noch offen','time','r')}
+        if(!e.pdf)add('PDF des Arbeitsnachweises fehlt, es gibt nur die XFDF','fill');else if(e.fin&&!ZT.kdOk(e))add(e.kd?'Zeiten nach der Kundenunterschrift geändert, bitte neu unterschreiben lassen':'Der Kunde hat noch nicht in der App unterschrieben','time',e.kd?'r':'y')}
       if(d.pics===0)add('Keine Bilder hinzugefügt','fill');if(d.mess===0)add('Keine Messwerte hinzugefügt','fill')}
-    if(d.bad)add(d.bad===1?'1 Datum oder eine Uhrzeit ist falsch geschrieben':d.bad+' Punkte mit falschem Datum oder falscher Uhrzeit','bad');
     const o=(d.n||0)-(d.d||0);if(o>0)add(o===1?'1 Punkt ist noch leer':o+' Punkte sind noch leer','fill')}
+  if(RK&&tripEins(t).length)for(const m of RK.missing(t))L.push([m,'rk',null,'r','Reisekosten']);
+  if(t.box&&t.box.length)L.push([t.box.length===1?'1 Foto ist noch nicht zugeordnet':t.box.length+' Fotos sind noch nicht zugeordnet','box',null,'y','Sammelmappe']);
   return L}
 // true = speichern, sonst zurück oder direkt zur fehlenden Stelle
 async function checkSave(){syncDoc();const L=missing();if(!L.length)return true;
-  const v=await ask('Bist du sicher? Es fehlt noch etwas','<p class="mut">Tippe auf einen Punkt, um ihn zu ergänzen.</p><div class="dl">'+L.map(([x],i)=>`<button data-v="${i}"><span>${esc(x)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`).join('')+'</div>',[['x','Zurück','pri'],['ok','Trotzdem speichern']]);
-  if(v==='ok')return true;const m=L[+v];if(v==null||v==='x'||!m)return false;if(m[2]&&m[2]!==S.did)await openDoc(m[2]);
+  let g='';const v=await ask('Bist du sicher? Es fehlt noch etwas','<p class="mut">Rot sollte ausgefüllt sein, Gelb darf leer bleiben. Tippe auf einen Punkt, um ihn zu ergänzen.</p><div class="dl">'+L.map((x,i)=>(x[4]!==g?`<div class="mg">${esc(g=x[4])}</div>`:'')+`<button class="${x[3]}" data-v="${i}"><span>${esc(x[0])}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`).join('')+'</div>',[['x','Zurück','pri'],['ok','Trotzdem speichern']]);
+  if(v==='ok')return true;const m=L[+v];if(v==null||v==='x'||!m)return false;if(m[1]==='box'){setFocus(false);view('fill');return false}if(m[2]&&m[2]!==S.did)await openDoc(m[2]);
   if(m[1]==='time'&&S.eid)ZT.setAct(S.eid);if(m[1]==='bad'){const j=S.points.findIndex(p=>!isDel(p)&&isBad(p));if(j>=0)go(j);return false}if(m[1]!=='fill'){view(m[1]);return false}
-  const want=/Bilder/.test(m[0])?'img':/Messwerte/.test(m[0])?'mess':'';if(/Stundennachweis|Vorlage/.test(m[0])){ctxOpen=true;renderCtx();reveal($('ctx'))}else{const j=want?S.points.findIndex(p=>p.type===want):openFrom(0);if(j>=0)go(j);else view('fill')}return false}
+  const want=/Bilder/.test(m[0])?'img':/Messwerte/.test(m[0])?'mess':'';if(/Arbeitsnachweis|Vorlage/.test(m[0])){ctxOpen=true;renderCtx();reveal($('ctx'))}else{const j=want?S.points.findIndex(p=>p.type===want):openFrom(0);if(j>=0)go(j);else view('fill')}return false}
 // ---------- Mehrere Anlagen: je Auftrag ein Arbeitsnachweis, eine Art und eine Sprache ----------
 // trip.n: 1 = eine Anlage, 2 = mehrere Anlagen; trip.sl: Aufträge, solange noch keine Dokumente angelegt sind
 let slAt=null,slOk=false,slMsg='';
@@ -1226,14 +1236,14 @@ async function slGo(){const t=trip(),L=slots(t).filter(s=>s.eid||s.kind),nr=s=>t
   const f=L.filter(s=>!langsOf(s.kind).length);if(f.length){slMsg='Für Auftrag '+f.map(nr).join(', ')+' fehlt die Vorlage. Lade zuerst das Vorlagenpaket.';renderTrip();return}
   const m=L.filter(s=>!s.eid||!ZT.ein(s.eid));if(m.length&&await ask('Arbeitsnachweis fehlt',`<p>Bei Auftrag ${m.map(nr).join(', ')} ist noch kein Arbeitsnachweis geladen.</p>`,[['nein','Zurück','pri'],['ja','Weiter und später laden']])!=='ja')return;if(!KEY||trip()!==t||!t.sl)return;
   const P=L.map(s=>({kind:s.kind,lang:slLang(s),eid:s.eid&&ZT.ein(s.eid)?s.eid:null}));delete t.sl;slMsg='';add=null;let first=null;for(const p of P){await newDoc(p);first=first||S.did}
-  if(P.length>1)await openDoc(first);if(ZT){ZT.autofill();if(S.eid)ZT.setAct(S.eid)}saveW();renderAll();if(S.points.length){if(S.job.kind==='wartung')go(0);else reveal($('ctx'))}}
+  if(P.length>1)await openDoc(first);if(ZT){ZT.autofill();if(S.eid)ZT.setAct(S.eid)}saveW();renderAll();setFocus(false);window.scrollTo({top:0})}
 // Bei „Eine Anlage“ ist nur ein Arbeitsnachweis möglich
 async function vorLaden(files){const t=trip();if(!t||t.docs.length||t.n!==1||files.filter(isX).length<2)return true;
   if(await ask('Mehrere Arbeitsnachweise',`<p>Du hast „Eine Anlage“ gewählt, aber ${files.filter(isX).length} Arbeitsnachweise ausgesucht.</p>`,[['m','Zu „Mehrere Anlagen“ wechseln','pri'],['x','Abbrechen']])!=='m'||!KEY)return false;setAnl(2);return true}
 const KBTN=[['ibn','IBN','Inbetriebnahme'],['service','Service','Serviceauftrag'],['wartung','Wartung','Checkliste'],['bereit','Bereitschaft','Rufbereitschaft']];
 function renderTrip(){const t=trip();if(!t)return;const n=t.docs.length,ask=!n||add,wahl=!n&&!t.n&&!(add&&add.eins&&add.eins.length),viele=!n&&t.n===2;
-  $('tripT').innerHTML=n?`<b>${esc(n>1?tripName(t):'Dokumente')}</b>`:wahl?'<b>Wie viele Anlagen hat der Einsatz?</b>':viele?'<b>Mehrere Anlagen</b>':'<b>Eine Anlage: Was steht an?</b>';
-  $('docs').innerHTML=t.docs.map(d=>{const e=d.eid&&ZT&&ZT.ein(d.eid);return`<button class="doc" data-d="${esc(d.id)}" aria-pressed="${d.id===S.did}"><b>${esc(KN[d.kind]||'Bericht')}</b><i>${d.tpl?(d.d||0)+'/'+(d.n||0):'Vorlage fehlt'}</i><span>${esc(e?[e.nr,ZT.src(e).firma].filter(Boolean).join(' ')||e.name:d.kind==='bereit'?'Formular':'ohne Einsatz')}</span></button>`}).join('')+(n&&!add?'<button class="doc plus" data-plus="1" aria-label="Dokument hinzufügen">＋</button>':'');
+  $('tripT').innerHTML=n?`<b>${esc(n>1?tripName(t):'Auftrag')}</b>${t.fertig?' <span class="mut">fertig</span>':''}`:wahl?'<b>Wie viele Anlagen hat der Einsatz?</b>':viele?'<b>Mehrere Anlagen</b>':'<b>Eine Anlage: Was steht an?</b>';
+  $('docs').className='docs rows';$('docs').innerHTML=t.docs.map((d,i)=>{const e=d.eid&&ZT&&ZT.ein(d.eid),x=e&&ZT.src(e);return`<button class="doc" data-d="${esc(d.id)}" style="--c:${COL[i%COL.length]}" aria-pressed="${d.id===S.did}"><b>${esc(KN[d.kind]||'Bericht')}${x&&x.firma?' · '+esc(x.firma):''}</b><i>${d.tpl?(d.d||0)+'/'+(d.n||0):'–'}</i><span>${esc(x?[x.einsatz||e.nr,x.anlage&&'Anlage '+x.anlage,x.stadt].filter(Boolean).join(', '):d.kind==='bereit'?'Formular':'ohne Arbeitsnachweis')}</span><span class="tags">${tagsOf(d,e).map(([c,q])=>`<em class="${c}">${esc(q)}</em>`).join('')}</span></button>`}).join('')+(n&&!add?'<button class="doc plus" data-plus="1">＋ Weiteres Dokument</button>':'');
   let h=!n&&!wahl?'<button class="ghost sm" data-anl="0">‹ Anzahl der Anlagen ändern</button>':'';
   if(wahl)h+='<div class="modes"><button data-anl="1">Eine<small>ein Arbeitsnachweis</small></button><button data-anl="2">Mehrere<small>je Anlage einer</small></button></div><button class="ghost" data-kind="bereit" style="width:100%;margin-top:8px">Nur Bereitschaft</button>';
   else if(viele)h+=slHtml(t);
@@ -1251,8 +1261,8 @@ function renderTrip(){const t=trip();if(!t)return;const n=t.docs.length,ask=!n||
   // Geladene Arbeitsnachweise, die zu keinem Auftrag gehören
   if(!n&&!(add&&add.eins&&add.eins.length)&&ZT){const used=new Set(W_.list.flatMap(x=>[...x.docs,...(x.sl||[])]).map(d=>d.eid)),L=ZT.aktiv().filter(e=>!used.has(e.id)&&Object.keys(e.fields).length);
     if(L.length)h+='<div class="orph"><b>Noch geladen</b>'+L.map(e=>`<div class="mh"><span>${esc(e.name)}</span><span class="row"><button class="sm" data-use="${esc(e.id)}">Verwenden</button><button class="sm ghost" data-rm="${esc(e.id)}">Löschen</button></span></div>`).join('')+'</div>'}
-  $('addBox').innerHTML=h;$('ctx').classList.toggle('nodoc',!n);$('ctx').classList.toggle('aus',wahl||viele);$('zHint').textContent=n?'Arbeitsnachweise als XFDF und PDF, auch mehrere auf einmal. Kunde und Nummern werden übernommen.':'Ein Arbeitsnachweis: XFDF und PDF zusammen auswählen. Kunde und Nummern werden übernommen.'}
-$('docs').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.plus){add={kind:null};renderTrip()}else openDoc(b.dataset.d)};
+  $('addBox').innerHTML=h;renderNx();renderBox();renderAltC();renderBakN();$('ctx').classList.toggle('nodoc',!n);$('ctx').classList.toggle('aus',wahl||viele);$('zHint').textContent=n?'Arbeitsnachweise als XFDF und PDF, auch mehrere auf einmal. Kunde und Nummern werden übernommen.':'Ein Arbeitsnachweis: XFDF und PDF zusammen auswählen. Kunde und Nummern werden übernommen.'}
+$('docs').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.plus){add={kind:null};renderTrip();return}await openDoc(b.dataset.d);if(S.points.length){setFocus(true);const j=openFrom(0);if(!isOpen(cur())&&j>=0)S.idx=j;renderAll();window.scrollTo({top:0})}};
 $('addBox').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
   const T=trip(),D=b.dataset,sv=()=>{slMsg='';saveW();renderTrip()};
   if(D.anl!=null){const n=+D.anl;if(!n&&T.sl&&slEins(T).length&&await ask('Zurück zur Auswahl?','<p>Die Aufteilung auf die Aufträge geht verloren. Die Arbeitsnachweise bleiben unter „Noch geladen“.</p>',[['nein','Hier bleiben','pri'],['ja','Zurück zur Auswahl']])!=='ja')return;if(KEY)setAnl(n);return}
@@ -1261,23 +1271,24 @@ $('addBox').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
   if(D.use&&T.n===2&&!T.docs.length){slFill([D.use]);return renderTrip()}
   if(!T.docs.length&&!T.n&&(D.use||D.kind)){T.n=1;saveW()}
   if(b.dataset.use){add={kind:null,eins:[b.dataset.use]};const k=artKind(ZT.ein(b.dataset.use));if(k)add.hint=k;renderTrip();return}
-  if(b.dataset.rm){const e=ZT.ein(b.dataset.rm);if(e&&await ask('Stundennachweis löschen?',`<p><b>${esc(e.name)}</b></p><p class="mut">Deine Zeiten und Reisetage bleiben in der Monatsübersicht erhalten.</p>`,[['nein','Behalten','pri'],['ja','Löschen']])==='ja'&&KEY){ZT.archive(e.id);renderAll()}return}
+  if(b.dataset.rm){const e=ZT.ein(b.dataset.rm);if(e&&await ask('Arbeitsnachweis löschen?',`<p><b>${esc(e.name)}</b></p><p class="mut">Deine Zeiten und Reisetage bleiben in der Monatsübersicht erhalten.</p>`,[['nein','Behalten','pri'],['ja','Löschen']])==='ja'&&KEY){ZT.archive(e.id);renderAll()}return}
   if(b.dataset.src!=null){add.eins=b.dataset.src?[b.dataset.src]:[];add.src=true;await pickKind(add.kind);return}
   if(b.dataset.x){add=null;if(S.eid&&ZT)ZT.setAct(S.eid);renderTrip()}else if(b.dataset.pack)$('libFile').click();else if(b.dataset.lang)makeDocs(b.dataset.lang);else if(b.dataset.mixed){add.kind='wartung';add.mixed=true;const L=add.eins.map(id=>artKind(ZT.ein(id)));add.kind=L.find(k=>langsOf(k).length>1)||L.find(k=>!langsOf(k).length)||L[0];renderTrip()}else if(b.dataset.kind){if(add)delete add.mixed;pickKind(b.dataset.kind)}};
 $('addBox').addEventListener('change',async e=>{const at=e.target.dataset.sf;if(at!=null){const f=[...e.target.files],s=slots(trip())[+at];e.target.value='';if(!f.length)return;
     if(!f.some(isX)&&!s.eid){slMsg='Wähle für Auftrag '+(+at+1)+' die XFDF und die PDF zusammen aus.';return renderTrip()}if(s.eid&&ZT)ZT.setAct(s.eid);slAt=+at;slOk=false;await ZT.load(f);slAt=null;if(!KEY)return;if(!slOk)slMsg=$('zMsg').textContent;renderTrip();return}
   if(e.target.id!=='addFile')return;const f=[...e.target.files];e.target.value='';if(f.length)await ZT.load(f)});
 $('tripMenu').onclick=()=>{const b=$('tripList');if(b.innerHTML){b.innerHTML='';return}const t=trip();
-  b.innerHTML=`<ul class="plist">${W_.list.map(x=>`<li><button data-t="${esc(x.id)}"${x===t?' aria-current="step"':''}><span class="dot${x===t?' ok':''}"></span><span><b>${esc(x.docs.length?tripName(x):'Neuer Auftrag')}</b><br><span class="s">${x.docs.map(d=>KN[d.kind]||'Bericht').join(', ')||'noch leer'}</span></span></button></li>`).join('')}</ul>
-  <div class="row" style="margin-top:8px"><button class="pri sm" data-new="1">Neuer Auftrag</button>${t.docs.length>1&&S.did?'<button class="sm ghost" data-deld="1">Dieses Dokument löschen</button>':''}<button class="sm ghost" data-del="1">Diesen Auftrag löschen</button></div>`};
-$('tripList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.new){$('tripList').innerHTML='';return newTrip()}if(b.dataset.t){if(b.dataset.t===W_.act){$('tripList').innerHTML='';return}return openTrip(b.dataset.t)}
+  const li=x=>`<li><button data-t="${esc(x.id)}"${x===t?' aria-current="step"':''}><span class="dot${x===t?' ok':''}"></span><span><b>${esc(x.docs.length?tripName(x):'Neuer Auftrag')}</b><br><span class="s">${x.docs.map(d=>KN[d.kind]||'Bericht').join(', ')||'noch leer'}${x.fertig?', fertig am '+new Date(x.fertig).toLocaleDateString('de-DE'):''}</span></span></button></li>`,fe=W_.list.filter(x=>x.fertig);
+  b.innerHTML=`<ul class="plist">${W_.list.filter(x=>!x.fertig).map(li).join('')}</ul>${fe.length?`<details class="tr"><summary>Fertige Aufträge (${fe.length})</summary><ul class="plist">${fe.map(li).join('')}</ul></details>`:''}
+  <div class="row" style="margin-top:8px"><button class="pri sm" data-new="1">Neuer Auftrag</button>${t.docs.length>1&&S.did?'<button class="sm ghost" data-deld="1">Dieses Dokument löschen</button>':''}<button class="sm ghost" data-del="1">Diesen Auftrag löschen</button>${t.fertig?'<button class="sm ghost" data-auf="1">Wieder öffnen</button>':''}</div>`};
+$('tripList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.new){$('tripList').innerHTML='';return newTrip()}if(b.dataset.t){if(b.dataset.t===W_.act){$('tripList').innerHTML='';return}return openTrip(b.dataset.t)}if(b.dataset.auf){delete trip().fertig;saveW();$('tripList').innerHTML='';return renderAll()}
   $('tripList').innerHTML='';const t=trip(),one=!!b.dataset.deld,docs=one?t.docs.filter(d=>d.id===S.did):t.docs,rest=W_.list.flatMap(x=>x.docs).filter(d=>!docs.includes(d)).map(d=>d.eid);
-  // Stundennachweise, die nach dem Löschen niemand mehr braucht: mitlöschen nur auf Nachfrage
+  // Arbeitsnachweise, die nach dem Löschen niemand mehr braucht: mitlöschen nur auf Nachfrage
   const E=[...new Set(docs.map(d=>d.eid).filter(Boolean))].filter(id=>ZT.ein(id)&&!rest.includes(id)),w=one?'Dokument':'Auftrag',nm=one?folderName():docs.length?tripName(t):'Neuer Auftrag';
-  const v=await ask(w+' löschen?',`<p><b>${esc(nm)}</b></p>${!t.saved&&docs.length?'<p class="note">Noch nicht als Auftragsordner gespeichert.</p>':''}${E.length?`<p>Dazu ist der Stundennachweis <b>${E.map(id=>esc(ZT.ein(id).name)).join(', ')}</b> geladen. Soll er auch weg?</p><p class="mut">Deine Zeiten und Reisetage bleiben in der Monatsübersicht erhalten.</p>`:''}`,
-    [['nein','Nichts löschen','pri'],...(E.length?[['alles',w+' und Stundennachweis löschen'],['nur','Nur '+w+' löschen']]:[['nur',w+' löschen']])]);
+  const v=await ask(w+' löschen?',`<p><b>${esc(nm)}</b></p>${!t.saved&&docs.length?'<p class="note">Noch nicht als Auftragsordner gespeichert.</p>':''}${E.length?`<p>Dazu ist der Arbeitsnachweis <b>${E.map(id=>esc(ZT.ein(id).name)).join(', ')}</b> geladen. Soll er auch weg?</p><p class="mut">Deine Zeiten und Reisetage bleiben in der Monatsübersicht erhalten.</p>`:''}`,
+    [['nein','Nichts löschen','pri'],...(E.length?[['alles',w+' und Arbeitsnachweis löschen'],['nur','Nur '+w+' löschen']]:[['nur',w+' löschen']])]);
   if(!KEY||(v!=='alles'&&v!=='nur'))return;if(one)await delDoc(docs[0].id);else await delTrip();if(v==='alles'){E.forEach(ZT.archive);renderAll()}};
-function renderOut(){const t=trip();if(!t)return;$('secOut').hidden=!t.docs.length;$('outDocs').innerHTML=(t.docs.length>1?t.docs.map(d=>`<li class="${d.n&&d.d>=d.n?'on':''}"><b>${esc(KN[d.kind]||'Bericht')}${d.id===S.did?' (geöffnet)':''}</b><span>${d.d||0} von ${d.n||0} Punkten</span></li>`).join(''):'')+(RK&&tripEins(t).length?`<li class="${RK.started(t)?'on':''}"><b>Reisekosten</b><span>${RK.started(t)?RK.state(t):'noch nicht angefangen'}</span></li>`:'')}
+function renderOut(){const t=trip();if(!t)return;$('secOut').hidden=!t.docs.length;$('outDocs').innerHTML=(t.docs.length>1?t.docs.map(d=>`<li class="${d.n&&d.d>=d.n?'on':''}"><b>${esc(KN[d.kind]||'Bericht')}${d.id===S.did?' (geöffnet)':''}</b><span>${d.d||0} von ${d.n||0} Punkten</span></li>`).join(''):'')+(RK&&tripEins(t).length?`<li class="${RK.started(t)?'on':''}"><b>Reisekosten</b><span>${RK.started(t)?RK.state(t):'noch nicht angefangen'}</span></li>`:'');renderSend()}
 // ---------- Bereitschaft als PDF auf dem Originalformular ----------
 async function bereitPdf(){const L=PDFLib,b=await libGet('bereit_pdf');if(!b){const {z,xml,rels}=await buildDocx();return docxToPdf(xml,z,rels)}
   const pdf=await L.PDFDocument.load(b),pg=pdf.getPages()[0],F=await pdf.embedFont(L.StandardFonts.Helvetica),H=pg.getHeight();pdf.setTitle(folderName());
@@ -1285,6 +1296,165 @@ async function bereitPdf(){const L=PDFLib,b=await libGet('bereit_pdf');if(!b){co
   for(const[l,top]of[['Name, Vorname',222.5],['Zeitraum',316],['1. Feiertag',339.3],['2. Feiertag',362.6],['3. Feiertag',385.9],['Heiligabend, Silvester',409.2]]){const p=S.points.find(q=>q.label===l),t=p&&pdfSafe(A(p.id).text.trim().replace(/\s*\n\s*/g,', '));if(!t)continue;let z=10;while(z>5&&F.widthOfTextAtSize(t,z)>300)z-=.25;pg.drawText(t,{x:235.8,y:H-top-8,size:z,font:F})}
   return pdf.save()}
 
+// ---------- Übersicht und Schreibseite ----------
+const COL=['#0a7f9c','#c26a00','#6b4fbb','#2e7d32','#b3365b','#50616b'],AN=window.IMSAna;
+function setFocus(v){v=!!v&&S.points.length>0;if(document.body.classList.contains('schreib')===v)return;document.body.classList.toggle('schreib',v);if(!v){closeSheet();stopRec();window.scrollTo({top:0});if(W_)renderTrip()}}
+$('toOv').onclick=()=>{clearTimeout(normT);applyNorm(true);setFocus(false)};$('toDoc').onclick=()=>{clearTimeout(normT);applyNorm(true);view('doc')};$('docBack').onclick=()=>view('fill');
+// Kopfzeile: Kunde und Anlage statt Dateiname, dazu bei mehreren Dokumenten eine Farbe je Anlage
+function kopf(){const t=trip(),i=t?t.docs.findIndex(d=>d.id===S.did):-1,e=S.eid&&ZT?ZT.ein(S.eid):null,x=e&&ZT.src(e),has=S.points.length>0;$('hT').textContent=has?(x&&x.firma)||KN[S.job.kind]||'Bericht':'IMS IBN & Bericht';
+  $('tplLine').textContent=has?[KN[S.job.kind],x&&(x.anlage?'Anlage '+x.anlage:x.einsatz)].filter(Boolean).join(' · ')||S.tplName:'Noch kein Auftrag begonnen';document.body.style.setProperty('--an',t&&t.docs.length>1&&i>=0?COL[i%COL.length]:'transparent');
+  $('fhT').textContent=has?[KN[S.job.kind],x&&(x.anlage||x.einsatz)].filter(Boolean).join(' '):''}
+// Vier Bereiche statt einer langen Zahlenreihe
+const GN={k:'Kopfdaten',a:'Arbeiten',b:'Bilder und Messwerte',e:'Abschluss'};
+function grp(p){if(!p)return'a';if(S.job.kind==='bereit')return'k';if(p.type==='img'||p.type==='mess')return'b';const c=(p.chap||'')+' '+p.label;if(/abreise|departure|restpunkte|anmerkung|notes|problem|nächsten|next (service|intervention)|abgeschlossen|completed|ort,? datum|place,? date|ims (mitarbeiter|employee)|gesamtzustand|condition of the system/i.test(c))return'e';
+  if(p.virt||p.lay==='c'||p.lay==='l'||/^sdt/.test(p.id)&&(dKind(p)||!p.chap)||(ZT&&!['','grund'].includes(ZT.srcFor(p))))return'k';return'a'}
+function renderGrp(){const g=grp(cur()),L=Object.keys(GN).map(k=>{const P=S.points.filter(p=>grp(p)===k&&!isDel(p)&&(!p.opt||isDone(p)));return[k,P.length,P.filter(isDone).length]}).filter(x=>x[1]||x[0]===g);$('grpBar').hidden=L.length<2;$('grpBar').innerHTML=L.map(([k,n,d])=>`<button data-g="${k}" class="${n&&d===n?'ok':''}" aria-pressed="${k===g}">${k==='b'?'Bilder':GN[k]}<small>${d}/${n}</small></button>`).join('')}
+$('grpBar').onclick=e=>{const b=e.target.closest('[data-g]');if(!b||stopBad())return;const f=q=>S.points.findIndex(p=>grp(p)===b.dataset.g&&!isDel(p)&&q(p));let i=f(isOpen);if(i<0)i=f(()=>true);if(i>=0)go(i)};
+$('onlyOpen').onchange=()=>renderList();
+// Stand je Anlage: Bericht, Zeiten, Sicherheitscheck, Kunde
+function tagsOf(d,e){const L=[];if(!d.tpl)return[['no','Vorlage fehlt']];const o=(d.n||0)-(d.d||0);L.push(o>0?['',o===1?'1 Punkt offen':o+' Punkte offen']:['ok','Bericht fertig']);if(d.bad)L.push(['no','Bitte korrigieren']);if(d.kind==='bereit')return L;
+  if(!e||!Object.keys(e.fields).length)L.push(['no','Arbeitsnachweis fehlt']);else{L.push(ZT.laeuft(e)?['','Uhr läuft']:!Object.keys(e.days).length?['','Keine Zeiten']:e.fin?['ok','Zeiten fertig']:['','Zeiten offen']);if(ZT.scDue(e))L.push(['no','Sicherheitscheck']);if(ZT.kdOk(e))L.push(['ok','Kunde unterschrieben'])}return L}
+// Der nächste sinnvolle Schritt
+function naechstes(){const t=trip();if(!t||!t.docs.length||t.fertig)return[];const L=[],many=t.docs.length>1,nm=d=>{const e=d.eid&&ZT.ein(d.eid);return many?' ('+(KN[d.kind]||'Bericht')+(e?' '+(ZT.src(e).anlage||e.nr):'')+')':''};
+  for(const d of t.docs){const e=d.eid&&ZT.ein(d.eid);if(!e)continue;if(ZT.pauseOffen(e))L.push(['Pause angeben'+nm(d),'time',d]);if(ZT.scDue(e))L.push(['Sicherheitscheck bestätigen'+nm(d),'safe',d])}
+  for(const d of t.docs)if(d.kind!=='bereit'&&!(d.eid&&ZT.ein(d.eid)))L.push(['Arbeitsnachweis laden'+nm(d),'load',d]);
+  const E=t.docs.filter(d=>d.eid&&ZT.ein(d.eid));if(E.length&&E.every(d=>!Object.keys(ZT.ein(d.eid).days).length))L.push(['Anreise oder Arbeitstag stempeln','time',E[0]]);
+  for(const d of t.docs)if(d.bad)L.push(['Falsches Datum oder falsche Uhrzeit korrigieren'+nm(d),'bad',d]);
+  for(const d of t.docs){const o=(d.n||0)-(d.d||0);if(d.tpl&&o>0)L.push([(o===1?'1 offenen Punkt':o+' offene Punkte')+' ausfüllen'+nm(d),'fill',d])}
+  for(const d of E){const e=ZT.ein(d.eid);if(Object.keys(e.days).length&&!e.fin&&!ZT.laeuft(e))L.push(['Arbeitsnachweis unterschreiben'+nm(d),'time',d]);else if(e.fin&&e.pdf&&!ZT.kdOk(e))L.push(['Kunden unterschreiben lassen'+nm(d),'kunde',d])}
+  if(RK&&E.length&&RK.missing(t).length)L.push([RK.started(t)?'Reisekosten vervollständigen':'Reisekosten ausfüllen','rk']);
+  if((t.box||[]).length)L.push(['Fotos zuordnen','box']);L.push([t.saved?'Auftrag abschließen':'Prüfen und speichern','out']);return L}
+function renderNx(){const L=naechstes(),b=$('nxCard');b.hidden=!L.length;if(!L.length){b.innerHTML='';return}b.innerHTML=`<p class="mut">Als Nächstes</p><button class="pri" data-n="0" style="width:100%;min-height:54px;font-size:17px">${esc(L[0][0])}</button>${L.length>1?`<small>Danach: ${L.slice(1,4).map(x=>esc(x[0])).join(', ')}${L.length>4?' …':''}</small>`:''}`}
+$('nxCard').onclick=async e=>{if(!e.target.closest('[data-n]'))return;const[,z,d]=naechstes()[0]||[];if(!z)return;if(d&&d.id!==S.did)await openDoc(d.id);if(d&&d.eid&&ZT)ZT.setAct(d.eid);
+  if(z==='time'||z==='rk'||z==='out')view(z);else if(z==='safe'){view('time');ZT.scOpen()}else if(z==='kunde'){view('time');ZT.kunde(d.eid)}else if(z==='load'){ctxOpen=true;renderCtx();reveal($('ctx'))}else if(z==='box')$('boxCard').scrollIntoView({behavior:'smooth'});else{const j=z==='bad'?S.points.findIndex(p=>!isDel(p)&&isBad(p)):openFrom(0);if(j>=0)go(j)}};
+
+// ---------- Große Ansicht: PDF, Unterschrift, Auswertung ----------
+let fuId=0;
+function closeFull(){if($('full').hidden)return;fuId++;$('full').hidden=true;$('fuIn').innerHTML='';$('fuB').innerHTML='';$('fuIn').onclick=$('fuIn').onchange=$('fuIn').oninput=null}
+$('fuX').onclick=()=>closeFull();
+function full(title,html,btns){fuId++;$('fuT').textContent=title;$('fuIn').innerHTML=html;$('fuIn').onclick=$('fuIn').onchange=$('fuIn').oninput=null;$('fuB').innerHTML='';for(const[l,c,fn]of btns||[]){const b=document.createElement('button');b.textContent=l;b.className=c||'';b.onclick=fn;$('fuB').append(b)}$('full').hidden=false;$('fuIn').scrollTop=0;return fuId}
+async function zeigePdf(title,bytes,name,mail){const id=full(title,'<p class="mut">PDF wird geöffnet …</p>',[[mail?'Per Mail senden':'Senden oder sichern','pri',async()=>{const f=new File([bytes],name,{type:'application/pdf'});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],...(mail||{})})}catch(e){if(e.name!=='AbortError')anchorSave(name,f)}}else anchorSave(name,f)}]]);
+  try{await AN.showPdf(bytes,$('fuIn'),()=>id===fuId)}catch(e){if(id===fuId)$('fuIn').innerHTML=`<p class="msg">${esc(e.message)} Senden und Sichern geht trotzdem.</p>`}}
+// Unterschriftenfeld: Linienzüge statt Bild, dadurch scharf und klein
+function sigPad(c,on){const x=c.getContext('2d'),g={w:c.width,h:c.height,s:[]};let l=null;x.lineWidth=4;x.lineCap=x.lineJoin='round';x.strokeStyle='#10243a';const at=e=>{const r=c.getBoundingClientRect();return[Math.round((e.clientX-r.left)*c.width/r.width),Math.round((e.clientY-r.top)*c.height/r.height)]};
+  c.onpointerdown=e=>{e.preventDefault();try{c.setPointerCapture(e.pointerId)}catch(z){}g.s.push(l=at(e));x.beginPath();x.moveTo(l[0],l[1]);x.lineTo(l[0]+.1,l[1]);x.stroke()};
+  c.onpointermove=e=>{if(!l)return;e.preventDefault();const p=at(e),n=l.length;if(Math.hypot(p[0]-l[n-2],p[1]-l[n-1])<3)return;x.beginPath();x.moveTo(l[n-2],l[n-1]);x.lineTo(...p);x.stroke();l.push(...p)};c.onpointerup=c.onpointercancel=()=>{if(l){l=null;on&&on(g)}};
+  g.leer=()=>{g.s=[];x.clearRect(0,0,c.width,c.height);on&&on(g)};return g}
+
+// ---------- Fotos und Belege unterwegs: Sammelmappe ----------
+$('camIn').onchange=async e=>{const fs=[...e.target.files],t=trip();e.target.value='';if(!fs.length||!t||!KEY)return;const neu=[],err=[];for(const f of fs)try{const id=uid();let b,o;if(/^image\//.test(f.type)||/\.(jpe?g|png|heic|heif|webp)$/i.test(f.name)){const j=await toJpeg(f);b=j.bytes;o={id,art:'img',w:j.w,h:j.h,name:f.name.replace(/\.[^.]+$/,'')+'.jpg'}}else{b=new Uint8Array(await f.arrayBuffer());if(String.fromCharCode(...b.slice(0,4))!=='%PDF')throw new Error('nur Bilder und PDF');o={id,art:'pdf',name:f.name}}
+    await queue(()=>putB('x:'+id,b));neu.push(o)}catch(x){err.push(f.name+': '+x.message)}
+  (t.box=t.box||[]).push(...neu);saveW();renderTrip();if(neu.length)await boxAsk(neu.map(x=>x.id),err.join(' '))};
+async function boxZiele(){const t=trip(),L=[];for(const d of t.docs){const s=d.id===S.did?S:await loadDocState(d.id),e=d.eid&&ZT.ein(d.eid);for(const p of s.points||[])if(p.type==='img'||p.type==='mess')L.push([d.id+'|'+p.id,p.label+(t.docs.length>1?' · '+(KN[d.kind]||'Bericht')+' '+(e?ZT.src(e).anlage||e.nr:''):'')])}return L}
+async function boxAsk(ids,err){const t=trip(),B=(t.box||[]).filter(f=>ids.includes(f.id)),pdf=B.some(f=>f.art==='pdf'),Z=pdf?[]:await boxZiele();if(!B.length)return;
+  const v=await ask(B.length===1?'Wohin damit?':B.length+' Fotos: wohin damit?',(err?`<p class="msg">${esc(err)}</p>`:'')+`<div class="dl">${tripEins(t).length?'<button data-v="rk"><span>Beleg für die Reisekosten</span></button>':''}${Z.map(([k,l])=>`<button data-v="${esc(k)}"><span>${esc(l)}</span></button>`).join('')}</div>`,[['spaeter','Später zuordnen','pri'],['weg','Löschen']]);
+  if(!v||v==='spaeter'||!KEY)return;for(const f of B){if(v==='weg'){queue(()=>kdel('x:'+f.id));continue}if(v==='rk'){RK.addBeleg(t,{id:f.id,name:f.name});continue}
+    const[did,pid]=v.split('|'),b=await getB('x:'+f.id),o={id:f.id,kind:'img',name:f.name,w:f.w,h:f.h};await queue(()=>putB('f:'+f.id,b));queue(()=>kdel('x:'+f.id));
+    if(did===S.did)A(pid).files.push(o);else await withDoc(did,async()=>{A(pid).files.push(o);const m=JSON.parse(JSON.stringify(S));delete m.set;await queue(()=>putJ('doc:'+did,m));const d=t.docs.find(x=>x.id===did),p=S.points.find(q=>q.id===pid);if(d&&p){const k=p.type==='img'?'pics':'mess';d[k]=(d[k]||0)+1;d.d=S.points.filter(q=>!isDel(q)&&(!q.opt||isDone(q))).filter(isDone).length}})}
+  t.box=t.box.filter(f=>!ids.includes(f.id));saveMeta();saveW();renderAll()}
+async function renderBox(){const t=trip(),b=$('boxCard'),B=t&&t.box||[];b.hidden=!B.length;if(!B.length){b.innerHTML='';return}
+  const T=await Promise.all(B.map(async f=>{if(f.art==='pdf')return'';if(!urls[f.id]){const x=await getB('x:'+f.id).catch(()=>null);if(x)urls[f.id]=URL.createObjectURL(new Blob([x],{type:'image/jpeg'}))}return urls[f.id]||''}));if(trip()!==t||!t.box)return;
+  b.innerHTML=`<div class="mh"><b>Sammelmappe</b><span class="mut">noch nicht zugeordnet</span></div><div class="box" style="margin-top:8px">${B.map((f,i)=>`<button data-b="${esc(f.id)}" aria-label="${esc(f.name)} zuordnen">${T[i]?`<img alt="" src="${esc(T[i])}">`:'PDF'}</button>`).join('')}</div>${B.length>1?'<button class="sm ghost" data-b="*" style="margin-top:8px">Alle zusammen zuordnen</button>':''}`}
+$('boxCard').onclick=e=>{const b=e.target.closest('[data-b]');if(b)boxAsk(b.dataset.b==='*'?trip().box.map(f=>f.id):[b.dataset.b])};
+
+// ---------- Textbausteine und Texte aus anderen Anlagen ----------
+function renderBau(){$('bauL').innerHTML=(W_&&W_.bau||[]).map((x,i)=>`<li><span>${esc(x)}</span><button data-i="${i}" aria-label="Löschen">✕</button></li>`).join('')}
+const bauNeu=t=>{t=String(t||'').trim();if(!t||!W_)return false;W_.bau=[...new Set([...(W_.bau||[]),t])];saveW();renderBau();return true};
+$('bauA').onclick=()=>{if(bauNeu($('bauT').value))$('bauT').value=''};$('bauL').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;W_.bau.splice(+b.dataset.i,1);saveW();renderBau()};
+$('bIns').onclick=async()=>{const p=cur(),t=trip(),T=[],did=S.did;let h='';clearTimeout(normT);applyNorm(true);const add=(l,L)=>{if(L.length)h+=`<div class="mg">${esc(l)}</div>`+L.map(x=>{T.push(x);return`<button data-v="${T.length-1}"><span>${esc(x.length>140?x.slice(0,140)+' …':x)}</span></button>`}).join('')};
+  add('Textbausteine',W_.bau||[]);for(const d of t.docs){if(d.id===S.did)continue;const m=await loadDocState(d.id),q=(m.points||[]).find(x=>x.id===p.id||x.label===p.label),x=q&&m.ans[q.id]&&m.ans[q.id].text;if(x&&x.trim()){const e=d.eid&&ZT.ein(d.eid);add('Von '+(KN[d.kind]||'Bericht')+' '+(e?ZT.src(e).anlage||e.nr:''),[x.trim()])}}
+  const own=A(p.id).text.trim(),v=await ask('Text einfügen',h?`<div class="dl">${h}</div>`:'<p class="mut">Noch keine Textbausteine. Schreib einen Satz ins Feld und speichere ihn hier als Baustein.</p>',[...(own?[['neu','Diesen Text als Baustein speichern']]:[]),['x','Schließen','pri']]);
+  if(!KEY||S.did!==did)return;if(v==='neu'){bauNeu(own);return}if(v==null||v==='x'||!T[+v])return;putAns(p,own?own+(/[.!?]$/.test(own)?' ':'\n')+T[+v]:T[+v]);saveMeta();renderStep();renderList()};
+
+// ---------- Letzter Stand der Anlage, Messwertvergleich und Kurzbericht ----------
+let histOn=false,altD=null; // altD: große Daten der Auswertung des offenen Dokuments
+const altKey=()=>{const k=anlKey();return k?k+'|'+(S.job.kind==='wartung'?'w':'b'):''},deT=()=>today().split('-').reverse().join('.');
+let fixMem=null;async function vorl(){const n=Object.keys(LIB.items).filter(k=>/^(bericht|wartung)/.test(k)).join();if(fixMem&&fixMem.n===n)return fixMem;const fix=new Set(),titel=new Set();for(const k of n.split(',').filter(Boolean)){const b=await libGet(k);if(!b)continue;const s=await AN.docxSecs(b);for(const x of AN.fixOf(s))fix.add(x);for(const q of s)if(q.h)titel.add(q.h)}return fixMem={n,fix,titel:[...titel]}}
+const messRows=async()=>{const L=[];for(const p of S.points)for(const f of (S.ans[p.id]?.files||[]))if(f.kind==='data')L.push({name:f.name,rows:await getJ('f:'+f.id)});return L.filter(x=>x.rows&&x.rows.length)};
+// Beim Speichern merkt sich die App je Anlage, was offen geblieben ist, und die Messwerte
+async function histSave(blob){try{if(S.job.kind==='bereit'||!altKey())return;const V=await vorl(),o=AN.auswerten(await AN.docxSecs(new Uint8Array(await blob.arrayBuffer())),V.fix),k=altKey(),h={d:deT(),did:S.did,grp:AN.stichpunkte(o),mess:await messRows()};const alt=await getJ('hi:'+k);const last=alt&&alt.did===S.did?alt.vor:alt?{...alt,vor:undefined}:undefined;await queue(()=>putJ('hi:'+k,{...h,vor:last}));(W_.hist=W_.hist||{})[k]=h.d;saveW()}catch(e){}}
+const altHist=async()=>{const k=altKey(),h=k?await getJ('hi:'+k):null;return h?(h.did===S.did?h.vor||null:h):null};
+async function altLoad(){if(altD&&altD.did===S.did)return altD;const did=S.did,o=await getJ('al:'+did).catch(()=>null);return altD={did,name:'',d:'',grp:[],mess:[],neu:[],sel:{},einheit:'mm',tol:'',notiz:'',...(o||{})}}
+let altT;const altSave=()=>{const o=altD;S.alt=o.grp.length||o.mess.length?{name:o.name,d:o.d,n:o.grp.filter(g=>SELG.test(g.art)).reduce((s,g)=>s+g.p.length,0),ueb:o.ueb||0}:null;clearTimeout(altT);altT=setTimeout(()=>{if(KEY)queue(()=>putJ('al:'+o.did,o))},300);saveMeta()};
+let altSeen='';
+function renderAltC(){const b=$('altCard'),ok=AN&&S.points.length&&S.job.kind!=='bereit'&&!add;b.hidden=!ok;if(!ok){b.innerHTML='';return}const a=S.alt,k=altKey(),hd=W_.hist&&W_.hist[k];
+  b.innerHTML=`<div class="mh"><b>Letztes Mal an dieser Anlage</b></div><p class="mut" style="margin:4px 0 8px">${a?esc([a.name,a.d].filter(Boolean).join(', '))+': '+(a.n?(a.n===1?'1 Punkt war':a.n+' Punkte waren')+' offen oder nicht gemacht.':'nichts Offenes gefunden.')+(a.ueb?' '+a.ueb+' übernommen.':''):hd?'Vom '+esc(hd)+' ist ein Stand gespeichert.':'Alten Bericht oder alte Checkliste laden. Die App zeigt, was offen war, und vergleicht die Messwerte.'}</p><button data-alt="1" style="width:100%">${a?'Auswertung öffnen':'Auswerten'}</button>`}
+$('altCard').onclick=e=>{if(e.target.closest('[data-alt]'))openAlt()};
+const SELG=/^(offen|nio|nb|prob)$/;
+async function openAlt(msg){const o=await altLoad();if(!o.grp.length&&!o.mess.length){const h=await altHist();if(h){o.name='Dein letzter Einsatz';o.d=h.d;o.grp=h.grp.map(g=>({...g,p:g.p.map(x=>({...x,an:SELG.test(g.art)}))}));o.mess=h.mess||[];altSave()}}
+  full('Letztes Mal und heute','',[['Kurzbericht nur für mich','pri',altPdf]]);drawAlt(msg);const F=$('fuIn');
+  F.onclick=async e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;if(D.st){const[g,i,v]=D.st.split(','),x=o.grp[g].p[i];x.st=x.st===v?'':v;altSave();drawAlt()}else if(D.ueb)altUeb();else if(D.neu){o.grp=[];o.mess=[];o.name='';o.d='';o.ueb=0;o.sel={};altSave();drawAlt()}};
+  F.oninput=e=>{const x=e.target;if(x.id==='alN')o.notiz=x.value;else if(x.id==='alE')o.einheit=x.value.trim();else if(x.id==='alT')o.tol=x.value;else return;altSave();if(x.id!=='alN')drawVgl()};
+  F.onchange=async e=>{const x=e.target,D=x.dataset;if(D.an){const[g,i]=D.an.split(',');o.grp[g].p[i].an=x.checked;altSave();$('alU').textContent=uebT();return}if(D.s){o.sel[D.s]=+x.value;if(D.s==='af'){delete o.sel.as;delete o.sel.ai}if(D.s==='nf'){delete o.sel.ns;delete o.sel.ni}altSave();drawVgl();return}
+    if(x.type!=='file')return;const fs=[...x.files];x.value='';if(!fs.length)return;$('alM').textContent='Lese und werte aus …';let m='';for(const f of fs)try{await altFile(f,D.f)}catch(q){m+=f.name+': '+q.message+' '}altSave();drawAlt(m||undefined)}}
+async function altFile(f,wo){const o=altD,b=new Uint8Array(await f.arrayBuffer());
+  if(/\.(csv|txt|tsv|xlsx)$/i.test(f.name)){const rows=/\.xlsx$/i.test(f.name)?await parseXlsx(b.buffer):parseCsv(decodeText(b));if(!AN.spalten(rows).cols.length)throw new Error('keine Zahlen gefunden');o[wo==='neu'?'neu':'mess'].push({name:f.name,rows});const L=wo==='neu'?await neuList():o.mess;o.sel[wo==='neu'?'nf':'af']=L.length-1;for(const k of wo==='neu'?['ns','ni']:['as','ai'])delete o.sel[k];return}
+  if(wo)throw new Error('Messwerte bitte als CSV, TXT oder XLSX');const pdf=/\.pdf$/i.test(f.name);if(!pdf&&!/\.(docx|dotx)$/i.test(f.name))throw new Error('Bitte Word (.docx) oder PDF laden');const V=await vorl(),s=pdf?await AN.pdfSecs(b,V.titel):await AN.docxSecs(b),r=AN.auswerten(s,V.fix);
+  if(!s.some(q=>q.h))throw new Error('Das ist kein Bericht und keine Checkliste von IMS.');o.name=f.name.replace(/\.[^.]+$/,'');o.d=r.kopf.datum||'';o.kopf=r.kopf;o.fertig=r.fertig;o.leerCheck=!!r.leerCheck;o.pdf=pdf;o.keinH=pdf&&!r.wartung&&r.titel.some(t=>/schaltschränke|cubicles|messbügel|measuring frame/i.test(t));o.ueb=0;o.grp=AN.stichpunkte(r).map(g=>({...g,p:g.p.map(x=>({...x,an:SELG.test(g.art)}))}));o.mess=[...o.mess.filter(m=>!m.doc),...r.tabs.filter(t=>AN.spalten(t).cols.length).map((t,i)=>({name:'Tabelle '+(i+1)+' aus '+o.name,rows:t,doc:1}))]}
+const neuList=async()=>[...(await messRows()),...altD.neu];
+const uebN=()=>altD.grp.flatMap(g=>g.p).filter(x=>x.an&&x.st!=='ja').length,uebT=()=>{const n=uebN();return n?(n===1?'1 Punkt':n+' Punkte')+' in den neuen Bericht übernehmen':'Nichts ausgewählt'};
+function drawAlt(msg){const o=altD,F=$('fuIn'),y=F.scrollTop,hat=o.grp.length>0,x=S.eid&&ZT.ein(S.eid)?ZT.src(ZT.ein(S.eid)):null,fremd=o.kopf&&o.kopf.kunde&&x&&x.firma&&!nrm(o.kopf.kunde).includes(nrm(x.firma).split(' ')[0]);
+  F.innerHTML=`<section class="card"><h2>Was war offen?</h2>${o.name?`<p class="mut">${esc([o.name,o.d,o.kopf&&o.kopf.kunde].filter(Boolean).join(', '))}${o.fertig?'. Arbeiten abgeschlossen: '+esc(o.fertig):''}</p>`:'<p class="mut">Lade den alten Bericht oder die alte Checkliste als Word oder PDF, auf Deutsch oder Englisch.</p>'}
+  ${fremd?`<p class="note">Im alten Dokument steht „${esc(o.kopf.kunde)}“, im neuen „${esc(x.firma)}“. Bitte prüfen, ob es dieselbe Anlage ist.</p>`:''}${o.keinH?'<p class="note">Die Haken der Checkliste sind in dieser PDF nicht lesbar. Texte und offene Punkte siehst du unten, für die Haken lade bitte die Word-Datei.</p>':o.pdf?'<p class="note">Aus einer PDF liest die App Haken und Zeilen weniger sicher als aus Word. Bitte kurz gegenprüfen.</p>':''}${o.leerCheck?'<p class="note">In dieser Checkliste ist kein einziger Haken gesetzt.</p>':''}${o.name&&!hat?'<p>Es steht nichts Offenes drin.</p>':''}
+  <label class="drop${o.name?'':' main'}">${o.name?'Anderes Dokument laden':'Alten Bericht oder Checkliste laden'}<input type="file" data-f="" accept=".docx,.dotx,.pdf,application/pdf"></label><div class="msg" id="alM" role="status">${esc(msg||'')}</div>
+  ${o.grp.map((g,i)=>`<details class="tr"${(g.zu??(g.art==='ohne'||g.art==='alt'))?'':' open'} data-gr="${i}"><summary><b>${esc(g.t)} (${g.p.length})</b></summary><ul class="sti">${g.p.map((q,j)=>`<li><label class="chk" style="margin:0"><input type="checkbox" data-an="${i},${j}"${q.an?' checked':''}><span>${esc(AN.zeile(q))}</span></label><span class="row"><button class="sm" data-st="${i},${j},ja" aria-pressed="${q.st==='ja'}" aria-label="erledigt">✓</button><button class="sm" data-st="${i},${j},nein" aria-pressed="${q.st==='nein'}" aria-label="weiter offen">✗</button></span></li>`).join('')}</ul></details>`).join('')}
+  ${hat?`<p class="mut" style="margin:10px 0 8px">Angehakte Punkte kommen in den neuen Bericht. ✓ heißt inzwischen erledigt, ✗ weiter offen.</p><button class="pri" id="alU" data-ueb="1" style="width:100%"${uebN()?'':' disabled'}>${uebT()}</button><div class="msg" id="alUm" role="status">${o.ueb?o.ueb+' Punkte sind übernommen.':''}</div>`:''}</section>
+  <section class="card" style="margin-top:10px" id="alV"></section>
+  <section class="card" style="margin-top:10px"><h2>Meine Notizen</h2><textarea id="alN" aria-label="Meine Notizen" placeholder="Nur für dich, erscheint im Kurzbericht" style="min-height:80px">${esc(o.notiz)}</textarea><p class="mut">Der Kurzbericht liegt nicht im Auftragsordner und wird nicht mitgesendet.</p>${o.name||o.mess.length?'<button class="ghost sm" data-neu="1">Auswertung leeren</button>':''}</section>`;F.scrollTop=y;for(const d of F.querySelectorAll('[data-gr]'))d.ontoggle=()=>{o.grp[d.dataset.gr].zu=!d.open};drawVgl()}
+// Offene Punkte an die passende Stelle des neuen Dokuments schreiben
+function altUeb(){const o=altD,L=o.grp.flatMap(g=>g.p.filter(x=>x.an&&x.st!=='ja').map(x=>(g.art==='nio'?(S.lang==='en'?'Not OK: ':'Nicht i.O.: '):g.art==='nb'?(S.lang==='en'?'Not done: ':'Nicht gemacht: '):'')+AN.zeile(x))),fd=re=>S.points.find(p=>re.test(p.label)&&p.type!=='pick'&&p.type!=='check'&&p.lay!=='m'&&!isDel(p)),p=fd(/^(offene punkte aus|open points from)/i)||fd(/restpunkte|^open points|^offene/i)||fd(/anmerkung|notes/i);
+  if(!L.length)return;if(!p){$('alUm').textContent='Im neuen Dokument gibt es kein Feld für offene Punkte.';return}const kopf=(S.lang==='en'?'From last visit':'Vom letzten Einsatz')+(o.d?' ('+o.d+')':'')+':',a=A(p.id),neu=L.filter(x=>!(a.text||'').includes(x));if(!neu.length){$('alUm').textContent='Diese Punkte stehen schon unter „'+p.label+'“.';return}
+  if(p.lay==='g'){const n=gN(p),R=gRows(p).filter(r=>r.some(c=>c.trim()));a.rows=[...R,...neu.map(x=>[x,...Array(n-1).fill('')])];gSave(p)}else a.text=[(a.text||'').trim(),(a.text||'').includes(kopf)?'':kopf,...neu.map(x=>'- '+x)].filter(Boolean).join('\n');
+  o.ueb=(o.ueb||0)+neu.length;altSave();renderAll();$('alUm').textContent=(neu.length===1?'1 Punkt steht':neu.length+' Punkte stehen')+' jetzt unter „'+p.label+'“.'}
+let altV=null;
+async function drawVgl(){const o=altD,id=fuId,N=await neuList(),V=$('alV');altV=null;if(!V||id!==fuId)return;const f=document.activeElement&&document.activeElement.id,s=o.sel,opt=(L,v)=>L.map((x,i)=>`<option value="${i}"${i===v?' selected':''}>${esc(x)}</option>`).join('');
+  const fa=o.mess[s.af??0],fn=N[s.nf??0],Ta=fa&&AN.spalten(fa.rows),Tn=fn&&AN.spalten(fn.rows),ra=Ta&&AN.raten(Ta),rn=Tn&&AN.raten(Tn),as=s.as??(ra?ra.s:-1),ai=s.ai??(ra?ra.i:-1),ns=s.ns??(rn?rn.s:-1),ni=s.ni??(rn?rn.i:-1);let r='',err='';
+  if(Tn&&Tn.cols.length)try{const soll=ns>=0&&(!Ta||as>=0);altV=AN.vergleich(Ta&&ai>=0?AN.paare(Ta,soll?as:-1,ai):[],AN.paare(Tn,soll?ns:-1,ni),soll,o.einheit,parseFloat(String(o.tol).replace(',','.')));altV.quelle=[fa&&fa.name,fn.name];r=AN.svg(altV)+'<ul>'+altV.txt.map(t=>`<li>${esc(t)}</li>`).join('')+'</ul>'}catch(e){err=e.message}
+  const col=(T,k,v,soll)=>T&&T.cols.length?`<div><label>${soll?'Sollwert':'Messwert'}</label><select data-s="${k}">${soll?`<option value="-1"${v<0?' selected':''}>keiner</option>`:''}${opt(T.cols.map(c=>c.name),v)}</select></div>`:'';
+  const teil=(t,L,k,T,a,b,ka,kb,wo)=>`<div class="mg">${t}</div>${L.length>1?`<select data-s="${k}" aria-label="${t}">${opt(L.map(x=>x.name),s[k]??0)}</select>`:L.length?`<p class="mut" style="margin:0">${esc(L[0].name)}</p>`:''}<div class="rf" style="margin-top:6px">${col(T,ka,a,true)}${col(T,kb,b)}</div><label class="drop" style="margin-top:6px">${L.length?'Andere Datei laden':'Messwerte laden (CSV, TXT, Excel)'}<input type="file" data-f="${wo}" accept=".csv,.txt,.tsv,.xlsx"></label>`;
+  V.innerHTML=`<h2>Messwerte vergleichen</h2>${teil('Vorher',o.mess,'af',Ta,as,ai,'as','ai','alt')}${teil('Jetzt',N,'nf',Tn,ns,ni,'ns','ni','neu')}<div class="rf" style="margin-top:10px"><div><label for="alE">Einheit</label><input id="alE" value="${esc(o.einheit)}" maxlength="8"></div><div><label for="alT">Toleranz ± % (optional)</label><input id="alT" inputmode="decimal" value="${esc(o.tol)}"></div></div>${r?'<div style="margin-top:12px">'+r+'</div><p class="note">Prüfe kurz, ob die richtigen Spalten gewählt sind.</p>':err?`<p class="msg">${esc(err)}</p>`:''}`;
+  if(f==='alE'||f==='alT'){const x=$(f);x.focus();try{x.setSelectionRange(99,99)}catch(e){}}}
+async function altPdf(){const o=altD;try{const x=S.eid&&ZT.ein(S.eid)?ZT.src(ZT.ein(S.eid)):{},G=o.grp;if(!G.length&&!altV&&!o.notiz.trim()){$('alM').textContent='Lade zuerst einen alten Bericht oder Messwerte.';return}
+  const b=await AN.kurzbericht({titel:[KN[S.job.kind],x.firma,x.anlage&&'Anlage '+x.anlage].filter(Boolean).join(', '),kopf:[['Einsatz',x.einsatz],['Projekt',x.projekt],['Heute',deT()]],altDatum:o.d,gruppen:G,v:altV,mess:altV?'Vorher: '+(altV.quelle[0]||'keine Datei')+'. Jetzt: '+altV.quelle[1]+'.':'',notiz:o.notiz.trim(),heute:deT()},pdfSafe);await zeigePdf('Kurzbericht nur für mich',b,safeName('Auswertung '+[x.firma,x.anlage,today()].filter(Boolean).join(' '))+'.pdf')}catch(e){const m=$('alM');if(m)m.textContent='Fehler: '+e.message}}
+
+// ---------- Abschluss: Vorschau und Versand ----------
+function renderSend(){const t=trip(),P=$('outPrev'),V=$('outSend'),D=$('doneBox');if(!t||!t.docs.length){P.innerHTML=V.innerHTML=D.innerHTML='';return}const nm=d=>{const e=d.eid&&ZT.ein(d.eid);return(KN[d.kind]||'Bericht')+(t.docs.length>1&&e?' '+(ZT.src(e).anlage||e.nr):'')},E=tripEins(t),ok=canGo(),be=t.docs.some(d=>d.kind==='bereit'),be1=t.docs.some(d=>d.kind!=='bereit');
+  P.innerHTML=t.docs.filter(d=>d.tpl).map(d=>`<button class="sm" data-p="d,${esc(d.id)}">${esc(nm(d))}</button>`).join('')+E.filter(id=>ZT.ein(id).pdf&&Object.keys(ZT.ein(id).days).length).map(id=>`<button class="sm" data-p="z,${esc(id)}">Arbeitsnachweis${E.length>1?' '+esc(ZT.ein(id).nr):''}</button>`).join('')+(RK&&RK.started(t)?RK.keys(t).map(([k,n])=>`<button class="sm" data-p="r,${esc(k)}">Reisekosten${esc(n)}</button>`).join(''):'');
+  const b=(k,l,s)=>`<button data-s="${k}"${ok?'':' disabled'}><span>${l}<small>${s}</small></span></button>`;V.innerHTML=(be1?b('kunde','An den Kunden senden','Bericht und Arbeitsnachweis als PDF'):'')+(RK&&RK.started(t)?b('buero','Reisekosten ans Büro senden','Excel, PDF und Belege'):'')+(be?b('bereit','Bereitschaft senden','Formular als PDF'):'');
+  D.innerHTML=t.saved&&!t.fertig?'<button data-f="1" style="width:100%;margin-top:14px">Auftrag abschließen und ins Archiv legen</button>':t.fertig?'<p class="mut" style="margin-top:14px">Dieser Auftrag ist abgeschlossen und liegt unter „Fertige Aufträge“.</p>':''}
+$('doneBox').onclick=async e=>{if(!e.target.closest('[data-f]'))return;const t=trip();t.fertig=Date.now();saveW();const n=W_.list.find(x=>!x.fertig);if(n)await openTrip(n.id);else await newTrip()};
+$('outPrev').onclick=async e=>{const b=e.target.closest('[data-p]');if(!b)return;const[k,id]=b.dataset.p.split(','),m=$('outMsg');m.textContent='Erzeuge Vorschau …';b.disabled=true;try{flushMeta();await saveQ;let x,n;if(k==='d')[x,n]=await withDoc(id,async()=>{const n=folderName()+'.pdf';if(S.job.kind==='bereit')return[await bereitPdf(),n];const q=await buildDocx();return[await docxToPdf(q.xml,q.z,q.rels),n]});else if(k==='z')[x,n]=await ZT.pdfOf(id);else[x,n]=await RK.pdfOf(trip(),id);m.textContent='';await zeigePdf(n.replace(/\.pdf$/i,''),x,n)}catch(q){m.textContent='Fehler: '+q.message}b.disabled=false};
+$('outSend').onclick=async e=>{const b=e.target.closest('[data-s]');if(!b||!canGo())return;const m=$('outMsg'),t=trip(),k=b.dataset.s,L=[],pd=x=>new Blob([x],{type:'application/pdf'});b.disabled=true;m.textContent='Stelle Dateien zusammen …';try{flushMeta();await saveQ;
+    if(k==='buero'){for(const f of await RK.files(t))L.push([(f.dir?f.dir+' ':'')+f.name,f.data instanceof Blob?f.data:new Blob([f.data],{type:/pdf$/i.test(f.name)?'application/pdf':/jpg$/i.test(f.name)?'image/jpeg':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})])}
+    else for(const d of t.docs){if(!d.tpl||(d.kind==='bereit')!==(k==='bereit'))continue;await withDoc(d.id,async()=>{const n=folderName()+'.pdf';if(k==='bereit')L.push([n,pd(await bereitPdf())]);else{const q=await buildDocx();L.push([n,pd(await docxToPdf(q.xml,q.z,q.rels))])}})}
+    if(k==='kunde')for(const id of tripEins(t)){const x=await ZT.pdfOf(id).catch(()=>null);if(x)L.push([x[1],pd(x[0])])}
+    if(!L.length)throw new Error('Es gibt noch nichts zu senden.');const U={};for(const x of L){let n=x[0],i=2;while(U[n.toLowerCase()])n=x[0].replace(/(\.[^.]*)$/,' '+i+++'$1');U[n.toLowerCase()]=1;x[0]=n}downloadAll(L,true);m.textContent=L.length+(L.length===1?' Datei ist':' Dateien sind')+' bereit.'}catch(q){m.textContent='Fehler: '+q.message}b.disabled=!canGo()};
+
+// ---------- Sicherungskopie: die verschlüsselten Einträge unverändert in einer Datei ----------
+const MAG='IMSBAK1\n';
+function renderBakN(){const b=$('bakNote'),t=W_&&W_.list.some(x=>x.docs.length),tg=W_&&W_.bak?Math.floor((Date.now()-W_.bak)/864e5):null,z=t&&(tg==null||tg>=14)&&!(W_.bakX&&Date.now()-W_.bakX<7*864e5)&&W_.list.some(x=>x.saved);$('bakT').textContent=tg==null?'Noch keine Sicherung gemacht.':'Letzte Sicherung: '+new Date(W_.bak).toLocaleDateString('de-DE');b.hidden=!z;b.innerHTML=z?`<b>${tg==null?'Noch keine Sicherungskopie':'Letzte Sicherung vor '+tg+' Tagen'}</b><p class="mut" style="margin:4px 0 8px">Geht das Handy verloren, sind die Daten sonst weg.</p><div class="row"><button class="sm" data-b="1">Jetzt sichern</button><button class="sm ghost" data-b="0">Später</button></div>`:''}
+$('bakNote').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;if(b.dataset.b==='1'){view('set');$('secBak').open=true;$('secBak').scrollIntoView()}else{W_.bakX=Date.now();saveW();renderBakN()}};
+$('bakS').onclick=async()=>{const m=$('bakM');$('bakS').disabled=true;m.textContent='Sicherung wird erstellt …';try{W_.bak=Date.now();saveW();flushMeta();await saveQ;const keys=(await kkeys()).filter(k=>k!=='salt'&&k!=='fid'),K=[],P=[];for(const k of keys){const o=await kget(k);if(!o||!o.ct)continue;const c=new Uint8Array(o.ct);K.push([k,c.length]);P.push(o.iv,new Blob([c]))}
+    const h=te.encode(JSON.stringify({v:1,at:new Date().toISOString(),salt:[...await kget('salt')],k:K})),n=new Uint8Array(4);new DataView(n.buffer).setUint32(0,h.length);const b=new Blob([MAG,n,h,...P],{type:'application/octet-stream'});download('IMS Sicherung '+today()+'.imsb',b);m.textContent='Fertig, '+(b.size/1048576).toFixed(1).replace('.',',')+' MB. Zum Öffnen brauchst du dein jetziges Passwort.';renderBakN()}catch(e){m.textContent='Fehler: '+e.message}$('bakS').disabled=false};
+async function bakLoad(f){const z=!!(await kget('salt'));let H,off;try{const a=new Uint8Array(await f.slice(0,MAG.length+4).arrayBuffer());if(td.decode(a.slice(0,MAG.length))!==MAG)throw 0;const n=new DataView(a.buffer).getUint32(MAG.length);off=MAG.length+4+n;H=JSON.parse(td.decode(new Uint8Array(await f.slice(MAG.length+4,off).arrayBuffer())));if(H.v!==1||!Array.isArray(H.k)||H.salt.length!==16||off+H.k.reduce((s,x)=>s+12+x[1],0)!==f.size)throw 0}catch(e){full('Sicherung laden','<p class="msg">Diese Datei ist keine vollständige Sicherung der App.</p>');return}
+  full('Sicherung laden',`<p>Sicherung vom <b>${new Date(H.at).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'})}</b>.</p>${z?'<p class="note">Alles, was jetzt in der App ist, wird durch die Sicherung ersetzt.</p>':''}<label for="bkP">Passwort der Sicherung</label><input id="bkP" type="password" autocomplete="current-password"><div class="msg" id="bkM" role="status"></div>`,[['Abbrechen','',()=>closeFull()],[z?'Ersetzen und laden':'Laden','pri',async e=>{const b=e.target,m=$('bkM');b.disabled=true;m.textContent='Prüfe …';try{const salt=new Uint8Array(H.salt),k=await derive($('bkP').value,salt),at=[];let o=off;for(const[n,l]of H.k){at.push([n,o,l]);o+=12+l}const rd=async([n,o,l])=>{const a=new Uint8Array(await f.slice(o,o+12+l).arrayBuffer());return{iv:a.slice(0,12),ct:a.slice(12).buffer}},mt0=at.find(x=>x[0]==='meta');
+        try{await decB(await rd(mt0),k)}catch(q){throw new Error('Das Passwort passt nicht zu dieser Sicherung.')}
+        // erst alles prüfen, dann ersetzen: eine beschädigte Datei darf nichts löschen
+        for(const x of at)try{await decB(await rd(x),k)}catch(q){throw new Error('Die Sicherung ist beschädigt. Es wurde nichts verändert.')}
+        m.textContent='Lade …';clearTimeout(mt);clearTimeout(altT);await saveQ;KEY=null;await kclear();for(const x of at)await kput(x[0],await rd(x));await kput('salt',salt);closeFull();showLock('Sicherung geladen. Entsperre mit dem Passwort der Sicherung.')}catch(q){m.textContent=q.message;b.disabled=false}}]])}
+$('bakF').onchange=$('lockBakF').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)bakLoad(f)};
+
+// ---------- Entsperren mit Face ID oder Fingerabdruck (Passkey mit PRF, das Passwort liegt nur verschlüsselt auf dem Gerät) ----------
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+async function fidGet(o){const c=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:o.id}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:o.salt}}}}}),r=c.getClientExtensionResults().prf;if(!r||!r.results||!r.results.first)throw new Error('Dieses Gerät gibt den Schlüssel nicht frei.');return crypto.subtle.importKey('raw',r.results.first,'AES-GCM',false,['encrypt','decrypt'])}
+async function fidShow(){let ok=false;try{ok=!!(window.PublicKeyCredential&&navigator.credentials&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){}$('fidW').hidden=!ok;$('sFid').checked=!!(await kget('fid'));return ok}
+async function fidLock(neu){const f=neu?null:await kget('fid').catch(()=>null);$('fidBtn').hidden=!f}
+$('fidBtn').onclick=async()=>{const er=$('lockErr');er.textContent='';try{const o=await kget('fid'),k=await fidGet(o);$('pw1').value=td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:o.iv},k,o.ct));$('lockForm').requestSubmit()}catch(e){er.textContent=e.name==='NotAllowedError'?'Abgebrochen. Du kannst auch das Passwort eingeben.':'Das hat nicht geklappt. Bitte gib das Passwort ein.'}};
+$('sFid').onchange=async e=>{if(!e.target.checked){await kdel('fid');$('secMsg').textContent='Entsperren mit Face ID ist aus.';return}e.target.checked=false;
+  full('Face ID einschalten','<p>Gib zur Bestätigung dein App-Passwort ein. Danach fragt dein Handy nach Face ID oder Fingerabdruck.</p><label for="fdP">Passwort</label><input id="fdP" type="password" autocomplete="current-password"><div class="msg" id="fdM" role="status"></div>',[['Abbrechen','',()=>closeFull()],['Einschalten','pri',async q=>{const m=$('fdM'),pw=$('fdP').value,b=q.target;b.disabled=true;m.textContent='Bitte warten …';try{const k=await derive(pw,await kget('salt'));try{await decB(await kget('meta'),k)}catch(x){throw new Error('Falsches Passwort.')}
+      const salt=rnd(32),c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'IMS IBN & Bericht'},user:{id:rnd(16),name:'IMS IBN & Bericht',displayName:'IMS IBN & Bericht'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'preferred',userVerification:'required'},timeout:60000,extensions:{prf:{eval:{first:salt}}}}}),x=c.getClientExtensionResults().prf;if(!x||!(x.enabled||x.results))throw new Error('Dein Handy unterstützt das für diese Verschlüsselung nicht. Es bleibt beim Passwort.');
+      const o={id:new Uint8Array(c.rawId),salt},fk=await fidGet(o),iv=rnd(12);await kput('fid',{...o,iv,ct:await crypto.subtle.encrypt({name:'AES-GCM',iv},fk,te.encode(pw))});closeFull();$('secMsg').textContent='Entsperren mit Face ID ist an.';fidShow()}catch(x){m.textContent=x.name==='NotAllowedError'?'Abgebrochen.':x.message;b.disabled=false}}]])};
+fidShow();
 // ---------- Einstellungen ----------
 $('sSpeak').onchange=e=>{S.set.speak=e.target.checked;saveMeta()};
 $('sNorm').onchange=e=>{S.set.norm=e.target.checked;saveMeta()};
@@ -1295,12 +1465,12 @@ $('bPw').onclick=()=>{$('pwBox').innerHTML=`<div class="card" style="margin-top:
   $('npNo').onclick=()=>$('pwBox').innerHTML='';
   $('npOk').onclick=async()=>{const pw=$('np1').value,m=$('secMsg');if(pw.length<8){m.textContent='Mindestens 8 Zeichen.';return}if(pw!==$('np2').value){m.textContent='Passwörter stimmen nicht überein.';return}
     m.textContent='Verschlüssle neu …';await saveQ;const s=crypto.getRandomValues(new Uint8Array(16)),nk=await derive(pw,s);
-    const keys=(await kkeys()).filter(k=>k!=='salt');const plain={};for(const k of keys)plain[k]=await getB(k);
-    for(const k of keys)await kput(k,await encB(plain[k],nk));await kput('salt',s);KEY=nk;$('pwBox').innerHTML='';m.textContent='Passwort geändert.'}};
+    const keys=(await kkeys()).filter(k=>k!=='salt'&&k!=='fid');const plain={};for(const k of keys)plain[k]=await getB(k);
+    for(const k of keys)await kput(k,await encB(plain[k],nk));await kput('salt',s);KEY=nk;$('pwBox').innerHTML='';const f=await kget('fid');if(f)await kdel('fid');fidShow();m.textContent='Passwort geändert.'+(f?' Face ID bitte neu einschalten.':'')+' Mach am besten gleich eine neue Sicherungskopie.'}};
 $('bWipe').onclick=()=>{$('pwBox').innerHTML='<div class="card" style="margin-top:10px"><b>Wirklich alles löschen?</b> Alle Aufträge, Vorlagen, Bilder, Messwerte, Belege, Arbeitszeiten und das Passwort werden von diesem Gerät entfernt.<div class="row" style="margin-top:10px"><button class="pri" id="wYes">Alles löschen</button><button id="wNo">Abbrechen</button></div></div>';
   $('wNo').onclick=()=>$('pwBox').innerHTML='';$('wYes').onclick=async()=>{clearTimeout(mt);await saveQ;await kclear();if(window.IMSWhisper)await IMSWhisper.wipe();showLock('Alles gelöscht.')}};
 
-function renderAll(){if(WH){$('sWh').checked=!!S.set.wh;$('sWhSmall').checked=!!S.set.whSmall}$('sNorm').checked=S.set.norm!==false;$('sKorr').checked=S.set.korr!==false;{const n=(W_&&W_.own||[]).length;$('bOwn').hidden=!n;$('bOwn').textContent=n+(n===1?' eigenes Wort':' eigene Wörter')+' vergessen'}$('sSpeak').checked=S.set.speak;$('sRec').checked=S.set.rec;if(!W_)return;syncDoc();renderTrip();renderStep();renderList();renderJob();if(ZT)ZT.render();if(RK)RK.render();renderOut();renderLib();renderMe();schedPrev()}
+function renderAll(){if(WH){$('sWh').checked=!!S.set.wh;$('sWhSmall').checked=!!S.set.whSmall}$('sNorm').checked=S.set.norm!==false;$('sKorr').checked=S.set.korr!==false;{const n=(W_&&W_.own||[]).length;$('bOwn').hidden=!n;$('bOwn').textContent=n+(n===1?' eigenes Wort':' eigene Wörter')+' vergessen'}$('sSpeak').checked=S.set.speak;$('sRec').checked=S.set.rec;if(!W_)return;syncDoc();renderTrip();renderStep();renderList();renderJob();if(ZT)ZT.render();if(RK)RK.render();renderOut();renderLib();renderMe();renderBau();schedPrev()}
 if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{};
 // Sperre, wenn die App länger als 2 Minuten im Hintergrund war
 let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();try{speechSynthesis.cancel()}catch(e){}stopRec();if(KEY){clearTimeout(mt);const snap=snapS();queue(()=>putJ('meta',snap))}}
@@ -1313,7 +1483,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   setInterval(()=>reg.update().catch(()=>{}),6*3600*1000)}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(window.__updReq){window.__updReq=false;location.reload()}})}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-if(ZT)ZT.attach({getJ,putJ,getB,putB,kdel,queue,S:()=>S,A,saveMeta,renderAll,download,downloadAll,safeName,loadTpl,view,assign,vorLaden,askOld,ask,tripEins:()=>trip()?tripEins(trip()):[],loadPack,mich});
-if(RK)RK.attach({getB,putB,kdel,queue,trip,tripEins,saveW:()=>{saveW();renderOut()},saved:()=>saveQ,lib:libGet,profil:mich,download,safeName,toJpeg,uid,pdfSafe,view,KN,isIOS,zipTime});
+if(ZT)ZT.attach({getJ,putJ,getB,putB,kdel,queue,S:()=>S,A,saveMeta,renderAll,download,downloadAll,safeName,loadTpl,view,assign,vorLaden,frage,askOld,ask,full,closeFull,sigPad,zeigePdf,neben:()=>trip()?tripEins(trip()):[],tripEins:()=>trip()?tripEins(trip()):[],loadPack,mich});
+if(RK)RK.attach({getB,putB,kdel,queue,trip,tripEins,saveW:()=>{saveW();renderOut()},saved:()=>saveQ,lib:libGet,profil:mich,mem:()=>W_.rkm||(W_.rkm={}),download,safeName,toJpeg,uid,pdfSafe,view,KN,isIOS,zipTime});
 showLock();
 }

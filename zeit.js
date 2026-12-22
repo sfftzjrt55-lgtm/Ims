@@ -27,7 +27,7 @@ function holidays(y){if(holC[y])return holC[y];const o={},e=ymd(easter(y));
   o[y+'-10-03']='Tag der Deutschen Einheit';o[y+'-11-01']='Allerheiligen';o[y+'-12-25']='1. Weihnachtstag';o[y+'-12-26']='2. Weihnachtstag';return holC[y]=o}
 const holiday=(k,d)=>holidays(+k.slice(0,4))[k]||(d&&d.f?'Feiertag im Einsatzland':'');
 
-// ---------- Rechnen – wie im IMS-Stundennachweis ----------
+// ---------- Rechnen – wie im IMS-Arbeitsnachweis ----------
 // d: s Start Einsatz, k Start Kunde, x Ende Kunde, e Ende Einsatz, p Pause (min), r Reisetag, f Feiertag vor Ort, n Notiz
 function calc(d){const s=mins(d.s),k=mins(d.k),x=mins(d.x),e=mins(d.e),p=+d.p||0;
   const site=k!=null&&x!=null&&x>k?x-k:0;return{az:Math.max(0,site-p),rz:s!=null&&e!=null&&e>s?Math.max(0,e-s-site):0}}
@@ -52,7 +52,7 @@ function splitNight(d){const ks=['s','k','x','e'],set=ks.filter(q=>d[q]);let cut
 let H=null,Z=null,view=null,edit=null,tick=null;
 const fresh=()=>({v:7,act:null,list:[],map:{},round:0});
 const save=()=>{const snap=JSON.parse(JSON.stringify(Z));H.queue(()=>H.putJ('zeit',snap))};
-// Gelöschte Stundennachweise bleiben nur mit ihren Tagen für die Monatsübersicht erhalten (arch)
+// Gelöschte Arbeitsnachweise bleiben nur mit ihren Tagen für die Monatsübersicht erhalten (arch)
 const alle=id=>Z&&Z.list.find(e=>e.id===id)||null,ein=id=>{const e=alle(id);return e&&!e.arch?e:null},aktiv=()=>Z?Z.list.filter(e=>!e.arch):[];
 function archive(id){const e=ein(id);if(!e)return;H.queue(()=>H.kdel('zp:'+id));
   if(!Object.keys(e.days).length)Z.list=Z.list.filter(q=>q!==e);else{e.arch=true;e.pdf=null;e.href='';e.fields=Object.fromEntries(Object.entries(e.fields).filter(([k])=>/^(ANLFIRMA|ANLSTRASSE|ANLPLZORT|ANLLAND|SESERVICEEINSATZ)$/.test(k)));delete e.sc;delete e.fin}
@@ -143,22 +143,24 @@ const pvName=e=>((e.fields||{}).PVNAME||'').trim().replace(/^(Herrn?|Frau|Mr\.?|
 const ich=e=>(H.mich?H.mich().voll:'')||pvName(e);
 const andrer=e=>{const p=pvName(e),n=H.mich?H.mich().name:'';return p&&n&&!p.toLowerCase().includes(n.toLowerCase())?`Im Arbeitsnachweis steht ${p}, gestempelt wird ${ich(e)}.`:''};
 const ohneName=e=>{if(ich(e))return false;H.view('set');$('meV').focus();return true};
-let scQ=null,scK=null,scId=null;
+let scQ=null,scK=null,scId=null,scAuf=null;
 function renderSafe(){const e=act(),b=$('zSafe'),due=scDue(e);$('zDot').hidden=!aktiv().some(scDue);
   if(!e||(!due&&!e.sc)){b.hidden=true;b.innerHTML='';return}b.hidden=false;
   if(e.sc){const op=QC.filter((_,i)=>!e.sc.q[i]);b.className='card scok';b.innerHTML=`<span><b>Sicherheitscheck ${op.length?'gestempelt, '+op.length+' offen':'gestempelt'}</b><span class="mut">${esc(e.sc.name)}, ${esc(e.sc.d)}, ${esc(e.sc.t)} Uhr${op.length?'. Offen: '+esc(op.join('; ')):''}</span></span><button class="ghost sm" data-c="redo">Neu ausfüllen</button>`;return}
-  b.className='card';
+  if(scAuf!==e.id){b.className='card scok due';b.innerHTML=`<span><b>Sicherheitscheck offen</b><span class="mut">Erster Arbeitstag beim Kunden</span></span><button class="pri sm" data-c="open">Jetzt prüfen</button>`;return}
+  b.className='card open';
   if(scId!==e.id){scId=e.id;scQ=QC.map(()=>false);scK=['SC_Service_checkbox']}
   const k=firstWork(e),late=dk(k)<ymd(new Date())||(mins(nowRaw())-mins(e.days[k].k)>=60);
   b.innerHTML=`<h2>Sicherheitscheck</h2><p class="${late?'msg':'mut'}" style="margin:0 0 8px">${late?'Noch offen. ':''}Erster Arbeitstag beim Kunden: Geh die Punkte kurz durch und bestätige sie.</p><div class="row">${KIND.map(([f,n])=>`<button class="sm" data-k="${f}" aria-pressed="${scK.includes(f)}">${n}</button>`).join('')}</div>
   <div style="margin-top:6px">${QC.map((q,i)=>`<label class="chk"><input type="checkbox" data-q="${i}"${scQ[i]?' checked':''}><span>${esc(q)}</span></label>`).join('')}</div>${andrer(e)?`<p class="msg">${esc(andrer(e))}</p>`:''}
-  <button data-c="all" style="width:100%;margin-top:10px">Alle Punkte geprüft und in Ordnung</button><button class="pri" data-c="ok" style="width:100%;margin-top:8px"${scQ.some(Boolean)?'':' disabled'}>Bestätigen und stempeln</button>`}
+  <button data-c="all" style="width:100%;margin-top:10px">Alle Punkte geprüft und in Ordnung</button><button class="pri" data-c="ok" style="width:100%;margin-top:8px"${scQ.some(Boolean)?'':' disabled'}>Bestätigen und stempeln</button><button class="ghost" data-c="later" style="width:100%;margin-top:8px">Später</button>`}
 const nowRaw=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 function safeClick(ev){const e=act();if(!e)return;const k=ev.target.closest('[data-k]'),c=ev.target.closest('[data-c]');
   if(k){const f=k.dataset.k;scK=scK.includes(f)?scK.filter(x=>x!==f):[...scK,f];renderSafe();return}if(!c)return;
+  if(c.dataset.c==='open'){scAuf=e.id;renderSafe();$('zSafe').scrollTop=0;return}if(c.dataset.c==='later'){scAuf=null;renderSafe();return}
   if(c.dataset.c==='all'){scQ=QC.map(()=>true);renderSafe()}
   else if(c.dataset.c==='redo'){delete e.sc;scId=null;save();renderSafe()}
-  else if(c.dataset.c==='ok'){if(ohneName(e))return;e.sc={q:[...scQ],kind:[...scK],d:deD(ymd(new Date())),t:nowRaw(),name:ich(e)};scId=null;save();renderSafe()}}
+  else if(c.dataset.c==='ok'){if(ohneName(e))return;e.sc={q:[...scQ],kind:[...scK],d:deD(ymd(new Date())),t:nowRaw(),name:ich(e)};scId=null;scAuf=null;save();renderSafe()}}
 
 // ---------- XFDF lesen und schreiben ----------
 function readXfdf(txt){const x=new DOMParser().parseFromString(txt,'application/xml');if(x.getElementsByTagName('parsererror').length)throw new Error('XFDF-Datei konnte nicht gelesen werden.');
@@ -175,10 +177,25 @@ function rowValues(e){const o={},ds=daysOf(e).slice(0,ROWS);let A=0,R=0,A1=0,R1=
 // Nach der Abreise (oder über den Knopf) werden Datum und Unterschrift des Ausführenden gestempelt, immer mit dem echten Zeitpunkt.
 // Die Felder „Auftraggeber“ bleiben leer: dort bestätigt der Kunde die Stunden selbst.
 function sign(e){if(!ich(e))return;e.fin={name:ich(e),d:deD(ymd(new Date())),t:nowRaw()}}
+// ---------- Unterschrift des Kunden ----------
+// Sie gilt nur für genau die Zeiten, die der Kunde gesehen hat. Wird danach etwas geändert, zählt sie nicht mehr.
+const kdH=e=>JSON.stringify(rowValues(e)),kdOk=e=>!!(e&&e.kd&&e.kd.h===kdH(e)),KD=/^AN_.*(auftraggeber|kunde|customer|client)/i;
+const kdWert=(e,n)=>!kdOk(e)||!KD.test(n)?null:/dat/i.test(n)?e.kd.d:/name/i.test(n)?e.kd.name:null;
+const kdValues=e=>Object.fromEntries(Object.keys(e.fields).map(n=>[n,kdWert(e,n)]).filter(x=>x[1]));
+function kunde(id){const e=ein(id)||act();if(!e)return;if(!e.fin){if(ohneName(e))return;sign(e);save();render()}const v=src(e),ds=daysOf(e);let a=0,r=0;for(const[,d]of ds){const c=calc(d);a+=c.az;r+=c.rz}
+  let pad=null;H.full('Unterschrift des Kunden',`<h2 style="margin-top:0">${esc(v.firma||e.name)}</h2><p class="mut">${esc([v.einsatz&&'Einsatz '+v.einsatz,v.anlage&&'Anlage '+v.anlage,'Techniker '+e.fin.name].filter(Boolean).join(', '))}</p>
+  <table class="zt"><tr><th>Datum</th><td>Beginn</td><td>Ende</td><td>Pause</td><td>Arbeit</td><td>Reise</td></tr>${ds.map(([k,d])=>{const c=calc(d);return`<tr><th>${deD(k).slice(0,6)}</th><td>${esc(d.k||d.s||'–')}</td><td>${esc(d.x||d.e||'–')}</td><td>${+d.p?d.p+' min':'–'}</td><td>${hm(c.az)}</td><td>${hm(c.rz)}</td></tr>`}).join('')}<tr><th>Summe</th><td></td><td></td><td></td><td><b>${hm(a)}</b></td><td><b>${hm(r)}</b></td></tr></table>
+  <label for="kdN" style="margin-top:12px">Name in Druckbuchstaben</label><input id="kdN" autocomplete="off" autocapitalize="words" value="${esc(kdOk(e)?e.kd.name:v.kontakt||'')}">
+  <label style="margin-top:12px">Mit der Unterschrift bestätige ich die oben aufgeführten Zeiten.</label><canvas id="kdC" class="pad" width="640" height="240" role="img" aria-label="Unterschriftenfeld"></canvas><button class="ghost sm" id="kdX" style="margin-top:8px">Feld leeren</button><div class="msg" id="kdM" role="status"></div>`,
+  [['Abbrechen','',()=>H.closeFull()],['Unterschrift übernehmen','pri',async ev=>{const n=$('kdN').value.trim(),m=$('kdM');if(!n){m.textContent='Bitte den Namen eintragen.';$('kdN').focus();return}if(!pad.s.length||pad.s.reduce((s,l)=>s+l.length,0)<12){m.textContent='Bitte im Feld unterschreiben.';return}ev.target.disabled=true;m.textContent='PDF wird erstellt …';
+    e.kd={name:n,d:deD(ymd(new Date())),t:nowRaw(),sig:{w:pad.w,h:pad.h,s:pad.s},h:kdH(e)};save();H.renderAll();if(!e.pdf){H.closeFull();$('zWarn').textContent='Unterschrift gespeichert. Für das PDF fehlt noch die PDF-Datei des Arbeitsnachweises.';return}
+    try{const[b,f]=await pdfOf(e.id);await H.zeigePdf('Unterschriebener Arbeitsnachweis',b,f,{title:'Arbeitsnachweis '+(v.einsatz||e.nr),text:'Arbeitsnachweis '+[v.einsatz||e.nr,v.firma].filter(Boolean).join(', ')})}catch(x){m.textContent='Unterschrift gespeichert, aber das PDF konnte nicht erstellt werden: '+x.message}}]]);
+  pad=H.sigPad($('kdC'));$('kdX').onclick=()=>pad.leer()}
+async function pdfOf(id){const e=ein(id),b=e&&e.pdf&&await H.getB('zp:'+e.id);if(!b)throw new Error('Die PDF des Arbeitsnachweises fehlt.');return[await fillPdf(e,b),baseN(e).replace(/_Daten$/i,'')+(kdOk(e)?' unterschrieben':' ausgefüllt')+'.pdf']}
 const finValues=e=>e.fin?{AN_UnterschriftAusfuehrender_Datum_af_date:e.fin.d}:{};
 function renderFin(e){const b=$('zFin');b.hidden=!e.fin&&(!Object.keys(e.days).length||!!cur(e));if(b.hidden){b.innerHTML='';return}
-  b.innerHTML=e.fin?`<span><b>Stundennachweis gestempelt</b><span class="mut">${esc(e.fin.name)}, ${esc(e.fin.d)}, ${esc(e.fin.t)} Uhr. Der Kunde unterschreibt selbst.${e.fin.name!==ich(e)&&ich(e)?' Jetzt eingetragen: '+esc(ich(e))+'.':''}</span></span>${e.fin.name!==ich(e)&&ich(e)?'<button class="sm ghost" data-f="1">Neu stempeln</button>':''}`:`<span class="mut">Deine Unterschrift fehlt noch. ${esc(andrer(e))}</span><button class="sm" data-f="1">Jetzt stempeln</button>`}
-function buildXfdf(e){const all={...e.fields,...rowValues(e),...scValues(e),...finValues(e)};
+  b.innerHTML=e.fin?`<span><b>Arbeitsnachweis gestempelt</b><span class="mut">${esc(e.fin.name)}, ${esc(e.fin.d)}, ${esc(e.fin.t)} Uhr.${kdOk(e)?' Unterschrieben von '+esc(e.kd.name)+' am '+esc(e.kd.d)+', '+esc(e.kd.t)+' Uhr.':e.kd?' Die Zeiten wurden nach der Kundenunterschrift geändert. Bitte neu unterschreiben lassen.':''}${e.fin.name!==ich(e)&&ich(e)?' Jetzt eingetragen: '+esc(ich(e))+'.':''}</span></span>${e.fin.name!==ich(e)&&ich(e)?'<button class="sm ghost" data-f="1">Neu stempeln</button>':''}<button class="sm${kdOk(e)?' ghost':' pri'}" data-kd="1">${kdOk(e)?'PDF öffnen':'Kunde unterschreibt'}</button>`:`<span class="mut">Deine Unterschrift fehlt noch. ${esc(andrer(e))}</span><button class="sm" data-f="1">Jetzt stempeln</button>`}
+function buildXfdf(e){const all={...e.fields,...rowValues(e),...scValues(e),...finValues(e),...kdValues(e)};
   return '<?xml version="1.0" encoding="utf-8"?><xfdf xmlns="http://ns.adobe.com/xfdf/" xml:space="preserve">\n<fields>\n'+Object.keys(all).map(n=>`<field name="${xe(n)}">\n<value>${xe(all[n])}</value>\n</field>`).join('\n')+`\n</fields>\n<f href="${xe(e.href||e.name+'.pdf')}"/>\n</xfdf>\n`}
 // Ausgefüllte PDF-Kopie. Das Original bleibt unverändert. Alle Felder werden mit ihrer Originaldarstellung und der im Formular
 // eingebetteten Schrift fest auf die Seite gezeichnet: Betrachter (z. B. am iPhone) zeichnen Formularfelder sonst selbst neu und
@@ -200,7 +217,7 @@ async function fillPdf(e,bytes){const P=PDFLib,N=x=>P.PDFName.of(x),doc=await P.
   const F2=v=>String(+v.toFixed(3)),op=(pg,t)=>pg.node.addContentStream(cx.register(cx.stream(t))),keep=new Set();let id=0;
   for(const pg of pages){const an=pg.node.Annots();if(!an)continue;let out='';const rest=[];
     for(const ref of an.asArray()){const w=cx.lookup(ref);if(!(w instanceof P.PDFDict)||String(w.get(N('Subtype')))!=='/Widget'){rest.push(ref);continue}
-      const T=inh(w,'T'),n=T?T.decodeText():'',ft=String(inh(w,'FT')),v=vals[n],flag=w.lookupMaybe(N('F'),P.PDFNumber);
+      const T=inh(w,'T'),n=T?T.decodeText():'',ft=String(inh(w,'FT')),v=ft==='/Tx'&&kdWert(e,n)||vals[n],flag=w.lookupMaybe(N('F'),P.PDFNumber);
       if(ft==='/Sig'||(/^AN_/.test(n)&&(v==null||v===''||v==='Off'))){if(ft==='/Tx'&&hatV(w)){for(let d=w,i=0;d&&i<9;i++){d.delete(N('V'));d=d.lookupMaybe(N('Parent'),P.PDFDict)}w.delete(N('AP'))}rest.push(ref);keep.add(n);continue}
       if(ft==='/Tx'&&v==null&&weg(n,w))continue;if(flag&&flag.asNumber()&34||(/^[AR]ZSUMME$/.test(n)&&v===null))continue;
       const R=w.lookup(N('Rect'),P.PDFArray).asArray().map(x=>cx.lookup(x).asNumber()),x=Math.min(R[0],R[2]),y=Math.min(R[1],R[3]),bw=Math.abs(R[2]-R[0]),bh=Math.abs(R[3]-R[1]);
@@ -231,6 +248,13 @@ async function fillPdf(e,bytes){const P=PDFLib,N=x=>P.PDFName.of(x),doc=await P.
       pg.drawText(ok(c.name),{x:x+6,y:y+17*z,size:Math.max(7,9.5*z),font:bold,color:col});pg.drawText(ok('Digital bestätigt am '+c.d+', '+c.t+' Uhr'),{x:x+6,y:y+5*z-(z<1?.8:0),size:Math.max(5.5,7*z),font:helv,color:col});done.push(n)}catch(z){}
     for(const pg of new Set(todo.map(q=>pages[q[1]]))){const an=pg.node.Annots();if(an)pg.node.set(N('Annots'),cx.obj(an.asArray().filter(q=>{const t=inh(cx.lookup(q,P.PDFDict),'T');return!t||!done.includes(t.decodeText())})))}
     af.set(N('Fields'),cx.obj(top.filter(q=>!done.includes(cx.lookup(q).lookup(N('T')).decodeText()))))}
+  // Unterschrift des Kunden in die Felder „Auftraggeber“; gibt es keine, kommt eine eigene Bestätigungsseite dazu
+  if(kdOk(e)){const g=e.kd.sig,xs=[],ys=[],ok=t=>[...String(t)].map(c=>{try{helv.encodeText(c);return c}catch(z){return'?'}}).join('');for(const l of g.s)for(let i=0;i<l.length;i+=2){xs.push(l[i]);ys.push(l[i+1])}const x0=Math.min(...xs),y0=Math.min(...ys),gw=Math.max(...xs)-x0||1,gh=Math.max(...ys)-y0||1,ink=P.rgb(.06,.14,.23);
+    const draw=(pg,x,y,w,h)=>{const s=Math.min(w/gw,h/gh),X=q=>x+(q-x0)*s,Y=q=>y+(h-gh*s)/2+(gh-(q-y0))*s;for(const l of g.s)for(let i=0;i+3<l.length;i+=2)pg.drawLine({start:{x:X(l[i]),y:Y(l[i+1])},end:{x:X(l[i+2]),y:Y(l[i+3])},thickness:.9,color:ink,lineCap:P.LineCapStyle.Round})},cap=e.kd.name+', digital unterschrieben am '+e.kd.d+', '+e.kd.t+' Uhr';let n=0;
+    for(const pg of pages){const an=pg.node.Annots();if(!an)continue;const rest=[];for(const ref of an.asArray()){const w=cx.lookup(ref),T=w instanceof P.PDFDict&&inh(w,'T'),nm=T&&T.decodeText?T.decodeText():'';if(!KD.test(nm)||/dat|name/i.test(nm)){rest.push(ref);continue}
+        const R=w.lookup(N('Rect'),P.PDFArray).asArray().map(q=>cx.lookup(q).asNumber()),x=Math.min(R[0],R[2]),y=Math.min(R[1],R[3]),bw=Math.abs(R[2]-R[0]),bh=Math.abs(R[3]-R[1]),c=bh>18?6.5:0;draw(pg,x+4,y+c+1,bw-8,Math.max(6,bh-c-2));if(c){let z=6;const t=ok(cap);while(z>3.5&&helv.widthOfTextAtSize(t,z)>bw-6)z-=.25;pg.drawText(t,{x:x+3,y:y+1.5,size:z,font:helv,color:ink})}n++}if(rest.length!==an.size())pg.node.set(N('Annots'),cx.obj(rest))}
+    if(n)af.set(N('Fields'),cx.obj(af.lookup(N('Fields'),P.PDFArray).asArray().filter(q=>{const t=cx.lookup(q).lookup(N('T')),m=t?t.decodeText():'';return!KD.test(m)||/dat|name/i.test(m)})));
+    else{const pg=doc.addPage([595.28,841.89]),b=await doc.embedFont(P.StandardFonts.HelveticaBold),v=src(e);let y=770;const t=(s,z,f)=>{pg.drawText(ok(s),{x:56,y,size:z,font:f||helv,color:ink});y-=z*1.7};t('Bestätigung durch den Kunden',17,b);t('Arbeitsnachweis '+(v.einsatz||e.nr)+', '+(v.firma||''),11);t('Arbeitszeit '+deN(rv.AZSUMME2)+' h, Reisezeit '+deN(rv.RZSUMME2)+' h',11);t('Die aufgeführten Zeiten werden bestätigt.',11);y-=70;draw(pg,60,y,220,64);y-=8;pg.drawLine({start:{x:56,y},end:{x:330,y},thickness:.6,color:ink});y-=14;t(cap,9)}}
   return doc.save({updateFieldAppearances:false})}
 
 // ---------- Einsatzdaten → Bericht ----------
@@ -287,11 +311,11 @@ async function importFiles(files){const msg=$('zMsg');if(!await H.vorLaden([...f
         if(t.fields.ANLFIRMA&&!e&&t.nr&&/\d{8}/.test(f.name)&&!f.name.includes(t.nr))throw new Error('„'+f.name+'“ gehört nicht zu Einsatz '+t.nr+'.');
         const b=new Uint8Array(await f.arrayBuffer());if(String.fromCharCode(...b.slice(0,4))!=='%PDF')throw new Error('„'+f.name+'“ ist keine PDF.');
         let orig=true;try{const q=(await PDFLib.PDFDocument.load(b,{ignoreEncryption:true,updateMetadata:false})).getForm();orig=!!q.getFieldMaybe('Datum1')}catch(x){orig=false}
-        if(!orig)throw new Error('„'+f.name+'“ hat keine Formularfelder von IMS. Bitte lade den ursprünglichen Stundennachweis, nicht die fertige Kopie.');
+        if(!orig)throw new Error('„'+f.name+'“ hat keine Formularfelder von IMS. Bitte lade den ursprünglichen Arbeitsnachweis, nicht die fertige Kopie.');
         await H.queue(()=>H.putB('zp:'+t.id,b));t.pdf=f.name;if(!e)e=t;if(!got.includes(t))got.push(t);out='PDF gespeichert. '}
       else throw new Error('„'+f.name+'“ ist weder XFDF noch PDF.')}
     // Schon ausgefüllter Arbeitsnachweis: Zeiten nur mit Zustimmung entfernen oder übernehmen
-    if(voll.length){const v=await H.ask('Es stehen schon Zeiten drin',`<ul>${voll.map(q=>`<li><b>${esc(q.name)}</b>: ${Object.keys(q.days).length===1?'1 Eintrag':Object.keys(q.days).length+' Einträge'}</li>`).join('')}</ul><p class="mut">Alte Stempel und Unterschriften sind schon entfernt. Deine Datei selbst bleibt unverändert.</p>`,[['leer','Leer anfangen','pri'],['zeiten','Zeiten übernehmen']]);if(!Z)return;if(v==='leer')for(const q of voll)q.days={}}
+    if(got.length){await H.frage(got.map(q=>q.id),voll);if(!Z)return}
     if(got.length){Z.act=got[0].id;save();if(await H.assign(got.map(q=>q.id))){$('zMsg').textContent='Arbeitsnachweis geladen. Wähle oben noch die Sprache.';return}const r=autofill();r.n=filled();H.saveMeta();H.renderAll();$('zMsg').textContent=out+(got.length>1?got.length+' Arbeitsnachweise geladen. ':'')+applyMsg(r);await H.askOld(got.map(q=>q.id))}
   }catch(x){if(e)save();render();msg.textContent=x.message}}
 
@@ -307,7 +331,7 @@ let undo=null,undoFin=null,hold=false,holdT=null;
 const setHold=v=>{hold=v;for(const b of $('zBtns').querySelectorAll('button'))b.disabled=v};
 function lockBtns(){clearTimeout(holdT);setHold(true);holdT=setTimeout(()=>setHold(false),900)}
 function said(t,e,before){undo={id:e.id,days:before,fin:undoFin};const m=$('zStampMsg');m.innerHTML=`<span>${esc(t)}</span><button class="sm" data-u="1">Rückgängig</button>`;lockBtns()}
-function doUndo(){const e=undo&&ein(undo.id);if(!e)return;e.days=JSON.parse(undo.days);if(undo.fin)e.fin=undo.fin;else delete e.fin;undo=null;clearTimeout(holdT);hold=false;save();render();$('zStampMsg').textContent='Stempel zurückgenommen.'}
+function doUndo(){const e=undo&&ein(undo.id);if(!e)return;e.days=JSON.parse(undo.days);if(undo.fin)e.fin=undo.fin;else delete e.fin;if(undo.mehr){const o=ein(undo.mehr.id);if(o){o.days=JSON.parse(undo.mehr.days);if(undo.mehr.fin)o.fin=undo.mehr.fin;Z.act=o.id}}scAuf=null;undo=null;clearTimeout(holdT);hold=false;save();render();$('zStampMsg').textContent='Stempel zurückgenommen.'}
 const blank=()=>({s:'',k:'',x:'',e:'',p:0,n:'',live:true});
 // Arbeitstag: Start = Ankunft minus Fahrzeit (fa), Ende = Fertig plus Fahrzeit (ea). d.fz ist die Fahrzeit dieses Tages; fehlt sie,
 // gelten Ankunft und Fertig, bis sie nachgetragen wird. Überschneidungen mit anderen Zeilen meldet overlap().
@@ -331,9 +355,11 @@ function stamp(q,t,at){const e=act();if(!e||hold)return;const b=JSON.stringify(e
   else if(q==='k'){d.k=nowT();if(!d.s)d.s=d.k;m='Ankunft beim Kunden '+d.k}
   else if(q==='x'){atCust(d);const z=d.x;m='Fertig beim Kunden '+z;const n=finish(e,k,z);recalc(e);if(n)m=n;else if(d.fz!=null)m+=', Ende '+d.e}
   else if(q==='e'){const z=at||nowT();m=finish(e,k,z)||(TR[d.t]||'Arbeitstag')+': Ende '+z;if(d.t==='ab')sign(e);recalc(e)}
-  if(e.fin)m+=(/\.$/.test(m)?'':'.')+' Stundennachweis gestempelt.';
-  kind=null;save();render();said(m+(/\.$/.test(m)?'':'.'),e,b)}
-// Tagesart ist jederzeit frei wählbar. Jede Art bekommt ihre eigene Zeile im Stundennachweis.
+  if(e.fin)m+=(/\.$/.test(m)?'':'.')+' Arbeitsnachweis gestempelt.';
+  kind=null;if((q==='k'||(q==='new'||q==='go')&&!TR[t])&&scDue(e))scAuf=e.id;save();render();said(m+(/\.$/.test(m)?'':'.'),e,b)}
+// Direkt zur nächsten Anlage im selben Auftrag: hier „Fertig“, dort „Ankunft“, ohne Fahrzeit dazwischen
+function wechsel(id){const e=act(),o=ein(id),k=e&&cur(e),d=k&&e.days[k];if(!d||!o||hold)return;const b=JSON.stringify(e.days),bo=JSON.stringify(o.days),f=e.fin||null,p=!!+d.p;atCust(d);if(!p)delete d.aq;delete d.ea;const n=finish(e,k,d.x);undoFin=o.fin||null;delete o.fin;const z=o.days[begin(o,'w')];delete z.fa;z.s=z.k;Z.act=o.id;kind=null;if(scDue(o))scAuf=o.id;save();render();said('Gewechselt um '+z.k+'.'+(n?' '+n:'')+(p?'':' Pause bei der ersten Anlage bei Bedarf unten eintragen.'),o,bo);undo.mehr={id:e.id,days:b,fin:f}}
+// Tagesart ist jederzeit frei wählbar. Jede Art bekommt ihre eigene Zeile im Arbeitsnachweis.
 function setKind(t){const e=act();if(!e)return;const k=cur(e),d=k&&e.days[k];$('zStampMsg').textContent='';
   if(d&&TR[d.t]&&TR[t]&&d.t!==t){if(hold)return;const b=JSON.stringify(e.days);undoFin=e.fin||null;d.t=t;kind=null;save();render();said('In '+TR[t]+' geändert.',e,b);return}
   if(d&&t==='an'&&!TR[d.t]){kind=null;renderStamp();$('zStampMsg').textContent='Der Arbeitstag läuft noch. Beende ihn zuerst.';return}
@@ -353,7 +379,7 @@ const kindNow=(e,d)=>{if(kind)return kind;if(d)return TR[d.t]?d.t:'w';const l=da
 // ---------- Anzeige ----------
 function render(){if(!H||!Z)return;renderCard();renderStamp();renderLand();renderSafe();renderDays();renderMonth()}
 function options(sel,empty){return(empty?`<option value="">${esc(empty)}</option>`:'')+aktiv().map(e=>`<option value="${esc(e.id)}"${e.id===sel?' selected':''}>${esc(e.name)}</option>`).join('')}
-function renderCard(){const e=rep(),S=H.S();$('zSel').innerHTML=options(S.eid,'Kein Einsatz');$('zSelWrap').hidden=!aktiv().length;$('zMapWrap').hidden=!e;$('zMsg').textContent='';$('zFiles').innerHTML=[['Einsatzdatei',e&&e.file&&e.href?e.file:''],['Stundennachweis',e&&e.pdf||''],[S.job.kind==='wartung'?'Checkliste':S.job.kind==='bereit'?'Formular':'Word-Bericht',S.tplName||'']].filter((_,i)=>S.job.kind!=='bereit'||i===2).map(([n,v])=>`<li class="${v?'on':''}"><b>${n}</b><span>${esc(v||'fehlt noch')}</span></li>`).join('');if(!e){$('zMap').innerHTML='';return}
+function renderCard(){const e=rep(),S=H.S();$('zSel').innerHTML=options(S.eid,'Keiner');$('zSelWrap').hidden=!aktiv().length;$('zMapWrap').hidden=!e;$('zMsg').textContent='';$('zFiles').innerHTML=[['Arbeitsnachweis XFDF',e&&e.file&&e.href?e.file:''],['Arbeitsnachweis PDF',e&&e.pdf||''],[S.job.kind==='wartung'?'Checkliste':S.job.kind==='bereit'?'Formular':'Word-Bericht',S.tplName||'']].filter((_,i)=>S.job.kind!=='bereit'||i===2).map(([n,v])=>`<li class="${v?'on':''}"><b>${n}</b><span>${esc(v||'fehlt noch')}</span></li>`).join('');if(!e){$('zMap').innerHTML='';return}
   const v=src(e),pts=S.points.filter(usable);
   $('zMap').innerHTML=Object.keys(SRC).filter(k=>v[k]&&(isW()||!/^(projanl|bez|monat|ortdatum)$/.test(k))).map(k=>{const t=pts.filter(p=>srcFor(p)===k);
     return`<li><div><span class="mut">${esc(SRC[k])}</span><b>${esc(v[k])}</b></div>${pts.length?`<select data-src="${k}" aria-label="Feld im Bericht für ${esc(SRC[k])}"><option value="">nicht übernehmen</option>${pts.map(p=>`<option value="${esc(nl(p.label))}"${p===t[0]?' selected':''}>→ ${esc(p.label)}</option>`).join('')}</select>`:''}</li>`}).join('')
@@ -367,9 +393,9 @@ function renderHead(){const b=$('hStat'),e=act(),k=e&&cur(e),d=k&&e.days[k];b.hi
 // Jeder Einsatz hat seine eigene Uhr. Reiter: Einsätze des geöffneten Auftrags und alle, bei denen gerade eine Uhr läuft
 function renderTabs(){const ids=H.tripEins(),L=aktiv().filter(e=>ids.includes(e.id)||cur(e)||e.id===Z.act).sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id)),b=$('zTabs');b.hidden=L.length<2;$('zAct').hidden=L.length>1&&aktiv().length===L.length;
   b.innerHTML=b.hidden?'':L.map(e=>{const k=cur(e),n=Object.keys(e.days).length;return`<button class="doc" data-a="${esc(e.id)}" aria-pressed="${e.id===Z.act}"><b>${esc(e.nr||e.name)}</b><i class="${k?'live':''}"></i><span>${esc(k?status(e.days[k]):(src(e).firma||e.name)+(n?', '+n+(n===1?' Eintrag':' Einträge'):''))}</span></button>`}).join('')}
-function renderStamp(){renderHead();const e=act();$('zAct').innerHTML=options(Z.act,'Einsatz wählen');renderTabs();$('zClock').textContent=nowRaw();
-  const dn=$('zDay');$('zTrace').innerHTML='';$('zMarks').innerHTML='';for(const i of['zPause','zKind','zAsk','zFzW'])$(i).hidden=true;
-  if(!e){dn.textContent='Lade zuerst die Einsatzdatei im Bereich Bericht oder lege unten einen Einsatz ohne Datei an.';$('zBtns').innerHTML='';return}
+function renderStamp(){renderHead();const e=act();$('zAct').innerHTML=options(Z.act,'Arbeitsnachweis wählen');renderTabs();$('zClock').textContent=nowRaw();
+  const dn=$('zDay');$('zTrace').innerHTML='';$('zMarks').innerHTML='';for(const i of['zPause','zKind','zAsk','zFzW'])$(i).hidden=true;$('zWe').innerHTML='';
+  if(!e){dn.textContent='Lade zuerst unter „Bericht“ den Arbeitsnachweis oder lege unten einen Eintrag ohne Datei an.';$('zBtns').innerHTML='';return}
   const k=cur(e),d=k&&e.days[k],kd=kindNow(e,d),own=d?(TR[d.t]?d.t:'w'):kd,sw=!!d&&kd!==own,sd=d||(askKey(e)?e.days[askKey(e)]:null),tr=TL[sd&&!d?'w':own],marks=tr?[['s',tr[0]],['e',tr[1]]]:STEPS.map(([q])=>[q,LBL[q]]),ask=askKey(e),open=noFz(e),fz=e.fz!=null?+e.fz:null;
   $('zKind').hidden=false;$('zKind').innerHTML=[['an','Anreise','zum Ort'],['w','Arbeitstag','beim Kunden'],['ab','Abreise','vom Ort']].map(([v,n,x])=>`<button data-k="${v}" aria-pressed="${v===kd}">${n}<small>${x}</small></button>`).join('');
   $('zTrace').innerHTML=trace(marks.map(([q])=>!!(sd&&sd[q])));$('zMarks').style.gridTemplateColumns=`repeat(${marks.length},1fr)`;
@@ -382,6 +408,7 @@ function renderStamp(){renderHead();const e=act();$('zAct').innerHTML=options(Z.
     :!d.k?B('Ankunft beim Kunden','k'):!d.x?B('Fertig beim Kunden','x'):B('Jetzt zurück','e');
   if(hold)setHold(true);
   $('zPause').hidden=!(d&&d.k&&!d.x)||sw||!!ask;$('zPause').textContent=d&&d.ps?'Pause beenden':'Pause';$('zPause').setAttribute('aria-pressed',!!(d&&d.ps));
+  {const W=d&&d.k&&!d.x&&!tr&&!sw?H.neben().map(ein).filter(o=>o&&o!==e&&!o.arch&&!cur(o)):[];$('zWe').innerHTML=W.map(o=>`<button data-w="${esc(o.id)}">Weiter bei ${esc([src(o).anlage?'Anlage '+src(o).anlage:o.nr,src(o).firma!==src(e).firma?src(o).firma:''].filter(Boolean).join(', '))}</button>`).join('')}
   const l=!d&&daysOf(e).pop();
   dn.textContent=ask?'Pause angeben':d?(dk(k)===ymd(new Date())?'':deD(k)+': ')+status(d)+(+d.p?', Pause '+d.p+' min':''):l?'Zuletzt '+deD(l[0]).slice(0,6)+' '+(TR[l[1].t]||(isTravel(l[1])?'Reisetag':'Arbeitstag'))+', '+hm(isTravel(l[1])?calc(l[1]).rz:calc(l[1]).az)+'\u00a0h':'Noch nicht gestempelt'}
 const tags=(k,d)=>{const w=noon(k).getDay(),t=[];if(w===6)t.push('Samstag');if(w===0)t.push('Sonntag');const h=holiday(k,d);if(h)t.push(h);if(isTravel(d))t.push(TR[d.t]||'Reisetag');return t};
@@ -394,10 +421,10 @@ function renderDays(){const e=act();$('zSheet').hidden=!e;if(!e)return;const ds=
   $('zDays').innerHTML=ds.map(([k,d])=>dayRow(e,k,d)).join('');
   if(scDue(e))$('zSum').textContent+=', Sicherheitscheck offen';
   renderFin(e);
-  const w=[],ov=overlap(e);if(ds.length>ROWS)w.push('Das Formular hat nur '+ROWS+' Zeilen. Die übrigen '+(ds.length-ROWS)+' Einträge fehlen im Stundennachweis.');
+  const w=[],ov=overlap(e);if(ds.length>ROWS)w.push('Das Formular hat nur '+ROWS+' Zeilen. Die übrigen '+(ds.length-ROWS)+' Einträge fehlen im Arbeitsnachweis.');
   if(ds.some(([,d])=>calc(d).az>600))w.push('Rot markierte Tage haben mehr als 10 Stunden Arbeitszeit, auch das PDF färbt sie rot.');
   if(ov.length)w.push('Zeilen überschneiden sich am '+ov.join(' ')+' Die Reisezeit zählt dort doppelt. Tippe den Arbeitstag an und setze die Fahrzeit auf 0, falls die Anreise die Fahrt schon enthält.');$('zWarn').textContent=w.join(' ');
-  $('zX').disabled=!ds.length||!Object.keys(e.fields).length;$('zHow').textContent=!Object.keys(e.fields).length?'Für den Stundennachweis fehlt die XFDF-Datei. Lade sie im Bereich „Bericht“.':e.pdf?'':'Damit auch die PDF gespeichert wird, lade zusätzlich die PDF-Datei im Bereich „Bericht“.'}
+  $('zX').disabled=!ds.length||!Object.keys(e.fields).length;$('zHow').textContent=!Object.keys(e.fields).length?'Für den Arbeitsnachweis fehlt die XFDF-Datei. Lade sie im Bereich „Bericht“.':e.pdf?'':'Damit auch die PDF gespeichert wird, lade zusätzlich die PDF-Datei im Bereich „Bericht“.'}
 function monthData(){const ym=view.getFullYear()+'-'+pad(view.getMonth()+1),all=[];for(const e of Z.list)for(const[k,d]of daysOf(e))if(k.startsWith(ym))all.push([e,dk(k),d,k]);all.sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:0);return all}
 const GR=[['Samstage',(k)=>noon(k).getDay()===6],['Sonntage',(k)=>noon(k).getDay()===0],['Feiertage',(k,d)=>!!holiday(k,d)],['Reisetage',(k,d)=>isTravel(d)],['Anreisetage',(k,d)=>isTravel(d)&&d.t==='an'],['Abreisetage',(k,d)=>isTravel(d)&&d.t==='ab']];
 // Ein Kalendertag zählt einmal; war er teils im Ausland, zählt er als Ausland.
@@ -481,6 +508,7 @@ function wire(){
   $('zAct').onchange=ev=>{kind=null;Z.act=ev.target.value||null;save();closeEdit();render()};
   $('zTabs').onclick=ev=>{const b=ev.target.closest('[data-a]');if(!b||b.dataset.a===Z.act)return;kind=null;undo=null;$('zStampMsg').textContent='';Z.act=b.dataset.a;save();closeEdit();render()};
   $('zBtns').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;stamp(b.dataset.q,b.dataset.t,b.dataset.at)};
+  $('zWe').onclick=ev=>{const b=ev.target.closest('[data-w]');if(b)wechsel(b.dataset.w)};
   $('zKind').onclick=ev=>{const b=ev.target.closest('[data-k]');if(b)setKind(b.dataset.k)};
   $('zAsk').onclick=ev=>{const b=ev.target.closest('[data-p]');if(b)setPause(b.dataset.p==='x'?$('zPin').value||NaN:b.dataset.p)};
   $('zMarks').onclick=ev=>{const b=ev.target.closest('[data-m]'),e=act();if(!b||!e)return;openEdit(e.id,cur(e)||askKey(e))};
@@ -493,9 +521,9 @@ function wire(){
   $('zAdd').onclick=()=>act()&&openEdit(Z.act,null);
   $('zNew').onclick=()=>{if(!Z)return;const b=$('zNewBox');b.innerHTML='<div class="row" style="margin-top:8px"><input id="zNn" placeholder="Name, z. B. Werkstatt oder Kunde" style="flex:1 1 180px"><button class="pri" id="zNo">Anlegen</button></div>';$('zNn').focus();$('zNo').onclick=()=>{const n=$('zNn').value.trim();if(!n)return;const e={id:uid(),nr:'',name:n,fields:{},href:'',file:n,pdf:null,days:{}};Z.list.unshift(e);Z.act=e.id;save();b.innerHTML='';render()}};
   $('zDel').onclick=async()=>{const e=act();if(!e)return;const n=Object.keys(e.days).length;
-    const v=await H.ask('Einsatz löschen?',`<p><b>${esc(e.name)}</b></p>`,[['nein','Behalten','pri'],...(n?[['arch','Löschen, Zeiten in der Monatsübersicht behalten'],['ganz','Mit allen '+n+' Zeiteinträgen löschen']]:[['ganz','Löschen']])]);
+    const v=await H.ask('Arbeitsnachweis löschen?',`<p><b>${esc(e.name)}</b></p>`,[['nein','Behalten','pri'],...(n?[['arch','Löschen, Zeiten in der Monatsübersicht behalten'],['ganz','Mit allen '+n+' Zeiteinträgen löschen']]:[['ganz','Löschen']])]);
     if(!Z||(v!=='arch'&&v!=='ganz'))return;if(H.S().eid===e.id){H.S().eid=null;H.saveMeta()}closeEdit();if(v==='arch')archive(e.id);else{Z.list=Z.list.filter(q=>q!==e);H.queue(()=>H.kdel('zp:'+e.id));Z.act=aktiv()[0]&&aktiv()[0].id||null;save()}H.renderAll()};
-  $('zFin').onclick=ev=>{const e=act();if(e&&ev.target.closest('[data-f]')){if(ohneName(e))return;sign(e);save();renderDays()}};
+  $('zFin').onclick=async ev=>{const e=act();if(e&&ev.target.closest('[data-kd]')){if(!kdOk(e))return kunde(e.id);const v=src(e);try{const[b,f]=await pdfOf(e.id);await H.zeigePdf('Unterschriebener Arbeitsnachweis',b,f,{title:'Arbeitsnachweis '+(v.einsatz||e.nr),text:'Arbeitsnachweis '+[v.einsatz||e.nr,v.firma].filter(Boolean).join(', ')})}catch(x){$('zWarn').textContent=x.message}return}if(e&&ev.target.closest('[data-f]')){if(ohneName(e))return;sign(e);save();renderDays()}};
   // Speichern gibt immer beide Dateien aus: XFDF und ausgefüllte PDF
   $('zX').onclick=async()=>{const e=act(),m=$('zWarn'),o=[[baseN(e)+'.xfdf',new Blob([buildXfdf(e)],{type:'application/vnd.adobe.xfdf'})]];let err='';
     if(e.pdf){m.textContent='Erzeuge PDF …';$('zX').disabled=true;try{const b=await H.getB('zp:'+e.id);o.push([baseN(e).replace(/_Daten$/i,'')+' ausgefüllt.pdf',new Blob([await fillPdf(e,b)],{type:'application/pdf'})])}catch(x){err='PDF konnte nicht erzeugt werden, nur die XFDF wird gespeichert: '+x.message}if(!Z)return}
@@ -516,16 +544,16 @@ return{
       if(d.live){if(d.fa||d.s===d.k){d.fa=true;if(e.fz!=null)d.fz=+e.fz}else if(d.s)d.fz=Math.max(0,mins(d.k)-mins(d.s));if(d.x&&!d.e){d.ea=true;finish(e,k,d.x)}}
       else if(d.pz&&e.fz==null&&d.s===d.k&&d.e===d.x)d.fa=d.ea=true}
       recalc(e)}save()}
-    // v6: gestempelte Arbeitstage ohne jede Reisezeit nachrechnen; ein geänderter Stundennachweis muss neu gestempelt werden
+    // v6: gestempelte Arbeitstage ohne jede Reisezeit nachrechnen; ein geänderter Arbeitsnachweis muss neu gestempelt werden
     if(Z.v<6){Z.v=6;for(const e of Z.list){const b=JSON.stringify(rowValues(e));for(const[,d]of daysOf(e)){if(!d.k||!d.x||d.live||!d.pz&&!d.aq||TR[d.t]||d.s!==d.k||d.e!==d.x)continue;d.fa=d.ea=true;if(!(+d.fz)){if(e.fz!=null)d.fz=+e.fz;else delete d.fz}}
       recalc(e);if(e.fin&&JSON.stringify(rowValues(e))!==b)delete e.fin}save()}
     // v7: SNO ist die Ticketnummer, nicht die Seriennummer. Früher automatisch eingetragene Werte dort wieder leeren.
     if(Z.v<7){Z.v=7;const S=H.S();let n=0;for(const q of S.points)if(/(serien|serial) ?(nr|nummer|no|number)/.test(nl(q.label))&&!Z.map[nl(q.label)]){const a=S.ans[q.id];if(a&&a.auto&&a.text===a.auto){a.text='';delete a.auto;n++}}
       if(autofill().n||n)H.saveMeta();save()}
     view=new Date();view.setDate(1);$('zRound').value=String(Z.round||0);clearInterval(tick);tick=setInterval(()=>{if(Z&&!edit)renderStamp()},20000);render()},
-  lock(){clearInterval(tick);Z=null;edit=null;scId=null;kind=null;undo=null;hold=false;clearTimeout(holdT);$('zSafe').innerHTML='';$('zSafe').hidden=true;$('zDot').hidden=true;$('hStat').hidden=true;for(const i of['zTabs','zSel','zMap','zFiles','zTrace','zMarks','zLand','zmL','zmA','zAct','zBtns','zDays','zEdit','zmK','zmG','zmD','zNewBox','zFin'])$(i).innerHTML='';for(const i of['zMsg','zDay','zSum','zWarn','zStampMsg','zHow','zmM'])$(i).textContent='';$('zEdit').hidden=true},
+  lock(){clearInterval(tick);Z=null;edit=null;scId=null;scAuf=null;kind=null;undo=null;hold=false;clearTimeout(holdT);$('zSafe').innerHTML='';$('zSafe').hidden=true;$('zDot').hidden=true;$('hStat').hidden=true;for(const i of['zTabs','zSel','zMap','zFiles','zTrace','zMarks','zLand','zmL','zmA','zAct','zBtns','zDays','zEdit','zmK','zmG','zmD','zNewBox','zFin'])$(i).innerHTML='';for(const i of['zMsg','zDay','zSum','zWarn','zStampMsg','zHow','zmM'])$(i).textContent='';$('zEdit').hidden=true},
   render(){render()},ein,src,daysOf,calc,isTravel,landOf,landName,cityLand,holiday:k=>holiday(k),deD,dk,addDay,mins,hhmm,hm,noon,
-  srcFor:p=>Z?srcFor(p):'',load:f=>importFiles(f),aktiv,archive,scDue,laeuft:e=>!!cur(e),
+  srcFor:p=>Z?srcFor(p):'',load:f=>importFiles(f),aktiv,archive,scDue,laeuft:e=>!!cur(e),pauseOffen:e=>!!askKey(e),kdOk,kunde,pdfOf,scOpen(){const e=act();if(scDue(e)){scAuf=e.id;renderSafe();$('zSafe').scrollTop=0}},
   setAct(id){if(Z&&ein(id)&&Z.act!==id){Z.act=id;kind=null;undo=null;$('zStampMsg').textContent='';save();render()}},
   // Name des Arbeitsnachweises: PDF-Name ohne Endung, sonst Einsatzdatei ohne „_Daten“
   docName:e=>H.safeName(((e.pdf||e.href||e.file||e.name||'').split(/[\\/]/).pop()).replace(/\.(pdf|xfdf)$/i,'').replace(/_Daten$/i,'')),

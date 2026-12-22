@@ -79,35 +79,37 @@ const qCard=(q,i,reg)=>{const A=(arts||[]),f=A.filter(x=>reg==='Ausland'||!/Ausl
   <div class="w"><label>Belegart</label><select data-qf="a"${q.a?'':' class="miss"'}><option value="">Bitte wählen</option>${L.map(x=>`<option${x===q.a?' selected':''}>${esc(x)}</option>`).join('')}</select></div>
   <div><label>Betrag</label><input data-qf="b" inputmode="decimal" value="${esc(q.b)}" placeholder="0,00"${num(q.b)==null?' class="miss"':''}></div><div><label>Währung</label><input data-qf="w" value="${esc(q.w)}" maxlength="3" autocapitalize="characters"></div>
   <div data-kurs${q.w!=='EUR'?'':' hidden'}><label>Kurs (Fremdwährung je EUR)</label><input data-qf="k" inputmode="decimal" value="${esc(q.k)}"${num(q.k)==null?' class="miss"':''}></div><div><label>Anzahl Belege</label><input data-qf="n" type="number" min="1" inputmode="numeric" value="${esc(cnt(q))}"></div></div>
-  ${yn('q'+i,'Mit Firmenkreditkarte bezahlt?',q.fk)}</div>`};
+  ${yn('q'+i,'Mit Firmenkreditkarte bezahlt?',q.fk)}
+  <div class="mh" style="margin-top:8px"><b>Beleg</b>${q.files.length||q.ers?'<span style="color:var(--ok);font-weight:600">vorhanden</span>':'<span class="mut">fehlt</span>'}</div><div class="row"><label class="drop" style="flex:1 1 150px">Beleg hochladen<input type="file" data-up="${i}" multiple accept="image/*,application/pdf"></label>${q.ers?'':`<button data-ers="${i}" style="flex:1 1 130px;min-height:46px">Ersatzbeleg</button>`}</div>${thumbs(q.files,i)}
+  ${q.ers?ersForm(q.ers,'e'+i):''}</div>`};
 const thumbs=(fs,at)=>fs.length?`<ul class="xl">${fs.map((f,j)=>`<li><span>${esc(f.name)}</span><button data-fx="${at}" data-j="${j}" aria-label="Entfernen">✕</button></li>`).join('')}</ul>`:'';
-const bCard=(q,i,r)=>`<div class="rq"><div class="mh"><b>${esc(plain(q.a)||'Rechnung '+(i+1))}${num(q.b)!=null?', '+eur(num(q.b))+' '+esc(q.w):''}</b>${q.files.length||q.ers?'<span class="mut" style="color:var(--ok);font-weight:600">vorhanden</span>':'<span class="mut">fehlt</span>'}</div>
-  <div class="row"><label class="drop" style="flex:1 1 150px">Beleg hochladen<input type="file" data-up="${i}" multiple accept="image/*,application/pdf"></label>${q.ers?'':`<button data-ers="${i}" style="flex:1 1 130px;min-height:46px">Ersatzbeleg</button>`}</div>${thumbs(q.files,i)}
-  ${q.ers?ersForm(q.ers,'e'+i):''}</div>`;
 const ersForm=(e,at)=>`<div class="rf" style="margin-top:10px" data-e="${at}"><div class="w mh"><b>Ersatzbeleg</b><button class="ghost sm" data-ex="${at}">Entfernen</button></div><div><label>Summe EURO</label><input data-ef="b" inputmode="decimal" value="${esc(e.b)}"${num(e.b)==null?' class="miss"':''}></div><div><label>Datum auf dem Beleg</label><input data-ef="d" type="date" value="${esc(e.d)}"></div><div class="w"><label>Grund (steht hinter „für“)</label><input data-ef="g" value="${esc(e.g)}"${e.g?'':' class="miss"'}></div></div>`;
 function render(){const b=$('rkBox');if(!b||!H)return;const t=H.trip(),G=groups(t);
   if(!t||!G.length){b.innerHTML='<section class="card"><h2>Reisekosten</h2><p class="mut">Lade zuerst unter „Bericht“ den Arbeitsnachweis. Daraus füllt die App die Abrechnung aus.</p></section>';return}
   if(!arts){loadArts().then(a=>{if(a.length)render()}).catch(()=>{})}
   if(!G.some(g=>g.key===sel))sel=G[0].key;const g=G.find(x=>x.key===sel),r=rkOf(t,g),a=auto(t,g),n=H.tripEins(t).length,reg=val(r,a,'region');
   const sum=r.q.reduce((s,q)=>s+sumOf(q),0);
-  b.innerHTML=(n>1?`<section class="card"><div class="seg" style="margin:0" role="group" aria-label="Abrechnung"><button data-split="0" aria-pressed="${!splitOf(t)}">Eine Reise</button><button data-split="1" aria-pressed="${splitOf(t)}">Je Einsatz eine</button></div>${G.length>1?`<div class="docs">${G.map(x=>{const e=Z.ein(x.eins[0]);return`<button class="doc" data-g="${esc(x.key)}" aria-pressed="${x===g}"><b>${esc(e.nr||'Einsatz')}</b><i></i><span>${esc(Z.src(e).firma||e.name)}</span></button>`}).join('')}</div>`:''}</section>`:'')
+  b.innerHTML=(n>1?`<section class="card"><div class="seg" style="margin:0" role="group" aria-label="Abrechnung"><button data-split="0" aria-pressed="${!splitOf(t)}">Eine Reise</button><button data-split="1" aria-pressed="${splitOf(t)}">Je Anlage eine</button></div>${G.length>1?`<div class="docs">${G.map(x=>{const e=Z.ein(x.eins[0]);return`<button class="doc" data-g="${esc(x.key)}" aria-pressed="${x===g}"><b>${esc(e.nr||'Einsatz')}</b><i></i><span>${esc(Z.src(e).firma||e.name)}</span></button>`}).join('')}</div>`:''}</section>`:'')
   +cardAuto(t,g,r,a)
-  +`<section class="card"><h2>Kurz beantworten</h2>${yn('nacht','Übernachtungspauschale?',r.nacht)}${yn('verpf','Verpflegungspauschale?',r.verpf)}${yn('vors','Vorschuss verrechnen?',r.vors)}${yn('fahrt','Fahrtkosten mit Privatfahrzeug?',r.fahrt)}${yn('rech','Rechnungen oder Quittungen?',r.rech)}</section>`
+  +`<section class="card"><h2>Kurz beantworten</h2>${mv(r)?'<button data-mem="1" style="width:100%;margin-bottom:8px">Wie beim letzten Mal: '+esc(mv(r))+'</button>':''}${yn('nacht','Übernachtungspauschale?',r.nacht)}${yn('verpf','Verpflegungspauschale?',r.verpf)}${yn('vors','Vorschuss verrechnen?',r.vors)}${yn('fahrt','Fahrtkosten mit Privatfahrzeug?',r.fahrt)}${yn('rech','Rechnungen oder Quittungen?',r.rech)}</section>`
   +(r.fahrt?`<section class="card"><h2>Fahrtkosten</h2>${r.fl.map((f,i)=>`<div class="rq" data-r="${i}"><div class="mh"><b>Fahrt ${i+1}</b><button class="ghost sm" data-rx="${i}">Entfernen</button></div><div class="rf"><div><label>Datum</label><input data-rf="d" type="date" value="${esc(f.d)}"></div><div><label>Anzahl km</label><input data-rf="km" inputmode="decimal" value="${esc(f.km)}"${num(f.km)==null?' class="miss"':''}></div><div><label>Abfahrtsort</label><input data-rf="v" value="${esc(f.v)}"></div><div><label>Ankunftsort</label><input data-rf="z" value="${esc(f.z)}"${f.z?'':' class="miss"'}></div><div><label>Fahrzeugart</label><select data-rf="a">${['PKW','Motorrad','Moped'].map(x=>`<option${x===f.a?' selected':''}>${x}</option>`).join('')}</select></div><div><label>Kennzeichen</label><input data-rf="kz" value="${esc(f.kz)}" autocapitalize="characters"></div></div></div>`).join('')}${r.fl.length<4?`<div class="row" style="margin-top:8px"><button class="sm" data-add="r">Fahrt hinzufügen</button>${r.fl.length===1?'<button class="sm" data-add="back">Rückfahrt ergänzen</button>':''}</div>`:'<p class="mut">Das Formular hat Platz für 4 Fahrten.</p>'}</section>`:'')
   +(r.rech?`<section class="card"><h2>Rechnungen</h2>${r.q.map((q,i)=>qCard(q,i,reg)).join('')}<button data-add="q" style="width:100%;margin-top:6px">Rechnung hinzufügen</button>${r.q.length>12?'<p class="mut">Mehr als 12 Rechnungen: Gleiche Belegarten werden im Formular zusammengefasst.</p>':''}<div class="rsum" style="margin-top:10px"><span>Summe</span><span id="rkSum">${eur(sum)} EUR</span></div></section>`:'')
   +`<div id="rkBel">${belege(r)}</div>`
   +`<section class="card"><h2>Bemerkungen</h2><textarea id="rkBem" aria-label="Bemerkungen" style="min-height:72px">${esc(val(r,a,'bem'))}</textarea></section>`
   +`<section class="card"><h2>Speichern</h2><p class="mut" id="rkOp">${openTxt(t,g,r,a)}</p><button class="pri" id="rkSave" style="width:100%">Reisekosten-Ordner speichern</button><p class="mut" style="margin:8px 0 0">${esc(nameOf(a.E))}. Der Ordner liegt auch im Auftragsordner unter „Abschluss“.</p><div class="msg" id="rkMsg" role="status"></div></section>`}
+// Antworten der letzten Abrechnung anbieten
+const mv=r=>{const m=H.mem();return m.nacht==null||r.nacht!=null||r.verpf!=null||r.vors!=null?'':'Übernachtung '+(m.nacht?'ja':'nein')+', Verpflegung '+(m.verpf?'ja':'nein')+', Vorschuss '+(m.vors?'ja':'nein')};
+const merk=r=>{const m=H.mem();if(r.nacht!=null&&r.verpf!=null&&r.vors!=null)Object.assign(m,{nacht:r.nacht,verpf:r.verpf,vors:r.vors});for(const f of r.fl){if(f.kz)m.kz=f.kz;if(f.v&&f.z&&num(f.km)!=null)(m.km=m.km||{})[f.v+'|'+f.z]=f.km}};
 const openTxt=(t,g,r,a)=>{const op=openItems(t,g,r,a);return op.length?'Noch offen: '+esc(op.join(', '))+'.':'Alles ausgefüllt.'};
-const belege=r=>r.fahrt!=null&&r.rech!=null&&(r.rech||r.fahrt)?`<section class="card" style="margin-top:8px"><h2>Belege</h2><p class="mut">${r.rech?'Lade zu jeder Rechnung ein Foto oder PDF hoch. Fehlt der Originalbeleg, nimm den Ersatzbeleg.':'Belege kannst du hier dazulegen.'}</p>${r.rech?r.q.map((q,i)=>bCard(q,i,r)).join(''):''}<label class="drop" style="margin-top:10px">Weitere Dateien beilegen<input type="file" data-up="x" multiple accept="image/*,application/pdf"></label>${thumbs(r.x,'x')}</section>`:'';
+const belege=r=>r.rech||r.fahrt?`<section class="card" style="margin-top:8px"><h2>Weitere Dateien</h2><p class="mut">Zum Beispiel Hotelbestätigung oder Mietwagenvertrag.</p><label class="drop" style="margin-top:10px">Weitere Dateien beilegen<input type="file" data-up="x" multiple accept="image/*,application/pdf"></label>${thumbs(r.x,'x')}</section>`:'';
 // Beim Tippen nur abhängige Stellen erneuern, damit Feld und Tastatur offen bleiben
 function tail(c,bel){const{t,g,r,a}=c,s=$('rkSum');if(s)s.textContent=eur(r.q.reduce((p,q)=>p+sumOf(q),0))+' EUR';const o=$('rkOp');if(o)o.innerHTML=openTxt(t,g,r,a);if(bel&&$('rkBel'))$('rkBel').innerHTML=belege(r)}
 
 // ---------- Eingaben ----------
 function ctx(){const t=H.trip(),g=groups(t).find(x=>x.key===sel);return g?{t,g,r:edit(t,g),a:auto(t,g)}:null}
-const done=re=>{H.saveW();if(re){const y=window.scrollY;render();window.scrollTo(0,y)}};
+const done=re=>{{const c=ctx();if(c)merk(c.r)}H.saveW();if(re){const y=window.scrollY;render();window.scrollTo(0,y)}};
 const newQ=()=>({id:H.uid(),a:'',b:'',w:'EUR',k:'',n:null,fk:null,files:[],ers:null});
-const newF=(t,g,r,a,back)=>{const f=r.fl[0],p=H.profil()||{},S=p.start||'';if(back&&f)return{...f,d:val(r,a,'ed'),v:f.z,z:f.v};const kz=H.trip()&&lastKz();return{d:val(r,a,'bd'),v:S,z:val(r,a,'ziel'),a:'PKW',kz:kz||'',km:''}};
+const newF=(t,g,r,a,back)=>{const f=r.fl[0],p=H.profil()||{},S=p.start||'';if(back&&f)return{...f,d:val(r,a,'ed'),v:f.z,z:f.v};const kz=H.trip()&&lastKz(),m=H.mem(),z=val(r,a,'ziel');return{d:val(r,a,'bd'),v:S,z,a:'PKW',kz:kz||m.kz||'',km:m.km&&m.km[S+'|'+z]||''}};
 let kzMem='';const lastKz=()=>{const t=H.trip();for(const k in t.rk)for(const f of t.rk[k].fl)if(f.kz)kzMem=f.kz;return kzMem};
 async function upload(files,arr,msg){for(const f of files){try{const id=H.uid();let b,name=f.name;if(/^image\//.test(f.type)||/\.(jpe?g|png|heic|heif|webp)$/i.test(f.name)){b=(await H.toJpeg(f)).bytes;name=name.replace(/\.[^.]+$/,'')+'.jpg'}else{b=new Uint8Array(await f.arrayBuffer());if(String.fromCharCode(...b.slice(0,4))!=='%PDF')throw new Error('nur Bilder und PDF')}
     await H.queue(()=>H.putB('x:'+id,b));arr.push({id,name})}catch(e){alertMsg(f.name+': '+e.message)}}}
@@ -118,6 +120,7 @@ function wire(){const b=$('rkBox');
     if(d.o){openAuto=!openAuto;return render()}
     const c=ctx();if(!c)return;const{t,g,r,a}=c;
     if(d.split!=null){t.split=d.split==='1';if(!t.split&&!t.rk.all){const k=H.tripEins(t).find(id=>t.rk[id]);if(k){t.rk.all=t.rk[k];delete t.rk[k]}}return done(true)}
+    if(d.mem){const m=H.mem();Object.assign(r,{nacht:m.nacht,verpf:m.verpf,vors:m.vors});return done(true)}
     if(d.auto){delete r.ov[d.auto];return done(true)}
     if(d.yn){const v=d.v==='1';if(d.yn[0]==='q'&&/^q\d/.test(d.yn))r.q[+d.yn.slice(1)].fk=v;else{r[d.yn]=v;if(d.yn==='fahrt'&&v&&!r.fl.length)r.fl.push(newF(t,g,r,a));if(d.yn==='rech'&&v&&!r.q.length)r.q.push(newQ())}return done(true)}
     if(d.add){if(d.add==='q')r.q.push(newQ());else r.fl.push(newF(t,g,r,a,d.add==='back'));return done(true)}
@@ -228,5 +231,9 @@ return{attach(h){H=h;wire()},render(){try{render()}catch(e){const b=$('rkBox');i
   started:t=>!!t&&groups(t).some(g=>t.rk[g.key]),state(t){const n=groups(t).reduce((s,g)=>s+(t.rk[g.key]?openItems(t,g,t.rk[g.key],auto(t,g)).length:1),0);return n?n+(n===1?' Angabe offen':' Angaben offen'):'vollständig'},
   // Fehlendes für die Rückfrage beim Speichern
   missing:t=>{const G=groups(t);return G.flatMap(g=>{const n=G.length>1?'Reisekosten '+(Z.ein(g.eins[0]).nr||'')+' ':'Reisekosten ',r=t.rk[g.key];if(!r)return[n+'noch nicht ausgefüllt'];const o=openItems(t,g,r,auto(t,g));return o.length?[n+'unvollständig: '+o.join(', ')]:[]})},
+  // Beleg aus der Sammelmappe: wird eine neue Rechnung mit angehängtem Bild
+  addBeleg(t,f){const g=groups(t)[0];if(!g)return;const r=edit(t,g);r.rech=true;r.q=r.q.filter(q=>q.a||q.b||q.files.length||q.ers);r.q.push({...newQ(),files:[f]})},
+  keys:t=>{const G=groups(t);return G.filter(g=>t.rk[g.key]).map(g=>[g.key,G.length>1?' '+(Z.ein(g.eins[0]).nr||''):''])},
+  pdfOf:async(t,k)=>{const g=groups(t).find(x=>x.key===k);return[await pdf(t,g),nameOf(g.eins.map(id=>Z.ein(id)))+'.pdf']},
   fileIds:t=>Object.values(t.rk).flatMap(r=>[...r.x,...r.q.flatMap(q=>q.files)]).map(f=>f.id),_auto:auto,_groups:groups};
 })();

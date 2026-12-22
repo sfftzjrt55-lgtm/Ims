@@ -7,14 +7,18 @@ ix = os.path.join(ROOT, 'index.html')
 kf = os.path.join(ROOT, 'korrektur.js'); k = open(kf, encoding='utf-8').read()
 sm = {l: 'sha384-' + base64.b64encode(hashlib.sha384(rd(f'korrektur/{l}.txt')).digest()).decode() for l in ('de', 'en')}
 open(kf, 'w', encoding='utf-8').write(re.sub(r"const SUM=\{[^}]*\};", "const SUM={de:'%s',en:'%s'};" % (sm['de'], sm['en']), k))
+# Prüfsummen der PDF-Anzeige in analyse.js
+af = os.path.join(ROOT, 'analyse.js'); a = open(af, encoding='utf-8').read()
+pj = ['sha384-' + base64.b64encode(hashlib.sha384(rd('pdfjs/' + f)).digest()).decode() for f in ('pdf.min.js', 'pdf.worker.min.js')]
+open(af, 'w', encoding='utf-8').write(re.sub(r"const SUM=\{[^}]*\};", "const SUM={lib:'%s',worker:'%s'};" % tuple(pj), a))
 h = open(ix, encoding='utf-8').read()
-for f in ('jszip.min.js', 'pdf-lib.min.js', 'whisper.js', 'zeit.js', 'reise.js', 'korrektur.js', 'app.js'):
+for f in ('jszip.min.js', 'pdf-lib.min.js', 'whisper.js', 'zeit.js', 'reise.js', 'korrektur.js', 'analyse.js', 'app.js'):
     sri = 'sha384-' + base64.b64encode(hashlib.sha384(rd(f)).digest()).decode()
     h, n = re.subn(r'<script src="%s" integrity="[^"]*"></script>' % re.escape(f), f'<script src="{f}" integrity="{sri}"></script>', h)
     assert n == 1, f
 open(ix, 'w', encoding='utf-8').write(h)
-ver = hashlib.sha256(b''.join(rd(f) for f in ('index.html', 'app.js', 'zeit.js', 'reise.js', 'korrektur.js', 'whisper.js'))).hexdigest()[:10]
+ver = hashlib.sha256(b''.join(rd(f) for f in ('index.html', 'app.js', 'zeit.js', 'reise.js', 'korrektur.js', 'analyse.js', 'whisper.js'))).hexdigest()[:10]
 sw = os.path.join(ROOT, 'sw.js')
 w = open(sw, encoding='utf-8').read()
-open(sw, 'w', encoding='utf-8').write(re.sub(r"const CACHE = '[^']*';", f"const CACHE = 'ims-ibn-2.3.0-{ver}';", w))
+open(sw, 'w', encoding='utf-8').write(re.sub(r"const CACHE = '[^']*';", f"const CACHE = 'ims-ibn-2.5.0-{ver}';", w))
 print(ver)
