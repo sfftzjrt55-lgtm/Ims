@@ -50,7 +50,7 @@ function splitNight(d){const ks=['s','k','x','e'],set=ks.filter(q=>d[q]);let cut
 
 // ---------- Zustand ----------
 let H=null,Z=null,view=null,edit=null,tick=null;
-const fresh=()=>({v:6,act:null,list:[],map:{},round:0});
+const fresh=()=>({v:7,act:null,list:[],map:{},round:0});
 const save=()=>{const snap=JSON.parse(JSON.stringify(Z));H.queue(()=>H.putJ('zeit',snap))};
 const ein=id=>Z&&Z.list.find(e=>e.id===id)||null;
 const act=()=>Z?ein(Z.act):null;
@@ -160,17 +160,18 @@ async function fillPdf(e,bytes){const P=PDFLib,N=x=>P.PDFName.of(x),doc=await P.
   return doc.save({updateFieldAppearances:false})}
 
 // ---------- Einsatzdaten → Bericht ----------
-const SNO=/\bSNO[-\s]?\d[\w-]*/gi;
+// Ticketnummer: „SNO“ und die darauf folgende Nummer in der Arbeitsbeschreibung, auch „SNO 12345“, „SNO: 12345“ oder „SNO Nr. 12345“
+const SNO=/\bSNO[\s\-–:.#]*(?:(?:nr|no|nummer)\b[\s.:\-–]*)?(\d[\w-]*)/gi;
 function src(e){const f=e.fields||{},g=n=>(f[n]||'').trim(),bem=g('ANP_BEMERKUNG'),ds=daysOf(e),lf=g('AUFTRAGLIEFERAUFTRAGSNUMMER'),nr=lf.replace(/\([^)]*\)/g,' ').match(/[\w.-]+/),kl=/\(\s*([^)]+?)\s*\)/.exec(lf);
   const per=ds.length?(dk(ds[0][0])!==dk(ds[ds.length-1][0])?deD(ds[0][0])+' – '+deD(ds[ds.length-1][0]):deD(ds[0][0])):'';
   return{firma:g('ANLFIRMA'),strasse:g('ANLSTRASSE'),ort:g('ANLPLZORT'),land:g('ANLLAND'),adresse:[g('ANLSTRASSE'),g('ANLPLZORT'),g('ANLLAND')].filter(Boolean).join(', '),kontakt:g('ANLENAME'),tel:g('ANLTEL'),mobil:g('ANLEMOBIL'),email:g('ANLEMAIL'),
     projekt:nr?nr[0]:'',auftrag:g('AUFTRAG'),anlage:kl?kl[1]:'',einsatz:g('SESERVICEEINSATZ'),liefer:lf,bestell:g('AUFTRAGBESTELLUNG'),art:g('AUFTRAGSART'),betreiber:g('BETREIBERANLAGE'),typ:g('AUFTRAGANLAGENTYP_TXT'),
-    sno:(bem.match(SNO)||[]).join(', '),grund:bem.replace(SNO,'').replace(/^[\s,;:\/|-]+|[\s,;:\/|-]+$/g,''),tech:g('PVNAME').replace(/^(Herrn?|Frau|Mr\.?|Mrs\.?|Ms\.?)\s+/i,''),zeitraum:per}}
-const SRC={firma:'Kunde',adresse:'Adresse komplett',strasse:'Straße',ort:'PLZ / Ort',land:'Land',kontakt:'Ansprechpartner',tel:'Telefon',mobil:'Mobil',email:'E-Mail',projekt:'Projektnummer',auftrag:'Auftragsnummer (IMS-Order)',anlage:'Anlagennummer',einsatz:'Serviceeinsatz-Nr.',liefer:'Lieferauftragsnr. komplett',bestell:'Kunden-Bestellnr.',art:'Auftragsart',betreiber:'Betreiberanlage',typ:'Anlagentyp',sno:'SNO-Nummer',grund:'Servicegrund',tech:'Techniker',zeitraum:'Zeitraum (Stempeluhr)'};
+    sno:[...new Set([...bem.matchAll(SNO)].map(m=>'SNO-'+m[1]))].join(', '),grund:bem.replace(SNO,'').replace(/^[\s,;:\/|-]+|[\s,;:\/|-]+$/g,''),tech:g('PVNAME').replace(/^(Herrn?|Frau|Mr\.?|Mrs\.?|Ms\.?)\s+/i,''),zeitraum:per}}
+const SRC={firma:'Kunde',adresse:'Adresse komplett',strasse:'Straße',ort:'PLZ / Ort',land:'Land',kontakt:'Ansprechpartner',tel:'Telefon',mobil:'Mobil',email:'E-Mail',projekt:'Projektnummer',auftrag:'Auftragsnummer (IMS-Order)',anlage:'Anlagennummer',einsatz:'Serviceeinsatz-Nr.',liefer:'Lieferauftragsnr. komplett',bestell:'Kunden-Bestellnr.',art:'Auftragsart',betreiber:'Betreiberanlage',typ:'Anlagentyp',sno:'Ticketnummer (SNO)',grund:'Servicegrund',tech:'Techniker',zeitraum:'Zeitraum (Stempeluhr)'};
 const nl=s=>String(s||'').toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const GUESS=[[/bestell|customer order|purchase|\bpo\b/,'bestell'],[/projekt|project/,'projekt'],[/liefer\w*auftrag|supply order/,'liefer'],[/service ?einsatz|service order|einsatz ?(nr|nummer|no)/,'einsatz'],
   [/(auftrags?|order) ?(nr|nummer|no|number)\b|^auftrag$|^order$/,'auftrag'],[/auftragsart|type of service/,'art'],
-  [/\bsno\b|(serien|serial) ?(nr|nummer|no|number)\b/,'sno'],[/(anlagen?|system|maschinen?|geräte|plant|machine) ?(nr|nummer|no|number)\b|^anlage$|^plant$|^system$/,'anlage'],[/anlagen ?typ|system ?(type|config)|type of (system|plant)/,'typ'],
+  [/\bsno\b|ticket/,'sno'],[/(anlagen?|system|maschinen?|geräte|plant|machine) ?(nr|nummer|no|number)\b|^anlage$|^plant$|^system$/,'anlage'],[/anlagen ?typ|system ?(type|config)|type of (system|plant)/,'typ'],
   [/betreiber ?anlage|operating facility|^facility$|^walzwerk$|^mill$/,'betreiber'],
   [/ansprechpartner|contact/,'kontakt'],[/mobil/,'mobil'],[/telefon|phone|^tel\b/,'tel'],[/e ?mail/,'email'],
   [/service ?grund|(grund|anlass) (des|der|für|vom)|^grund$|^anlass$|reason|purpose/,'grund'],
@@ -431,6 +432,9 @@ return{
     // v6: gestempelte Arbeitstage ohne jede Reisezeit nachrechnen; ein geänderter Stundennachweis muss neu gestempelt werden
     if(Z.v<6){Z.v=6;for(const e of Z.list){const b=JSON.stringify(rowValues(e));for(const[,d]of daysOf(e)){if(!d.k||!d.x||d.live||!d.pz&&!d.aq||TR[d.t]||d.s!==d.k||d.e!==d.x)continue;d.fa=d.ea=true;if(!(+d.fz)){if(e.fz!=null)d.fz=+e.fz;else delete d.fz}}
       recalc(e);if(e.fin&&JSON.stringify(rowValues(e))!==b)delete e.fin}save()}
+    // v7: SNO ist die Ticketnummer, nicht die Seriennummer. Früher automatisch eingetragene Werte dort wieder leeren.
+    if(Z.v<7){Z.v=7;const S=H.S();let n=0;for(const q of S.points)if(/(serien|serial) ?(nr|nummer|no|number)/.test(nl(q.label))&&!Z.map[nl(q.label)]){const a=S.ans[q.id];if(a&&a.auto&&a.text===a.auto){a.text='';delete a.auto;n++}}
+      if(autofill().n||n)H.saveMeta();save()}
     view=new Date();view.setDate(1);$('zRound').value=String(Z.round||0);clearInterval(tick);tick=setInterval(()=>{if(Z&&!edit)renderStamp()},20000);render()},
   lock(){clearInterval(tick);Z=null;edit=null;scId=null;kind=null;undo=null;hold=false;clearTimeout(holdT);$('zSafe').innerHTML='';$('zSafe').hidden=true;$('zDot').hidden=true;$('hStat').hidden=true;for(const i of['zSel','zMap','zFiles','zTrace','zMarks','zLand','zmL','zmA','zAct','zBtns','zDays','zEdit','zmK','zmG','zmD','zNewBox','zFin'])$(i).innerHTML='';for(const i of['zMsg','zDay','zSum','zWarn','zStampMsg','zHow','zmM'])$(i).textContent='';$('zEdit').hidden=true},
   render(){render()},

@@ -42,7 +42,7 @@ async function showLock(msg){
   $('pw2wrap').hidden=!neu;$('lockBtn').textContent=neu?'Festlegen & starten':'Entsperren';
   $('pw1').autocomplete=neu?'new-password':'current-password';$('pw1').value='';$('pw2').value='';$('lockErr').textContent=msg||'';
   if(!window.crypto?.subtle||!window.indexedDB)$('lockErr').textContent='Dieser Browser bietet hier keine Verschlüsselung oder keinen Speicher. Bitte in Chrome, Edge, Firefox oder Safari öffnen.';
-  setTimeout(()=>$('pw1').focus(),50);
+  setTimeout(()=>{if(document.activeElement===document.body||document.activeElement===$('lockBtn'))$('pw1').focus()},50);
 }
 $('lockForm').onsubmit=async ev=>{ev.preventDefault();const pw=$('pw1').value,err=$('lockErr');if(!window.crypto?.subtle)return;
   $('lockBtn').disabled=true;err.textContent='Bitte warten …';
