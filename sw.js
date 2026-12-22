@@ -1,5 +1,5 @@
 /* IMS IBN & Bericht – Offline-Speicher der App-Dateien (keine Nutzerdaten). Das Sprachmodell liegt nicht hier, sondern verschlüsselt in der App (whisper.js). */
-const CACHE = 'ims-ibn-2.5.0-5ce7e822dc';
+const CACHE = 'ims-ibn-2.5.0-fc464695fa';
 const ASSETS = ['./', 'index.html', 'app.js', 'zeit.js', 'reise.js', 'korrektur.js', 'analyse.js', 'pdfjs/pdf.min.js', 'pdfjs/pdf.worker.min.js', 'korrektur/de.txt', 'korrektur/en.txt', 'whisper.js', 'jszip.min.js', 'pdf-lib.min.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(a => new Request(a, {cache: 'reload'}))))));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
