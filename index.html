@@ -313,6 +313,7 @@ textarea.bad,textarea.bad:focus,input.bad,input.bad:focus{border-color:var(--bad
 .rf{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rf .w{grid-column:1/-1}
 .rf input,.rf select,.rq input,.rq select{min-height:42px;padding:6px 10px}
 .rf .miss,.rq .miss{border-color:#f5a623;box-shadow:0 0 0 2px color-mix(in srgb,#f5a623 25%,transparent)}
+#meSig{display:block;width:100%;aspect-ratio:8/3;background:#fff;border:1px dashed var(--line);border-radius:12px}#meSig.on{border:2px solid #f5a623;touch-action:none}.stmp{border:1.5px solid #0d4080;border-radius:3px;background:#fff;color:#0d4080;padding:6px 10px;min-height:46px}.stmp b,.stmp span{display:block}.stmp span{font-size:13px}
 .rf label em{font-style:normal;color:var(--acc);font-weight:600;cursor:pointer}
 .rq{border-top:1px solid var(--line);padding:12px 0}.rq:first-of-type{border-top:0}
 .rq .mh{margin-bottom:6px}
@@ -342,6 +343,7 @@ textarea.bad,textarea.bad:focus,input.bad,input.bad:focus{border-color:var(--bad
 
 <div class="app">
 <div class="view" data-view="fill">
+<section class="card" id="meCard" hidden><h2>Zuerst deine Angaben</h2><p class="mut">Trag einmal deinen Namen ein. Die App stempelt damit Sicherheitscheck und Stundennachweis.</p><button class="pri" id="meGo" style="width:100%">Name eintragen</button></section>
 <section id="tripCard" class="card">
   <div class="mh"><div id="tripT"></div><button id="tripMenu" class="ghost sm">Aufträge</button></div>
   <div id="tripList"></div>
@@ -496,6 +498,21 @@ textarea.bad,textarea.bad:focus,input.bad,input.bad:focus{border-color:var(--bad
 <div class="view" data-view="rk"><div id="rkBox"></div></div>
 
 <div class="view" data-view="set">
+<section class="card" id="secMe">
+  <h2>Meine Angaben</h2>
+  <p class="mut">Damit stempelst du Sicherheitscheck und Stundennachweis. Name und Personalnummer stehen auch in Bericht, Bereitschaft und Reisekosten.</p>
+  <div class="rf">
+    <div><label for="meV">Vorname</label><input id="meV" autocomplete="off" autocapitalize="words" maxlength="40"></div>
+    <div><label for="meN">Nachname</label><input id="meN" autocomplete="off" autocapitalize="words" maxlength="40"></div>
+    <div><label for="meP">Personalnummer</label><input id="meP" autocomplete="off" inputmode="numeric" maxlength="20"></div>
+    <div><label for="meS">Startort</label><input id="meS" autocomplete="off" maxlength="40" placeholder="Heiligenhaus"></div>
+  </div>
+  <label style="margin-top:12px">So sieht dein Stempel aus</label><div id="meView" class="stmp"></div>
+  <label style="margin-top:12px">Unterschrift für den Ersatzbeleg</label>
+  <canvas id="meSig" width="640" height="240" role="img" aria-label="Feld für die Unterschrift"></canvas>
+  <div class="mut" id="meSigT" role="status"></div>
+  <div class="row" style="margin-top:8px"><button id="meSigB">Unterschreiben</button><button id="meSigX" class="ghost">Unterschrift löschen</button></div>
+</section>
 <section class="card">
   <h2>Vorlagen</h2>
   <p class="mut">Einmal laden, danach sind sie fest in der App. Nur der Arbeitsnachweis kommt jedes Mal neu.</p>
@@ -546,9 +563,9 @@ textarea.bad,textarea.bad:focus,input.bad,input.bad:focus{border-color:var(--bad
 <script src="jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG"></script>
 <script src="pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"></script>
 <script src="whisper.js" integrity="sha384-oGwYoktw+Jx/++8TYSCw8tddPFXFssy6KGuc58Y06DWuHX3BsQqS9BwL1U2V9oFS"></script>
-<script src="zeit.js" integrity="sha384-yUG6SuZBDaEaE0+sLq3Rkszkkof+dDNzpAkgq+pQZ47wfTbqMQpHmL2RYlQ1pMb/"></script>
-<script src="reise.js" integrity="sha384-ise0ptVibMlmRHlkiB1QiziFb/Kym2XpZTiAHpMR5zSEvy9eX/DYxF7f0suIJ73j"></script>
+<script src="zeit.js" integrity="sha384-ADFeePOUSPJf5rUbaSGB1bJkwKiqi4BTl+hKnw8GSSDs2MXS7wGIJj/dhE4V0P7f"></script>
+<script src="reise.js" integrity="sha384-F5gfsaka7O5J8H4Bh4FAq1dHnFMUzs31A2xw8UbzhO9ZwRGQ0ag8JsM1Q1VKyLt/"></script>
 <script src="korrektur.js" integrity="sha384-eEqPVJwUV6/vjcnPfQzsTbEBNQMKOQFTLUIhHwuFb1uYh7rSb0iKi3eKzBCOEQAM"></script>
-<script src="app.js" integrity="sha384-Ftgd9fbG9oHXUldb0GVR8PoPG2rzVpx1KzOSjDa4Be1b3vcUDBrcp0SNg7tiQhmA"></script>
+<script src="app.js" integrity="sha384-CHJ4Z7Obk4aswcVIRc614HMROP4HK4tWuUOS7fB7oDtbQaUrwfDoQw9uNnaQnOFh"></script>
 </body>
 </html>

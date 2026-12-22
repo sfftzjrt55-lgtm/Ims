@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.3.0 */
+/* IMS IBN & Bericht 2.4.0 */
 {
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -35,7 +35,7 @@ const cur=()=>S.points[S.idx];
 
 // ---------- Sperre ----------
 async function showLock(msg){
-  KEY=null;kLast=null;xKey='';KO.setOwn([]);KO.setExtra('');closeDlg(null);W_=null;SW=null;add=null;LIB={items:{},profil:null};docEdit=false;placeStep();if(ZT)ZT.lock();if(RK)RK.lock();stopRec();if(window.IMSWhisper)IMSWhisper.lock();try{speechSynthesis.cancel()}catch(e){}
+  KEY=null;kLast=null;xKey='';KO.setOwn([]);KO.setExtra('');closeDlg(null);W_=null;SW=null;add=null;LIB={items:{},profil:null};sigOn=false;sigP=null;drawSig();for(const i of['meV','meN','meP','meS'])$(i).value='';$('meView').innerHTML='';docEdit=false;placeStep();if(ZT)ZT.lock();if(RK)RK.lock();stopRec();if(window.IMSWhisper)IMSWhisper.lock();try{speechSynthesis.cancel()}catch(e){}
   S=fresh();tplBytes=null;for(const k in urls){URL.revokeObjectURL(urls[k]);delete urls[k]}
   ['thumbs','plist','pwBox','newBox','cleanBox','cleanHint','docView','docs','addBox','tripList','libList','mxBox','outDocs','korrBox'].forEach(i=>$(i).innerHTML='');for(const k in rowsCache)delete rowsCache[k];for(const k in tplUrls){if(tplUrls[k])URL.revokeObjectURL(tplUrls[k]);delete tplUrls[k]}$('ans').value='';$('tpl').value='';
   document.body.classList.add('locked');
@@ -1098,7 +1098,7 @@ function resetOut(){$('okChk').checked=false;$('bMake').disabled=true;$('bDoc').
 async function newDoc({kind,lang,eid,name,bytes}){closeSheet();stopRec();await storeCur();const t=trip();if(kind==='bereit'&&t.split==null&&tripEins(t).length>1)t.split=false;S=blankS();tplBytes=null;S.did=uid();S.job.kind=kind||null;S.eid=eid||null;if(lang)S.lang=lang;t.docs.push({id:S.did,kind:S.job.kind,eid:S.eid,lang:S.lang});resetOut();ctxOpen=false;
   if(!bytes){const k=tplKey(kind,lang),b=k&&await libGet(k);if(b){bytes=b;name=LIB.items[k].name}}
   if(bytes)await setTemplate(name,bytes,false);
-  if(kind==='bereit'){const p=S.points.find(p=>/^Name/.test(p.label)),q=LIB.profil;if(p&&q)A(p.id).text=q.name+', '+q.vorname}
+  if(kind==='bereit'){const p=S.points.find(p=>/^Name/.test(p.label)),q=mich();if(p&&q.name)A(p.id).text=[q.name,q.vorname].filter(Boolean).join(', ')}
   await queue(()=>putJ('meta',snapS()));saveW();saveMeta()}
 async function delDoc(id){const t=trip(),cur0=id===S.did,m=cur0?S:await loadDocState(id);await dropFiles({files:Object.values(m.ans||{}).flatMap(a=>a.files||[])});for(const k of['fa','ec'])for(const f of (m.extra||{})[k]||[])queue(()=>kdel('x:'+f.id));
   t.docs=t.docs.filter(d=>d.id!==id);if(cur0){clearTimeout(mt);S=blankS();tplBytes=null;resetOut()}
@@ -1112,6 +1112,22 @@ async function withDoc(id,fn){if(id===S.did){if(ZT&&ZT.autofill()?.n)flushMeta()
 const tplKey=(kind,lang)=>kind==='bereit'?'bereit':kind==='wartung'?'wartung_'+(lang||'de'):'bericht_'+(lang||'de');
 const libGet=async k=>LIB.items[k]?getB('lb:'+k):null;
 const saveLib=()=>{const o=JSON.parse(JSON.stringify(LIB));return queue(()=>putJ('lib',o))};
+// ---------- Meine Angaben: eigene Eingabe geht vor, sonst gelten die Angaben aus dem Vorlagenpaket ----------
+const mich=()=>{const p=LIB.profil||{},m=LIB.me||{},o={};for(const k of['name','vorname','nr','start'])o[k]=String(m[k]!=null?m[k]:p[k]||'').trim();o.sig=m.sig||null;o.voll=[o.vorname,o.name].filter(Boolean).join(' ');o.fremd=!!p.name&&o.voll.toLowerCase()!==[p.vorname,p.name].filter(Boolean).join(' ').toLowerCase();return o};
+let sigOn=false,sigP=null;
+function drawSig(){const c=$('meSig'),x=c.getContext('2d'),s=(LIB.me||{}).sig;x.clearRect(0,0,c.width,c.height);x.lineWidth=4;x.lineCap=x.lineJoin='round';x.strokeStyle='#10243a';for(const l of s?s.s:[]){x.beginPath();x.moveTo(l[0],l[1]);for(let i=2;i<l.length;i+=2)x.lineTo(l[i],l[i+1]);if(l.length<4)x.lineTo(l[0]+.1,l[1]);x.stroke()}}
+function renderMe(){const m=mich(),n=!m.name||!m.vorname;for(const[i,k]of[['meV','vorname'],['meN','name'],['meP','nr'],['meS','start']]){if(document.activeElement!==$(i))$(i).value=m[k];if(k!=='start')$(i).classList.toggle('miss',!m[k])}
+  const has=!!(m.sig&&m.sig.s.length);$('meSig').classList.toggle('on',sigOn);$('meSigB').textContent=sigOn?'Fertig':has?'Neu unterschreiben':'Unterschreiben';$('meSigB').className=sigOn?'pri':'';$('meSigX').hidden=!has;$('meSigT').textContent=sigOn?'Unterschreib jetzt mit dem Finger im Feld.':has?'Kommt auf den Ersatzbeleg.':(LIB.profil||{}).name&&!m.fremd?'Deine Unterschrift steckt schon im Vorlagenpaket. Hier kannst du sie ersetzen.':'Noch keine Unterschrift. Der Ersatzbeleg bleibt dann ohne Unterschrift.';
+  $('meView').innerHTML=m.voll?`<b>${esc(m.voll)}</b><span>Digital bestätigt am ${today().split('-').reverse().join('.')}, 08:00 Uhr</span>`:'<span>Hier erscheint dein Stempel.</span>';$('meCard').hidden=!n;drawSig()}
+const setMe=o=>{LIB.me={...LIB.me,...o};saveLib()};
+for(const[i,k]of[['meV','vorname'],['meN','name'],['meP','nr'],['meS','start']]){$(i).oninput=()=>{if(!KEY)return;setMe({[k]:$(i).value});renderMe()};$(i).onchange=()=>{if(!KEY)return;if(ZT&&ZT.autofill()?.n)saveMeta();renderAll()}}
+$('meGo').onclick=()=>{view('set');$('meV').focus()};
+$('meSigB').onclick=()=>{if(!sigOn)setMe({sig:null});sigOn=!sigOn;renderMe()};
+$('meSigX').onclick=()=>{sigOn=false;setMe({sig:null});renderMe()};
+{const c=$('meSig'),at=e=>{const r=c.getBoundingClientRect();return[Math.round((e.clientX-r.left)*c.width/r.width),Math.round((e.clientY-r.top)*c.height/r.height)]};
+  c.onpointerdown=e=>{if(!sigOn||!KEY)return;e.preventDefault();try{c.setPointerCapture(e.pointerId)}catch(x){}const s=(LIB.me||{}).sig||{w:c.width,h:c.height,s:[]};LIB.me={...LIB.me,sig:s};s.s.push(sigP=at(e));drawSig()};
+  c.onpointermove=e=>{if(!sigP||!KEY)return;e.preventDefault();const p=at(e),n=sigP.length;if(Math.hypot(p[0]-sigP[n-2],p[1]-sigP[n-1])<3)return;sigP.push(...p);drawSig()};
+  c.onpointerup=c.onpointercancel=()=>{if(!sigP)return;sigP=null;if(!KEY)return;saveLib();renderMe()}}
 const LN={bericht_de:'Bericht Deutsch',bericht_en:'Bericht Englisch',wartung_de:'Wartungscheckliste Deutsch',wartung_en:'Wartungscheckliste Englisch',bereit:'Bereitschaft',rk:'Reisekostenabrechnung',beleg:'Ersatzbeleg'};
 // Ein geladener Bericht wird bereinigt als feste Vorlage behalten, dann muss er nie wieder geladen werden
 async function learn(name,bytes,force){const {xml}=await openDocx(bytes);if(docMode(xml))return;const k='bericht_'+docLang(xml);if(LIB.items[k]&&!force)return;const c=await cleanDocx(bytes);await queue(()=>putB('lb:'+k,c.bytes));LIB.items[k]={name};await saveLib()}
@@ -1246,7 +1262,7 @@ $('bPw').onclick=()=>{$('pwBox').innerHTML=`<div class="card" style="margin-top:
 $('bWipe').onclick=()=>{$('pwBox').innerHTML='<div class="card" style="margin-top:10px"><b>Wirklich alles löschen?</b> Alle Aufträge, Vorlagen, Bilder, Messwerte, Belege, Arbeitszeiten und das Passwort werden von diesem Gerät entfernt.<div class="row" style="margin-top:10px"><button class="pri" id="wYes">Alles löschen</button><button id="wNo">Abbrechen</button></div></div>';
   $('wNo').onclick=()=>$('pwBox').innerHTML='';$('wYes').onclick=async()=>{clearTimeout(mt);await saveQ;await kclear();if(window.IMSWhisper)await IMSWhisper.wipe();showLock('Alles gelöscht.')}};
 
-function renderAll(){if(WH){$('sWh').checked=!!S.set.wh;$('sWhSmall').checked=!!S.set.whSmall}$('sNorm').checked=S.set.norm!==false;$('sKorr').checked=S.set.korr!==false;{const n=(W_&&W_.own||[]).length;$('bOwn').hidden=!n;$('bOwn').textContent=n+(n===1?' eigenes Wort':' eigene Wörter')+' vergessen'}$('sSpeak').checked=S.set.speak;$('sRec').checked=S.set.rec;if(!W_)return;syncDoc();renderTrip();renderStep();renderList();renderJob();if(ZT)ZT.render();if(RK)RK.render();renderOut();renderLib();schedPrev()}
+function renderAll(){if(WH){$('sWh').checked=!!S.set.wh;$('sWhSmall').checked=!!S.set.whSmall}$('sNorm').checked=S.set.norm!==false;$('sKorr').checked=S.set.korr!==false;{const n=(W_&&W_.own||[]).length;$('bOwn').hidden=!n;$('bOwn').textContent=n+(n===1?' eigenes Wort':' eigene Wörter')+' vergessen'}$('sSpeak').checked=S.set.speak;$('sRec').checked=S.set.rec;if(!W_)return;syncDoc();renderTrip();renderStep();renderList();renderJob();if(ZT)ZT.render();if(RK)RK.render();renderOut();renderLib();renderMe();schedPrev()}
 if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{};
 // Sperre, wenn die App länger als 2 Minuten im Hintergrund war
 let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();try{speechSynthesis.cancel()}catch(e){}stopRec();if(KEY){clearTimeout(mt);const snap=snapS();queue(()=>putJ('meta',snap))}}
@@ -1259,7 +1275,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   setInterval(()=>reg.update().catch(()=>{}),6*3600*1000)}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(window.__updReq){window.__updReq=false;location.reload()}})}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-if(ZT)ZT.attach({getJ,putJ,getB,putB,kdel,queue,S:()=>S,A,saveMeta,renderAll,download,downloadAll,safeName,loadTpl,view,assign,askOld,ask,tripEins:()=>trip()?tripEins(trip()):[],loadPack,profil:()=>LIB.profil});
-if(RK)RK.attach({getB,putB,kdel,queue,trip,tripEins,saveW:()=>{saveW();renderOut()},saved:()=>saveQ,lib:libGet,profil:()=>LIB.profil,download,safeName,toJpeg,uid,pdfSafe,view,KN,isIOS,zipTime});
+if(ZT)ZT.attach({getJ,putJ,getB,putB,kdel,queue,S:()=>S,A,saveMeta,renderAll,download,downloadAll,safeName,loadTpl,view,assign,askOld,ask,tripEins:()=>trip()?tripEins(trip()):[],loadPack,mich});
+if(RK)RK.attach({getB,putB,kdel,queue,trip,tripEins,saveW:()=>{saveW();renderOut()},saved:()=>saveQ,lib:libGet,profil:mich,download,safeName,toJpeg,uid,pdfSafe,view,KN,isIOS,zipTime});
 showLock();
 }

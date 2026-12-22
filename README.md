@@ -24,3 +24,5 @@ IMS IBN & Bericht – Offline-App zum Ausfüllen von IBN- und Serviceberichten: 
 - `tools/build-whisper.py` – baut die Teile und trägt Prüfsummen in `whisper.js`, `index.html` (SRI) und `sw.js` ein.
 
 Der Ton verlässt das Gerät nie. Die Content-Security-Policy erlaubt Verbindungen nur zur eigenen Adresse (`connect-src 'self'`).
+
+Name, Personalnummer, Startort und Unterschrift trägt jeder Nutzer unter „Mehr“ → „Meine Angaben“ selbst ein. Sie bleiben verschlüsselt auf dem Gerät.

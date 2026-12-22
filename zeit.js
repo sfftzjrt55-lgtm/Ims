@@ -137,7 +137,12 @@ const QC=['Erstmaliger Sicherheitscheck vor Beginn der Arbeit','Arbeiten mit and
 const KIND=[['SC_Service_checkbox','Service'],['SC_Neuinstallation_checkbox','Neuinstallation'],['SC_Schulung_checkbox','Schulung'],['SC_Software_checkbox','Software']];
 const firstWork=e=>(daysOf(e).find(([,d])=>d.k&&!isTravel(d))||[])[0]||null;
 const scDue=e=>!!(e&&!e.sc&&Object.keys(e.fields).length&&firstWork(e));
-function scValues(e){const c=e.sc,o={};const t=src(e).tech;if(t)o.PVNAME=t;if(!c)return o;for(const k of c.kind)o[k]='Ja';c.q.forEach((v,i)=>{if(v)o[i<9?'SC_Quickcheck_0'+(i+1)+'_checkbox':'SC_Unterweisung_checkbox']='Ja'});o.SC_Teilnehmer_Firma_01_txt='IMS';o.SC_Datum_date=c.d;return o}
+function scValues(e){const c=e.sc,o={};const t=pvName(e);if(t)o.PVNAME=t;if(!c)return o;for(const k of c.kind)o[k]='Ja';c.q.forEach((v,i)=>{if(v)o[i<9?'SC_Quickcheck_0'+(i+1)+'_checkbox':'SC_Unterweisung_checkbox']='Ja'});o.SC_Teilnehmer_Firma_01_txt='IMS';o.SC_Datum_date=c.d;return o}
+// Gestempelt wird der Name aus „Meine Angaben“, ohne Eingabe der Name aus dem Arbeitsnachweis
+const pvName=e=>((e.fields||{}).PVNAME||'').trim().replace(/^(Herrn?|Frau|Mr\.?|Mrs\.?|Ms\.?)\s+/i,'');
+const ich=e=>(H.mich?H.mich().voll:'')||pvName(e);
+const andrer=e=>{const p=pvName(e),n=H.mich?H.mich().name:'';return p&&n&&!p.toLowerCase().includes(n.toLowerCase())?`Im Arbeitsnachweis steht ${p}, gestempelt wird ${ich(e)}.`:''};
+const ohneName=e=>{if(ich(e))return false;H.view('set');$('meV').focus();return true};
 let scQ=null,scK=null,scId=null;
 function renderSafe(){const e=act(),b=$('zSafe'),due=scDue(e);$('zDot').hidden=!aktiv().some(scDue);
   if(!e||(!due&&!e.sc)){b.hidden=true;b.innerHTML='';return}b.hidden=false;
@@ -146,14 +151,14 @@ function renderSafe(){const e=act(),b=$('zSafe'),due=scDue(e);$('zDot').hidden=!
   if(scId!==e.id){scId=e.id;scQ=QC.map(()=>false);scK=['SC_Service_checkbox']}
   const k=firstWork(e),late=dk(k)<ymd(new Date())||(mins(nowRaw())-mins(e.days[k].k)>=60);
   b.innerHTML=`<h2>Sicherheitscheck</h2><p class="${late?'msg':'mut'}" style="margin:0 0 8px">${late?'Noch offen. ':''}Erster Arbeitstag beim Kunden: Geh die Punkte kurz durch und bestätige sie.</p><div class="row">${KIND.map(([f,n])=>`<button class="sm" data-k="${f}" aria-pressed="${scK.includes(f)}">${n}</button>`).join('')}</div>
-  <div style="margin-top:6px">${QC.map((q,i)=>`<label class="chk"><input type="checkbox" data-q="${i}"${scQ[i]?' checked':''}><span>${esc(q)}</span></label>`).join('')}</div>
+  <div style="margin-top:6px">${QC.map((q,i)=>`<label class="chk"><input type="checkbox" data-q="${i}"${scQ[i]?' checked':''}><span>${esc(q)}</span></label>`).join('')}</div>${andrer(e)?`<p class="msg">${esc(andrer(e))}</p>`:''}
   <button data-c="all" style="width:100%;margin-top:10px">Alle Punkte geprüft und in Ordnung</button><button class="pri" data-c="ok" style="width:100%;margin-top:8px"${scQ.some(Boolean)?'':' disabled'}>Bestätigen und stempeln</button>`}
 const nowRaw=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 function safeClick(ev){const e=act();if(!e)return;const k=ev.target.closest('[data-k]'),c=ev.target.closest('[data-c]');
   if(k){const f=k.dataset.k;scK=scK.includes(f)?scK.filter(x=>x!==f):[...scK,f];renderSafe();return}if(!c)return;
   if(c.dataset.c==='all'){scQ=QC.map(()=>true);renderSafe()}
   else if(c.dataset.c==='redo'){delete e.sc;scId=null;save();renderSafe()}
-  else if(c.dataset.c==='ok'){e.sc={q:[...scQ],kind:[...scK],d:deD(ymd(new Date())),t:nowRaw(),name:src(e).tech||'Techniker'};scId=null;save();renderSafe()}}
+  else if(c.dataset.c==='ok'){if(ohneName(e))return;e.sc={q:[...scQ],kind:[...scK],d:deD(ymd(new Date())),t:nowRaw(),name:ich(e)};scId=null;save();renderSafe()}}
 
 // ---------- XFDF lesen und schreiben ----------
 function readXfdf(txt){const x=new DOMParser().parseFromString(txt,'application/xml');if(x.getElementsByTagName('parsererror').length)throw new Error('XFDF-Datei konnte nicht gelesen werden.');
@@ -169,10 +174,10 @@ function rowValues(e){const o={},ds=daysOf(e).slice(0,ROWS);let A=0,R=0,A1=0,R1=
 // ---------- Abschluss ----------
 // Nach der Abreise (oder über den Knopf) werden Datum und Unterschrift des Ausführenden gestempelt, immer mit dem echten Zeitpunkt.
 // Die Felder „Auftraggeber“ bleiben leer: dort bestätigt der Kunde die Stunden selbst.
-function sign(e){e.fin={name:src(e).tech||'Techniker',d:deD(ymd(new Date())),t:nowRaw()}}
+function sign(e){if(!ich(e))return;e.fin={name:ich(e),d:deD(ymd(new Date())),t:nowRaw()}}
 const finValues=e=>e.fin?{AN_UnterschriftAusfuehrender_Datum_af_date:e.fin.d}:{};
 function renderFin(e){const b=$('zFin');b.hidden=!e.fin&&(!Object.keys(e.days).length||!!cur(e));if(b.hidden){b.innerHTML='';return}
-  b.innerHTML=e.fin?`<span><b>Stundennachweis gestempelt</b><span class="mut">${esc(e.fin.name)}, ${esc(e.fin.d)}, ${esc(e.fin.t)} Uhr. Der Kunde unterschreibt selbst.</span></span>`:'<span class="mut">Deine Unterschrift fehlt noch.</span><button class="sm" data-f="1">Jetzt stempeln</button>'}
+  b.innerHTML=e.fin?`<span><b>Stundennachweis gestempelt</b><span class="mut">${esc(e.fin.name)}, ${esc(e.fin.d)}, ${esc(e.fin.t)} Uhr. Der Kunde unterschreibt selbst.${e.fin.name!==ich(e)&&ich(e)?' Jetzt eingetragen: '+esc(ich(e))+'.':''}</span></span>${e.fin.name!==ich(e)&&ich(e)?'<button class="sm ghost" data-f="1">Neu stempeln</button>':''}`:`<span class="mut">Deine Unterschrift fehlt noch. ${esc(andrer(e))}</span><button class="sm" data-f="1">Jetzt stempeln</button>`}
 function buildXfdf(e){const all={...e.fields,...rowValues(e),...scValues(e),...finValues(e)};
   return '<?xml version="1.0" encoding="utf-8"?><xfdf xmlns="http://ns.adobe.com/xfdf/" xml:space="preserve">\n<fields>\n'+Object.keys(all).map(n=>`<field name="${xe(n)}">\n<value>${xe(all[n])}</value>\n</field>`).join('\n')+`\n</fields>\n<f href="${xe(e.href||e.name+'.pdf')}"/>\n</xfdf>\n`}
 // Ausgefüllte PDF-Kopie. Das Original bleibt unverändert. Alle Felder werden mit ihrer Originaldarstellung und der im Formular
@@ -233,7 +238,7 @@ function src(e){const f=e.fields||{},g=n=>(f[n]||'').trim(),bem=g('ANP_BEMERKUNG
   const lw=ds.filter(([,d])=>!isTravel(d)&&(d.k||d.s)).pop(),ld=lw?dk(lw[0]):ymd(new Date()),stadt=g('ANLPLZORT').replace(/^([A-Z]{1,3}[-\s]+)?[\d\s-]+/,'').trim(),pj=nr?nr[0]:'',an=kl?kl[1]:'';
   return{von:ds.length?deD(ds[0][0]):'',bis:ds.length?deD(ds[ds.length-1][0]):'',projanl:[pj,an].filter(Boolean).join(' / '),bez:g('AUFTRAGANLAGENTYP_TXT')||g('BETREIBERANLAGE'),monat:ld.slice(5,7)+'/'+ld.slice(0,4),ortdatum:[stadt,deD(ld)].filter(Boolean).join(', '),stadt,firma:g('ANLFIRMA'),strasse:g('ANLSTRASSE'),ort:g('ANLPLZORT'),land:g('ANLLAND'),adresse:[g('ANLSTRASSE'),g('ANLPLZORT'),g('ANLLAND')].filter(Boolean).join(', '),kontakt:g('ANLENAME'),tel:g('ANLTEL'),mobil:g('ANLEMOBIL'),email:g('ANLEMAIL'),
     projekt:nr?nr[0]:'',auftrag:g('AUFTRAG'),anlage:kl?kl[1]:'',einsatz:g('SESERVICEEINSATZ'),liefer:lf,bestell:g('AUFTRAGBESTELLUNG'),art:g('AUFTRAGSART'),betreiber:g('BETREIBERANLAGE'),typ:g('AUFTRAGANLAGENTYP_TXT'),
-    sno:[...new Set([...bem.matchAll(SNO)].map(m=>'SNO-'+m[1]))].join(', '),grund:bem.replace(SNO,'').replace(/^[\s,;:\/|-]+|[\s,;:\/|-]+$/g,''),tech:g('PVNAME').replace(/^(Herrn?|Frau|Mr\.?|Mrs\.?|Ms\.?)\s+/i,''),zeitraum:per}}
+    sno:[...new Set([...bem.matchAll(SNO)].map(m=>'SNO-'+m[1]))].join(', '),grund:bem.replace(SNO,'').replace(/^[\s,;:\/|-]+|[\s,;:\/|-]+$/g,''),tech:ich(e),zeitraum:per}}
 const SRC={firma:'Kunde',projanl:'Projekt / Anlage',bez:'Anlagenbezeichnung',monat:'Monat / Jahr der Wartung',ortdatum:'Ort, Datum',von:'Reise von',bis:'Reise bis',adresse:'Adresse komplett',strasse:'Straße',ort:'PLZ / Ort',land:'Land',kontakt:'Ansprechpartner',tel:'Telefon',mobil:'Mobil',email:'E-Mail',projekt:'Projektnummer',auftrag:'Auftragsnummer (IMS-Order)',anlage:'Anlagennummer',einsatz:'Serviceeinsatz-Nr.',liefer:'Lieferauftragsnr. komplett',bestell:'Kunden-Bestellnr.',art:'Auftragsart',betreiber:'Betreiberanlage',typ:'Anlagentyp',sno:'Ticketnummer (SNO)',grund:'Servicegrund',tech:'Techniker',zeitraum:'Zeitraum (Stempeluhr)'};
 const nl=s=>String(s||'').toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const GUESS=[[/^(service ?einsatz|service) (beschreibung|description)( |$)/,'grund'],[/^(reise von|travel date from)$/,'von'],[/^(reise bis|travel to|travel date to)$/,'bis'],[/^(reporter|ausführende|executor)$/,'tech'],[/^installation (number|no)$/,'anlage'],[/bestell|customer order|purchase|\bpo\b/,'bestell'],[/projekt|project/,'projekt'],[/liefer\w*auftrag|supply order/,'liefer'],[/service ?einsatz|service order|einsatz ?(nr|nummer|no)/,'einsatz'],
@@ -485,7 +490,7 @@ function wire(){
   $('zDel').onclick=async()=>{const e=act();if(!e)return;const n=Object.keys(e.days).length;
     const v=await H.ask('Einsatz löschen?',`<p><b>${esc(e.name)}</b></p>`,[['nein','Behalten','pri'],...(n?[['arch','Löschen, Zeiten in der Monatsübersicht behalten'],['ganz','Mit allen '+n+' Zeiteinträgen löschen']]:[['ganz','Löschen']])]);
     if(!Z||(v!=='arch'&&v!=='ganz'))return;if(H.S().eid===e.id){H.S().eid=null;H.saveMeta()}closeEdit();if(v==='arch')archive(e.id);else{Z.list=Z.list.filter(q=>q!==e);H.queue(()=>H.kdel('zp:'+e.id));Z.act=aktiv()[0]&&aktiv()[0].id||null;save()}H.renderAll()};
-  $('zFin').onclick=ev=>{const e=act();if(e&&ev.target.closest('[data-f]')){sign(e);save();renderDays()}};
+  $('zFin').onclick=ev=>{const e=act();if(e&&ev.target.closest('[data-f]')){if(ohneName(e))return;sign(e);save();renderDays()}};
   // Speichern gibt immer beide Dateien aus: XFDF und ausgefüllte PDF
   $('zX').onclick=async()=>{const e=act(),m=$('zWarn'),o=[[baseN(e)+'.xfdf',new Blob([buildXfdf(e)],{type:'application/vnd.adobe.xfdf'})]];let err='';
     if(e.pdf){m.textContent='Erzeuge PDF …';$('zX').disabled=true;try{const b=await H.getB('zp:'+e.id);o.push([baseN(e).replace(/_Daten$/i,'')+' ausgefüllt.pdf',new Blob([await fillPdf(e,b)],{type:'application/pdf'})])}catch(x){err='PDF konnte nicht erzeugt werden, nur die XFDF wird gespeichert: '+x.message}if(!Z)return}
