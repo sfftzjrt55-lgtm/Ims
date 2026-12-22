@@ -267,6 +267,13 @@ details.help{margin:0 0 8px 34px}details.help summary{cursor:pointer;color:var(-
 #secOut .row button{flex:1 1 180px}
 .okbox{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:12px;background:var(--card2);margin:12px 0;color:var(--ink);font-size:15px;font-weight:500}
 progress{accent-color:var(--acc)}
+/* Datum, Uhrzeit, Autokorrektur */
+.err{color:var(--bad);font-weight:600;font-size:14px;margin-top:6px}.err:empty{display:none}
+.dt{display:flex;gap:6px}.dt .dtx{flex:1;padding-inline:10px}.dtp{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;width:44px;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card2);color:var(--acc);overflow:hidden}.dtp input{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;padding:0;border:0;cursor:pointer}.dtp input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}.dtp:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+#zeB_t{margin-top:10px}.dtp.big{width:100%;font-weight:600;font-size:15px;margin-top:8px}.gc.gd{display:grid;grid-template-columns:1fr 44px;gap:4px 6px}.gc.gd textarea{grid-column:1;min-height:44px}.gc.gd .dtp{grid-column:2}
+textarea.bad,textarea.bad:focus,input.bad,input.bad:focus{border-color:var(--bad);color:var(--bad);box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 22%,transparent)}
+.chip.bad{border-color:var(--bad);color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}.dot.bad{background:var(--bad);border-color:var(--bad)}
+.kz{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.kz s{color:var(--mut);font-weight:500}.kz svg{width:14px;height:14px;color:var(--mut)}
 /* Rückfragen */
 .orph{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}.orph .mh{margin-top:8px}.orph .mh>span:first-child{overflow-wrap:anywhere;font-size:14px}.orph .row{flex:none;flex-wrap:nowrap}
 #dlg{position:fixed;inset:0;z-index:25;background:rgba(3,14,20,.6);display:flex;align-items:flex-end;justify-content:center;padding:12px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
@@ -389,6 +396,9 @@ progress{accent-color:var(--acc)}
   <div id="mxBox" hidden></div>
   <div id="datBox" class="g2" hidden style="margin:0 0 10px"><div><label for="dV">Von</label><input id="dV" type="date"></div><div><label for="dB">Bis</label><input id="dB" type="date"></div></div>
   <div id="txtBox"><label for="ans" id="ansLbl">Antwort</label><textarea id="ans" autocapitalize="sentences" spellcheck="true" lang="de"></textarea><div class="mut" id="recLive" aria-live="polite" style="font-style:italic;margin-top:4px"></div></div>
+  <div class="err" id="ansErr" role="alert"></div>
+  <div id="dtRow" hidden></div>
+  <div id="korrBox"></div>
   <div id="fileBox" hidden style="margin-top:10px">
     <label class="drop"><span id="fileTxt">Bilder hinzufügen</span><input type="file" id="fIn" multiple></label>
     <div class="thumbs" id="thumbs"></div>
@@ -497,6 +507,8 @@ progress{accent-color:var(--acc)}
   <h2>Sprache</h2>
   <label class="chk"><input type="checkbox" id="sSpeak"><span>Frage bei jedem Punkt vorlesen<span class="mut">Läuft auf dem Gerät.</span></span></label>
   <label class="chk"><input type="checkbox" id="sNorm"><span>Zahlen und Satzzeichen umwandeln<span class="mut">Aus „zwei Punkt fünf“ wird 2.5, aus „Komma“ ein Komma.</span></span></label>
+  <label class="chk"><input type="checkbox" id="sKorr"><span>Autokorrektur Deutsch und Englisch<span class="mut">Läuft auf dem Gerät, in der Sprache des Dokuments. Jede Korrektur kannst du mit einem Tipp zurücknehmen, das Wort bleibt dann für immer so.</span></span></label>
+  <button class="sm ghost" id="bOwn" hidden></button><div class="mut" id="korrMsg" role="status"></div>
   <label class="chk"><input type="checkbox" id="sRec"><span>Spracherkennung des Browsers, falls Whisper aus ist<span class="mut">Achtung: Je nach Browser geht die Sprache dafür an Server von Google oder Apple.</span></span></label>
 </section>
 <section class="card">
@@ -534,8 +546,9 @@ progress{accent-color:var(--acc)}
 <script src="jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG"></script>
 <script src="pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"></script>
 <script src="whisper.js" integrity="sha384-oGwYoktw+Jx/++8TYSCw8tddPFXFssy6KGuc58Y06DWuHX3BsQqS9BwL1U2V9oFS"></script>
-<script src="zeit.js" integrity="sha384-EtypXiBRqWDYRjw0eHuD1/ayUpz89ACMqdBCdqqejjhV+WVlWeTh495DVpK3MZVu"></script>
+<script src="zeit.js" integrity="sha384-yUG6SuZBDaEaE0+sLq3Rkszkkof+dDNzpAkgq+pQZ47wfTbqMQpHmL2RYlQ1pMb/"></script>
 <script src="reise.js" integrity="sha384-ise0ptVibMlmRHlkiB1QiziFb/Kym2XpZTiAHpMR5zSEvy9eX/DYxF7f0suIJ73j"></script>
-<script src="app.js" integrity="sha384-iiVi8x5wfJmj8O7F0J2JEVR0at+2kcnGqgJRp8D4MysISzhiMKvmGdDUJb1bjg0Q"></script>
+<script src="korrektur.js" integrity="sha384-eEqPVJwUV6/vjcnPfQzsTbEBNQMKOQFTLUIhHwuFb1uYh7rSb0iKi3eKzBCOEQAM"></script>
+<script src="app.js" integrity="sha384-Ftgd9fbG9oHXUldb0GVR8PoPG2rzVpx1KzOSjDa4Be1b3vcUDBrcp0SNg7tiQhmA"></script>
 </body>
 </html>

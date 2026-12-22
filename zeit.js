@@ -231,8 +231,7 @@ const SNO=/\bSNO[\s\-–:.#]*(?:(?:nr|no|nummer)\b[\s.:\-–]*)?(\d[\w-]*)/gi;
 function src(e){const f=e.fields||{},g=n=>(f[n]||'').trim(),bem=g('ANP_BEMERKUNG'),ds=daysOf(e),lf=g('AUFTRAGLIEFERAUFTRAGSNUMMER'),nr=lf.replace(/\([^)]*\)/g,' ').match(/[\w.-]+/),kl=/\(\s*([^)]+?)\s*\)/.exec(lf);
   const per=ds.length?(dk(ds[0][0])!==dk(ds[ds.length-1][0])?deD(ds[0][0])+' – '+deD(ds[ds.length-1][0]):deD(ds[0][0])):'';
   const lw=ds.filter(([,d])=>!isTravel(d)&&(d.k||d.s)).pop(),ld=lw?dk(lw[0]):ymd(new Date()),stadt=g('ANLPLZORT').replace(/^([A-Z]{1,3}[-\s]+)?[\d\s-]+/,'').trim(),pj=nr?nr[0]:'',an=kl?kl[1]:'';
-  const kurz=k=>deD(k).replace(/\d\d(\d\d)$/,'$1');
-  return{von:ds.length?kurz(ds[0][0]):'',bis:ds.length?kurz(ds[ds.length-1][0]):'',projanl:[pj,an].filter(Boolean).join(' / '),bez:g('AUFTRAGANLAGENTYP_TXT')||g('BETREIBERANLAGE'),monat:ld.slice(5,7)+'/'+ld.slice(0,4),ortdatum:[stadt,deD(ld)].filter(Boolean).join(', '),stadt,firma:g('ANLFIRMA'),strasse:g('ANLSTRASSE'),ort:g('ANLPLZORT'),land:g('ANLLAND'),adresse:[g('ANLSTRASSE'),g('ANLPLZORT'),g('ANLLAND')].filter(Boolean).join(', '),kontakt:g('ANLENAME'),tel:g('ANLTEL'),mobil:g('ANLEMOBIL'),email:g('ANLEMAIL'),
+  return{von:ds.length?deD(ds[0][0]):'',bis:ds.length?deD(ds[ds.length-1][0]):'',projanl:[pj,an].filter(Boolean).join(' / '),bez:g('AUFTRAGANLAGENTYP_TXT')||g('BETREIBERANLAGE'),monat:ld.slice(5,7)+'/'+ld.slice(0,4),ortdatum:[stadt,deD(ld)].filter(Boolean).join(', '),stadt,firma:g('ANLFIRMA'),strasse:g('ANLSTRASSE'),ort:g('ANLPLZORT'),land:g('ANLLAND'),adresse:[g('ANLSTRASSE'),g('ANLPLZORT'),g('ANLLAND')].filter(Boolean).join(', '),kontakt:g('ANLENAME'),tel:g('ANLTEL'),mobil:g('ANLEMOBIL'),email:g('ANLEMAIL'),
     projekt:nr?nr[0]:'',auftrag:g('AUFTRAG'),anlage:kl?kl[1]:'',einsatz:g('SESERVICEEINSATZ'),liefer:lf,bestell:g('AUFTRAGBESTELLUNG'),art:g('AUFTRAGSART'),betreiber:g('BETREIBERANLAGE'),typ:g('AUFTRAGANLAGENTYP_TXT'),
     sno:[...new Set([...bem.matchAll(SNO)].map(m=>'SNO-'+m[1]))].join(', '),grund:bem.replace(SNO,'').replace(/^[\s,;:\/|-]+|[\s,;:\/|-]+$/g,''),tech:g('PVNAME').replace(/^(Herrn?|Frau|Mr\.?|Mrs\.?|Ms\.?)\s+/i,''),zeitraum:per}}
 const SRC={firma:'Kunde',projanl:'Projekt / Anlage',bez:'Anlagenbezeichnung',monat:'Monat / Jahr der Wartung',ortdatum:'Ort, Datum',von:'Reise von',bis:'Reise bis',adresse:'Adresse komplett',strasse:'Straße',ort:'PLZ / Ort',land:'Land',kontakt:'Ansprechpartner',tel:'Telefon',mobil:'Mobil',email:'E-Mail',projekt:'Projektnummer',auftrag:'Auftragsnummer (IMS-Order)',anlage:'Anlagennummer',einsatz:'Serviceeinsatz-Nr.',liefer:'Lieferauftragsnr. komplett',bestell:'Kunden-Bestellnr.',art:'Auftragsart',betreiber:'Betreiberanlage',typ:'Anlagentyp',sno:'Ticketnummer (SNO)',grund:'Servicegrund',tech:'Techniker',zeitraum:'Zeitraum (Stempeluhr)'};
@@ -253,7 +252,7 @@ const isW=()=>H.S().job.kind==='wartung',mk=l=>isW()?'w:'+l:l;
 const guess=l=>(GUESS.find(([r])=>r.test(l))||['',''])[1];
 function srcFor(p){if(!usable(p))return'';const l=nl(p.label);return Object.hasOwn(Z.map,mk(l))?Z.map[mk(l)]:isW()?(GUESS_W.find(([r])=>r.test(l))||['',''])[1]:guess(l)}
 function autofill(){const e=Z&&rep(),S=H.S(),r={n:0,kept:0,ziel:0};if(!e||!S.points.length)return r;const v=src(e);
-  for(const p of S.points){const k=srcFor(p);if(!k||!(k in v))continue;r.ziel++;const val=v[k];const a=H.A(p.id);
+  for(const p of S.points){const k=srcFor(p);if(!k||!(k in v))continue;r.ziel++;const val=v[k];const a=H.A(p.id);if(a.bad){r.kept++;continue}
     if(!a.text.trim()||(a.auto!=null&&a.text===a.auto)){if(a.text!==(val||'')){a.text=val||'';r.n++}a.auto=val||''}
     else if(a.text.trim()!==val)r.kept++}
   if(!S.job.name.trim()&&v.einsatz)S.job.name=H.safeName([v.einsatz,v.firma.split(/\s+/).slice(0,2).join(' ')].filter(Boolean).join(' '));
@@ -422,7 +421,7 @@ function openEdit(eid,k){const e=alle(eid);if(!e)return;const d=k&&e.days[k]||{s
   for(const[q]of STEPS)$('ze_'+q).onchange=()=>{if(!touched)$('zeR').value=auto()?'r':'';if(q==='s')fa=false;else if(q==='e')ea=false;else drive()};$('zeR').onchange=()=>{touched=true;slim()};
   $('zeC').onclick=closeEdit;
   if(k)$('zeX').onclick=()=>{const b=$('zeX');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Wirklich löschen?';return}delete e.days[k];recalc(e);if(e.fin)sign(e);save();closeEdit();render()};
-  $('zeS').onclick=()=>{const m=$('zeM'),D=$('zeD').value;if(!/^\d{4}-\d\d-\d\d$/.test(D)){m.textContent='Bitte ein Datum wählen.';return}
+  $('zeS').onclick=()=>{const m=$('zeM'),D=$('zeD').value;if(box.querySelector('.dtx.bad')){m.textContent='Bitte korrigiere die rot markierten Felder. Datum so: 01.01.2027, Uhrzeit so: 19:00';return}if(!/^\d{4}-\d\d-\d\d$/.test(D)){m.textContent='Bitte ein Datum wählen.';return}
     const n={s:$('ze_s').value,k:$('ze_k').value,x:$('ze_x').value,e:$('ze_e').value,p:Math.max(0,Math.round(+$('zeP').value||0)),n:$('zeN').value.trim()};
     const ty=$('zeR').value;if(TR[ty]){n.k='';n.x='';n.p=0}
     if(!n.s&&!n.k&&!n.x&&!n.e){m.textContent='Bitte mindestens eine Uhrzeit eintragen.';return}
@@ -516,7 +515,7 @@ return{
     view=new Date();view.setDate(1);$('zRound').value=String(Z.round||0);clearInterval(tick);tick=setInterval(()=>{if(Z&&!edit)renderStamp()},20000);render()},
   lock(){clearInterval(tick);Z=null;edit=null;scId=null;kind=null;undo=null;hold=false;clearTimeout(holdT);$('zSafe').innerHTML='';$('zSafe').hidden=true;$('zDot').hidden=true;$('hStat').hidden=true;for(const i of['zTabs','zSel','zMap','zFiles','zTrace','zMarks','zLand','zmL','zmA','zAct','zBtns','zDays','zEdit','zmK','zmG','zmD','zNewBox','zFin'])$(i).innerHTML='';for(const i of['zMsg','zDay','zSum','zWarn','zStampMsg','zHow','zmM'])$(i).textContent='';$('zEdit').hidden=true},
   render(){render()},ein,src,daysOf,calc,isTravel,landOf,landName,cityLand,holiday:k=>holiday(k),deD,dk,addDay,mins,hhmm,hm,noon,
-  load:f=>importFiles(f),aktiv,archive,scDue,laeuft:e=>!!cur(e),
+  srcFor:p=>Z?srcFor(p):'',load:f=>importFiles(f),aktiv,archive,scDue,laeuft:e=>!!cur(e),
   setAct(id){if(Z&&ein(id)&&Z.act!==id){Z.act=id;kind=null;undo=null;$('zStampMsg').textContent='';save();render()}},
   // Name des Arbeitsnachweises: PDF-Name ohne Endung, sonst Einsatzdatei ohne „_Daten“
   docName:e=>H.safeName(((e.pdf||e.href||e.file||e.name||'').split(/[\\/]/).pop()).replace(/\.(pdf|xfdf)$/i,'').replace(/_Daten$/i,'')),

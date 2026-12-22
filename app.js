@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.2.0 */
+/* IMS IBN & Bericht 2.3.0 */
 {
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -23,8 +23,8 @@ const putJ=(k,o)=>putB(k,te.encode(JSON.stringify(o))),getJ=async k=>{const b=aw
 let saveQ=Promise.resolve();const queue=fn=>(saveQ=saveQ.then(fn).catch(e=>$('secMsg').textContent='Speichern fehlgeschlagen: '+e.message));
 
 // ---------- Zustand ----------
-const fresh=()=>({tplName:null,points:[],ans:{},idx:0,set:{speak:true,rec:false,norm:true,wh:false,whSmall:false},lang:'de',chaps:[],del:[],job:{kind:null,name:''},extra:{fa:[],ec:[]},eid:null,did:null});
-const ZT=window.IMSZeit||null,RK=window.IMSReise||null;
+const fresh=()=>({tplName:null,points:[],ans:{},idx:0,set:{speak:true,rec:false,norm:true,korr:true,wh:false,whSmall:false},lang:'de',chaps:[],del:[],job:{kind:null,name:''},extra:{fa:[],ec:[]},eid:null,did:null});
+const ZT=window.IMSZeit||null,RK=window.IMSReise||null,KO=window.IMSKorr;
 let S=fresh(),tplBytes=null;const urls={};
 // Beim Erzeugen mehrerer Dokumente wird S kurz ausgetauscht (withDoc); gespeichert wird immer der Stand auf dem Bildschirm (SW).
 let SW=null;const snapS=()=>JSON.parse(JSON.stringify(SW?SW.S:S));
@@ -35,9 +35,9 @@ const cur=()=>S.points[S.idx];
 
 // ---------- Sperre ----------
 async function showLock(msg){
-  KEY=null;closeDlg(null);W_=null;SW=null;add=null;LIB={items:{},profil:null};docEdit=false;placeStep();if(ZT)ZT.lock();if(RK)RK.lock();stopRec();if(window.IMSWhisper)IMSWhisper.lock();try{speechSynthesis.cancel()}catch(e){}
+  KEY=null;kLast=null;xKey='';KO.setOwn([]);KO.setExtra('');closeDlg(null);W_=null;SW=null;add=null;LIB={items:{},profil:null};docEdit=false;placeStep();if(ZT)ZT.lock();if(RK)RK.lock();stopRec();if(window.IMSWhisper)IMSWhisper.lock();try{speechSynthesis.cancel()}catch(e){}
   S=fresh();tplBytes=null;for(const k in urls){URL.revokeObjectURL(urls[k]);delete urls[k]}
-  ['thumbs','plist','pwBox','newBox','cleanBox','cleanHint','docView','docs','addBox','tripList','libList','mxBox','outDocs'].forEach(i=>$(i).innerHTML='');for(const k in rowsCache)delete rowsCache[k];for(const k in tplUrls){if(tplUrls[k])URL.revokeObjectURL(tplUrls[k]);delete tplUrls[k]}$('ans').value='';$('tpl').value='';
+  ['thumbs','plist','pwBox','newBox','cleanBox','cleanHint','docView','docs','addBox','tripList','libList','mxBox','outDocs','korrBox'].forEach(i=>$(i).innerHTML='');for(const k in rowsCache)delete rowsCache[k];for(const k in tplUrls){if(tplUrls[k])URL.revokeObjectURL(tplUrls[k]);delete tplUrls[k]}$('ans').value='';$('tpl').value='';
   document.body.classList.add('locked');
   let neu=true;try{neu=!(await kget('salt'))}catch(e){}
   $('lockTitle').textContent=neu?'Passwort festlegen':'Gesperrt';
@@ -55,7 +55,7 @@ $('lockForm').onsubmit=async ev=>{ev.preventDefault();const pw=$('pw1').value,er
     else{const k=await derive(pw,salt);let m;try{const o=await kget('meta');m=JSON.parse(td.decode(await decB(o,k)))}catch(e){throw new Error('Falsches Passwort.')}
       KEY=k;S={...fresh(),...m,set:{...fresh().set,...m.set},job:{...fresh().job,...m.job},extra:{...fresh().extra,...m.extra}};tplBytes=S.tplName?await docBytes(S.did):null}
     await loadTrips();
-    $('pw1').value='';$('pw2').value='';err.textContent='';if(window.IMSWhisper)IMSWhisper.unlock({getB,putB});if(ZT)try{await ZT.unlock()}catch(e){ZT.lock();$('secMsg').textContent='Die Arbeitszeiten konnten nicht gelesen werden. Der Bericht funktioniert weiter, gespeicherte Zeiten wurden nicht verändert.'}document.body.classList.remove('locked');renderAll();poke();if(window.IMSWhisper)whRefresh();
+    $('pw1').value='';$('pw2').value='';err.textContent='';if(window.IMSWhisper)IMSWhisper.unlock({getB,putB});if(ZT)try{await ZT.unlock()}catch(e){ZT.lock();$('secMsg').textContent='Die Arbeitszeiten konnten nicht gelesen werden. Der Bericht funktioniert weiter, gespeicherte Zeiten wurden nicht verändert.'}document.body.classList.remove('locked');renderAll();poke();if(window.IMSWhisper)whRefresh();setTimeout(loadKorr,1200);
   }catch(e){err.textContent=e.message}
   $('lockBtn').disabled=false};
 function poke(){clearTimeout(lockT);if(KEY)lockT=setTimeout(()=>{saveMeta();saveQ.then(()=>showLock('Nach 15 Minuten ohne Eingabe automatisch gesperrt.'))},15*60000)}
@@ -365,6 +365,46 @@ $('bTplDl').onclick=async()=>{const msg=$('tplMsg');try{const c=await cleanDocx(
 
 // ---------- Geführte Eingabe ----------
 const TYPE_Q={text:'Was soll hier stehen?',img:'Bitte füge die Bilder hinzu.',mess:'Bitte füge die Messwerte hinzu, als Datei oder Bild, oder sprich sie.',check:'Ja oder nein?',pick:'Bitte wählen.'};
+// ---------- Datum, Uhrzeit und Autokorrektur ----------
+const ICO={d:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>',t:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/></svg>'};
+const pickBtn=(k,iso,at,txt)=>`<span class="dtp${txt?' big':''}">${ICO[k==='t'?'t':'d']}${txt?`<span>${txt}</span>`:''}<input class="raw" type="${k==='t'?'time':'date'}" value="${iso}" ${at} aria-label="${k==='t'?'Uhrzeit auswählen':'Datum im Kalender auswählen'}"></span>`;
+// Alle Datums- und Uhrzeitfelder der App: links schreiben, rechts auswählen. Das Originalfeld liegt unsichtbar über dem Symbol und behält den Wert;
+// falsch Geschriebenes wird rot und kommt dort nicht an.
+const PV=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+function dualInput(n){if(n.dataset.dual||n.classList.contains('raw'))return;n.dataset.dual='1';const k=n.type==='time'?'t':'d',w=document.createElement('span'),t=document.createElement('input'),ic=document.createElement('span');w.className='dt';ic.className='dtp';ic.innerHTML=ICO[k];
+  t.type='text';t.inputMode='numeric';t.autocomplete='off';t.placeholder=k==='t'?'hh:mm':'tt.mm.jjjj';t.className='dtx'+(n.classList.contains('miss')?' miss':'');const lb=n.id&&n.parentNode.querySelector(`label[for="${n.id}"]`)||n.parentNode.querySelector('label');t.setAttribute('aria-label',(lb?lb.textContent.replace(/automatisch$/,'').trim():k==='t'?'Uhrzeit':'Datum')+(k==='t'?', Format 19:00':', Format 01.01.2027'));
+  n.parentNode.insertBefore(w,n);w.append(t,ic);ic.append(n);const show=()=>{const v=PV.get.call(n);t.value=!v?'':k==='t'?v.slice(0,5):v.split('-').reverse().join('.');t.classList.remove('bad')};
+  Object.defineProperty(n,'value',{configurable:true,get(){return PV.get.call(n)},set(v){PV.set.call(n,v);show()}});show();
+  const send=v=>{if(PV.get.call(n)===v)return;PV.set.call(n,v);for(const e of['input','change'])n.dispatchEvent(new Event(e,{bubbles:true}))};let own=false;
+  t.addEventListener('input',e=>{e.stopPropagation();if(!/^delete/.test(e.inputType||'')&&t.selectionEnd===t.value.length)t.value=KO.auto(k,t.value);const r=KO.check(k,t.value),full=t.value.length>=(k==='t'?5:10);t.classList.toggle('bad',!r.ok&&!KO.typing(k,t.value));if(t.value&&r.ok&&full){own=true;send(KO.isoOf(k,r.val));own=false}});
+  t.addEventListener('change',e=>{e.stopPropagation();const r=KO.check(k,t.value);own=true;if(!t.value.trim())send('');else if(r.ok&&!/ - /.test(r.val)){t.value=r.val;t.classList.remove('bad');send(KO.isoOf(k,r.val))}else{t.classList.add('bad');send('')}own=false});
+  n.addEventListener('change',()=>{if(!own)show()})}
+const dualAll=r=>{if(r.nodeType!==1)return;if(r.matches('input[type=date],input[type=time]'))dualInput(r);r.querySelectorAll('input[type=date],input[type=time]').forEach(dualInput)};
+dualAll(document.body);new MutationObserver(L=>{for(const m of L)m.addedNodes.forEach(dualAll)}).observe(document.body,{childList:true,subtree:true});
+const dKind=p=>p&&p.type==='text'&&!['g','m','n'].includes(p.lay)?KO.kind(p.label):'';
+const colKind=(p,c)=>KO.kind(p.cols[c]);
+const isBad=p=>{const a=S.ans[p.id];return!!a&&(a.bad!=null||a.gbad>0||(p.type!=='check'&&p.type!=='pick'&&!dKind(p)&&KO.odd(a.text).length>0))};
+// Antwort speichern: falsch geschriebenes Datum wird nicht übernommen, nur als a.bad zum Korrigieren gemerkt
+function putAns(p,raw){const a=A(p.id),k=dKind(p);if(!k){a.text=raw;return true}const r=KO.check(k,raw);if(r.ok){delete a.bad;a.text=r.val;return true}a.text='';a.bad=raw;return false}
+function markAns(typing){const p=cur(),ta=$('ans'),er=$('ansErr');if(!p||p.lay==='g'||p.lay==='m'){er.textContent='';return}const a=A(p.id),k=dKind(p);let m='';
+  if(a.bad!=null&&!(typing&&KO.typing(k,ta.value)))m=KO.check(k,a.bad).msg||'';else if(!k){const o=KO.odd(typing?ta.value.slice(0,ta.selectionEnd).replace(/\S*$/,'')+ta.value.slice(ta.selectionEnd):a.text);if(o.length)m='Bitte korrigieren: „'+o.join('“, „')+'“. Datum so: 01.01.2027, Uhrzeit so: 19:00'}
+  ta.classList.toggle('bad',!!m);ta.setAttribute('aria-invalid',String(!!m));er.textContent=m}
+const korrOn=p=>S.set.korr!==false&&KO.ready()&&p&&!dKind(p)&&(!ZT||['','grund'].includes(ZT.srcFor(p)))&&!/name|nummer|number|\bnr\b|kunde|customer|company|ansprech|contact|mitarbeiter|employee|reporter|ausführende|executor/i.test(p.lay==='g'?'':p.label);
+let kLast=null,xKey='',kT;
+function korrText(p,t,skip){if(!korrOn(p))return t;const r=KO.fix(t,KO.lang(t,S.lang==='en'?'en':'de'),skip);if(r.ch.length||r.un.length||(kLast&&kLast.pid===p.id&&kLast.did===S.did)){const old=kLast&&kLast.pid===p.id&&kLast.did===S.did?kLast.ch.filter(c=>!r.ch.some(x=>x[0]===c[0])):[];kLast={pid:p.id,did:S.did,label:p.label,ch:[...old,...r.ch].slice(-4),un:r.un.slice(0,3),nav:0}}return r.text}
+function renderKorr(){const b=$('korrBox'),k=kLast;if(!k||k.did!==S.did||(!k.ch.length&&!k.un.length)){b.innerHTML='';return}const here=cur()&&cur().id===k.pid;
+  b.innerHTML=(k.ch.length?`<div class="kz"><span class="mut">Korrigiert${here?'':' in „'+esc(k.label)+'“'}:</span>${k.ch.map((c,i)=>`<button class="sm" data-kb="${i}" aria-label="${esc(c[1])} zurück zu ${esc(c[0])}"><s>${esc(c[0])}</s> ${esc(c[1])} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 12"/></svg></button>`).join('')}</div>`:'')
+    +(here?k.un.map((u,i)=>`<div class="kz"><span class="mut">„${esc(u[0])}“ gemeint als</span>${u[1].map((s,j)=>`<button class="sm" data-ks="${i}" data-j="${j}">${esc(s)}</button>`).join('')}<button class="sm ghost" data-kk="${i}">So lassen</button></div>`).join(''):'')}
+function ownWord(w){W_.own=[...new Set([...(W_.own||[]),w.toLowerCase()])];KO.setOwn(W_.own);saveW()}
+function swapWord(p,from,to){const L='A-Za-zÀ-ÖØ-öø-ÿ',re=new RegExp('(?<!['+L+'])'+from.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?!['+L+'])','g');if(p.lay==='g'){for(const r of gRows(p))r.forEach((c,i)=>r[i]=c.replace(re,to));gSave(p)}else{const a=A(p.id);a.text=a.text.replace(re,to);saveMeta()}}
+$('korrBox').onclick=e=>{const b=e.target.closest('button'),k=kLast;if(!b||!k)return;const p=S.points.find(q=>q.id===k.pid);if(!p)return;clearTimeout(normT);
+  if(b.dataset.kb!=null){const[c]=k.ch.splice(+b.dataset.kb,1);swapWord(p,c[1],c[0]);ownWord(c[0])}
+  else if(b.dataset.ks!=null){const[u]=k.un.splice(+b.dataset.ks,1);swapWord(p,u[0],u[1][+b.dataset.j])}
+  else if(b.dataset.kk!=null){const[u]=k.un.splice(+b.dataset.kk,1);ownWord(u[0])}
+  renderStep();renderList()};
+async function loadKorr(){if(!KEY||S.set.korr===false)return;try{await KO.load();KO.setOwn(W_&&W_.own);xKey='';korrExtra()}catch(e){$('korrMsg').textContent='Die Wortlisten konnten nicht geladen werden. Öffne die App einmal mit Internet.'}}
+// Wörter aus der Vorlage und dem Einsatz (Kunde, Ort, Namen) nie korrigieren
+async function korrExtra(){const k=S.did+'|'+S.tplName+'|'+S.eid;if(k===xKey||!tplBytes)return;xKey=k;try{const x=(await openDocx(tplBytes)).xml,e=ZT&&S.eid&&ZT.ein(S.eid);if(xKey===k)KO.setExtra(txtOf(kid(x.documentElement,'body'))+' '+S.points.map(p=>p.label+' '+(p.rows||[]).join(' ')).join(' ')+' '+(e?['firma','strasse','ort','kontakt','tech','anlage','typ','betreiber'].map(q=>ZT.src(e)[q]).join(' '):''))}catch(e){}}
 function isDone(p){const a=S.ans[p.id];if(!a)return false;if(p.lay==='m')return!!a.vals&&p.rows.every((_,i)=>a.vals[i]!=null);return p.type==='check'||p.type==='pick'?a.check!=null:!!(a.text.trim()||a.files.length)}
 function renderStep(){
   const has=S.points.length;document.body.classList.toggle('has',!!has);$('secTpl').classList.toggle('done-tpl',!!has);$('secDoc').hidden=!has;$('tplTools').hidden=!has;$('secJob').hidden=!has;$('treeWrap').hidden=!has;$('secStep').hidden=!has;$('secList').hidden=!has;
@@ -380,7 +420,7 @@ function renderStep(){
   $('delNote').hidden=!isDel(p);if(isDel(p))$('delNote').innerHTML=`Kapitel „${esc(p.chap)}“ ist aus dem Dokument entfernt. <button class="ghost" id="bUndel">Wiederherstellen</button>`;$('pickBox').hidden=p.type!=='pick';$('seg').hidden=p.type==='pick'||!!p.lay;
   if(p.type==='pick')$('pickBox').innerHTML=p.opts.map((o,k)=>`<button data-k="${k}" aria-pressed="${a.check===k}">${esc(o.label)}</button>`).join('');$('fileBox').hidden=!['img','mess'].includes(p.type)&&p.lay!=='n';
   $('ansLbl').textContent=p.type==='text'?'Antwort':p.type==='img'?'Beschreibung zu den Bildern (optional)':'Messwerte oder Bemerkung (optional) – auch diktieren';
-  $('ans').value=a.text;$('bYes').setAttribute('aria-pressed',a.check===true);$('bNo').setAttribute('aria-pressed',a.check===false);
+  $('ans').value=a.bad??a.text;$('ans').lang=S.lang==='en'?'en':'de';$('ans').inputMode=['d','t','m'].includes(dKind(p))?'numeric':'text';{const k=dKind(p);$('dtRow').hidden=!k||isZeitraum(p);$('dtRow').innerHTML=!k||isZeitraum(p)?'':pickBtn(k,KO.isoOf(k,a.text),'id="dtPick"',k==='t'?'Uhrzeit auswählen':'Im Kalender auswählen')}markAns();renderKorr();korrExtra();$('bYes').setAttribute('aria-pressed',a.check===true);$('bNo').setAttribute('aria-pressed',a.check===false);
   $('fileTxt').textContent=p.type==='img'||p.lay==='n'?'Bilder hinzufügen (Kamera oder Galerie)':'Messwert-Dateien (CSV, TXT, XLSX) oder Bilder hinzufügen';
   $('fIn').accept=p.type==='img'||p.lay==='n'?'image/*':'.csv,.txt,.tsv,.xlsx,text/csv,text/plain,image/*';
   $('bPrev').disabled=S.idx===0;$('bNext').textContent=S.idx===S.points.length-1?'Zum Abschluss':'Weiter';
@@ -395,10 +435,13 @@ async function renderFiles(){const p=cur();if(!p)return;const a=A(p.id),box=$('t
 $('thumbs').onclick=async e=>{const b=e.target.closest('[data-del]');if(!b)return;const a=A(cur().id),f=a.files.splice(+b.dataset.del,1)[0];await dropFiles({files:[f]});saveMeta();renderStep();renderList()};
 async function dropFiles(a){for(const f of a.files||[]){queue(()=>kdel('f:'+f.id));queue(()=>kdel('o:'+f.id));if(urls[f.id]){URL.revokeObjectURL(urls[f.id]);delete urls[f.id]}}}
 let normT;
-function applyNorm(){const ta=$('ans'),p=cur();if(!p||!S.set.norm)return;const v=ta.value,n=normSpeech(v);if(n===v)return;
-  const atEnd=ta.selectionEnd>=v.length-1,fromEnd=v.length-ta.selectionEnd;ta.value=n;const pos=atEnd?n.length:Math.max(0,n.length-fromEnd);try{ta.setSelectionRange(pos,pos)}catch(e){}A(p.id).text=n;saveMeta();renderList()}
-$('ans').oninput=e=>{A(cur().id).text=$('ans').value;saveMeta();renderList();clearTimeout(normT);if(S.set.norm)normT=setTimeout(applyNorm,e.inputType==='insertText'&&e.data&&e.data.length<2?1200:400);if(isZeitraum(cur()))bereitAuto()};
-$('ans').onblur=()=>{clearTimeout(normT);applyNorm()};
+function applyNorm(final){const ta=$('ans'),p=cur();if(!p||p.lay==='g'||p.lay==='m'||p.type==='check'||p.type==='pick')return;final=final===true;const v=ta.value;let n=S.set.norm?normSpeech(v):v;
+  if(dKind(p)){const ok=putAns(p,n);if(final&&ok)n=A(p.id).text;else if(!final)n=v;if(ta.value!==n)ta.value=n;markAns(!final);saveMeta();renderList();renderChips();return}
+  n=korrText(p,n,final?null:n.length-(v.length-ta.selectionEnd));clearTimeout(kT);if(final)kT=setTimeout(renderKorr,300);else renderKorr();if(n===v){markAns(!final);return}
+  const atEnd=ta.selectionEnd>=v.length-1,fromEnd=v.length-ta.selectionEnd;ta.value=n;const pos=atEnd?n.length:Math.max(0,n.length-fromEnd);try{ta.setSelectionRange(pos,pos)}catch(e){}A(p.id).text=n;markAns(!final);saveMeta();renderList()}
+$('dtRow').addEventListener('change',e=>{const p=cur(),k=dKind(p);if(e.target.id!=='dtPick'||!k||!e.target.value)return;putAns(p,KO.pick(k,$('ans').value,e.target.value));saveMeta();renderStep();renderList()});
+$('ans').oninput=e=>{const dk=dKind(cur()),ta=$('ans');if(['d','t','m'].includes(dk)&&!/^delete/.test(e.inputType||'')&&ta.selectionEnd===ta.value.length)ta.value=KO.auto(dk,ta.value);putAns(cur(),$('ans').value);markAns(true);saveMeta();renderList();clearTimeout(normT);normT=setTimeout(applyNorm,e.inputType==='insertText'&&e.data&&e.data.length<2?1200:400);if(isZeitraum(cur()))bereitAuto()};
+$('ans').onblur=()=>{clearTimeout(normT);applyNorm(true)};
 $('bAnsRead').onclick=()=>{const t=$('ans').value.trim();sayText(t?'Ich habe notiert: '+t.replace(/\n/g,'. '):'Noch nichts eingetragen.')};
 $('seg').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;cur().type=b.dataset.t;saveMeta();renderAll()};
 const setCheck=v=>{A(cur().id).check=v;saveMeta();renderAll()};
@@ -408,11 +451,11 @@ const gN=p=>p.cols.length;
 function textToRows(t,n){return(t||'').split('\n').filter(l=>l.trim()).map(l=>{let ps=l.split(/\s*\|\s*/);while(ps.length<n)ps.push('');if(ps.length>n)ps=[...ps.slice(0,n-1),ps.slice(n-1).join(' / ')];return ps.map(x=>x.trim())})}
 function rowsToText(rows){const r=rows.map(x=>x.map(c=>String(c||'').replace(/\s*\|\s*/g,' / ').replace(/\s*\n\s*/g,' ').trim()));while(r.length&&r[r.length-1].every(c=>!c))r.pop();return r.map(x=>x.join(' | ')).join('\n')}
 function gRows(p){const a=A(p.id);if(!Array.isArray(a.rows))a.rows=textToRows(a.text,gN(p));const min=Math.max(1,p.nrows||1);while(a.rows.length<min)a.rows.push(Array(gN(p)).fill(''));return a.rows}
-function gSave(p){const a=A(p.id);a.text=rowsToText(a.rows);saveMeta();renderList();renderChips()}
+function gSave(p){const a=A(p.id);let b=0;a.text=rowsToText(a.rows.map(r=>r.map((c,j)=>{const k=colKind(p,j),q=k?KO.check(k,c):null;if(q&&!q.ok){b++;return''}return q?q.val:c})));if(b)a.gbad=b;else delete a.gbad;saveMeta();renderList();renderChips()}
 function gFirstEmpty(p){const rows=gRows(p);for(let r=0;r<rows.length;r++)if(rows[r].every(c=>!c.trim()))return{r,c:0};for(let r=0;r<rows.length;r++)for(let c=0;c<gN(p);c++)if(!rows[r][c].trim())return{r,c};return{r:rows.length-1,c:0}}
 const gQ=p=>gAsk?'Weitere Zeile hinzufügen? Ja oder nein.':'Zeile '+(gCur.r+1)+' – '+p.cols[gCur.c];
 function renderGrid(){const p=cur();if(!p||p.lay!=='g')return;const rows=gRows(p);if(gCur.r>=rows.length)gCur={r:rows.length-1,c:0};
-  $('gridBox').innerHTML=`<div class="gq">${esc(gQ(p))}</div>`+rows.map((r,i)=>i===gCur.r?`<div class="grow on"><div class="gh"><b>Zeile ${i+1}</b><button class="gx ghost" data-gdel="${i}">Zeile löschen</button></div>${p.cols.map((c,j)=>`<label class="gc">${esc(c)}<textarea rows="1" data-r="${i}" data-c="${j}"${j===gCur.c&&!gAsk?' class="cc"':''}>${esc(r[j])}</textarea></label>`).join('')}</div>`
+  $('gridBox').innerHTML=`<div class="gq">${esc(gQ(p))}</div>`+rows.map((r,i)=>i===gCur.r?`<div class="grow on"><div class="gh"><b>Zeile ${i+1}</b><button class="gx ghost" data-gdel="${i}">Zeile löschen</button></div>${p.cols.map((c,j)=>`<label class="gc${colKind(p,j)?' gd':''}">${esc(c)}<textarea rows="1" data-r="${i}" data-c="${j}" class="${j===gCur.c&&!gAsk?'cc':''}${KO.check(colKind(p,j),r[j]).ok?'':' bad'}"${['d','t'].includes(colKind(p,j))?' inputmode="numeric"':''}>${esc(r[j])}</textarea>${colKind(p,j)?pickBtn(colKind(p,j),KO.isoOf(colKind(p,j),r[j]),`data-gp="${i},${j}"`):''}</label>`).join('')}</div>`
     :`<button class="grow" data-gr="${i}"><b>${i+1}</b><span>${esc(r.filter(Boolean).join(' · ')||'leer')}</span></button>`).join('')+`<div class="row" style="margin-top:8px"><button id="gAdd" class="ghost">＋ Zeile hinzufügen</button></div>`;
   $('gridBox').querySelectorAll('textarea').forEach(gGrow)}
 const gGrow=t=>{t.style.height='auto';t.style.height=Math.min(200,t.scrollHeight+2)+'px'};
@@ -420,7 +463,10 @@ $('gridBox').addEventListener('click',e=>{const p=cur();if(!p||p.lay!=='g')retur
   if(b.dataset.gr!=null){gCur={r:+b.dataset.gr,c:0};gAsk=false;renderGrid();const t=$('gridBox').querySelector('textarea.cc');if(t)t.focus()}
   else if(b.dataset.gdel!=null)gDelRow(p,+b.dataset.gdel);else{gAddRow(p);const t=$('gridBox').querySelector('textarea.cc');if(t)t.focus()}});
 $('gridBox').addEventListener('focusin',e=>{const t=e.target.closest('textarea[data-r]');if(!t)return;gCur={r:+t.dataset.r,c:+t.dataset.c};gAsk=false;$('gridBox').querySelectorAll('textarea.cc').forEach(x=>x.classList.remove('cc'));t.classList.add('cc');$('gridBox').querySelector('.gq').textContent=gQ(cur())});
-$('gridBox').addEventListener('input',e=>{const t=e.target.closest('textarea[data-r]'),p=cur();if(!t||!p)return;gRows(p)[+t.dataset.r][+t.dataset.c]=t.value;gGrow(t);gSave(p)});
+$('gridBox').addEventListener('input',e=>{const t=e.target.closest('textarea[data-r]'),p=cur();if(!t||!p)return;const k=colKind(p,+t.dataset.c);if(k&&!/^delete/.test(e.inputType||'')&&t.selectionEnd===t.value.length)t.value=KO.auto(k,t.value);gRows(p)[+t.dataset.r][+t.dataset.c]=t.value;if(k)t.classList.toggle('bad',!KO.check(k,t.value).ok&&!KO.typing(k,t.value));gGrow(t);gSave(p)});
+$('gridBox').addEventListener('change',e=>{const g=e.target.dataset.gp,p=cur();if(!g||!p||!e.target.value)return;const[r,c]=g.split(',').map(Number),R=gRows(p)[r];if(!R)return;R[c]=KO.pick(colKind(p,c),R[c],e.target.value);gCur={r,c};$('ansErr').textContent='';gSave(p);renderGrid()});
+$('gridBox').addEventListener('focusout',e=>{const t=e.target.closest('textarea[data-r]'),p=cur();if(!t||!p||p.lay!=='g')return;const R=gRows(p)[+t.dataset.r],c=+t.dataset.c,k=colKind(p,c);if(!R)return;let v=t.value;
+  if(k){const q=KO.check(k,v);t.classList.toggle('bad',!q.ok);$('ansErr').textContent=q.ok?'':q.msg;if(q.ok)v=q.val}else if(!/nummer|number|anzahl|quantity/i.test(p.cols[c]))v=korrText(p,v);if(v!==t.value){t.value=v;gGrow(t)}R[c]=v;gSave(p);clearTimeout(kT);kT=setTimeout(renderKorr,300)});
 function gStep(p,d){const n=gN(p),rows=gRows(p);gAsk=false;const k=gCur.r*n+gCur.c+d;if(k<0){gCur={r:0,c:0};return}if(k>=rows.length*n){gAsk=true;gCur={r:rows.length-1,c:n-1};return}gCur={r:Math.floor(k/n),c:k%n}}
 function gAddRow(p){const rows=gRows(p);rows.push(Array(gN(p)).fill(''));gCur={r:rows.length-1,c:0};gAsk=false;gSave(p);renderGrid()}
 function gDelRow(p,i){const rows=gRows(p);rows.splice(i,1);if(!rows.length)rows.push(Array(gN(p)).fill(''));gCur={r:Math.min(i,rows.length-1),c:0};gAsk=false;gSave(p);renderGrid()}
@@ -436,7 +482,8 @@ function gridHeard(p,t,c){if(cur()!==p)return;
   if(c==='zurück'){gStep(p,-1);return gTell(p)}
   if(/^(stopp|stop)$/.test(c)){stopRec();return}
   if(gAsk)return;
-  const rows=gRows(p);let v=joinT((rows[gCur.r][gCur.c]||'').trim(),whClean(t));if(S.set.norm)v=normSpeech(v);rows[gCur.r][gCur.c]=v.replace(/\s*\|\s*/g,' / ');gSave(p);gStep(p,1);gTell(p)}
+  const rows=gRows(p);let v=joinT((rows[gCur.r][gCur.c]||'').trim(),whClean(t));if(S.set.norm)v=normSpeech(v);const ck=colKind(p,gCur.c);if(ck){let q=KO.check(ck,S.set.norm?normSpeech(whClean(t)):whClean(t));rows[gCur.r][gCur.c]=q.ok?q.val:whClean(t);gSave(p);if(!q.ok){renderGrid();$('ansErr').textContent=q.msg;return}gStep(p,1);gTell(p);return}
+  v=korrText(p,v);rows[gCur.r][gCur.c]=v.replace(/\s*\|\s*/g,' / ');gSave(p);gStep(p,1);gTell(p)}
 $('pickBox').onclick=e=>{const b=e.target.closest('[data-k]');if(b)setCheck(A(cur().id).check===+b.dataset.k&&cur().lay==='f'?null:+b.dataset.k)};
 // ---------- Checkliste: ein Abschnitt je Schritt, eine Antwort je Zeile ----------
 let mR=0;const SHORT5=['I.O.','n. I.O.','behoben','n. bearb.','n. vorh.'];
@@ -456,7 +503,7 @@ const MX5=[[/^(alles |der |den )?rest(liche[ns]?)?( ist| sind)? (in ordnung|i ?o
 const MX2=[[/^(der )?rest (nein|nicht)$|^alles nein$/,'all1'],[/^(der )?rest ja$|^alles ja$/,'all0'],[/^(ja|ja bitte|vorhanden|yes)$/,0],[/^(nein|nein danke|nicht vorhanden|gibt es nicht|no)$/,1]];
 function mxHeard(p,t,c){if(cur()!==p)return;c=c.replace(/-/g,' ').replace(/\bi\s*o\b/,'io').replace(/\s+/g,' ');
   if(/^(stopp|stop)$/.test(c)){stopRec();return}if(/^(fertig|nächster punkt|nächster abschnitt)$/.test(c))return next(live());
-  const bm=/^bemerkung(?:en)?\W+(.+)$/is.exec(t.trim());if(bm&&!p.virt){const q=S.points.find(x=>x.lay==='n'&&x.chap===p.chap);if(q){let x=joinT(getAns(q).replace(/[ \t]+$/,''),whClean(bm[1]));if(S.set.norm)x=normSpeech(x);A(q.id).text=x;saveMeta();renderList();$('recState').textContent='Bemerkung notiert: '+x}return}
+  const bm=/^bemerkung(?:en)?\W+(.+)$/is.exec(t.trim());if(bm&&!p.virt){const q=S.points.find(x=>x.lay==='n'&&x.chap===p.chap);if(q){let x=joinT(getAns(q).replace(/[ \t]+$/,''),whClean(bm[1]));if(S.set.norm)x=normSpeech(x);x=korrText(q,x);A(q.id).text=x;saveMeta();renderList();$('recState').textContent='Bemerkung notiert: '+x}return}
   if(/^(weiter|überspringen)$/.test(c)){if(mR+1<p.rows.length){mR++;mTell(p)}else next(live());return}
   if(c==='zurück'){if(mR>0){mR--;mTell(p)}else prev(live());return}
   const h=(p.virt?MX2:MX5).find(([r])=>r.test(c));if(!h){$('recState').textContent='„'+t+'“ nicht erkannt. Sag z. B. '+(p.virt?'„ja“ oder „nein“.':'„in Ordnung“, „nicht vorhanden“ oder „Rest in Ordnung“.');return}
@@ -473,12 +520,12 @@ function bereitAuto(){if(!ZT)return;const z=zrOf(getAns(S.points.find(isZeitraum
   for(let i=0;i<3;i++)put(S.points.find(p=>p.label===(i+1)+'. Feiertag'),i===2&&f.length>3?f.slice(2).join(', '):f[i]);put(S.points.find(p=>/^Heiligabend/.test(p.label)),h.join(', '))}
 $('bYes').onclick=()=>setCheck(true);$('bNo').onclick=()=>setCheck(false);
 let keepRow=false;
-function go(i,keep){clearTimeout(normT);applyNorm();if(!keep)stopRec();S.idx=i;const gp=S.points[i];if(gp&&gp.lay==='g'){gCur=gFirstEmpty(gp);gAsk=false}if(gp&&gp.lay==='m'&&!keepRow)mR=mFirst(gp);keepRow=false;saveMeta();renderAll();if(!docEdit)reveal($('secStep'));say()}
+function go(i,keep){clearTimeout(normT);applyNorm(true);if(kLast&&kLast.nav++>0)kLast=null;if(!keep)stopRec();S.idx=i;const gp=S.points[i];if(gp&&gp.lay==='g'){gCur=gFirstEmpty(gp);gAsk=false}if(gp&&gp.lay==='m'&&!keepRow)mR=mFirst(gp);keepRow=false;saveMeta();renderAll();if(!docEdit)reveal($('secStep'));say()}
 // ---------- Bereiche (Tab-Leiste) ----------
 // Im Dokument bearbeiten: dieselbe Eingabekarte sitzt dann als Leiste unter dem Dokument
 let docEdit=false;
 function placeStep(){const st=$('secStep'),sh=$('docSheet');if(docEdit){if(st.parentNode!==sh)sh.append(st)}else if(st.parentNode===sh)$('ctx').after(st);document.body.classList.toggle('sheet',docEdit);fitDoc();$('bDocDone').hidden=!docEdit}
-function closeSheet(){if(!docEdit)return;clearTimeout(normT);applyNorm();stopRec();docEdit=false;placeStep()}
+function closeSheet(){if(!docEdit)return;clearTimeout(normT);applyNorm(true);stopRec();docEdit=false;placeStep()}
 $('bDocDone').onclick=closeSheet;
 // Dokument so hoch wie der Platz über der Leiste, damit das gewählte Feld immer sichtbar ist
 function fitDoc(){const dv=$('docView');dv.style.maxHeight=docEdit?Math.max(120,$('docSheet').getBoundingClientRect().top-dv.getBoundingClientRect().top-8)+'px':'';if(docEdit){lastCur='';markCur()}}
@@ -487,7 +534,9 @@ if(window.visualViewport){const kb=()=>{document.documentElement.style.setProper
 function view(v){if(document.body.dataset.view===v)return;if(v!=='doc')closeSheet();document.body.dataset.view=v;for(const b of document.querySelectorAll('.tabbar [data-v]'))b.setAttribute('aria-current',b.dataset.v===(v==='list'?'fill':v)?'page':'false');window.scrollTo({top:0});if(v==='doc')schedPrev()}
 function reveal(el){const v=el.closest('.view')?.dataset.view;if(v)view(v);requestAnimationFrame(()=>el.scrollIntoView({behavior:'smooth',block:'start'}))}
 document.querySelector('.tabbar').onclick=e=>{const b=e.target.closest('[data-v]');if(b)view(b.dataset.v)};
-const next=keep=>{let j=S.idx+1;while(j<S.points.length&&(isDel(S.points[j])||isSkip(S.points[j])))j++;if(j<S.points.length)go(j,keep===true);else{stopRec();reveal($('secOut'))}};
+// Falsches Datum oder falsche Uhrzeit: erst korrigieren, dann weiter
+function stopBad(){clearTimeout(normT);applyNorm(true);const p=cur(),a=p&&A(p.id);if(!a||(a.bad==null&&!a.gbad))return false;if(p.lay==='g'){renderGrid();$('ansErr').textContent='Rot markierte Felder sind nicht übernommen. Datum so: 01.01.2027, Uhrzeit so: 19:00'}else{markAns();$('ans').focus()}return true}
+const next=keep=>{if(stopBad())return;let j=S.idx+1;while(j<S.points.length&&(isDel(S.points[j])||isSkip(S.points[j])))j++;if(j<S.points.length)go(j,keep===true);else{stopRec();reveal($('secOut'))}};
 const prev=keep=>{let j=S.idx-1;while(j>0&&(isDel(S.points[j])||isSkip(S.points[j])))j--;if(j>=0)go(j,keep===true)};
 const openFrom=i=>{const n=S.points.length;for(let k=0;k<n;k++){const j=(i+k)%n,q=S.points[j];if(isOpen(q))return j}return-1};
 $('bOpen').onclick=()=>{const j=openFrom(S.idx+1);if(j>=0)go(j)};$('stepNo').onclick=()=>view('list');
@@ -584,8 +633,8 @@ function openRec(){const C=SR(),p=cur();if(!p)return;const r=new C();rec=r;r.lan
       if(GOTO.test(c)&&findPoint(GOTO.exec(c)[1])>=0){if(!done.has(i)){done.add(i);cmd='goto:'+c}continue}
       if(/^(weiter|nächster punkt|zurück|stopp|stop|fertig)$/.test(c)||(p.type==='check'&&/^(ja|nein)$/.test(c))){if(!done.has(i)){done.add(i);cmd=c}continue}
       fin.push(t)}
-    let add=fin.reduce((a,t)=>t==='\n'?a.replace(/ $/,'')+'\n':joinT(a,t),'');let text=joinT(recBase,add);if(S.set.norm)text=normSpeech(text);
-    if(p.type!=='check'&&p.type!=='pick'){$('ans').value=text;A(p.id).text=text;saveMeta();renderList()}
+    let add=fin.reduce((a,t)=>t==='\n'?a.replace(/ $/,'')+'\n':joinT(a,t),'');let text=joinT(recBase,add);if(S.set.norm)text=normSpeech(text);if(fin.length)text=korrText(p,text);
+    if(p.type!=='check'&&p.type!=='pick'){setAns(p,text)}
     $('recLive').textContent=inter?'… '+(S.set.norm?normSpeech(inter):inter):'';
     if(cmd&&cmd.startsWith('goto:')){goSpoken(cmd.slice(5));return}
     if(cmd){if(cmd==='zurück')prev();else if(/^(stopp|stop|fertig)$/.test(cmd))stopRec();else if(cmd==='ja'||cmd==='nein'){stopRec();setCheck(cmd==='ja')}else next()}};
@@ -601,7 +650,7 @@ const WH=window.IMSWhisper||null;let whHave={base:false,small:false};
 const whModel=()=>S.set.whSmall?'small':'base';
 function whOn(){return!!(WH&&WH.available&&S.set.wh&&whHave[whModel()])}
 const getAns=p=>A(p.id).text||'';
-function setAns(p,t){A(p.id).text=t;if(cur()===p)$('ans').value=t;saveMeta();renderList()}
+function setAns(p,t){putAns(p,t);const a=A(p.id);if(cur()===p){$('ans').value=a.bad??a.text;markAns();renderKorr()}saveMeta();renderList()}
 // Whisper hängt an jeden Abschnitt selbst einen Punkt an. Mit „Zahlen und Satzzeichen umwandeln“ gilt nur der gesprochene („… Punkt“).
 const whClean=t=>S.set.norm?t.replace(/\s*[.!?…]+$/,'').trim():t;
 // „gehe zu Messwerte“, „spring zu Punkt 5“, „zeige Bilder“ …
@@ -646,7 +695,7 @@ function whText(p,t){poke();const c=t.toLowerCase().replace(/[.!?,;:…]+/g,'').
     if(c==='ja'||c==='nein'){setCheck(c==='ja');return}
     if(c==='zurück')prev(live());else next(live());return}
   if(p.type==='check')return;
-  let text=joinT(getAns(p).replace(/[ \t]+$/,''),whClean(t));if(S.set.norm)text=normSpeech(text);setAns(p,text)}
+  let text=joinT(getAns(p).replace(/[ \t]+$/,''),whClean(t));if(S.set.norm)text=normSpeech(text);const k=dKind(p);if(k&&k!=='e')text=S.set.norm?normSpeech(whClean(t)):whClean(t);else text=korrText(p,text);setAns(p,text)}
 function whStart(){const p=cur();if(!p)return;try{speechSynthesis.cancel()}catch(e){}
   WH.start(whModel(),{text:t=>{const q=cur();if(q)whText(q,t)},state:(st,n,msg)=>{const on=st==='listen'||(st==='busy'&&WH.listening);$('bMic').setAttribute('aria-pressed',String(on||st==='load'));const sp=$('bMic').querySelector('span');if(sp)sp.textContent=on||st==='load'?'Stopp':'Diktieren';
     $('recState').textContent=st==='load'?'⏳ '+msg:st==='listen'?'🎤 Ich höre zu (offline) – sprich normal, kurze Pause nach jedem Satz. Befehle: „weiter“, „zurück“, „gehe zu …“, „neue Zeile“, „stopp“.':st==='error'?msg:WH.listening?$('recState').textContent:'';
@@ -736,10 +785,10 @@ function stopRead(){try{speechSynthesis.cancel()}catch(e){}$('bRead').hidden=fal
 $('bRead').onclick=readDoc;$('bStop').onclick=stopRead;
 
 // ---------- Liste ----------
-function summary(p){const a=S.ans[p.id];if(!a)return'—';if(p.lay==='m'){const v=vals(p),n=v.filter(x=>x!=null).length,c=k=>v.filter(x=>x===k).length;return!n?'—':p.virt?'Vorhanden: '+(p.rows.filter((_,i)=>v[i]===0).map(x=>x.replace('Antrieb: ','')).join(', ')||'nichts angegeben')+(n<v.length?' · '+(v.length-n)+' offen':''):allNv(p)?'nicht vorhanden':n+' von '+v.length+[1,2,3].map(k=>c(k)?' · '+c(k)+' '+OPT5[k]:'').join('')}if(p.type==='check')return a.check==null?'—':a.check?'Ja':'Nein';if(p.type==='pick')return a.check==null?'—':(p.opts[a.check]||{}).label||'—';if(p.lay==='g'){const n=a.text.trim()?a.text.trim().split('\n').length:0;return n?n+(n===1?' Zeile':' Zeilen')+' · '+a.text.split('\n')[0].replace(/ \| /g,' · ').slice(0,60):'—'}
+function summary(p){const a=S.ans[p.id];if(!a)return'—';if(a.bad!=null)return'Bitte korrigieren: '+a.bad;if(a.gbad)return a.gbad+(a.gbad===1?' Feld':' Felder')+' bitte korrigieren';if(p.lay==='m'){const v=vals(p),n=v.filter(x=>x!=null).length,c=k=>v.filter(x=>x===k).length;return!n?'—':p.virt?'Vorhanden: '+(p.rows.filter((_,i)=>v[i]===0).map(x=>x.replace('Antrieb: ','')).join(', ')||'nichts angegeben')+(n<v.length?' · '+(v.length-n)+' offen':''):allNv(p)?'nicht vorhanden':n+' von '+v.length+[1,2,3].map(k=>c(k)?' · '+c(k)+' '+OPT5[k]:'').join('')}if(p.type==='check')return a.check==null?'—':a.check?'Ja':'Nein';if(p.type==='pick')return a.check==null?'—':(p.opts[a.check]||{}).label||'—';if(p.lay==='g'){const n=a.text.trim()?a.text.trim().split('\n').length:0;return n?n+(n===1?' Zeile':' Zeilen')+' · '+a.text.split('\n')[0].replace(/ \| /g,' · ').slice(0,60):'—'}
   const ni=a.files.filter(f=>f.kind==='img').length,nd=a.files.length-ni;return [a.text.trim().slice(0,80),ni?ni+' Bild(er)':'',nd?nd+' Messwert-Datei(en)':''].filter(Boolean).join(' · ')||'—'}
 function renderList(){if(!S.points.length)return;
-  $('plist').innerHTML=S.points.map((p,i)=>`<li${isDel(p)?' class="del"':''}><button data-i="${i}"${i===S.idx?' aria-current="step"':''}><span class="dot${isDone(p)?' ok':''}"></span><span><b>${esc(p.label)}</b><br><span class="s">${isDel(p)?'Kapitel entfernt':esc(summary(p))}</span></span><span class="mut">${i+1}</span></button></li>`).join('');
+  $('plist').innerHTML=S.points.map((p,i)=>`<li${isDel(p)?' class="del"':''}><button data-i="${i}"${i===S.idx?' aria-current="step"':''}><span class="dot${isBad(p)?' bad':isDone(p)?' ok':''}"></span><span><b>${esc(p.label)}</b><br><span class="s">${isDel(p)?'Kapitel entfernt':esc(summary(p))}</span></span><span class="mut">${i+1}</span></button></li>`).join('');
   $('chapList').innerHTML=(S.chaps||[]).map((c,i)=>{const d=(S.del||[]).includes(c);return`<li${d?' class="del"':''}><span><span class="mut">${i+1}</span> ${esc(c)}</span><button class="${d?'':'ghost'}" data-chap="${i}">${d?'Wiederherstellen':'Entfernen'}</button></li>`}).join('');
   const open=S.points.filter(isOpen);
   $('outSum').innerHTML=open.length>12?`<p>${open.length} Punkte sind noch leer. Leere Punkte bleiben im Dokument unverändert.</p><button class="sm" data-i="${S.points.indexOf(open[0])}">Zum ersten offenen Punkt</button>`:open.length?`<p>${open.length===1?'Ein Punkt ist':open.length+' Punkte sind'} noch leer. Leere Punkte bleiben im Dokument unverändert.</p><div class="openl">${open.map(p=>`<button class="sm" data-i="${S.points.indexOf(p)}">${esc(p.label)}</button>`).join('')}</div>`:`<p>Alle ${S.points.length} Punkte sind ausgefüllt.</p>`}
@@ -748,7 +797,7 @@ $('plist').onclick=e=>{const b=e.target.closest('[data-i]');if(b)go(+b.dataset.i
 $('chapList').onclick=e=>{const b=e.target.closest('[data-chap]');if(!b)return;const c=S.chaps[+b.dataset.chap];setChap(c,!(S.del||[]).includes(c),false)};
 $('delNote').onclick=e=>{if(e.target.id==='bUndel')setChap(cur().chap,false,false)};
 // Punkte-Leiste (Chips) zum schnellen Springen
-function renderChips(){const box=$('chips');if(!box||!S.points.length)return;box.innerHTML=S.points.map((p,i)=>`<button data-i="${i}" class="chip${isDone(p)?' ok':''}${isDel(p)?' del':''}"${i===S.idx?' aria-current="step"':''} title="${esc(p.label)}">${i+1}</button>`).join('');
+function renderChips(){const box=$('chips');if(!box||!S.points.length)return;box.innerHTML=S.points.map((p,i)=>`<button data-i="${i}" class="chip${isBad(p)?' bad':isDone(p)?' ok':''}${isDel(p)?' del':''}"${i===S.idx?' aria-current="step"':''} title="${esc(p.label)}">${i+1}</button>`).join('');
   const c=box.querySelector('[aria-current]');if(c){const l=c.offsetLeft-box.clientWidth/2+c.clientWidth/2;box.scrollTo({left:l,behavior:'smooth'})}}
 $('chips').onclick=e=>{const b=e.target.closest('[data-i]');if(b)go(+b.dataset.i)};
 // Formular & Auftrag: eingeklappt, sobald alles gewählt ist
@@ -1031,7 +1080,7 @@ const saveW=()=>{if(!KEY||!W_)return;const o=JSON.parse(JSON.stringify(W_));queu
 const docBytes=async id=>(id&&await getB('dt:'+id))||await getB('tpl');
 const tripName=t=>{const n=safeName(t.name);if(n)return n;const e=tripEins(t).map(id=>ZT.ein(id)),k=[...new Set(e.map(x=>(ZT.src(x).firma||x.name).split(/\s+/).slice(0,2).join(' ')))];return safeName([t.docs.some(d=>d.kind==='bereit')?'Bereitschaft':'Auftrag',...e.map(x=>x.nr).filter(Boolean).slice(0,3),...k.slice(0,2)].join(' ')+(e.length?'':' '+today()))};
 const tripEins=t=>[...new Set(t.docs.map(d=>d.eid).filter(Boolean))].filter(id=>ZT&&ZT.ein(id));
-function syncDoc(){const d=docIdx();if(!d)return;const act=S.points.filter(q=>!isDel(q)&&(!q.opt||isDone(q)));const fz=t=>S.points.filter(p=>p.type===t).length?S.points.filter(p=>p.type===t).reduce((a,p)=>a+((S.ans[p.id]||{}).files||[]).length,0):null;const n={pics:fz('img'),mess:S.points.some(p=>p.type==='mess')?S.points.filter(p=>p.type==='mess'&&isDone(p)).length:null,kind:S.job.kind,eid:S.eid,lang:S.lang,tpl:!!S.tplName,n:act.length,d:act.filter(isDone).length,name:S.job.name};
+function syncDoc(){const d=docIdx();if(!d)return;const act=S.points.filter(q=>!isDel(q)&&(!q.opt||isDone(q)));const fz=t=>S.points.filter(p=>p.type===t).length?S.points.filter(p=>p.type===t).reduce((a,p)=>a+((S.ans[p.id]||{}).files||[]).length,0):null;const n={bad:S.points.filter(p=>!isDel(p)&&isBad(p)).length,pics:fz('img'),mess:S.points.some(p=>p.type==='mess')?S.points.filter(p=>p.type==='mess'&&isDone(p)).length:null,kind:S.job.kind,eid:S.eid,lang:S.lang,tpl:!!S.tplName,n:act.length,d:act.filter(isDone).length,name:S.job.name};
   if(Object.keys(n).some(k=>d[k]!==n[k])){Object.assign(d,n);saveW();renderTrip()}}
 async function loadTrips(){W_=await getJ('wsp');LIB={items:{},profil:null,...(await getJ('lib')||{})};
   if(!W_){const t=mkTrip();W_={v:1,act:t.id,list:[t],anl:{}};
@@ -1129,13 +1178,14 @@ function missing(){const t=trip(),L=[],many=t.docs.length>1;
     if(d.kind!=='bereit'){if(!e||!Object.keys(e.fields).length)add('Stundennachweis fehlt','fill');else{if(!e.pdf)add('PDF des Stundennachweises fehlt, es gibt nur die XFDF','fill');
         if(!Object.keys(e.days).length)add('Im Stundennachweis sind keine Zeiten eingetragen','time');else{if(ZT.laeuft(e))add('Die Stempeluhr läuft noch','time');else if(!e.fin)add('Deine Unterschrift im Stundennachweis fehlt','time');if(ZT.scDue(e))add('Sicherheitscheck ist noch offen','time')}}
       if(d.pics===0)add('Keine Bilder hinzugefügt','fill');if(d.mess===0)add('Keine Messwerte hinzugefügt','fill')}
+    if(d.bad)add(d.bad===1?'1 Datum oder eine Uhrzeit ist falsch geschrieben':d.bad+' Punkte mit falschem Datum oder falscher Uhrzeit','bad');
     const o=(d.n||0)-(d.d||0);if(o>0)add(o===1?'1 Punkt ist noch leer':o+' Punkte sind noch leer','fill')}
   return L}
 // true = speichern, sonst zurück oder direkt zur fehlenden Stelle
 async function checkSave(){syncDoc();const L=missing();if(!L.length)return true;
   const v=await ask('Bist du sicher? Es fehlt noch etwas','<p class="mut">Tippe auf einen Punkt, um ihn zu ergänzen.</p><div class="dl">'+L.map(([x],i)=>`<button data-v="${i}"><span>${esc(x)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`).join('')+'</div>',[['x','Zurück','pri'],['ok','Trotzdem speichern']]);
   if(v==='ok')return true;const m=L[+v];if(v==null||v==='x'||!m)return false;if(m[2]&&m[2]!==S.did)await openDoc(m[2]);
-  if(m[1]==='time'&&S.eid)ZT.setAct(S.eid);if(m[1]!=='fill'){view(m[1]);return false}
+  if(m[1]==='time'&&S.eid)ZT.setAct(S.eid);if(m[1]==='bad'){const j=S.points.findIndex(p=>!isDel(p)&&isBad(p));if(j>=0)go(j);return false}if(m[1]!=='fill'){view(m[1]);return false}
   const want=/Bilder/.test(m[0])?'img':/Messwerte/.test(m[0])?'mess':'';if(/Stundennachweis|Vorlage/.test(m[0])){ctxOpen=true;renderCtx();reveal($('ctx'))}else{const j=want?S.points.findIndex(p=>p.type===want):openFrom(0);if(j>=0)go(j);else view('fill')}return false}
 const KBTN=[['ibn','IBN','Inbetriebnahme'],['service','Service','Serviceauftrag'],['wartung','Wartung','Checkliste'],['bereit','Bereitschaft','Rufbereitschaft']];
 function renderTrip(){const t=trip();if(!t)return;const n=t.docs.length,ask=!n||add;
@@ -1184,6 +1234,8 @@ async function bereitPdf(){const L=PDFLib,b=await libGet('bereit_pdf');if(!b){co
 // ---------- Einstellungen ----------
 $('sSpeak').onchange=e=>{S.set.speak=e.target.checked;saveMeta()};
 $('sNorm').onchange=e=>{S.set.norm=e.target.checked;saveMeta()};
+$('sKorr').onchange=e=>{S.set.korr=e.target.checked;kLast=null;saveMeta();renderKorr();loadKorr()};
+$('bOwn').onclick=()=>{W_.own=[];KO.setOwn([]);saveW();renderAll()};
 $('sRec').onchange=e=>{S.set.rec=e.target.checked;if(!e.target.checked)stopRec();saveMeta();renderStep()};
 $('bPw').onclick=()=>{$('pwBox').innerHTML=`<div class="card" style="margin-top:10px"><label for="np1">Neues Passwort</label><input id="np1" type="password" autocomplete="new-password"><label for="np2" style="margin-top:8px">Wiederholen</label><input id="np2" type="password" autocomplete="new-password"><div class="row" style="margin-top:10px"><button class="pri" id="npOk">Ändern</button><button id="npNo">Abbrechen</button></div></div>`;
   $('npNo').onclick=()=>$('pwBox').innerHTML='';
@@ -1194,7 +1246,7 @@ $('bPw').onclick=()=>{$('pwBox').innerHTML=`<div class="card" style="margin-top:
 $('bWipe').onclick=()=>{$('pwBox').innerHTML='<div class="card" style="margin-top:10px"><b>Wirklich alles löschen?</b> Alle Aufträge, Vorlagen, Bilder, Messwerte, Belege, Arbeitszeiten und das Passwort werden von diesem Gerät entfernt.<div class="row" style="margin-top:10px"><button class="pri" id="wYes">Alles löschen</button><button id="wNo">Abbrechen</button></div></div>';
   $('wNo').onclick=()=>$('pwBox').innerHTML='';$('wYes').onclick=async()=>{clearTimeout(mt);await saveQ;await kclear();if(window.IMSWhisper)await IMSWhisper.wipe();showLock('Alles gelöscht.')}};
 
-function renderAll(){if(WH){$('sWh').checked=!!S.set.wh;$('sWhSmall').checked=!!S.set.whSmall}$('sNorm').checked=S.set.norm!==false;$('sSpeak').checked=S.set.speak;$('sRec').checked=S.set.rec;if(!W_)return;syncDoc();renderTrip();renderStep();renderList();renderJob();if(ZT)ZT.render();if(RK)RK.render();renderOut();renderLib();schedPrev()}
+function renderAll(){if(WH){$('sWh').checked=!!S.set.wh;$('sWhSmall').checked=!!S.set.whSmall}$('sNorm').checked=S.set.norm!==false;$('sKorr').checked=S.set.korr!==false;{const n=(W_&&W_.own||[]).length;$('bOwn').hidden=!n;$('bOwn').textContent=n+(n===1?' eigenes Wort':' eigene Wörter')+' vergessen'}$('sSpeak').checked=S.set.speak;$('sRec').checked=S.set.rec;if(!W_)return;syncDoc();renderTrip();renderStep();renderList();renderJob();if(ZT)ZT.render();if(RK)RK.render();renderOut();renderLib();schedPrev()}
 if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{};
 // Sperre, wenn die App länger als 2 Minuten im Hintergrund war
 let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();try{speechSynthesis.cancel()}catch(e){}stopRec();if(KEY){clearTimeout(mt);const snap=snapS();queue(()=>putJ('meta',snap))}}
