@@ -828,10 +828,15 @@ async function docxToPdf(xml,z,rels){
 // ---------- Ordner / ZIP erzeugen ----------
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function anchorSave(name,blob){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
-function download(name,blob){let file=null;try{file=new File([blob],name,{type:blob.type||'application/octet-stream'})}catch(e){}
-  if(isIOS&&file&&navigator.canShare&&navigator.canShare({files:[file]})){showSave(file);return}anchorSave(name,blob)}
-function showSave(file){const bar=$('saveBar');bar.hidden=false;$('saveName').textContent=file.name;
-  $('saveGo').onclick=async()=>{try{await navigator.share({files:[file],title:file.name});bar.hidden=true}catch(e){if(e.name!=='AbortError'){anchorSave(file.name,file);bar.hidden=true}}};
+function download(name,blob){return downloadAll([[name,blob]])}
+// Eine oder mehrere Dateien speichern. Am iPhone gemeinsam über „Teilen“; nimmt iOS sie nicht zusammen an, nacheinander.
+function downloadAll(list){let fs=null;try{fs=list.map(([n,b])=>new File([b],n,{type:b.type||'application/octet-stream'}))}catch(e){}
+  const can=f=>{try{return!!(navigator.canShare&&navigator.canShare({files:f}))}catch(e){return false}};
+  if(isIOS&&fs){if(can(fs)){showSave([fs]);return}if(fs.length>1){showSave(fs.map(f=>[f]));return}}
+  list.forEach(([n,b],i)=>setTimeout(()=>anchorSave(n,b),i*600))}
+function showSave(steps){const bar=$('saveBar'),fs=steps[0],next=()=>{if(steps.length>1)showSave(steps.slice(1));else bar.hidden=true};bar.hidden=false;$('saveName').textContent=(fs.length>1?fs.map(f=>f.name.split('.').pop().toUpperCase()).join(' und '):fs[0].name)+(steps.length>1?' (danach noch '+(steps.length-1)+')':'');
+  const plain=()=>{fs.forEach((f,i)=>setTimeout(()=>anchorSave(f.name,f),i*600));next()};
+  $('saveGo').onclick=async()=>{if(!navigator.canShare||!navigator.canShare({files:fs})){plain();return}try{await navigator.share({files:fs});next()}catch(e){if(e.name!=='AbortError')plain()}};
   $('saveX').onclick=()=>{bar.hidden=true}}
 const extOf=n=>(n.match(/\.[^.]+$/)||[''])[0];
 const csvOf=rows=>te.encode('\uFEFF'+rows.map(r=>r.map(c=>/[;"\n]/.test(c)?'"'+String(c).replace(/"/g,'""')+'"':c).join(';')).join('\r\n'));
@@ -890,6 +895,6 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   setInterval(()=>reg.update().catch(()=>{}),6*3600*1000)}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(window.__updReq){window.__updReq=false;location.reload()}})}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-if(ZT)ZT.attach({getJ,putJ,getB,putB,kdel,queue,S:()=>S,A,saveMeta,renderAll,download,safeName,loadTpl,view});
+if(ZT)ZT.attach({getJ,putJ,getB,putB,kdel,queue,S:()=>S,A,saveMeta,renderAll,download,downloadAll,safeName,loadTpl,view});
 showLock();
 }

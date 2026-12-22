@@ -233,7 +233,7 @@ body.sheet .view[data-view=doc] .mut{display:none}body.sheet #docSheet .mut{disp
 #zPause[aria-pressed=true]{background:var(--pulse);color:var(--night);border-color:var(--pulse)}
 .zl{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:6px;font-size:13px}
 .zl button.ghost{border:0;color:var(--mut);min-height:30px;padding:0 4px}
-.scok{display:flex;gap:10px;align-items:center;justify-content:space-between}.scok>span{flex:1}.scok b{display:block;font-size:14px;color:var(--ok)}
+.scok{display:flex;gap:10px;align-items:center;justify-content:space-between}.scok[hidden]{display:none}.scok>span{flex:1}.scok b{display:block;font-size:14px;color:var(--ok)}
 .fl{list-style:none;padding:0;margin:8px 0 0}
 .fl li{display:flex;gap:10px;justify-content:space-between;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--mut)}
 .fl b{flex:none;font-weight:600}.fl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -403,8 +403,9 @@ progress{accent-color:var(--acc)}
   <div id="zPaneE"><div id="zSheet" hidden>
     <div class="mut" id="zSum" style="font-size:14px"></div>
     <ul class="zd" id="zDays"></ul>
+    <div class="scok" id="zFin" hidden style="margin-top:8px"></div>
     <div class="msg" id="zWarn" role="status"></div>
-    <div class="acts"><button id="zX">XFDF speichern</button><button id="zP">PDF-Kopie</button><button id="zAdd" class="ghost">Nachtragen</button></div>
+    <div class="acts"><button id="zX" class="pri">XFDF + PDF speichern</button><button id="zAdd" class="ghost">Nachtragen</button></div>
     <p class="mut" id="zHow" style="margin:8px 0 0"></p>
   </div></div>
   <div id="zPaneM" hidden>
@@ -465,7 +466,7 @@ progress{accent-color:var(--acc)}
 <script src="jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG"></script>
 <script src="pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"></script>
 <script src="whisper.js" integrity="sha384-oGwYoktw+Jx/++8TYSCw8tddPFXFssy6KGuc58Y06DWuHX3BsQqS9BwL1U2V9oFS"></script>
-<script src="zeit.js" integrity="sha384-4xDyp3aW6xiCAjXP4+qAo3puxpDTwS3FHm/AWetLV/Wre9ENCvsroonZE4D0JvuU"></script>
-<script src="app.js" integrity="sha384-wof/Po71ufxYn8AF5Y0qAsFq9PlvAC9+7oqx6MGqnJtaruZj1+lzLjNKIgKtDFnL"></script>
+<script src="zeit.js" integrity="sha384-NtNkyFl8GJYZS+j+aeVvykH+GS2iXvZ7Rh/CozpH/rvrFzE7dHEaFNvmtzgXZm6d"></script>
+<script src="app.js" integrity="sha384-nLvcI0eosp8XAaaVcROTSMbayzZNHTEfG9DNpyw6sDVDzk3gR/mF1PVox3OAa6+w"></script>
 </body>
 </html>
