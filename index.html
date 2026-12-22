@@ -75,7 +75,7 @@ body:not(.locked) #lock{display:none}
 .iconbtn{width:36px;min-height:36px;padding:0;border-radius:50%}
 .app{max-width:720px;margin:0 auto;padding:8px max(10px,env(safe-area-inset-right)) calc(var(--tab) + 18px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
 .view{display:none}
-body[data-view=fill] .view[data-view=fill],body[data-view=doc] .view[data-view=doc],body[data-view=list] .view[data-view=list],body[data-view=out] .view[data-view=out],body[data-view=time] .view[data-view=time],body[data-view=set] .view[data-view=set],body[data-view=rk] .view[data-view=rk]{display:block}
+body[data-view=fill] .view[data-view=fill],body[data-view=akte] .view[data-view=akte],body[data-view=doc] .view[data-view=doc],body[data-view=list] .view[data-view=list],body[data-view=out] .view[data-view=out],body[data-view=time] .view[data-view=time],body[data-view=set] .view[data-view=set],body[data-view=rk] .view[data-view=rk]{display:block}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;justify-content:space-around;padding:4px max(6px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));background:var(--card);border-top:1px solid var(--line)}
 .tabbar button{flex:1;flex-direction:column;gap:1px;min-height:46px;padding:2px;border:0;background:transparent;font-size:11px;font-weight:600;color:var(--mut);border-radius:12px;position:relative}
 .tabbar button[aria-current=page]{color:var(--acc)}
@@ -293,6 +293,20 @@ textarea.bad,textarea.bad:focus,input.bad,input.bad:focus{border-color:var(--bad
 .askl{margin-top:12px}.askl .yn{margin-bottom:0}
 .docs[hidden]{display:none}.panel .doc[aria-pressed=true]{background:var(--ink);color:var(--night)}.doc i.live{width:9px;height:9px;border-radius:50%;background:var(--pulse);opacity:1}.panel .doc[aria-pressed=true] i.live{background:var(--ok)}
 #ctx.aus{display:none}.slot{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px}.slot.ok{border-color:var(--go)}.slot .drop{margin-top:8px}.sle{margin-top:6px}.sle b,.sle small{display:block;overflow-wrap:anywhere}.sle small{color:var(--mut);font-size:13px}.slk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.slk.two{grid-template-columns:1fr 1fr}.slk button{min-width:0;padding-left:4px;padding-right:4px}
+/* 2.6 */
+:root{--k-see:light-dark(#d6e6ec,#0a1b22);--k-land:light-dark(#fbfcfa,#1c3540);--k-war:light-dark(#ffe39a,#6b5310);--k-rand:light-dark(#b4c6cd,#33525f);--k-txt:light-dark(#29434e,#c4d6dc);--k-pin:light-dark(#c8371b,#ff6a4d)}
+.kwrap{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line)}#akMap{display:block;width:100%;height:min(46vh,420px);touch-action:none;cursor:grab}.kz{position:absolute;right:8px;top:8px;display:grid;gap:6px}.kz button{width:40px;min-height:40px;padding:0;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.kst{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-top:10px}.kst b{display:block;font-size:22px;line-height:1.1}.kst span{font-size:12.5px;color:var(--mut)}.kq{font-size:11px;margin:8px 0 0}
+.kbtn{width:100%;justify-content:flex-start;gap:12px;text-align:left;border:0;min-height:64px;padding:12px}.kbtn svg{width:28px;height:28px;color:var(--acc)}.kbtn small{display:block;font-weight:500;color:var(--mut);font-size:13px}.kbtn+details.card{margin-top:8px}
+.stp{padding:2px 0 14px;border-bottom:1px solid var(--line);margin-bottom:14px}.stp h2{display:flex;align-items:center;gap:10px}.stp h2 i{font:700 15px/28px system-ui,sans-serif;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);text-align:center;flex:none}.stp:not(.zu) .sph{display:none}.stp.zu h2 i{background:var(--line);color:var(--ink)}.stp.zu .osend,.stp.zu #outHow{display:none}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mut);margin:4px 0 8px}.leg span{display:inline-flex;align-items:center;gap:5px}.leg svg,.mb svg{width:18px;height:18px;stroke-width:2.4}.mb:not(.two) button{flex-direction:column;gap:1px;font-size:10.5px;min-height:48px}.mb .k0 svg,.leg .i0{color:var(--ok)}.mb .k1 svg,.leg .i1{color:var(--bad)}.mb .k2 svg,.leg .i2{color:light-dark(#a86a00,#ffc21a)}.mb button[aria-pressed=true] svg{color:inherit}
+html.gross .app,html.gross .tabbar,html.gross #dlgIn,html.gross #fuIn,html.gross #fuB{zoom:1.16}html.gross button:not(.iconbtn):not(.x){min-height:48px}html.gross button.sm{min-height:44px;font-size:15px}html.gross{--tab:72px}html.gross .grp button{font-size:12px}
+.akd dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 10px}.akd dt{color:var(--mut)}.akd dd{margin:0;overflow-wrap:anywhere}.akd .bes{border-top:1px solid var(--line);padding:9px 0}.akd .bes b{display:block}
+.tl{position:sticky;top:-14px;background:var(--bg);display:flex;gap:6px;flex-wrap:wrap;padding:8px 0;z-index:2}.tl button{flex:1 1 64px}.tl .fa{flex:0 0 44px;padding:0}.tl .fa i{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}#mkC{touch-action:none;max-width:100%!important}
+@media (min-width:900px) and (min-height:560px){.app,.appbar>div{max-width:1240px}.view:not([data-view=fill]):not([data-view=doc]):not([data-view=list]):not([data-view=akte]){max-width:760px;margin:0 auto}body[data-view=akte] .view[data-view=akte]{max-width:none;display:grid;grid-template-columns:3fr 2fr;gap:12px;align-items:start}body[data-view=akte] .view[data-view=akte] section{margin:0}#akMap{height:min(68vh,720px)}
+ body:not(.schreib) .view[data-view=fill]{max-width:760px;margin:0 auto}body.schreib[data-view=fill] .app{display:grid;grid-template-columns:minmax(240px,300px) minmax(0,1fr);gap:14px;align-items:start}body.schreib[data-view=fill] .view[data-view=list]{display:block;order:-1;max-height:calc(100dvh - 150px);overflow:auto;position:sticky;top:70px}
+ body.schreib[data-view=fill] .view[data-view=list] .card+.card{display:none}}
+@media (min-width:1150px) and (min-height:560px){body.schreib[data-view=fill] .app{grid-template-columns:minmax(230px,270px) minmax(0,1fr) minmax(0,1.05fr)}body.schreib[data-view=fill] .view[data-view=doc]{display:block;position:sticky;top:70px}body.schreib[data-view=fill] #toDoc,body.schreib[data-view=fill] #docBack{display:none}}
 /* Übersicht und Schreibseite */
 body.schreib .view[data-view=fill]>section:not(#secStep){display:none!important}body:not(.schreib) .view[data-view=fill]>#secStep{display:none}
 .appbar{border-bottom:4px solid var(--an,transparent)}#bCam{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;margin:0;flex:none}body.has .appbar img{display:none}#outPrev{display:grid;grid-template-columns:1fr 1fr;gap:8px}#outPrev button{min-width:0;min-height:44px}#bCam input,.lkb input{position:absolute;inset:0;opacity:0;font-size:0}
@@ -368,6 +382,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <div class="view" data-view="fill">
 <section class="card" id="meCard" hidden><h2>Zuerst deine Angaben</h2><p class="mut">Trag einmal deinen Namen ein. Die App stempelt damit Sicherheitscheck und Arbeitsnachweis.</p><button class="pri" id="meGo" style="width:100%">Name eintragen</button></section>
 <section class="card nx" id="nxCard" hidden></section>
+<section class="card" id="kalCard" hidden></section>
 <section class="card" id="bakNote" hidden></section>
 <section id="tripCard" class="card">
   <div class="mh"><div id="tripT"></div><button id="tripMenu" class="ghost sm">Aufträge</button></div>
@@ -467,16 +482,17 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 
 <div class="view" data-view="out">
 <section id="secOut" class="card" hidden>
-  <h2>Prüfen und speichern</h2>
+  <div class="stp"><h2><i>1</i>Prüfen</h2>
   <ul class="fl" id="outDocs" style="margin-bottom:10px"></ul>
   <div id="outSum"></div>
+  <h3 class="oh">Ansehen</h3><div class="row" id="outPrev"></div>
   <label class="okbox"><input type="checkbox" id="okChk"><span>Ich habe alle Punkte geprüft und gebe das Formular frei.</span></label>
-  <h3 class="oh">Vorschau</h3><div class="row" id="outPrev"></div>
-  <h3 class="oh">Speichern und senden</h3>
+  </div>
+  <div class="stp" id="st2"><h2><i>2</i>Speichern</h2><p class="mut sph">Zuerst oben den Haken setzen.</p>
   <div class="row"><button class="pri" id="bMake" disabled>Auftragsordner speichern</button></div>
-  <div id="outSend" class="osend"></div>
-  <div class="row"><button id="bDoc" class="ghost sm" disabled>Nur Word-Datei</button></div>
-  <p class="mut" id="outHow"></p>
+  <div class="row" style="margin-top:8px"><button id="bDoc" class="ghost sm" disabled>Nur Word-Datei</button></div>
+  <p class="mut" id="outHow"></p></div>
+  <div class="stp" id="st3"><h2><i>3</i>Senden</h2><p class="mut sph">Zuerst oben den Haken setzen.</p><div id="outSend" class="osend"></div></div>
   <div class="msg" id="outMsg" role="status"></div>
   <div id="doneBox"></div>
   <div class="row" style="margin-top:14px"><button class="ghost sm" id="bNew">Neuer Auftrag</button></div>
@@ -532,9 +548,25 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 </details></section>
 </div>
 
+<div class="view" data-view="akte">
+<section class="card">
+  <div class="dochead"><button id="akBack" class="ghost sm">‹ Zurück</button><h2>Anlagen und Weltkarte</h2><span></span></div>
+  <div class="kwrap"><canvas id="akMap" role="img" aria-label="Weltkarte mit deinen Einsätzen"></canvas><div class="kz"><button id="kPlus" aria-label="Vergrößern">＋</button><button id="kMin" aria-label="Verkleinern">－</button><button id="kAll" aria-label="Alle zeigen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div></div>
+  <div class="kst" id="akStat"></div>
+  <p class="mut kq">Karte: Natural Earth. Orte: GeoNames, CC BY 4.0. Liegt in der App, funktioniert offline.</p>
+</section>
+<section class="card">
+  <input id="akS" type="search" placeholder="Kunde, Ort oder Anlage suchen" aria-label="Suchen">
+  <ul class="plist" id="akL"></ul>
+  <div class="row" style="margin-top:10px"><button id="akNeu" style="flex:1 1 150px">Früheren Einsatz eintragen</button><button id="akCsv" class="ghost" style="flex:1 1 150px">Alle Standorte speichern (Excel)</button></div>
+  <div class="msg" id="akM" role="status"></div>
+</section>
+</div>
+
 <div class="view" data-view="rk"><div id="rkBox"></div></div>
 
 <div class="view" data-view="set">
+<button class="card kbtn" id="akGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg><span><b>Anlagen und Weltkarte</b><small>Besuche, Standorte, Messverlauf, Kalibrierung</small></span></button>
 <details class="card fold" id="secMe"><summary>Meine Angaben</summary>
   <p class="mut">Damit stempelst du Sicherheitscheck und Arbeitsnachweis. Name und Personalnummer stehen auch in Bericht, Bereitschaft und Reisekosten.</p>
   <div class="rf">
@@ -554,6 +586,10 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
   <ul class="fl" id="libList"></ul>
   <label class="drop" style="margin-top:10px">Vorlagenpaket oder Bericht laden<input type="file" id="libFile"></label>
   <div class="msg" id="libMsg" role="status"></div>
+</details>
+<details class="card fold" id="secAnz"><summary>Anzeige</summary>
+  <div class="seg" id="thSeg" role="group" aria-label="Farben" style="margin-top:0"><button data-th="auto">Automatisch</button><button data-th="light">Hell</button><button data-th="dark">Dunkel</button></div>
+  <label class="chk"><input type="checkbox" id="sGross"><span>Große Knöpfe und Schrift<span class="mut">Leichter zu treffen, zum Beispiel mit Handschuhen.</span></span></label>
 </details>
 <details class="card fold" id="secBau"><summary>Textbausteine</summary><p class="mut">Sätze, die du oft brauchst. Beim Ausfüllen fügst du sie über „Text einfügen“ ein.</p><ul class="xl" id="bauL"></ul><textarea id="bauT" aria-label="Neuer Textbaustein" placeholder="Neuer Satz" style="min-height:64px"></textarea><button id="bauA" style="margin-top:8px">Baustein speichern</button></details>
 <details class="card fold" id="secBak"><summary>Sicherungskopie</summary>
@@ -602,10 +638,11 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <script src="jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG"></script>
 <script src="pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"></script>
 <script src="whisper.js" integrity="sha384-oGwYoktw+Jx/++8TYSCw8tddPFXFssy6KGuc58Y06DWuHX3BsQqS9BwL1U2V9oFS"></script>
-<script src="zeit.js" integrity="sha384-FB2nWmaMZMBTlaWRnmaws/bcW9UwFVHdeny1sWvSY28HNaHAeRvy0vbOkU1v4nGd"></script>
+<script src="zeit.js" integrity="sha384-uXBAHnQOF4MLmb8jIAqn9YNj0AzBWbEhUhqciyg+9LhD8N//pik6xqUEIQPY7pXK"></script>
 <script src="reise.js" integrity="sha384-Jj21oy1RN5p/Qc29BUO0TokTNsjsXyEoeS3bvavC3HbJc2f0E4kQgbKllJez8B+c"></script>
 <script src="korrektur.js" integrity="sha384-eEqPVJwUV6/vjcnPfQzsTbEBNQMKOQFTLUIhHwuFb1uYh7rSb0iKi3eKzBCOEQAM"></script>
+<script src="karte.js" integrity="sha384-YH+4BhFG5Gi/IAYkJER0ZU/FeSs91PAa4Yvj0D4YeT4n899feSvcnWcdGWFAk3QL"></script>
 <script src="analyse.js" integrity="sha384-0kxioNONV8IIlN0D7R360Vpguhle9/kAMjSR0uWuSI0YoYr9hMA3CG8ROPxXqTyE"></script>
-<script src="app.js" integrity="sha384-0ViOt9UuAt5Z70FlGKcEf/SycTiL9ch4gZz78m+23LU261p9pHIrAwBRcwvsRDQQ"></script>
+<script src="app.js" integrity="sha384-UGaUkPir3OMJI917Pd4j7+qgAUSBxX/Xby8eaNFzeHHgyC2Qup2eNqRPQiEp1jqL"></script>
 </body>
 </html>

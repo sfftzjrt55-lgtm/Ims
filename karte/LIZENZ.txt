@@ -1,0 +1,2 @@
+welt.json: Natural Earth, gemeinfrei (public domain), aufbereitet durch world-atlas 2.0.2 von Michael Bostock (ISC-Lizenz).
+orte.txt: Ortsnamen und Koordinaten von GeoNames (https://www.geonames.org), Lizenz CC BY 4.0, über das npm-Paket all-the-cities 3.1.0 (MIT). Gekürzt auf Name und Koordinaten, Orte unter 5000 Einwohnern nur für Mitteleuropa.

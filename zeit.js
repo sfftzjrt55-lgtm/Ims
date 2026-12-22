@@ -54,7 +54,7 @@ const fresh=()=>({v:7,act:null,list:[],map:{},round:0});
 const save=()=>{const snap=JSON.parse(JSON.stringify(Z));H.queue(()=>H.putJ('zeit',snap))};
 // Gelöschte Arbeitsnachweise bleiben nur mit ihren Tagen für die Monatsübersicht erhalten (arch)
 const alle=id=>Z&&Z.list.find(e=>e.id===id)||null,ein=id=>{const e=alle(id);return e&&!e.arch?e:null},aktiv=()=>Z?Z.list.filter(e=>!e.arch):[];
-function archive(id){const e=ein(id);if(!e)return;H.queue(()=>H.kdel('zp:'+id));
+function archive(id){const e=ein(id);if(!e)return;H.akSync();H.queue(()=>H.kdel('zp:'+id));
   if(!Object.keys(e.days).length)Z.list=Z.list.filter(q=>q!==e);else{e.arch=true;e.pdf=null;e.href='';e.fields=Object.fromEntries(Object.entries(e.fields).filter(([k])=>/^(ANLFIRMA|ANLSTRASSE|ANLPLZORT|ANLLAND|SESERVICEEINSATZ)$/.test(k)));delete e.sc;delete e.fin}
   if(Z.act===id)Z.act=aktiv()[0]&&aktiv()[0].id||null;save();render()}
 const act=()=>Z?ein(Z.act):null;
@@ -128,6 +128,7 @@ function cityLand(t){if(!CI)CI=CITY.split('\n').flatMap(l=>{const[c,o]=l.split('
 // Landesname auf Deutsch, auch aus Kürzel oder englischer Schreibweise
 const LAND={D:'Deutschland',DE:'Deutschland',A:'Österreich',AT:'Österreich',CH:'Schweiz',F:'Frankreich',FR:'Frankreich',B:'Belgien',BE:'Belgien',NL:'Niederlande',L:'Luxemburg',LU:'Luxemburg',I:'Italien',IT:'Italien',E:'Spanien',ES:'Spanien',P:'Portugal',PT:'Portugal',GB:'Großbritannien',UK:'Großbritannien',IE:'Irland',S:'Schweden',SE:'Schweden',FI:'Finnland',FIN:'Finnland',N:'Norwegen',NO:'Norwegen',DK:'Dänemark',PL:'Polen',CZ:'Tschechien',SK:'Slowakei',H:'Ungarn',HU:'Ungarn',SI:'Slowenien',SLO:'Slowenien',HR:'Kroatien',RS:'Serbien',BA:'Bosnien und Herzegowina',MK:'Nordmazedonien',RO:'Rumänien',BG:'Bulgarien',GR:'Griechenland',TR:'Türkei',UA:'Ukraine',US:'USA',USA:'USA',CA:'Kanada',MX:'Mexiko',BR:'Brasilien',AR:'Argentinien',IN:'Indien',IND:'Indien',CN:'China',TW:'Taiwan',KR:'Südkorea',JP:'Japan',J:'Japan',VN:'Vietnam',TH:'Thailand',MY:'Malaysia',ID:'Indonesien',AU:'Australien',ZA:'Südafrika',EG:'Ägypten',DZ:'Algerien',SA:'Saudi-Arabien',AE:'Vereinigte Arabische Emirate',BH:'Bahrain',OM:'Oman',QA:'Katar',IR:'Iran',
   GERMANY:'Deutschland',GER:'Deutschland',AUSTRIA:'Österreich',SWITZERLAND:'Schweiz',FRANCE:'Frankreich',BELGIUM:'Belgien',NETHERLANDS:'Niederlande','THE NETHERLANDS':'Niederlande',LUXEMBOURG:'Luxemburg',ITALY:'Italien',SPAIN:'Spanien','UNITED KINGDOM':'Großbritannien','GREAT BRITAIN':'Großbritannien',ENGLAND:'Großbritannien',IRELAND:'Irland',SWEDEN:'Schweden',FINLAND:'Finnland',NORWAY:'Norwegen',DENMARK:'Dänemark',POLAND:'Polen','CZECH REPUBLIC':'Tschechien',CZECHIA:'Tschechien',SLOVAKIA:'Slowakei',HUNGARY:'Ungarn',SLOVENIA:'Slowenien',CROATIA:'Kroatien',SERBIA:'Serbien',ROMANIA:'Rumänien',BULGARIA:'Bulgarien',GREECE:'Griechenland',TURKEY:'Türkei','TÜRKIYE':'Türkei',CANADA:'Kanada',MEXICO:'Mexiko',BRAZIL:'Brasilien',ARGENTINA:'Argentinien',INDIA:'Indien','SOUTH KOREA':'Südkorea',KOREA:'Südkorea',INDONESIA:'Indonesien',AUSTRALIA:'Australien','SOUTH AFRICA':'Südafrika',EGYPT:'Ägypten',ALGERIA:'Algerien','SAUDI ARABIA':'Saudi-Arabien','UNITED ARAB EMIRATES':'Vereinigte Arabische Emirate',QATAR:'Katar'};
+const landCode=n=>{const t=landName(n);return Object.keys(LAND).find(k=>k.length===2&&k!=='UK'&&LAND[k]===t)||''};
 const landName=n=>{n=String(n||'').trim();if(/^ausland$/i.test(n))return'';return LAND[n.toUpperCase()]||n}
 
 // ---------- Sicherheitscheck (Seite 3) ----------
@@ -316,13 +317,15 @@ async function importFiles(files){const msg=$('zMsg');if(!await H.vorLaden([...f
       else throw new Error('„'+f.name+'“ ist weder XFDF noch PDF.')}
     // Schon ausgefüllter Arbeitsnachweis: Zeiten nur mit Zustimmung entfernen oder übernehmen
     if(got.length){await H.frage(got.map(q=>q.id),voll);if(!Z)return}
-    if(got.length){Z.act=got[0].id;save();if(await H.assign(got.map(q=>q.id))){$('zMsg').textContent='Arbeitsnachweis geladen. Wähle oben noch die Sprache.';return}const r=autofill();r.n=filled();H.saveMeta();H.renderAll();$('zMsg').textContent=out+(got.length>1?got.length+' Arbeitsnachweise geladen. ':'')+applyMsg(r);await H.askOld(got.map(q=>q.id))}
+    if(got.length){Z.act=got[0].id;save();H.akSync();if(await H.assign(got.map(q=>q.id))){$('zMsg').textContent='Arbeitsnachweis geladen. Wähle oben noch die Sprache.';return}const r=autofill();r.n=filled();H.saveMeta();H.renderAll();$('zMsg').textContent=out+(got.length>1?got.length+' Arbeitsnachweise geladen. ':'')+applyMsg(r);await H.askOld(got.map(q=>q.id))}
   }catch(x){if(e)save();render();msg.textContent=x.message}}
 
 // ---------- Stempeln ----------
 const STEPS=[['s','Abfahrt','Start Einsatz'],['k','Ankunft beim Kunden','Start Kunde'],['x','Fertig beim Kunden','Ende Kunde'],['e','Zurück','Ende Einsatz']];
 // Laufender Eintrag: heute begonnen oder gestern gestempelt und noch nicht beendet
 function cur(e){if(!e)return null;const t=ymd(new Date()),y=addDay(t,-1);let c=null;for(const[k,d]of daysOf(e))if((d.s||d.k)&&!d.e&&(dk(k)===t||(dk(k)===y&&d.live)))c=k;return c}
+// Vergessene Stempel: Uhr läuft ungewöhnlich lange oder ist seit früheren Tagen offen
+function vergessen(){const L=[],now=Date.now();for(const e of aktiv())for(const[k,d]of daysOf(e)){if(!(d.s||d.k)||d.e||!d.live)continue;const t=new Date(dk(k)+'T'+(d.s||d.k)+':00').getTime(),h=Math.floor((now-t)/36e5);if(h>=(TR[d.t]?16:12)&&h<24*60)L.push({e,k,h})}return L}
 // Arbeitstag, bei dem die Pause noch nicht angegeben ist
 const askKey=e=>(daysOf(e).reverse().find(([,d])=>d.aq)||[])[0]||null;
 function nowT(){const d=new Date();let m=d.getHours()*60+d.getMinutes();const r=+Z.round||0;if(r)m=Math.min(1439,Math.round(m/r)*r);return hhmm(m)}
@@ -553,7 +556,7 @@ return{
     view=new Date();view.setDate(1);$('zRound').value=String(Z.round||0);clearInterval(tick);tick=setInterval(()=>{if(Z&&!edit)renderStamp()},20000);render()},
   lock(){clearInterval(tick);Z=null;edit=null;scId=null;scAuf=null;kind=null;undo=null;hold=false;clearTimeout(holdT);$('zSafe').innerHTML='';$('zSafe').hidden=true;$('zDot').hidden=true;$('hStat').hidden=true;for(const i of['zTabs','zSel','zMap','zFiles','zTrace','zMarks','zLand','zmL','zmA','zAct','zBtns','zDays','zEdit','zmK','zmG','zmD','zNewBox','zFin'])$(i).innerHTML='';for(const i of['zMsg','zDay','zSum','zWarn','zStampMsg','zHow','zmM'])$(i).textContent='';$('zEdit').hidden=true},
   render(){render()},ein,src,daysOf,calc,isTravel,landOf,landName,cityLand,holiday:k=>holiday(k),deD,dk,addDay,mins,hhmm,hm,noon,
-  srcFor:p=>Z?srcFor(p):'',load:f=>importFiles(f),aktiv,archive,scDue,laeuft:e=>!!cur(e),pauseOffen:e=>!!askKey(e),kdOk,kunde,pdfOf,scOpen(){const e=act();if(scDue(e)){scAuf=e.id;renderSafe();$('zSafe').scrollTop=0}},
+  srcFor:p=>Z?srcFor(p):'',load:f=>importFiles(f),aktiv,archive,alle:()=>Z?Z.list:[],landCode,vergessen,nachtrag:(id,k)=>openEdit(id,k),scDue,laeuft:e=>!!cur(e),pauseOffen:e=>!!askKey(e),kdOk,kunde,pdfOf,scOpen(){const e=act();if(scDue(e)){scAuf=e.id;renderSafe();$('zSafe').scrollTop=0}},
   setAct(id){if(Z&&ein(id)&&Z.act!==id){Z.act=id;kind=null;undo=null;$('zStampMsg').textContent='';save();render()}},
   // Name des Arbeitsnachweises: PDF-Name ohne Endung, sonst Einsatzdatei ohne „_Daten“
   docName:e=>H.safeName(((e.pdf||e.href||e.file||e.name||'').split(/[\\/]/).pop()).replace(/\.(pdf|xfdf)$/i,'').replace(/_Daten$/i,'')),
