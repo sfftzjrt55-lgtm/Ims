@@ -219,6 +219,8 @@ details.tr summary{cursor:pointer;color:var(--mut);font-size:13px;font-weight:60
 .kind small{font-size:11.5px;font-weight:500;opacity:.75}
 .kind button[aria-pressed=true]{background:var(--pulse);border-color:var(--pulse);color:var(--night)}
 #zAsk{margin-top:12px}
+.fz{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:14px;font-weight:500;color:#e6f0f3}.fz span:first-child{flex:1}.fz input{width:84px;min-height:44px;text-align:center}
+.fz[hidden]{display:none}
 .pq{display:flex;gap:6px;margin-top:8px}.pq button{flex:1 1 auto;min-height:48px;padding:0 8px;font-size:16px}.pq input{flex:2;min-height:48px}
 #docSheet{position:fixed;left:0;right:0;bottom:max(var(--kb,0px),calc(var(--tab) + env(safe-area-inset-bottom)));z-index:14;max-width:720px;margin:0 auto}
 #docSheet:empty{display:none}
@@ -390,6 +392,7 @@ progress{accent-color:var(--acc)}
     <div class="pq"><button class="pri" data-p="0">Keine</button><button data-p="15">15</button><button data-p="30">30</button><button data-p="45">45</button><button data-p="60">60 min</button></div>
     <div class="pq"><input id="zPin" type="number" min="1" max="600" inputmode="numeric" placeholder="andere Minuten" aria-label="Pause in Minuten"><button data-p="x">Eintragen</button></div>
   </div>
+  <label class="fz" id="zFzW" hidden><span>Fahrzeit zum Kunden</span><input id="zFz" type="number" min="0" max="600" inputmode="numeric" placeholder="–"><span>min</span></label>
   <div class="zb"><div id="zBtns"></div><button id="zPause" aria-pressed="false" hidden>Pause</button></div>
   <div class="msg" id="zStampMsg" role="status"></div>
 </section>
@@ -462,7 +465,7 @@ progress{accent-color:var(--acc)}
 <script src="jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG"></script>
 <script src="pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"></script>
 <script src="whisper.js" integrity="sha384-oGwYoktw+Jx/++8TYSCw8tddPFXFssy6KGuc58Y06DWuHX3BsQqS9BwL1U2V9oFS"></script>
-<script src="zeit.js" integrity="sha384-oekpQjByDTO2caFLiHl/OrbEsMbLoprgmZeLw95oV6fCDMkLluXp2XCxPudJdOxj"></script>
+<script src="zeit.js" integrity="sha384-4xDyp3aW6xiCAjXP4+qAo3puxpDTwS3FHm/AWetLV/Wre9ENCvsroonZE4D0JvuU"></script>
 <script src="app.js" integrity="sha384-wof/Po71ufxYn8AF5Y0qAsFq9PlvAC9+7oqx6MGqnJtaruZj1+lzLjNKIgKtDFnL"></script>
 </body>
 </html>

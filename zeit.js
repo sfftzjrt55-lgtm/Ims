@@ -7,9 +7,12 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const xe=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-const noon=k=>new Date(k+'T12:00');
+// Schlüssel eines Eintrags: Datum, bei weiteren Zeilen am selben Tag mit Zusatz (2026-12-22, 2026-12-22~2 …)
+const dk=k=>k.slice(0,10);
+const newKey=(days,D)=>{let k=D,n=2;while(days[k])k=D+'~'+n++;return k};
+const noon=k=>new Date(dk(k)+'T12:00');
 const addDay=(k,n)=>{const d=noon(k);d.setDate(d.getDate()+n);return ymd(d)};
-const deD=k=>k.split('-').reverse().join('.');
+const deD=k=>dk(k).split('-').reverse().join('.');
 const mins=t=>/^\d\d:\d\d$/.test(t||'')?+t.slice(0,2)*60+ +t.slice(3):null;
 const hhmm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
 const hm=m=>{m=Math.round(m);return Math.floor(m/60)+':'+pad(m%60)};
@@ -47,7 +50,7 @@ function splitNight(d){const ks=['s','k','x','e'],set=ks.filter(q=>d[q]);let cut
 
 // ---------- Zustand ----------
 let H=null,Z=null,view=null,edit=null,tick=null;
-const fresh=()=>({v:3,act:null,list:[],map:{},round:0});
+const fresh=()=>({v:4,act:null,list:[],map:{},round:0});
 const save=()=>{const snap=JSON.parse(JSON.stringify(Z));H.queue(()=>H.putJ('zeit',snap))};
 const ein=id=>Z&&Z.list.find(e=>e.id===id)||null;
 const act=()=>Z?ein(Z.act):null;
@@ -75,7 +78,7 @@ function renderSafe(){const e=act(),b=$('zSafe'),due=scDue(e);$('zDot').hidden=!
   if(e.sc){const op=QC.filter((_,i)=>!e.sc.q[i]);b.className='card scok';b.innerHTML=`<span><b>Sicherheitscheck ${op.length?'gestempelt, '+op.length+' offen':'gestempelt'}</b><span class="mut">${esc(e.sc.name)}, ${esc(e.sc.d)}, ${esc(e.sc.t)} Uhr${op.length?'. Offen: '+esc(op.join('; ')):''}</span></span><button class="ghost sm" data-c="redo">Neu ausfüllen</button>`;return}
   b.className='card';
   if(scId!==e.id){scId=e.id;scQ=QC.map(()=>false);scK=['SC_Service_checkbox']}
-  const k=firstWork(e),late=k<ymd(new Date())||(mins(nowRaw())-mins(e.days[k].k)>=60);
+  const k=firstWork(e),late=dk(k)<ymd(new Date())||(mins(nowRaw())-mins(e.days[k].k)>=60);
   b.innerHTML=`<h2>Sicherheitscheck</h2><p class="${late?'msg':'mut'}" style="margin:0 0 8px">${late?'Noch offen. ':''}Erster Arbeitstag beim Kunden: Geh die Punkte kurz durch und bestätige sie.</p><div class="row">${KIND.map(([f,n])=>`<button class="sm" data-k="${f}" aria-pressed="${scK.includes(f)}">${n}</button>`).join('')}</div>
   <div style="margin-top:6px">${QC.map((q,i)=>`<label class="chk"><input type="checkbox" data-q="${i}"${scQ[i]?' checked':''}><span>${esc(q)}</span></label>`).join('')}</div>
   <button data-c="all" style="width:100%;margin-top:10px">Alle Punkte geprüft und in Ordnung</button><button class="pri" data-c="ok" style="width:100%;margin-top:8px"${scQ.some(Boolean)?'':' disabled'}>Bestätigen und stempeln</button>`}
@@ -92,37 +95,64 @@ function readXfdf(txt){const x=new DOMParser().parseFromString(txt,'application/
     if(v.length)f[n]=v.map(q=>q.textContent).join(', ').trim();walk(c,n)}};
   const root=x.getElementsByTagNameNS('*','fields')[0];if(!root)throw new Error('In dieser XFDF-Datei stehen keine Formularfelder.');walk(root,'');
   const h=x.getElementsByTagNameNS('*','f')[0];return{fields:f,href:h&&h.getAttribute('href')||''}}
-const daysOf=e=>Object.keys(e.days).sort().map(k=>[k,e.days[k]]);
+const daysOf=e=>{const at=k=>{const d=e.days[k];return dk(k)+(d.s||d.k||d.x||d.e||'')+k};return Object.keys(e.days).sort((a,b)=>at(a)<at(b)?-1:1).map(k=>[k,e.days[k]])};
 function rowValues(e){const o={},ds=daysOf(e).slice(0,ROWS);let A=0,R=0,A1=0,R1=0;
   ds.forEach(([k,d],i)=>{const n=i+1,c=calc(d),az=c.az/60,rz=c.rz/60;A+=az;R+=rz;if(n<=15){A1+=az;R1+=rz}
     o['Datum'+n]=deD(k);o['Start'+n]=d.s||'';o['StartKunde'+n]=d.k||'';o['EndeKunde'+n]=d.x||'';o['Ende'+n]=d.e||'';o['Pause'+n]=+d.p?hhmm(+d.p):d.pz&&d.k&&d.x?'00:00':'';o['AZ'+n]=String(+az.toFixed(4));o['RZ'+n]=String(+rz.toFixed(4));if(isTravel(d))o['Checkbox'+n]='Ja'});
   o.AZSUMME=String(+A1.toFixed(4));o.RZSUMME=String(+R1.toFixed(4));o.AZSUMME2=String(+A.toFixed(4));o.RZSUMME2=String(+R.toFixed(4));return o}
 function buildXfdf(e){const all={...e.fields,...rowValues(e),...scValues(e)};
   return '<?xml version="1.0" encoding="utf-8"?><xfdf xmlns="http://ns.adobe.com/xfdf/" xml:space="preserve">\n<fields>\n'+Object.keys(all).map(n=>`<field name="${xe(n)}">\n<value>${xe(all[n])}</value>\n</field>`).join('\n')+`\n</fields>\n<f href="${xe(e.href||e.name+'.pdf')}"/>\n</xfdf>\n`}
-// Ausgefüllte PDF-Kopie zum Ansehen und Verschicken. Das Original bleibt unverändert.
+// Ausgefüllte PDF-Kopie. Das Original bleibt unverändert. Alle Felder werden mit ihrer Originaldarstellung und der im Formular
+// eingebetteten Schrift fest auf die Seite gezeichnet: Betrachter (z. B. am iPhone) zeichnen Formularfelder sonst selbst neu und
+// verändern Kopfzeilen, Schrift und Zahlen. Nur leere Unterschriftszeilen (AN_…) bleiben ausfüllbar.
 const deN=v=>(+v).toFixed(2).replace('.',',');
-async function fillPdf(e,bytes){const P=PDFLib,doc=await P.PDFDocument.load(bytes,{ignoreEncryption:true,updateMetadata:false});
-  doc.catalog.delete(P.PDFName.of('Perms'));const form=doc.getForm(),font=await doc.embedFont(P.StandardFonts.Helvetica);
-  const rv=rowValues(e),vals={...e.fields,...rv,...scValues(e)};
-  const ok=s=>[...String(s)].map(c=>{try{font.encodeText(c);return c}catch(x){return'?'}}).join('');
-  for(const fl of form.getFields()){const n=fl.getName();if(/^AN_Unterschrift|Unterschrift|^Senden/.test(n)&&!(fl instanceof P.PDFTextField))continue;
-    try{fl.enableReadOnly&&fl.disableReadOnly();
-      if(fl instanceof P.PDFCheckBox){if(vals[n]&&vals[n]!=='Off'){fl.check();fl.updateAppearances();if(/^SC_(?!Unterweisung)/.test(n))for(const w of fl.acroField.getWidgets()){const r=w.getRectangle();doc.getPages()[2].drawRectangle({x:Math.min(r.x,r.x+r.width)-.5,y:Math.min(r.y,r.y+r.height)-.5,width:Math.abs(r.width)+1,height:Math.abs(r.height)+1,borderColor:P.rgb(0,0,0),borderWidth:1.4})}}continue}
-      if(!(fl instanceof P.PDFTextField)||vals[n]==null)continue;
-      const num=/^(AZ|RZ)(\d+|SUMME2?)$/.test(n);fl.setText(ok(num?deN(vals[n]):vals[n]));
-      if(!num&&!/^(Datum|Start|Ende|Pause)/.test(n))for(const w of fl.acroField.getWidgets()){const r=w.getRectangle();if(n!=='ANP_BEMERKUNG'){const t=ok(vals[n]);let fs=9;while(fs>5&&font.widthOfTextAtSize(t,fs)>Math.abs(r.width)-5)fs-=.5;fl.setFontSize(fs)}}
-      fl.updateAppearances(font)}catch(x){}}
+const W52={'€':128,'‚':130,'ƒ':131,'„':132,'…':133,'†':134,'‡':135,'ˆ':136,'‰':137,'Š':138,'‹':139,'Œ':140,'Ž':142,'‘':145,'’':146,'“':147,'”':148,'•':149,'–':150,'—':151,'˜':152,'™':153,'š':154,'›':155,'œ':156,'ž':158,'Ÿ':159};
+const win=t=>[...String(t)].map(c=>{const n=c.codePointAt(0);return n>31&&n<127||n>159&&n<256?n:W52[c]||63});
+async function fillPdf(e,bytes){const P=PDFLib,N=x=>P.PDFName.of(x),doc=await P.PDFDocument.load(bytes,{ignoreEncryption:true,updateMetadata:false}),cx=doc.context,form=doc.getForm(),af=form.acroForm.dict;
+  const pages=doc.getPages(),helv=await doc.embedFont(P.StandardFonts.Helvetica),rv=rowValues(e),vals={...e.fields,...rv,...scValues(e)};
+  if(+rv.AZSUMME2>+rv.AZSUMME)vals.AZSUMME=null;if(+rv.RZSUMME2>+rv.RZSUMME)vals.RZSUMME=null; // wie im Original: Summe steht dann auf Seite 2
+  const dr=af.lookupMaybe(N('DR'),P.PDFDict),dfs=dr&&dr.lookupMaybe(N('Font'),P.PDFDict),fonts={};
+  const fontOf=n=>{if(fonts[n])return fonts[n];const f=dfs&&dfs.lookupMaybe(N(n),P.PDFDict),w=f&&f.lookupMaybe(N('Widths'),P.PDFArray);
+    if(!w)return fonts[n]={ref:helv.ref,w:b=>b.reduce((a,c)=>a+helv.widthOfTextAtSize(c>126&&c<161?'n':String.fromCharCode(c),1),0)};
+    const fc=f.lookup(N('FirstChar'),P.PDFNumber).asNumber(),ws=w.asArray().map(x=>cx.lookup(x).asNumber());return fonts[n]={ref:dfs.get(N(n)),w:b=>b.reduce((a,c)=>a+(ws[c-fc]||0),0)/1000}};
+  const inh=(d,k)=>{for(let i=0;d&&i<9;i++){const v=d.lookup(N(k));if(v!==undefined)return v;d=d.lookupMaybe(N('Parent'),P.PDFDict)}};
+  const F2=v=>String(+v.toFixed(3)),op=(pg,t)=>pg.node.addContentStream(cx.register(cx.stream(t))),keep=new Set();let id=0;
+  for(const pg of pages){const an=pg.node.Annots();if(!an)continue;let out='';const rest=[];
+    for(const ref of an.asArray()){const w=cx.lookup(ref);if(!(w instanceof P.PDFDict)||String(w.get(N('Subtype')))!=='/Widget'){rest.push(ref);continue}
+      const T=inh(w,'T'),n=T?T.decodeText():'',ft=String(inh(w,'FT')),v=vals[n],flag=w.lookupMaybe(N('F'),P.PDFNumber);
+      if(ft==='/Sig'||(/^AN_/.test(n)&&(v==null||v===''||v==='Off'))){rest.push(ref);keep.add(n);continue}
+      if(flag&&flag.asNumber()&34||(/^[AR]ZSUMME$/.test(n)&&v===null))continue;
+      const R=w.lookup(N('Rect'),P.PDFArray).asArray().map(x=>cx.lookup(x).asNumber()),x=Math.min(R[0],R[2]),y=Math.min(R[1],R[3]),bw=Math.abs(R[2]-R[0]),bh=Math.abs(R[3]-R[1]);
+      if(ft==='/Tx'&&v!=null){const num=/^(AZ|RZ)(\d+|SUMME2?)$/.test(n),da=inh(w,'DA'),m=/\/([^\s]+)\s+([\d.]+)\s+Tf/.exec(da?da.decodeText():'')||['','Helv','8'],f=fontOf(m[1]),q=inh(w,'Q'),al=q?q.asNumber():0,ff=inh(w,'Ff'),multi=ff&&ff.asNumber()&4096;let fs=+m[2]||8;
+        const txt=num?deN(v):String(v),lines=[];
+        const wrap=()=>{lines.length=0;for(const para of txt.split(/\r\n|\r|\n/)){let l='';for(const wd of para.split(' ')){const t=l?l+' '+wd:wd;if(l&&f.w(win(t))*fs>bw-4){lines.push(l);l=wd}else l=t}lines.push(l)}};
+        if(multi){wrap();while(fs>5&&lines.length*fs*1.338>bh-4){fs-=.5;wrap()}}else{lines.push(txt.replace(/[\r\n]+/g,' '));while(fs>3&&f.w(win(lines[0]))*fs>bw-4)fs-=.25}
+        if(num)out+=`q ${/^AZ\d/.test(n)&&+v>10?'1 0 0':'1 1 1'} rg ${R.length&&[x,y,bw,bh].map(F2).join(' ')} re f Q\n`;
+        if(txt){const nm='ImsF'+Object.keys(fonts).indexOf(m[1]);pg.node.setFontDictionary(N(nm),f.ref);
+          out+=`q ${[x+1,y+1,bw-2,bh-2].map(F2).join(' ')} re W n 0 g BT /${nm} ${F2(fs)} Tf\n`+lines.map((l,i)=>{const b=win(l),tw=f.w(b)*fs,tx=al===1?x+(bw-tw)/2:al===2?x+bw-2-tw:x+2,ty=multi?y+bh-2-1.338*fs*(i+1):y+bh/2-.357*fs;return`1 0 0 1 ${F2(tx)} ${F2(ty)} Tm <${b.map(c=>c.toString(16).padStart(2,'0')).join('')}> Tj\n`}).join('')+'ET Q\n'}
+        continue}
+      // Kästchen, Kopfzeilen, Symbole: Darstellung aus dem Original
+      const ap=w.lookupMaybe(N('AP'),P.PDFDict);let a=ap&&ap.get(N('N')),o=a&&cx.lookup(a);
+      if(o instanceof P.PDFDict){const on=ft==='/Btn'&&v&&v!=='Off',st=on?o.keys().find(k=>String(k)!=='/Off'):N('Off');a=st&&o.get(st);o=a&&cx.lookup(a)}
+      if(!(o instanceof P.PDFStream))continue;if(!(a instanceof P.PDFRef))a=cx.register(o);
+      const rs=o.dict.lookupMaybe(N('Resources'),P.PDFDict);if(dr&&!(rs&&rs.has(N('Font'))))o.dict.set(N('Resources'),dr);o.dict.set(N('Type'),N('XObject'));o.dict.set(N('Subtype'),N('Form'));
+      const B=(o.dict.lookupMaybe(N('BBox'),P.PDFArray)||cx.obj([0,0,bw,bh])).asArray().map(z=>cx.lookup(z).asNumber()),sx=bw/(B[2]-B[0]||1),sy=bh/(B[3]-B[1]||1),nm='ImsX'+id++;
+      pg.node.setXObject(N(nm),a);out+=`q ${[sx,0,0,sy,x-B[0]*sx,y-B[1]*sy].map(F2).join(' ')} cm /${nm} Do Q\n`}
+    if(out)op(pg,out);pg.node.set(N('Annots'),cx.obj(rest))}
+  // Feldliste passend zur Seite, ohne die Rechenskripte des Originals (deren Felder stehen jetzt fest auf der Seite)
+  const top=af.lookup(N('Fields'),P.PDFArray).asArray().filter(q=>{const t=cx.lookup(q).lookup(N('T'));return t&&keep.has(t.decodeText())});
+  af.set(N('Fields'),cx.obj(top));af.delete(N('CO'));doc.catalog.delete(N('Perms'));const nm=doc.catalog.lookupMaybe(N('Names'),P.PDFDict);if(nm)nm.delete(N('JavaScript'));
   // Sichtbarer Stempel in beiden Unterschriftsfeldern des Sicherheitschecks
-  if(e.sc){const bold=await doc.embedFont(P.StandardFonts.HelveticaBold),pg=doc.getPages()[2],col=P.rgb(.05,.25,.5);
+  if(e.sc){const bold=await doc.embedFont(P.StandardFonts.HelveticaBold),pg=pages[2],col=P.rgb(.05,.25,.5),ok=t=>[...String(t)].map(c=>{try{helv.encodeText(c);return c}catch(z){return'?'}}).join('');
     for(const n of['SC_Teilnehmer_Unterschrift_01','Unterschrift Verantwortlicher Kunde'])try{const w=form.getField(n).acroField.getWidgets()[0].getRectangle(),fh=Math.abs(w.height),H2=Math.min(28,fh-6),W2=Math.abs(w.width)-8,x=Math.min(w.x,w.x+w.width)+4,y=Math.min(w.y,w.y+w.height)+(fh-H2)/2;
     pg.drawRectangle({x,y,width:W2,height:H2,borderColor:col,borderWidth:1.2});
-    pg.drawText(ok(e.sc.name),{x:x+6,y:y+H2-11,size:9.5,font:bold,color:col});pg.drawText(ok('Digital bestätigt am '+e.sc.d+', '+e.sc.t+' Uhr'),{x:x+6,y:y+5,size:7,font,color:col})}catch(x){}}
+    pg.drawText(ok(e.sc.name),{x:x+6,y:y+H2-11,size:9.5,font:bold,color:col});pg.drawText(ok('Digital bestätigt am '+e.sc.d+', '+e.sc.t+' Uhr'),{x:x+6,y:y+5,size:7,font:helv,color:col})}catch(z){}}
   return doc.save({updateFieldAppearances:false})}
 
 // ---------- Einsatzdaten → Bericht ----------
 const SNO=/\bSNO[-\s]?\d[\w-]*/gi;
 function src(e){const f=e.fields||{},g=n=>(f[n]||'').trim(),bem=g('ANP_BEMERKUNG'),ds=daysOf(e),lf=g('AUFTRAGLIEFERAUFTRAGSNUMMER'),nr=lf.replace(/\([^)]*\)/g,' ').match(/[\w.-]+/),kl=/\(\s*([^)]+?)\s*\)/.exec(lf);
-  const per=ds.length?(ds.length>1?deD(ds[0][0])+' – '+deD(ds[ds.length-1][0]):deD(ds[0][0])):'';
+  const per=ds.length?(dk(ds[0][0])!==dk(ds[ds.length-1][0])?deD(ds[0][0])+' – '+deD(ds[ds.length-1][0]):deD(ds[0][0])):'';
   return{firma:g('ANLFIRMA'),strasse:g('ANLSTRASSE'),ort:g('ANLPLZORT'),land:g('ANLLAND'),adresse:[g('ANLSTRASSE'),g('ANLPLZORT'),g('ANLLAND')].filter(Boolean).join(', '),kontakt:g('ANLENAME'),tel:g('ANLTEL'),mobil:g('ANLEMOBIL'),email:g('ANLEMAIL'),
     projekt:nr?nr[0]:'',auftrag:g('AUFTRAG'),anlage:kl?kl[1]:'',einsatz:g('SESERVICEEINSATZ'),liefer:lf,bestell:g('AUFTRAGBESTELLUNG'),art:g('AUFTRAGSART'),betreiber:g('BETREIBERANLAGE'),typ:g('AUFTRAGANLAGENTYP_TXT'),
     sno:(bem.match(SNO)||[]).join(', '),grund:bem.replace(SNO,'').replace(/^[\s,;:\/|-]+|[\s,;:\/|-]+$/g,''),tech:g('PVNAME').replace(/^(Herrn?|Frau|Mr\.?|Mrs\.?|Ms\.?)\s+/i,''),zeitraum:per}}
@@ -158,13 +188,15 @@ async function importFiles(files){const msg=$('zMsg');let e=null,out='';
         if(!nr&&!x.fields.ANLFIRMA)throw new Error('In „'+f.name+'“ stehen keine Einsatzdaten von IMS.');
         e=Z.list.find(q=>nr&&q.nr===nr);const days={};const own={};
         for(const n in x.fields){const m=/^(Datum|Start|StartKunde|EndeKunde|Ende|Pause|Checkbox)(\d+)$/.exec(n);if(m)(own[m[2]]=own[m[2]]||{})[m[1]]=x.fields[n];}
-        for(const n in own){const o=own[n],m=/^(\d\d)\.(\d\d)\.(\d{4})$/.exec(o.Datum||'');if(!m)continue;const d={s:o.Start||'',k:o.StartKunde||'',x:o.EndeKunde||'',e:o.Ende||'',p:mins(o.Pause)||0,n:''};if(o.Checkbox&&o.Checkbox!=='Off')d.r=true;else if(isTravel(d))d.r=false;days[m[3]+'-'+m[2]+'-'+m[1]]=d}
+        for(const n in own){const o=own[n],m=/^(\d\d)\.(\d\d)\.(\d{4})$/.exec(o.Datum||'');if(!m)continue;const d={s:o.Start||'',k:o.StartKunde||'',x:o.EndeKunde||'',e:o.Ende||'',p:mins(o.Pause)||0,n:''};if(o.Checkbox&&o.Checkbox!=='Off')d.r=true;else if(isTravel(d))d.r=false;days[newKey(days,m[3]+'-'+m[2]+'-'+m[1])]=d}
         const base=Object.fromEntries(Object.entries(x.fields).filter(([n])=>!/^(Datum|Start|StartKunde|EndeKunde|Ende|Pause|Checkbox|AZ|RZ)(\d+|SUMME2?)$|^SC_/.test(n)));
         if(!e){e={id:uid(),nr,days:{},pdf:null};Z.list.unshift(e)}
-        e.fields=base;e.href=x.href;e.file=f.name;e.name=[nr,x.fields.ANLFIRMA].filter(Boolean).join(' ')||f.name;e.days={...days,...e.days}}
+        e.fields=base;e.href=x.href;e.file=f.name;e.name=[nr,x.fields.ANLFIRMA].filter(Boolean).join(' ')||f.name;const have=new Set(Object.keys(e.days).map(dk));for(const k in days)if(!have.has(dk(k)))e.days[k]=days[k]}
       else if(/\.pdf$/i.test(f.name)){const t=e||rep()||act();if(!t)throw new Error('Bitte zuerst die XFDF-Datei wählen, dann gehört die PDF zum richtigen Einsatz.');
         if(t.fields.ANLFIRMA&&!e&&t.nr&&/\d{8}/.test(f.name)&&!f.name.includes(t.nr))throw new Error('„'+f.name+'“ gehört nicht zu Einsatz '+t.nr+'.');
         const b=new Uint8Array(await f.arrayBuffer());if(String.fromCharCode(...b.slice(0,4))!=='%PDF')throw new Error('„'+f.name+'“ ist keine PDF.');
+        let orig=true;try{const q=(await PDFLib.PDFDocument.load(b,{ignoreEncryption:true,updateMetadata:false})).getForm();orig=!!q.getFieldMaybe('Datum1')}catch(x){orig=false}
+        if(!orig)throw new Error('„'+f.name+'“ hat keine Formularfelder von IMS. Bitte lade den ursprünglichen Stundennachweis, nicht die fertige Kopie.');
         await H.queue(()=>H.putB('zp:'+t.id,b));t.pdf=f.name;e=t;out='PDF gespeichert. '}
       else throw new Error('„'+f.name+'“ ist weder XFDF noch PDF.')}
     if(e){H.S().eid=e.id;Z.act=e.id;save();const r=autofill();H.saveMeta();H.renderAll();$('zMsg').textContent=out+applyMsg(r)}
@@ -172,7 +204,10 @@ async function importFiles(files){const msg=$('zMsg');let e=null,out='';
 
 // ---------- Stempeln ----------
 const STEPS=[['s','Abfahrt','Start Einsatz'],['k','Ankunft beim Kunden','Start Kunde'],['x','Fertig beim Kunden','Ende Kunde'],['e','Zurück','Ende Einsatz']];
-function openDay(e){const t=ymd(new Date()),y=addDay(t,-1);for(const k of[t,y]){const d=e.days[k];if(d&&(d.s||d.k)&&!d.e&&(k===t||d.live))return k}return t}
+// Laufender Eintrag: heute begonnen oder gestern gestempelt und noch nicht beendet
+function cur(e){if(!e)return null;const t=ymd(new Date()),y=addDay(t,-1);let c=null;for(const[k,d]of daysOf(e))if((d.s||d.k)&&!d.e&&(dk(k)===t||(dk(k)===y&&d.live)))c=k;return c}
+// Arbeitstag, bei dem die Pause noch nicht angegeben ist
+const askKey=e=>(daysOf(e).reverse().find(([,d])=>d.aq)||[])[0]||null;
 function nowT(){const d=new Date();let m=d.getHours()*60+d.getMinutes();const r=+Z.round||0;if(r)m=Math.min(1439,Math.round(m/r)*r);return hhmm(m)}
 // Doppeltipp-Schutz und Rückgängig für den letzten Stempel
 let undo=null,hold=false,holdT=null;
@@ -180,35 +215,37 @@ const setHold=v=>{hold=v;for(const b of $('zBtns').querySelectorAll('button'))b.
 function lockBtns(){clearTimeout(holdT);setHold(true);holdT=setTimeout(()=>setHold(false),900)}
 function said(t,e,before){undo={id:e.id,days:before};const m=$('zStampMsg');m.innerHTML=`<span>${esc(t)}</span><button class="sm" data-u="1">Rückgängig</button>`;lockBtns()}
 function doUndo(){const e=undo&&ein(undo.id);if(!e)return;e.days=JSON.parse(undo.days);undo=null;clearTimeout(holdT);hold=false;save();render();$('zStampMsg').textContent='Stempel zurückgenommen.'}
-function stamp(q,typ,at){const e=act();if(!e||hold)return;const before=JSON.stringify(e.days);const k=openDay(e),d=e.days[k]||(e.days[k]={s:'',k:'',x:'',e:'',p:0,n:''});d.live=true;
-  if(typ){d.t=typ;d.r=true}
-  if(d.ps&&(q==='x'||q==='e'))pauseEnd(d);
-  d[q]=at||nowT();if(q==='k')delete d.arr;if(q==='k'&&!d.s)d.s=d.k;if(q==='e')delete d.live;
-  let info='';
-  if(q==='e'){const r=splitNight(d);if(r.err)info=r.err;else if(r.b){const nk=addDay(k,1);if(e.days[nk]&&(e.days[nk].s||e.days[nk].k))info='Über Mitternacht: Für den Folgetag gibt es schon einen Eintrag, bitte von Hand aufteilen.';else{e.days[k]=r.a;e.days[nk]=r.b;info='Über Mitternacht – auf zwei Tage aufgeteilt (23:59 / 00:00).'}}}
-  save();render();kind=null;said(info||(TR[d.t]?TR[d.t]+(q==='e'?', Ankunft':', Abfahrt'):LBL[q])+' '+(e.days[k]&&e.days[k][q]||nowT())+' gestempelt.',e,before)}
-// Tagesart ist jederzeit frei wählbar. Anreise, Arbeit und Abreise am selben Tag ergeben eine Zeile im Stundennachweis.
-function setKind(t){const e=act(),d=e&&e.days[openDay(e)];if(!e)return;if(!d){kind=t;renderStamp();return}
-  if(hold||kindNow(e,d)===t)return;kind=null;const b=JSON.stringify(e.days);let m='';
-  if(!d.k){
-    if(t==='w'){if(d.e){d.arr=d.e;d.e='';d.live=true;m='Die Anreise gehört jetzt zum Arbeitstag. Stempele die Ankunft beim Kunden.'}else m='Als Arbeitstag markiert.';delete d.t;delete d.r}
-    else{d.t=t;d.r=true;m='Als '+TR[t]+' markiert.'}}
-  else if(t==='an'){renderStamp();$('zStampMsg').textContent='Du bist heute schon beim Kunden gestempelt. Deine Anreise ist die Zeit bei „Abfahrt“, tippe darauf, um sie zu ändern.';return}
-  else if(t==='w'){if(d.ab){delete d.ab;m='Als Arbeitstag markiert.'}else{renderStamp();return}}
-  else if(d.x&&!d.e){d.ab=true;m='Abreise läuft seit '+d.x+'.'}
-  else{kind='ab';renderStamp();$('zStampMsg').textContent='';return}
-  save();render();said(m,e,b)}
-function startLeave(){const e=act(),d=e&&e.days[openDay(e)];if(!d||hold)return;const b=JSON.stringify(e.days);if(d.ps)pauseEnd(d);if(!d.x)d.x=nowT();d.e='';d.ab=true;d.live=true;kind=null;save();render();said('Abreise '+nowT()+' gestempelt.',e,b)}
-function setPause(m){const e=act(),d=e&&e.days[openDay(e)];if(!d)return;m=Math.round(+m);if(!(m>=0&&m<=600))return;d.p=m;d.pz=true;save();render();$('zStampMsg').textContent=m?'Pause '+m+' min eingetragen.':'Keine Pause eingetragen.'}
+const blank=()=>({s:'',k:'',x:'',e:'',p:0,n:'',live:true});
+// Start = Ankunft beim Kunden minus Fahrzeit, aber nie vor dem Ende eines früheren Eintrags am selben Tag
+function autoStart(e,key,k){let m=mins(k)-(+e.fz||0);for(const[q,d]of daysOf(e))if(q!==key&&dk(q)===dk(key)){const z=mins(d.e||d.x);if(z!=null&&z<=mins(k)&&z>m)m=z}return hhmm(Math.max(0,m))}
+function begin(e,t){const k=newKey(e.days,ymd(new Date())),d=e.days[k]=blank();if(TR[t]){d.t=t;d.r=true;d.s=nowT()}else{d.k=nowT();d.fa=true;d.s=autoStart(e,k,d.k)}return k}
+// Eintrag beenden; geht er über Mitternacht, werden zwei Zeilen daraus
+function finish(e,k,at){const d=e.days[k];d.e=at;delete d.live;delete d.fa;const r=splitNight(d);if(r.err)return r.err;if(!r.b)return'';
+  if(calc(r.a).az>=calc(r.b).az)delete r.b.aq;else delete r.a.aq;e.days[k]=r.a;e.days[newKey(e.days,addDay(k,1))]=r.b;return'Über Mitternacht, auf zwei Tage aufgeteilt (23:59 / 00:00).'}
+function atCust(d){if(d.ps)pauseEnd(d);d.x=nowT();delete d.fa;if(!(+d.p))d.aq=true}
+function stamp(q,t,at){const e=act();if(!e||hold)return;const b=JSON.stringify(e.days);let k=cur(e),d=k&&e.days[k],m='';
+  if(q==='new'){if(t==='w'&&e.fz==null){$('zFz').focus();$('zStampMsg').textContent='Gib zuerst deine Fahrzeit zum Kunden ein (0 ist möglich).';return}
+    k=begin(e,t);d=e.days[k];m=TR[t]?TR[t]+': Start '+d.s:'Arbeitstag: Ankunft beim Kunden '+d.k+', Start '+d.s}
+  else if(!d)return;
+  // Wechsel bei laufendem Eintrag: beenden und den nächsten beginnen
+  else if(q==='go'){const n=nowT();if(d.k&&!d.x)atCust(d);m=finish(e,k,d.k?d.x:n);const z=e.days[begin(e,t)];m=(m?m+' ':'')+(TR[t]?TR[t]+': Start '+z.s:'Arbeitstag: Ankunft beim Kunden '+z.k)}
+  else if(q==='k'){d.k=nowT();if(!d.s)d.s=d.k;m='Ankunft beim Kunden '+d.k}
+  else if(q==='x'){atCust(d);m='Fertig beim Kunden '+d.x;if(+e.fz===0&&e.fz!=null)m=finish(e,k,d.x)||m}
+  else if(q==='e'){const z=at||nowT();m=finish(e,k,z)||(TR[d.t]||'Arbeitstag')+': Ende '+z}
+  kind=null;save();render();said(m+(/\.$/.test(m)?'':'.'),e,b)}
+// Tagesart ist jederzeit frei wählbar. Jede Art bekommt ihre eigene Zeile im Stundennachweis.
+function setKind(t){const e=act();if(!e)return;const k=cur(e),d=k&&e.days[k];$('zStampMsg').textContent='';
+  if(d&&TR[d.t]&&TR[t]&&d.t!==t){if(hold)return;const b=JSON.stringify(e.days);d.t=t;kind=null;save();render();said('In '+TR[t]+' geändert.',e,b);return}
+  if(d&&t==='an'&&!TR[d.t]){kind=null;renderStamp();$('zStampMsg').textContent='Der Arbeitstag läuft noch. Beende ihn zuerst.';return}
+  kind=t;renderStamp()}
+function setFz(v){const e=act();if(!e)return;v=v===''?null:Math.round(+v);if(v!=null&&!(v>=0&&v<=600))return;e.fz=v;const k=cur(e),d=k&&e.days[k];if(d&&d.fa&&v!=null)d.s=autoStart(e,k,d.k);save();render()}
+function setPause(m){const e=act(),k=e&&askKey(e),d=k&&e.days[k];if(!d)return;m=Math.round(+m);if(!(m>=0&&m<=600))return;d.p=m;d.pz=true;delete d.aq;save();render();$('zStampMsg').textContent=m?'Pause '+m+' min eingetragen.':'Keine Pause eingetragen.'}
 function pauseEnd(d){d.p=(+d.p||0)+Math.max(0,Math.round((Date.now()-d.ps)/60000));delete d.ps}
-function pause(){const e=act();if(!e)return;const d=e.days[openDay(e)];if(!d)return;if(d.ps)pauseEnd(d);else d.ps=Date.now();save();render()}
-const LBL={s:'Abfahrt',k:'Ankunft',x:'Fertig',e:'Zurück'};
-// Nach „Fertig beim Kunden“ muss die Pause beantwortet sein (0 oder Minuten)
-const needPause=d=>!!(d&&d.live&&d.x&&!(+d.p)&&!d.pz&&!TR[d.t]);
+function pause(){const e=act(),k=e&&cur(e),d=k&&e.days[k];if(!d)return;if(d.ps)pauseEnd(d);else d.ps=Date.now();save();render()}
+const LBL={s:'Start',k:'Ankunft',x:'Fertig',e:'Ende'};
 let kind=null;
-// ab: Abreise am Arbeitstag begonnen (Tageseinsatz) · arr: Ankunft einer Anreise, der am selben Tag Arbeit folgt
-const kindNow=(e,d)=>d?kind||(TR[d.t]?d.t:d.ab?'ab':'w'):kind||(Object.keys(e.days).length?'w':'an');
-const nextStep=d=>!d?'s':d.e?null:!d.s&&!d.k?'s':!d.k?'k':!d.x?'x':'e';
+// Vorauswahl: nach Anreise und Arbeitstag folgt automatisch der nächste Arbeitstag
+const kindNow=(e,d)=>{if(kind)return kind;if(d)return TR[d.t]?d.t:'w';const l=daysOf(e).pop();return!l||l[1].t==='ab'?'an':'w'};
 
 // ---------- Anzeige ----------
 function render(){if(!H||!Z)return;renderCard();renderStamp();renderLand();renderSafe();renderDays();renderMonth()}
@@ -221,32 +258,39 @@ function renderCard(){const e=rep(),S=H.S();$('zSel').innerHTML=options(S.eid,'K
 // Tageslinie: ein Impuls je Stempel – wie im App-Symbol
 function trace(on){const N=on.length,X=on.map((_,i)=>N===2?(i?273:91):44+92*i),n=on.lastIndexOf(true);let p='M0 40';X.forEach((x,i)=>{p+=on[i]?` L${x-12} 40 Q${x-5} 40 ${x} 8 Q${x+5} 40 ${x+12} 40`:` L${x} 40`});p+=' L364 40';
   return`<svg viewBox="0 0 364 48" class="trace" aria-hidden="true"><path d="${p}" class="t0"/><path d="${p}" class="t1" style="clip-path:inset(0 ${n<0?100:n===N-1?0:Math.round((1-(X[n]+14)/364)*100)}% 0 0)"/></svg>`}
-function status(d){if(!d)return'Heute noch nicht gestempelt';const c=calc(d),tr=TR[d.t],run=t=>hm(Math.max(0,(mins(nowRaw())-mins(t)+1440)%1440));
-  if(d.e&&tr)return tr+' beendet, Reisezeit '+hm(c.rz)+' h';if(tr)return tr+' seit '+run(d.s)+' h';if(d.e)return'Arbeitszeit '+hm(c.az)+' h, Reisezeit '+hm(c.rz)+' h';if(d.ps)return'Pause seit '+hm((Date.now()-d.ps)/60000)+' h';if(needPause(d))return'Pause angeben';if(d.x)return(d.ab?'Abreise seit ':'Rückweg seit ')+run(d.x)+' h';if(d.arr)return'Angekommen um '+d.arr;if(d.k)return'Beim Kunden seit '+run(d.k)+' h';return'Unterwegs seit '+run(d.s)+' h'}
-function renderHead(){const b=$('hStat'),e=act();const k=e&&openDay(e),d=e&&e.days[k],live=d&&(d.s||d.k)&&!d.e;b.hidden=!e;if(!e)return;b.classList.toggle('live',!!live);b.lastElementChild.textContent=live?status(d).replace('Beim Kunden','Kunde').replace(' seit','').replace(/ h$/,''):'Stempeln'}
+function status(d){const c=calc(d),tr=TR[d.t],run=t=>hm(Math.max(0,(mins(nowRaw())-mins(t)+1440)%1440));
+  if(d.e&&tr)return tr+' beendet, Reisezeit '+hm(c.rz)+' h';if(tr)return tr+' seit '+run(d.s)+' h';if(d.e)return'Arbeitszeit '+hm(c.az)+' h, Reisezeit '+hm(c.rz)+' h';if(d.ps)return'Pause seit '+hm((Date.now()-d.ps)/60000)+' h';if(d.aq)return'Pause angeben';if(d.x)return'Rückweg seit '+run(d.x)+' h';if(d.k)return'Beim Kunden seit '+run(d.k)+' h';return'Unterwegs seit '+run(d.s)+' h'}
+function renderHead(){const b=$('hStat'),e=act(),k=e&&cur(e),d=k&&e.days[k];b.hidden=!e;if(!e)return;b.classList.toggle('live',!!d);b.lastElementChild.textContent=d?status(d).replace('Beim Kunden','Kunde').replace(' seit','').replace(/ h$/,''):'Stempeln'}
 function renderStamp(){renderHead();const e=act();$('zAct').innerHTML=options(Z.act,'Einsatz wählen');$('zClock').textContent=nowRaw();
-  const dn=$('zDay');$('zTrace').innerHTML='';$('zMarks').innerHTML='';if(!e){dn.textContent='Lade zuerst die Einsatzdatei im Bereich Bericht oder lege unten einen Einsatz ohne Datei an.';$('zBtns').innerHTML='';$('zPause').hidden=true;$('zKind').hidden=true;$('zAsk').hidden=true;return}
-  const k=openDay(e),d=e.days[k],nx=nextStep(d);
-  const kd=kindNow(e,d),tr=TL[d?d.t:kd],marks=tr?[['s',tr[0]],['e',tr[1]]]:STEPS.map(([q])=>[q,LBL[q]]),work=!!(d&&d.k);
+  const dn=$('zDay');$('zTrace').innerHTML='';$('zMarks').innerHTML='';for(const i of['zPause','zKind','zAsk','zFzW'])$(i).hidden=true;
+  if(!e){dn.textContent='Lade zuerst die Einsatzdatei im Bereich Bericht oder lege unten einen Einsatz ohne Datei an.';$('zBtns').innerHTML='';return}
+  const k=cur(e),d=k&&e.days[k],kd=kindNow(e,d),own=d?(TR[d.t]?d.t:'w'):kd,sw=!!d&&kd!==own,tr=TL[own],marks=tr?[['s',tr[0]],['e',tr[1]]]:STEPS.map(([q])=>[q,LBL[q]]),ask=askKey(e),fz=e.fz!=null?+e.fz:null;
   $('zKind').hidden=false;$('zKind').innerHTML=[['an','Anreise','zum Ort'],['w','Arbeitstag','beim Kunden'],['ab','Abreise','vom Ort']].map(([v,n,x])=>`<button data-k="${v}" aria-pressed="${v===kd}">${n}<small>${x}</small></button>`).join('');
   $('zTrace').innerHTML=trace(marks.map(([q])=>!!(d&&d[q])));$('zMarks').style.gridTemplateColumns=`repeat(${marks.length},1fr)`;
   $('zMarks').innerHTML=marks.map(([q,l])=>`<button data-m="${q}" class="${d&&d[q]?'on':''}"><b>${esc(d&&d[q]||'–')}</b><span>${l}</span></button>`).join('');
-  const ask=needPause(d);$('zAsk').hidden=!ask;$('zBtns').innerHTML=ask?'':!d?`<button class="pri" data-q="s"${tr?` data-t="${kd}"`:''}>${tr?(kd==='an'?'Anreise starten':'Abreise starten'):'Arbeitstag starten'}</button>`:work&&kind==='ab'?'<button class="pri" data-go="1">Abreise starten</button>':d.e?'<button data-m="new">Weiteren Tag nachtragen</button>':tr||(work&&d.ab)?'<button class="pri" data-q="e">Angekommen</button>':d.arr?`<button class="pri" data-q="k">Ankunft beim Kunden</button><button data-q="k" data-at="${esc(d.arr)}">War um ${esc(d.arr)}</button>`:`<button class="pri" data-q="${nx}">${esc(STEPS.find(x=>x[0]===nx)[1])}</button>`;
+  $('zAsk').hidden=!ask;$('zFzW').hidden=!!ask||kd!=='w';if(document.activeElement!==$('zFz'))$('zFz').value=fz==null?'':fz;
+  const back=d&&d.x&&fz!=null?hhmm((mins(d.x)+fz)%1440):'',B=(t,q,x='',c=' class="pri"')=>`<button${c} data-q="${q}"${x}>${t}</button>`,go=` data-t="${kd}"`;
+  $('zBtns').innerHTML=ask?'':!d?B(kd==='an'?'Anreise starten':kd==='ab'?'Abreise starten':'Arbeitstag starten','new',go)
+    :sw?B(kd==='ab'?'Abreise starten':'Angekommen, Arbeitstag starten','go',go)
+    :tr?B(own==='an'?'Anreise beenden':'Abreise beenden','e')
+    :!d.k?B('Ankunft beim Kunden','k'):!d.x?B('Fertig beim Kunden','x')
+    :back?B('Zurück um '+back,'e',` data-at="${back}"`)+B('Jetzt zurück','e','',''):B('Jetzt zurück','e');
   if(hold)setHold(true);
-  $('zPause').hidden=!(d&&d.k&&!d.x)||kind==='ab';$('zPause').textContent=d&&d.ps?'Pause beenden':'Pause';$('zPause').setAttribute('aria-pressed',!!(d&&d.ps));
-  dn.textContent=(k===ymd(new Date())?'':deD(k)+': ')+status(d)+(d&&+d.p?', Pause '+d.p+' min':'')}
+  $('zPause').hidden=!(d&&d.k&&!d.x)||sw||!!ask;$('zPause').textContent=d&&d.ps?'Pause beenden':'Pause';$('zPause').setAttribute('aria-pressed',!!(d&&d.ps));
+  const l=!d&&daysOf(e).pop();
+  dn.textContent=ask?'Pause angeben':d?(dk(k)===ymd(new Date())?'':deD(k)+': ')+status(d)+(+d.p?', Pause '+d.p+' min':''):l?'Zuletzt '+deD(l[0]).slice(0,6)+' '+(TR[l[1].t]||(isTravel(l[1])?'Reisetag':'Arbeitstag'))+', '+hm(isTravel(l[1])?calc(l[1]).rz:calc(l[1]).az)+'\u00a0h':'Noch nicht gestempelt'}
 const tags=(k,d)=>{const w=noon(k).getDay(),t=[];if(w===6)t.push('Samstag');if(w===0)t.push('Sonntag');const h=holiday(k,d);if(h)t.push(h);if(isTravel(d))t.push(TR[d.t]||'Reisetag');return t};
-function dayRow(e,k,d,showE){const c=calc(d);return`<li><button data-e="${esc(e.id)}" data-d="${k}"><span class="wd">${WD[noon(k).getDay()]}<b>${+k.slice(8)}.${+k.slice(5,7)}.</b></span><span class="tm">${!d.k&&!d.x?esc((d.s||'–')+' bis '+(d.e||'offen')):[d.s,d.k,d.x,d.e].map(x=>`<u>${esc(x||'–')}</u>`).join('')}${+d.p?` <span class="mut">Pause ${esc(d.p)}</span>`:''}${tags(k,d).map(t=>`<i class="tag">${esc(t)}</i>`).join('')}${showE?`<span class="mut">${esc(e.name)}</span>`:''}${d.n?`<span class="mut">${esc(d.n)}</span>`:''}</span><span class="hr${c.az>600?' over':''}"><b>${hm(c.az)}</b><span class="mut">R ${hm(c.rz)}</span></span></button></li>`}
+function dayRow(e,k,d,showE){const c=calc(d);return`<li><button data-e="${esc(e.id)}" data-d="${k}"><span class="wd">${WD[noon(k).getDay()]}<b>${+k.slice(8,10)}.${+k.slice(5,7)}.</b></span><span class="tm">${!d.k&&!d.x?esc((d.s||'–')+' bis '+(d.e||'offen')):[d.s,d.k,d.x,d.e].map(x=>`<u>${esc(x||'–')}</u>`).join('')}${+d.p?` <span class="mut">Pause ${esc(d.p)}</span>`:''}${tags(k,d).map(t=>`<i class="tag">${esc(t)}</i>`).join('')}${showE?`<span class="mut">${esc(e.name)}</span>`:''}${d.n?`<span class="mut">${esc(d.n)}</span>`:''}</span><span class="hr${c.az>600?' over':''}"><b>${hm(c.az)}</b><span class="mut">R ${hm(c.rz)}</span></span></button></li>`}
 function renderLand(){const e=act(),b=$('zLand');b.hidden=!e;if(!e){b.innerHTML='';return}const l=landOf(e);
   if(l&&!e.askLand){b.innerHTML=`<span>${esc(l.n)} · <b>${l.in?'Inland':'Ausland'}</b></span><button class="ghost sm" data-l="ask">Ändern</button>`;b.className='zl';return}
   b.className='zl ask';b.innerHTML=`<span><b>${l?'Wo ist der Einsatz?':'In der Einsatzdatei steht kein Land. Wo ist der Einsatz?'}</b></span><input id="zLn" placeholder="Land (optional)" aria-label="Land" value="${esc(l&&l.n||'')}"><button data-l="in">Inland</button><button data-l="out">Ausland</button>`}
 function renderDays(){const e=act();$('zSheet').hidden=!e;if(!e)return;const ds=daysOf(e);let a=0,r=0;for(const[,d]of ds){const c=calc(d);a+=c.az;r+=c.rz}
-  $('zSum').textContent=ds.length?ds.length+(ds.length===1?' Tag':' Tage')+', Arbeitszeit '+hm(a)+' h, Reisezeit '+hm(r)+' h':'Noch keine Tage erfasst.';
+  $('zSum').textContent=ds.length?(n=>n+(n===1?' Tag':' Tage'))(new Set(ds.map(x=>dk(x[0]))).size)+', Arbeitszeit '+hm(a)+' h, Reisezeit '+hm(r)+' h':'Noch keine Tage erfasst.';
   $('zDays').innerHTML=ds.map(([k,d])=>dayRow(e,k,d)).join('');
   if(scDue(e))$('zSum').textContent+=', Sicherheitscheck offen';
-  const over=ds.length>ROWS;$('zWarn').textContent=over?'Das Formular hat nur '+ROWS+' Zeilen. Die übrigen '+(ds.length-ROWS)+' Tage fehlen im Stundennachweis.':ds.some(([,d])=>calc(d).az>600)?'Rot markierte Tage haben mehr als 10 Stunden Arbeitszeit, auch das PDF färbt sie rot.':'';
+  const over=ds.length>ROWS;$('zWarn').textContent=over?'Das Formular hat nur '+ROWS+' Zeilen. Die übrigen '+(ds.length-ROWS)+' Einträge fehlen im Stundennachweis.':ds.some(([,d])=>calc(d).az>600)?'Rot markierte Tage haben mehr als 10 Stunden Arbeitszeit, auch das PDF färbt sie rot.':'';
   $('zX').disabled=!ds.length||!Object.keys(e.fields).length;$('zP').disabled=!ds.length||!e.pdf;$('zHow').textContent=!Object.keys(e.fields).length?'Für den Stundennachweis fehlt die XFDF-Datei. Lade sie im Bereich „Bericht“.':e.pdf?'':'Für die PDF-Kopie lade zusätzlich die PDF-Datei im Bereich „Bericht“.'}
-function monthData(){const ym=view.getFullYear()+'-'+pad(view.getMonth()+1),all=[];for(const e of Z.list)for(const[k,d]of daysOf(e))if(k.startsWith(ym))all.push([e,k,d]);all.sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:0);return all}
+function monthData(){const ym=view.getFullYear()+'-'+pad(view.getMonth()+1),all=[];for(const e of Z.list)for(const[k,d]of daysOf(e))if(k.startsWith(ym))all.push([e,dk(k),d,k]);all.sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:0);return all}
 const GR=[['Samstage',(k)=>noon(k).getDay()===6],['Sonntage',(k)=>noon(k).getDay()===0],['Feiertage',(k,d)=>!!holiday(k,d)],['Reisetage',(k,d)=>isTravel(d)],['Anreisetage',(k,d)=>isTravel(d)&&d.t==='an'],['Abreisetage',(k,d)=>isTravel(d)&&d.t==='ab']];
 // Ein Kalendertag zählt einmal; war er teils im Ausland, zählt er als Ausland.
 function landCount(all){const by={},miss=new Set();for(const[e,k,d]of all){const l=landOf(e),w=l?(l.in?1:3):2;if(!l)miss.add(e);const o=by[k]||(by[k]={w:0,r:false});if(w>o.w)o.w=w;if(isTravel(d))o.r=true}
@@ -256,32 +300,33 @@ function renderMonth(){const all=monthData();$('zmT').textContent=MON[view.getMo
   const L=landCount(all),lr=(n,x)=>`<tr><th>${n}</th><td>${x.t}</td><td>${x.r}</td></tr>`;$('zmL').innerHTML='<tr><th></th><td>Einsatztage</td><td>davon Reisetage</td></tr>'+lr('Inland',L.in)+lr('Ausland',L.out)+(L.open.t?lr('Land offen',L.open):'');
   $('zmA').innerHTML=L.miss.map(e=>`<div class="note"><span>Land fehlt: ${esc(e.name)}</span><span class="row"><button data-e="${esc(e.id)}" data-l="in">Inland</button><button data-e="${esc(e.id)}" data-l="out">Ausland</button></span></div>`).join('');
   $('zmG').innerHTML=GR.map(([n,t])=>{const m=all.filter(([,k,d])=>t(k,d)),ks=[...new Set(m.map(x=>x[1]))];let q=0;for(const[,,d]of m){const c=calc(d);q+=c.az+c.rz}return`<li><span><b>${n}</b><span class="mut">${ks.length?ks.map(k=>+k.slice(8)+'.').join(' '):'keine'}</span></span><span class="hr"><b>${ks.length}</b><span class="mut">${hm(q)} h</span></span></li>`}).join('');
-  $('zmD').innerHTML=all.length?all.map(([e,k,d])=>dayRow(e,k,d,true)).join(''):'<li class="mut" style="padding:10px 0">Keine Einträge in diesem Monat.</li>';$('zmC').disabled=!all.length}
+  $('zmD').innerHTML=all.length?all.map(([e,,d,k])=>dayRow(e,k,d,true)).join(''):'<li class="mut" style="padding:10px 0">Keine Einträge in diesem Monat.</li>';$('zmC').disabled=!all.length}
 
 // ---------- Tag bearbeiten ----------
 function openEdit(eid,k){const e=ein(eid);if(!e)return;const d=k&&e.days[k]||{s:'',k:'',x:'',e:'',p:0,n:''};edit={eid,k};const box=$('zEdit');
   const nk=k||ymd(new Date());
   box.innerHTML=`<div class="card"><h2>${k?'Tag bearbeiten':'Tag nachtragen'}</h2><div class="mut" style="margin-bottom:8px">${esc(e.name)}</div>
-  <label for="zeD">Datum</label><input id="zeD" type="date" value="${nk}">
-  <div class="g2">${STEPS.map(([q,l,s])=>`<div><label for="ze_${q}">${esc(s)}</label><input id="ze_${q}" type="time" value="${esc(d[q])}"></div>`).join('')}</div>
-  <div class="g2"><div><label for="zeP">Pause (Minuten)</label><input id="zeP" type="number" min="0" max="600" inputmode="numeric" value="${esc(+d.p||0)}"></div><div><label for="zeN">Notiz</label><input id="zeN" value="${esc(d.n||'')}"></div></div>
+  <label for="zeD">Datum</label><input id="zeD" type="date" value="${dk(nk)}">
+  <div class="g2">${STEPS.map(([q,l,s])=>`<div id="zeB_${q}"><label for="ze_${q}">${esc(s)}</label><input id="ze_${q}" type="time" value="${esc(d[q])}"></div>`).join('')}</div>
+  <div class="g2"><div id="zeB_p"><label for="zeP">Pause (Minuten)</label><input id="zeP" type="number" min="0" max="600" inputmode="numeric" value="${esc(+d.p||0)}"></div><div><label for="zeN">Notiz</label><input id="zeN" value="${esc(d.n||'')}"></div></div>
   <label for="zeR" style="margin-top:10px">Art des Tages</label><select id="zeR">${[['','Arbeitstag'],['an','Anreisetag (Zuhause zum Einsatzort)'],['ab','Abreisetag (Einsatzort nach Hause)'],['r','Reisetag (sonstiger)']].map(([v,n])=>`<option value="${v}"${v===(isTravel(d)&&(d.s||d.k)?TR[d.t]?d.t:'r':'')?' selected':''}>${n}</option>`).join('')}</select>
   <label class="chk"><input type="checkbox" id="zeF"${d.f?' checked':''}><span>Feiertag im Einsatzland<span class="mut">Feiertage in NRW erkennt die App von selbst.</span></span></label>
   <div class="msg" id="zeM" role="alert"></div>
   <div class="row" style="margin-top:12px"><button class="pri" id="zeS">Speichern</button><button id="zeC">Abbrechen</button>${k?'<button id="zeX" class="ghost">Löschen</button>':''}</div></div>`;
   box.hidden=false;const auto=()=>isTravel({s:$('ze_s').value,k:$('ze_k').value,x:$('ze_x').value,e:$('ze_e').value});let touched=d.r!=null;
-  for(const[q]of STEPS)$('ze_'+q).onchange=()=>{if(!touched)$('zeR').value=auto()?'r':''};$('zeR').onchange=()=>{touched=true};
+  // An- und Abreise haben nur Start und Ende
+  const slim=()=>{const h=!!TR[$('zeR').value];for(const q of['k','x','p'])$('zeB_'+q).hidden=h};slim();
+  for(const[q]of STEPS)$('ze_'+q).onchange=()=>{if(!touched)$('zeR').value=auto()?'r':'';if(q==='k'&&$('ze_k').value&&!$('ze_s').value&&e.fz!=null)$('ze_s').value=autoStart(e,k||$('zeD').value,$('ze_k').value);if(q==='x'&&$('ze_x').value&&!$('ze_e').value&&e.fz!=null)$('ze_e').value=hhmm((mins($('ze_x').value)+ +e.fz)%1440)};$('zeR').onchange=()=>{touched=true;slim()};
   $('zeC').onclick=closeEdit;
   if(k)$('zeX').onclick=()=>{const b=$('zeX');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Wirklich löschen?';return}delete e.days[k];save();closeEdit();render()};
   $('zeS').onclick=()=>{const m=$('zeM'),D=$('zeD').value;if(!/^\d{4}-\d\d-\d\d$/.test(D)){m.textContent='Bitte ein Datum wählen.';return}
     const n={s:$('ze_s').value,k:$('ze_k').value,x:$('ze_x').value,e:$('ze_e').value,p:Math.max(0,Math.round(+$('zeP').value||0)),n:$('zeN').value.trim()};
+    const ty=$('zeR').value;if(TR[ty]){n.k='';n.x='';n.p=0}
     if(!n.s&&!n.k&&!n.x&&!n.e){m.textContent='Bitte mindestens eine Uhrzeit eintragen.';return}
     if(!!n.k!==!!n.x&&n.e){m.textContent='Start und Ende beim Kunden gehören zusammen.';return}
-    const ty=$('zeR').value;if(TR[ty]){n.t=ty;n.r=true}else if(!!ty!==auto())n.r=!!ty;if($('zeF').checked)n.f=true;if(n.k&&n.x)n.pz=true;if(d.live&&!n.e)n.live=true;if(d.ab&&n.x)n.ab=true;if(d.ps&&!n.x&&!n.e)n.ps=d.ps;
-    if(D!==k&&e.days[D]){m.textContent='Für '+deD(D)+' gibt es in diesem Einsatz schon einen Eintrag.';return}
+    if(TR[ty]){n.t=ty;n.r=true}else if(!!ty!==auto())n.r=!!ty;if($('zeF').checked)n.f=true;if(n.k&&n.x)n.pz=true;if(d.live&&!n.e)n.live=true;if(d.ps&&!n.x&&!n.e)n.ps=d.ps;
     const r=splitNight(n);if(r.err){m.textContent=r.err;return}
-    if(r.b&&e.days[addDay(D,1)]&&addDay(D,1)!==k){m.textContent='Die Zeiten gehen über Mitternacht, aber für den Folgetag gibt es schon einen Eintrag.';return}
-    if(k&&k!==D)delete e.days[k];e.days[D]=r.a;if(r.b)e.days[addDay(D,1)]=r.b;save();closeEdit();render();if(r.b)$('zStampMsg').textContent='Über Mitternacht – auf zwei Tage aufgeteilt (23:59 / 00:00).'};
+    if(k)delete e.days[k];e.days[k&&dk(k)===D?k:newKey(e.days,D)]=r.a;if(r.b)e.days[newKey(e.days,addDay(D,1))]=r.b;save();closeEdit();render();if(r.b)$('zStampMsg').textContent='Über Mitternacht, auf zwei Tage aufgeteilt (23:59 / 00:00).'};
   box.scrollIntoView({behavior:'smooth',block:'start'})}
 function closeEdit(){edit=null;undo=null;$('zStampMsg').textContent='';$('zEdit').hidden=true;$('zEdit').innerHTML=''}
 
@@ -322,11 +367,12 @@ function wire(){
     for(const p of S.points)if(srcFor(p)===k&&nl(p.label)!==l){Z.map[nl(p.label)]='';const a=H.A(p.id);if(a.auto!=null&&a.text===a.auto){a.text='';delete a.auto}}
     if(l)Z.map[l]=k;save();const r=autofill();H.saveMeta();H.renderAll();$('zMsg').textContent=applyMsg(r)+' Die Zuordnung ist gemerkt.'};
   $('zAct').onchange=ev=>{kind=null;Z.act=ev.target.value||null;save();closeEdit();render()};
-  $('zBtns').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.m)openEdit(Z.act,null);else if(b.dataset.go)startLeave();else stamp(b.dataset.q,b.dataset.t,b.dataset.at)};
+  $('zBtns').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;stamp(b.dataset.q,b.dataset.t,b.dataset.at)};
   $('zKind').onclick=ev=>{const b=ev.target.closest('[data-k]');if(b)setKind(b.dataset.k)};
   $('zAsk').onclick=ev=>{const b=ev.target.closest('[data-p]');if(b)setPause(b.dataset.p==='x'?$('zPin').value||NaN:b.dataset.p)};
-  $('zMarks').onclick=ev=>{const b=ev.target.closest('[data-m]'),e=act();if(!b||!e)return;const k=openDay(e);openEdit(e.id,e.days[k]?k:null)};
+  $('zMarks').onclick=ev=>{const b=ev.target.closest('[data-m]'),e=act();if(!b||!e)return;openEdit(e.id,cur(e))};
   $('zStampMsg').onclick=ev=>{if(ev.target.closest('[data-u]'))doUndo()};
+  $('zFz').onchange=ev=>setFz(ev.target.value);
   $('zSeg').onclick=ev=>{const b=ev.target.closest('[data-s]');if(b)showSeg(b.dataset.s)};
   $('hStat').onclick=()=>H.view('time');
   $('zPause').onclick=pause;$('zSafe').onclick=safeClick;$('zSafe').onchange=ev=>{const q=ev.target.dataset.q;if(q!=null){scQ[+q]=ev.target.checked;$('zSafe').querySelector('[data-c=ok]').disabled=!scQ.some(Boolean)}};
@@ -346,7 +392,9 @@ function wire(){
 
 return{
   attach(h){H=h;wire()},
-  async unlock(){Z={...fresh(),...(await H.getJ("zeit")||{})};if(Z.v<3){Z.v=3;for(const l in Z.map){if(Z.map[l]==='liefer'&&/projekt|project/.test(l))Z.map[l]='projekt';else if(guess(l)==='anlage'||guess(l)==='auftrag')delete Z.map[l]}if(autofill().n)H.saveMeta();save()}view=new Date();view.setDate(1);$('zRound').value=String(Z.round||0);clearInterval(tick);tick=setInterval(()=>{if(Z&&!edit)renderStamp()},20000);render()},
+  async unlock(){Z={...fresh(),...(await H.getJ("zeit")||{})};if(Z.v<3){Z.v=3;for(const l in Z.map){if(Z.map[l]==='liefer'&&/projekt|project/.test(l))Z.map[l]='projekt';else if(guess(l)==='anlage'||guess(l)==='auftrag')delete Z.map[l]}if(autofill().n)H.saveMeta();save()}
+    if(Z.v<4){Z.v=4;for(const e of Z.list)for(const[,d]of daysOf(e)){if(d.arr){d.e=d.arr;d.t='an';d.r=true;delete d.live}delete d.arr;delete d.ab;if(d.live&&d.x&&!(+d.p)&&!d.pz&&!d.t)d.aq=true}save()}
+    view=new Date();view.setDate(1);$('zRound').value=String(Z.round||0);clearInterval(tick);tick=setInterval(()=>{if(Z&&!edit)renderStamp()},20000);render()},
   lock(){clearInterval(tick);Z=null;edit=null;scId=null;kind=null;undo=null;hold=false;clearTimeout(holdT);$('zSafe').innerHTML='';$('zSafe').hidden=true;$('zDot').hidden=true;$('hStat').hidden=true;for(const i of['zSel','zMap','zFiles','zTrace','zMarks','zLand','zmL','zmA','zAct','zBtns','zDays','zEdit','zmK','zmG','zmD','zNewBox'])$(i).innerHTML='';for(const i of['zMsg','zDay','zSum','zWarn','zStampMsg','zHow','zmM'])$(i).textContent='';$('zEdit').hidden=true},
   render(){render()},
   autofill(){return Z?autofill():null},
