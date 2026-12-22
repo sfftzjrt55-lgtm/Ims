@@ -32,7 +32,7 @@ const cur=()=>S.points[S.idx];
 
 // ---------- Sperre ----------
 async function showLock(msg){
-  KEY=null;if(ZT)ZT.lock();stopRec();if(window.IMSWhisper)IMSWhisper.lock();try{speechSynthesis.cancel()}catch(e){}
+  KEY=null;docEdit=false;placeStep();if(ZT)ZT.lock();stopRec();if(window.IMSWhisper)IMSWhisper.lock();try{speechSynthesis.cancel()}catch(e){}
   S=fresh();tplBytes=null;for(const k in urls){URL.revokeObjectURL(urls[k]);delete urls[k]}
   ['thumbs','plist','pwBox','newBox','cleanBox','cleanHint','docView'].forEach(i=>$(i).innerHTML='');for(const k in rowsCache)delete rowsCache[k];for(const k in tplUrls){if(tplUrls[k])URL.revokeObjectURL(tplUrls[k]);delete tplUrls[k]}$('ans').value='';$('tpl').value='';
   document.body.classList.add('locked');
@@ -320,7 +320,7 @@ function renderStep(){
   $('fileTxt').textContent=p.type==='img'?'Bilder hinzufügen (Kamera oder Galerie)':'Messwert-Dateien (CSV, TXT, XLSX) oder Bilder hinzufügen';
   $('fIn').accept=p.type==='img'?'image/*':'.csv,.txt,.tsv,.xlsx,text/csv,text/plain,image/*';
   $('bPrev').disabled=S.idx===0;$('bNext').textContent=S.idx===S.points.length-1?'Zum Abschluss':'Weiter';
-  $('bMic').hidden=!(whOn()||(S.set.rec&&SR()));
+  $('bMic').hidden=!micReady()&&!(WH&&WH.available);$('bMic').classList.toggle('soft',!micReady());if(!live()&&!rec)$('bMic').querySelector('span').textContent=micReady()?'Diktieren':'Diktieren einrichten';
   renderFiles();markCur();
 }
 async function fileURL(f){if(urls[f.id])return urls[f.id];const b=await getB('f:'+f.id);if(!b)return'';return urls[f.id]=URL.createObjectURL(new Blob([b],{type:'image/jpeg'}))}
@@ -375,9 +375,18 @@ function gridHeard(p,t,c){if(cur()!==p)return;
   const rows=gRows(p);let v=joinT((rows[gCur.r][gCur.c]||'').trim(),whClean(t));if(S.set.norm)v=normSpeech(v);rows[gCur.r][gCur.c]=v.replace(/\s*\|\s*/g,' / ');gSave(p);gStep(p,1);gTell(p)}
 $('pickBox').onclick=e=>{const b=e.target.closest('[data-k]');if(b)setCheck(+b.dataset.k)};
 $('bYes').onclick=()=>setCheck(true);$('bNo').onclick=()=>setCheck(false);
-function go(i,keep){clearTimeout(normT);applyNorm();if(!keep)stopRec();S.idx=i;const gp=S.points[i];if(gp&&gp.lay==='g'){gCur=gFirstEmpty(gp);gAsk=false}saveMeta();renderAll();reveal($('secStep'));say()}
+function go(i,keep){clearTimeout(normT);applyNorm();if(!keep)stopRec();S.idx=i;const gp=S.points[i];if(gp&&gp.lay==='g'){gCur=gFirstEmpty(gp);gAsk=false}saveMeta();renderAll();if(!docEdit)reveal($('secStep'));say()}
 // ---------- Bereiche (Tab-Leiste) ----------
-function view(v){if(document.body.dataset.view===v)return;document.body.dataset.view=v;for(const b of document.querySelectorAll('.tabbar [data-v]'))b.setAttribute('aria-current',b.dataset.v===(v==='list'?'fill':v)?'page':'false');window.scrollTo({top:0});if(v==='doc')schedPrev()}
+// Im Dokument bearbeiten: dieselbe Eingabekarte sitzt dann als Leiste unter dem Dokument
+let docEdit=false;
+function placeStep(){const st=$('secStep'),sh=$('docSheet');if(docEdit){if(st.parentNode!==sh)sh.append(st)}else if(st.parentNode===sh)$('ctx').after(st);document.body.classList.toggle('sheet',docEdit);fitDoc();$('bDocDone').hidden=!docEdit}
+function closeSheet(){if(!docEdit)return;clearTimeout(normT);applyNorm();stopRec();docEdit=false;placeStep()}
+$('bDocDone').onclick=closeSheet;
+// Dokument so hoch wie der Platz über der Leiste, damit das gewählte Feld immer sichtbar ist
+function fitDoc(){const dv=$('docView');dv.style.maxHeight=docEdit?Math.max(120,$('docSheet').getBoundingClientRect().top-dv.getBoundingClientRect().top-8)+'px':'';if(docEdit){lastCur='';markCur()}}
+if(window.ResizeObserver)new ResizeObserver(fitDoc).observe($('docSheet'));
+if(window.visualViewport){const kb=()=>{document.documentElement.style.setProperty('--kb',Math.max(0,Math.round(innerHeight-visualViewport.height-visualViewport.offsetTop))+'px');if(docEdit)requestAnimationFrame(fitDoc)};visualViewport.addEventListener('resize',kb);visualViewport.addEventListener('scroll',kb)}
+function view(v){if(document.body.dataset.view===v)return;if(v!=='doc')closeSheet();document.body.dataset.view=v;for(const b of document.querySelectorAll('.tabbar [data-v]'))b.setAttribute('aria-current',b.dataset.v===(v==='list'?'fill':v)?'page':'false');window.scrollTo({top:0});if(v==='doc')schedPrev()}
 function reveal(el){const v=el.closest('.view')?.dataset.view;if(v)view(v);requestAnimationFrame(()=>el.scrollIntoView({behavior:'smooth',block:'start'}))}
 document.querySelector('.tabbar').onclick=e=>{const b=e.target.closest('[data-v]');if(b)view(b.dataset.v)};
 const next=keep=>{let j=S.idx+1;while(j<S.points.length&&isDel(S.points[j]))j++;if(j<S.points.length)go(j,keep===true);else{stopRec();reveal($('secOut'))}};
@@ -486,7 +495,8 @@ function openRec(){const C=SR(),p=cur();if(!p)return;const r=new C();rec=r;r.lan
     $('recState').textContent=e.error==='not-allowed'||e.error==='service-not-allowed'?'Mikrofon nicht erlaubt – bitte in den Browser-Einstellungen freigeben, oder das Mikrofon der Tastatur nutzen.':e.error==='network'?'Die Spracherkennung dieses Browsers braucht Internet – nutze das Mikrofon der Tastatur.':'Spracherkennung: '+e.error};
   r.onend=()=>{if(rec!==r)return;if(recWant&&recRestarts<40&&cur()===p){recRestarts++;recBase=$('ans').value.replace(/\s+$/,'');setTimeout(()=>{if(recWant&&rec===r)openRec()},150)}else{rec=null;recWant=false;$('bMic').setAttribute('aria-pressed','false');$('recState').textContent='';$('recLive').textContent=''}};
   try{r.start();$('bMic').setAttribute('aria-pressed','true');$('recState').textContent='🎤 Ich höre zu – sprich ganz normal. Befehle: „weiter“, „zurück“, „neue Zeile“, „stopp“.'}catch(e){recWant=false;$('recState').textContent='Spracherkennung nicht verfügbar.'}}
-$('bMic').onclick=()=>(rec||(WH&&WH.listening))?stopRec(true):startRec();
+const micReady=()=>whOn()||!!(S.set.rec&&SR());
+$('bMic').onclick=()=>{if(rec||(WH&&WH.listening))stopRec(true);else if(micReady())startRec();else{reveal($('whBox'));$('whMsg').textContent='Zum Diktieren einmal das Sprachmodell laden und den Haken bei „Offline-Spracherkennung“ setzen. Danach steht der Knopf in jedem Feld bereit.'}};
 
 // ---------- Offline-Spracherkennung (Whisper, läuft auf dem Gerät) ----------
 const WH=window.IMSWhisper||null;let whHave={base:false,small:false};
@@ -539,7 +549,7 @@ function whText(p,t){poke();const c=t.toLowerCase().replace(/[.!?,;:…]+/g,'').
   if(p.type==='check')return;
   let text=joinT(getAns(p).replace(/[ \t]+$/,''),whClean(t));if(S.set.norm)text=normSpeech(text);setAns(p,text)}
 function whStart(){const p=cur();if(!p)return;try{speechSynthesis.cancel()}catch(e){}
-  WH.start(whModel(),{text:t=>{const q=cur();if(q)whText(q,t)},state:(st,n,msg)=>{const on=st==='listen'||(st==='busy'&&WH.listening);$('bMic').setAttribute('aria-pressed',String(on||st==='load'));const sp=$('bMic').querySelector('span');if(sp)sp.textContent=on||st==='load'?'Stopp':'Sprechen';
+  WH.start(whModel(),{text:t=>{const q=cur();if(q)whText(q,t)},state:(st,n,msg)=>{const on=st==='listen'||(st==='busy'&&WH.listening);$('bMic').setAttribute('aria-pressed',String(on||st==='load'));const sp=$('bMic').querySelector('span');if(sp)sp.textContent=on||st==='load'?'Stopp':'Diktieren';
     $('recState').textContent=st==='load'?'⏳ '+msg:st==='listen'?'🎤 Ich höre zu (offline) – sprich normal, kurze Pause nach jedem Satz. Befehle: „weiter“, „zurück“, „gehe zu …“, „neue Zeile“, „stopp“.':st==='error'?msg:WH.listening?$('recState').textContent:'';
     $('recLive').textContent=n?'… erkenne Sprache':''}})}
 async function whRefresh(){if(!WH||!WH.available){$('whBox').hidden=true;return}
@@ -604,7 +614,7 @@ let lastCur='';
 function markCur(force){const dv=$('docView'),p=cur();if(!dv||!p)return;dv.querySelectorAll('.cur').forEach(e=>e.classList.remove('cur'));
   const els=[...dv.querySelectorAll('[data-pid]')].filter(e=>e.dataset.pid===p.id);els.forEach(e=>e.classList.add('cur'));
   if(els[0]){if(lastCur!==p.id){const r=els[0].getBoundingClientRect(),d=dv.getBoundingClientRect();dv.scrollTo({top:dv.scrollTop+r.top-d.top-dv.clientHeight/3,behavior:'smooth'})}lastCur=p.id}}
-$('docView').onclick=e=>{const el=e.target.closest('[data-pid]');if(!el)return;const i=S.points.findIndex(p=>p.id===el.dataset.pid);if(i>=0)go(i)};
+$('docView').onclick=e=>{const el=e.target.closest('[data-pid]');if(!el)return;const i=S.points.findIndex(p=>p.id===el.dataset.pid);if(i<0)return;docEdit=true;placeStep();go(i)};
 // Dokument vorlesen
 function readDoc(){if(!window.speechSynthesis)return;stopRec();speechSynthesis.cancel();const dv=$('docView');
   const items=[...dv.querySelectorAll(':scope > p, :scope > div > p, :scope > div p, tr')].filter(e=>!(e.tagName==='P'&&e.closest('td')));
@@ -717,7 +727,7 @@ async function buildDocx(opts={}){
   for(const r of regs){const p=byId[r.id];
     if(!p||!isDone(p)){if(PV){if(r.k==='x')r.el.setAttribute('fapid',r.id);else if(r.k==='c')r.cell.setAttribute('fapid',r.id);else if(r.k==='s')r.slots.forEach(x=>x.setAttribute('fapid',r.id));else r.rows.forEach(tr=>kids(tr,'tc').forEach(tc=>tc.setAttribute('fapid',r.id)))}continue}
     layReset(r,frag);const a=S.ans[p.id],L=linesOf(a.text||'');
-    if(r.k==='x'){const t=r.boxes[a.check];if(t)t.textContent=t.textContent.replace('☐','☒');continue}
+    if(r.k==='x'){if(PV)r.el.setAttribute('fapid',r.id);const t=r.boxes[a.check];if(t)t.textContent=t.textContent.replace('☐','☒');continue}
     if(r.k==='c')fillCell(r.cell,L,r.id);
     else if(r.k==='b'||r.k==='g'){const rows=r.rows,tmpl=rows[rows.length-1].cloneNode(true),body1=r.k==='b'&&rows.length===1;
       if(body1)fillCell(kids(rows[0],'tc')[0],L,r.id);

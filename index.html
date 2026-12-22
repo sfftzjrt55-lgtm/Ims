@@ -131,6 +131,7 @@ details.tr summary{cursor:pointer;color:var(--mut);font-size:13px;font-weight:60
 .seg button{flex:1;min-height:32px;padding:0 8px;font-size:13px;border:0;background:transparent;border-radius:9px;white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink)}
 #bMic{width:100%;background:var(--night);border-color:var(--night);color:#fff;min-height:46px;margin:6px 0}
+#bMic.soft{background:transparent;border-color:var(--line);color:var(--acc);min-height:34px;font-size:13.5px}
 #bMic[aria-pressed=true]{background:var(--pulse);border-color:var(--pulse);color:var(--night);animation:pulse 1.6s infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--acc) 50%,transparent)}70%{box-shadow:0 0 0 12px transparent}100%{box-shadow:0 0 0 0 transparent}}
 #recState{font-size:12.5px;color:var(--mut);margin:2px 0 8px;line-height:1.35}
@@ -213,9 +214,19 @@ details.tr summary{cursor:pointer;color:var(--mut);font-size:13px;font-weight:60
 .zb{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .zb>div{display:contents}
 .zb button{min-height:54px;font-size:16px;flex:1 1 120px}
-.zb .tb{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1 1 100%}
-.zb .tb button{flex-direction:column;gap:0;font-size:15px}
-.zb small{font-size:12px;font-weight:500;color:var(--mut)}
+.kind{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.kind button{flex-direction:column;gap:0;min-height:48px;padding:4px;font-size:15px}
+.kind small{font-size:11.5px;font-weight:500;opacity:.75}
+.kind button[aria-pressed=true]{background:var(--pulse);border-color:var(--pulse);color:var(--night)}
+#zAsk{margin-top:12px}
+.pq{display:flex;gap:6px;margin-top:8px}.pq button{flex:1 1 auto;min-height:48px;padding:0 8px;font-size:16px}.pq input{flex:2;min-height:48px}
+#docSheet{position:fixed;left:0;right:0;bottom:max(var(--kb,0px),calc(var(--tab) + env(safe-area-inset-bottom)));z-index:14;max-width:720px;margin:0 auto}
+#docSheet:empty{display:none}
+#docSheet .card{border-radius:16px 16px 0 0;max-height:56dvh;overflow:auto;border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,20,30,.18)}
+#docSheet .chips,#docSheet .prog{display:none}
+#docSheet .ttl h2{font-size:18px}
+#docSheet .nav{bottom:-12px}
+body.sheet .view[data-view=doc] .mut{display:none}body.sheet #docSheet .mut{display:block}body.sheet #docSheet .mut:empty{display:none}
 .zb .pri{flex:3 1 190px;font-size:17px}
 #zPause[aria-pressed=true]{background:var(--pulse);color:var(--night);border-color:var(--pulse)}
 .zl{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:6px;font-size:13px}
@@ -306,7 +317,7 @@ progress{accent-color:var(--acc)}
 </section>
 
 <section id="secStep" class="card step" hidden>
-  <div class="step-top"><button id="stepNo" class="sm" aria-label="Alle Punkte anzeigen"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><span id="stepChap"></span></div>
+  <div class="step-top"><button id="stepNo" class="sm" aria-label="Alle Punkte anzeigen"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><span id="stepChap"></span><button id="bDocDone" class="sm" hidden>Fertig</button></div>
   <div class="chips" id="chips" aria-label="Punkte"></div>
   <div class="prog"><i id="progBar"></i></div>
   <div class="ttl"><h2 id="stepLabel"></h2><button id="bSpeak" class="ghost" aria-label="Frage vorlesen" title="Frage vorlesen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/></svg></button><button id="bAnsRead" class="ghost" aria-label="Antwort vorlesen" title="Antwort vorlesen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5"/></svg></button></div>
@@ -334,8 +345,9 @@ progress{accent-color:var(--acc)}
 <section id="secDoc" hidden>
   <div class="dochead"><h2>Dokument</h2><div class="row"><button id="bRead" class="sm">Vorlesen</button><button id="bStop" class="sm" hidden>Stopp</button></div></div>
   <div class="paper" id="docView" aria-live="off"></div>
-  <p class="mut" style="margin-top:8px">Tippe auf eine gelbe Stelle, um sie zu bearbeiten. Das Word-Dokument behält sein Original-Layout.</p>
+  <p class="mut" style="margin-top:8px">Tippe auf eine gelbe Stelle, um sie direkt hier auszufüllen oder zu diktieren. Das Word-Dokument behält sein Original-Layout.</p>
 </section>
+<div id="docSheet"></div>
 </div>
 
 <div class="view" data-view="list">
@@ -370,9 +382,14 @@ progress{accent-color:var(--acc)}
 <section class="panel">
   <select id="zAct" aria-label="Einsatz"></select>
   <div class="zl" id="zLand" hidden></div>
+  <div class="kind" id="zKind" role="group" aria-label="Art des Tages" hidden></div>
   <div class="ptime"><div class="zclock" id="zClock">--:--</div><div id="zDay" role="status"></div></div>
   <div id="zTrace"></div>
   <div class="marks" id="zMarks"></div>
+  <div id="zAsk" hidden><b>Hast du Pause gemacht?</b>
+    <div class="pq"><button class="pri" data-p="0">Keine</button><button data-p="15">15</button><button data-p="30">30</button><button data-p="45">45</button><button data-p="60">60 min</button></div>
+    <div class="pq"><input id="zPin" type="number" min="1" max="600" inputmode="numeric" placeholder="andere Minuten" aria-label="Pause in Minuten"><button data-p="x">Eintragen</button></div>
+  </div>
   <div class="zb"><div id="zBtns"></div><button id="zPause" aria-pressed="false" hidden>Pause</button></div>
   <div class="msg" id="zStampMsg" role="status"></div>
 </section>
@@ -445,7 +462,7 @@ progress{accent-color:var(--acc)}
 <script src="jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG"></script>
 <script src="pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"></script>
 <script src="whisper.js" integrity="sha384-oGwYoktw+Jx/++8TYSCw8tddPFXFssy6KGuc58Y06DWuHX3BsQqS9BwL1U2V9oFS"></script>
-<script src="zeit.js" integrity="sha384-FI8h+tKQCLwuQa81GHvTvF08IfTl/5k5Vgqf7yM1lFDQOIg9LfATw/ld6Nn+LobX"></script>
-<script src="app.js" integrity="sha384-OrNnMxlGauXu0meKOIcvCi/G9pO1rtAd+PrkzVFFCqXnjwXIxsNwRMiPb6X2u9Tt"></script>
+<script src="zeit.js" integrity="sha384-vknTpjkLm/VI+gdncoGv2td2lE9EGpoL28ot+BwGl2gYHCM64LX9dNESlXWUV8pZ"></script>
+<script src="app.js" integrity="sha384-wof/Po71ufxYn8AF5Y0qAsFq9PlvAC9+7oqx6MGqnJtaruZj1+lzLjNKIgKtDFnL"></script>
 </body>
 </html>
