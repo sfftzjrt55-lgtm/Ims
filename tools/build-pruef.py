@@ -36,7 +36,7 @@ c = ein(c, "location.hash='plan'", "nav('plan')")
 i = c.index("const use=n=>window.claude"); c = c[:i]
 c = ein(c, "if(e.target.id==='altx')", "if(e.target.id==='altx')")
 # Nach jeder Auswertung die App benachrichtigen
-c = ein(c, "let hook=null;", "let hook=()=>{const A=alleStat();api.fertig({de:bericht('de'),en:bericht('en'),A:A.map(a=>({n:sysName(a.i)||'',mok:a.s.mok,out:a.s.C.filter(q=>q.st.startsWith('F')).length,k:a.s.K.length})),sig:JSON.stringify([A.map(a=>[a.n,a.str,a.satz,a.datum,a.s.R.map(q=>[q.n,q.mean,q.lo,q.hi,q.out]),a.s.a,a.s.b,a.s.lim]),S.head])})};")
+c = ein(c, "let hook=null;", "let hook=()=>{const A=alleStat();api.fertig({de:bericht('de'),en:bericht('en'),A:A.map(a=>({n:sysName(a.i)||'',m:a.s.multi,mok:a.s.mok,out:a.s.C.filter(q=>q.st.startsWith('F')).length,k:a.s.K.length})),sig:JSON.stringify([A.map(a=>[a.n,a.str,a.satz,a.datum,a.s.R.map(q=>[q.n,q.mean,q.lo,q.hi,q.out]),a.s.a,a.s.b,a.s.lim]),S.head])})};")
 c += "\nif(alleStat().length)nav('auswertung');\nreturn{paket};"
 html += '<style>@media(max-width:600px){nav a{padding:11px 4px!important;font-size:14px!important}.wrap{padding:0 12px}}</style>'
 for w in ('localStorage', 'location.', 'window.claude', 'document.getElementById', 'fonts.googleapis'):
