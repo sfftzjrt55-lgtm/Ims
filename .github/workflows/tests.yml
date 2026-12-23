@@ -1,0 +1,15 @@
+name: Tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/whisper/
+          sparse-checkout-cone-mode: false
+      - run: for t in tests/*.test.js; do echo "== $t"; node "$t" || exit 1; done

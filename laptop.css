@@ -210,7 +210,7 @@ body[data-view=plan] .view[data-view=plan]{display:grid;gap:20px}body[data-view=
 #zmCal .a{background:#0a65ab;color:#fff}#zmCal .r{background:light-dark(#b5d8f3,#2b5d85)}#zmCal .a i{color:#cfe5f7}#zmCal .r i{color:inherit}
 #zmCal .hh{outline:2px solid var(--go);outline-offset:1px}
 /* Schnellsuche */
-body.sucht #suche{display:block;position:fixed;inset:0;z-index:65;background:rgba(2,18,32,.55);padding-top:14vh}
+body.sucht #suche{padding-top:14vh}.such{display:none}
 #suche>div{width:min(640px,86vw);margin:auto;background:var(--card);border-radius:16px;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,.45)}
 #suche input{border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;font-size:18px;padding:20px 24px;width:100%;outline:0}
 #suL{list-style:none;margin:0;padding:8px;max-height:52vh;overflow:auto}#suL .mut{padding:14px 16px}
@@ -249,4 +249,4 @@ body[data-view=abl] .view[data-view=abl]{display:grid;gap:20px}.view[data-view=a
 
 /* Messwerte */
 body[data-view=mw]::before{background-image:url(bilder/walzen.jpg);background-position:50% 66%}
-body[data-view=mw] .view[data-view=mw]{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(360px,1fr);gap:20px;align-items:start}.view[data-view=mw] .dochead,#mwGo{display:none}.view[data-view=mw]>.card{margin:0!important}#mwE,#mwT{grid-column:1/-1}.mwk{grid-template-columns:repeat(4,1fr)}.mwb button{flex:0 1 auto;padding:0 22px}
+body[data-view=mw] .view[data-view=mw]{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(360px,1fr);gap:20px;align-items:start}.view[data-view=mw] .dochead,#mwGo{display:none}.view[data-view=mw]>.card{margin:0!important}.view[data-view=mw]{grid-template-rows:auto auto auto auto auto minmax(0,1fr)}#mwS{grid-area:1/1/2/3;margin:0}#mwE{grid-area:2/1/3/3}#mwD{grid-area:3/1/7/2}#mwA{grid-area:3/2}#mwP{grid-area:4/2}#mwQ{grid-area:5/2}#mwO{grid-area:6/2}#mwV{grid-area:7/1/8/3}#mwT{grid-area:8/1/9/3}.view[data-view=mw].leer{display:grid!important}.leer #mwP{grid-area:3/1/7/2}.leer #mwQ{grid-area:3/2}.leer #mwO{grid-area:4/2}.mwk{grid-template-columns:repeat(4,1fr)}.mwb button{flex:0 1 auto;padding:0 22px}

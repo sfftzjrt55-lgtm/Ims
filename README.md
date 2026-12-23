@@ -28,3 +28,13 @@ IMS IBN & Bericht – Offline-App zum Ausfüllen von IBN- und Serviceberichten: 
 Der Ton verlässt das Gerät nie. Die Content-Security-Policy erlaubt Verbindungen nur zur eigenen Adresse (`connect-src 'self'`).
 
 Name, Personalnummer, Startort und Unterschrift trägt jeder Nutzer unter „Mehr“ → „Meine Angaben“ selbst ein. Sie bleiben verschlüsselt auf dem Gerät.
+
+## Messwerte
+
+- `mess.js` – rechnet: liest die CSV-Dateien des Messsystems (auch ohne Kopfzeile), prüft jede Messung gegen Prozent und wahlweise Grenzen in µm, sucht Drift, Versatz, Krümmung, Ausreißer und auffällige Kanäle, erzeugt Excel und PDF.
+- `blech.js` – Blechliste lesen, Dicken und Stapel für den Messbereich oder für Wunschdicken suchen.
+- `messwerte.js` – die Seite dazu. `teile.js` – Ersatzteilliste und eingebaute Teile je Anlage.
+
+## Tests
+
+`for t in tests/*.test.js; do node "$t"; done` – nur künstliche Daten. GitHub führt sie bei jedem Push aus (`.github/workflows/tests.yml`).

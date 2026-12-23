@@ -431,13 +431,16 @@ function dayRow(e,k,d,showE){const c=calc(d);return`<li><button data-e="${esc(e.
 function renderLand(){const e=act(),b=$('zLand');b.hidden=!e;if(!e){b.innerHTML='';return}const l=landOf(e);
   if(l&&!e.askLand){b.innerHTML=`<span>${esc(landName(l.n)||l.n)}${l.auto?' (aus dem Ort ergänzt)':''} · <b>${l.in?'Inland':'Ausland'}</b></span><button class="ghost sm" data-l="ask">Ändern</button>`;b.className='zl';return}
   b.className='zl ask';b.innerHTML=`<span><b>${l?'Wo ist der Einsatz?':'In der Einsatzdatei steht kein Land. Wo ist der Einsatz?'}</b></span><input id="zLn" placeholder="Land (optional)" aria-label="Land" value="${esc(l&&l.n||'')}"><button data-l="in">Inland</button><button data-l="out">Ausland</button>`}
+// Zu kurze Ruhezeit und zu lange Tage, über alle Einsätze hinweg. Nur Hinweise, Grenzen einstellbar
+function ruhe(e){const o=H.azh?H.azh():{};if(!o.a||!e)return[];const T=new Map();for(const q of Z.list)for(const[k,d]of daysOf(q)){const a=[d.s,d.k,d.x,d.e].map(mins).filter(v=>v!=null);if(a.length<2)continue;const t=dk(k),x=T.get(t)||{a:1e9,b:-1,z:0,e:new Set()};x.a=Math.min(x.a,...a);x.b=Math.max(x.b,...a);x.z+=calc(d).az;x.e.add(q.id);T.set(t,x)}
+  const L=[...T].sort((p,q)=>p[0]<q[0]?-1:1),w=[],n=k=>Math.round(noon(k).getTime()/864e5);L.forEach(([k,x],i)=>{if(x.e.has(e.id)&&x.z>o.t*60&&o.t!==10)w.push(deD(k)+': '+hm(x.z)+' h Arbeitszeit, mehr als '+String(o.t).replace('.',',')+' Stunden');if(!i)return;const[v,y]=L[i-1];if(n(k)-n(v)!==1||!(x.e.has(e.id)||y.e.has(e.id)))return;const r=x.a+1440-y.b;if(r<o.r*60)w.push('Vom '+deD(v).slice(0,6)+' auf den '+deD(k).slice(0,6)+' nur '+hm(r)+' h Ruhezeit, mindestens '+String(o.r).replace('.',',')+' Stunden')});return w}
 function renderDays(){const e=act();$('zSheet').hidden=!e;if(!e)return;const ds=daysOf(e);let a=0,r=0;for(const[,d]of ds){const c=calc(d);a+=c.az;r+=c.rz}
   $('zSum').textContent=ds.length?(n=>n+(n===1?' Tag':' Tage'))(new Set(ds.map(x=>dk(x[0]))).size)+', Arbeitszeit '+hm(a)+' h, Reisezeit '+hm(r)+' h':'Noch keine Tage erfasst.';
   $('zDays').innerHTML=ds.map(([k,d])=>dayRow(e,k,d)).join('');
   if(scDue(e))$('zSum').textContent+=', Sicherheitscheck offen';
   renderFin(e);
   const w=[],ov=overlap(e);if(ds.length>ROWS)w.push('Das Formular hat nur '+ROWS+' Zeilen. Die übrigen '+(ds.length-ROWS)+' Einträge fehlen im Arbeitsnachweis.');
-  if(ds.some(([,d])=>calc(d).az>600))w.push('Rot markierte Tage haben mehr als 10 Stunden Arbeitszeit, auch das PDF färbt sie rot.');
+  {const r=ruhe(e);if(r.length)w.push(r.slice(0,4).join('. ')+'.')}if(ds.some(([,d])=>calc(d).az>600))w.push('Rot markierte Tage haben mehr als 10 Stunden Arbeitszeit, auch das PDF färbt sie rot.');
   if(ov.length)w.push('Zeilen überschneiden sich am '+ov.join(' ')+' Die Reisezeit zählt dort doppelt. Tippe den Arbeitstag an und setze die Fahrzeit auf 0, falls die Anreise die Fahrt schon enthält.');$('zWarn').textContent=w.join(' ');
   $('zX').disabled=!ds.length||!Object.keys(e.fields).length;$('zX').className=e.fin?'pri':'';$('zHow').textContent=!Object.keys(e.fields).length?'Für den Arbeitsnachweis fehlt die XFDF-Datei. Lade sie unter „Heute“.':e.pdf?'':'Damit auch die PDF gespeichert wird, lade zusätzlich die PDF-Datei unter „Heute“.'}
 function monthData(){const ym=view.getFullYear()+'-'+pad(view.getMonth()+1),all=[];for(const e of Z.list)for(const[k,d]of daysOf(e))if(k.startsWith(ym))all.push([e,dk(k),d,k]);all.sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:0);return all}
@@ -553,7 +556,7 @@ function wire(){
   $('zLand').onclick=ev=>{const b=ev.target.closest('[data-l]'),e=act();if(!b||!e)return;if(b.dataset.l==='ask'){e.askLand=true;renderLand();return}setLand(e,b.dataset.l==='in',$('zLn').value.trim())};
   $('zRound').onchange=ev=>{if(!Z)return;Z.round=+ev.target.value;save()}}
 
-return{
+return{ruhe,
   attach(h){H=h;wire()},
   async unlock(){Z={...fresh(),...(await H.getJ("zeit")||{})};if(Z.v<3){Z.v=3;for(const l in Z.map){if(Z.map[l]==='liefer'&&/projekt|project/.test(l))Z.map[l]='projekt';else if(guess(l)==='anlage'||guess(l)==='auftrag')delete Z.map[l]}if(autofill().n)H.saveMeta();save()}
     if(Z.v<4){Z.v=4;for(const e of Z.list)for(const[,d]of daysOf(e)){if(d.arr){d.e=d.arr;d.t='an';d.r=true;delete d.live}delete d.arr;delete d.ab;if(d.live&&d.x&&!(+d.p)&&!d.pz&&!d.t)d.aq=true}save()}
