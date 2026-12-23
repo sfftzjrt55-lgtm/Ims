@@ -245,3 +245,4 @@ body[data-view=time] #sideU{display:none}
 #tripCard .doc:first-child{--c:#0a65ab!important}
 .panel select,.panel input,.panel .kind button:not([aria-pressed=true]){background:rgba(255,255,255,.1)!important;border-color:rgba(255,255,255,.18)!important;color:#fff}.panel select option{color:#0c2233}
 #full:has(.pf){inset:6vh calc(50vw - 340px) auto;max-height:88vh}
+#docs .tags .no,.tags .no{color:var(--bad)!important;border-color:color-mix(in srgb,var(--bad) 55%,transparent)!important}
