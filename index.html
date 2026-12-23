@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'none'; connect-src 'self'; font-src 'none'; manifest-src 'self'; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'none'; connect-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>IMS IBN &amp; Bericht</title>
 <meta name="description" content="Offline-App zum Ausfüllen von IBN- und Serviceberichten">
@@ -318,7 +318,7 @@ body.schreib .view[data-view=fill]>section:not(#secStep){display:none!important}
 .fold>summary{font-size:18px;font-weight:700;cursor:pointer;min-height:32px;display:flex;align-items:center;justify-content:space-between;list-style:none}.fold>summary::-webkit-details-marker{display:none}.fold>summary::after{content:'＋';font-weight:500;color:var(--mut)}.fold[open]>summary::after{content:'–'}.fold[open]>summary{margin-bottom:8px}details.card+details.card{margin-top:8px}
 .plist .gh{font-weight:700;padding:12px 2px 4px;font-size:14px;color:var(--mut)}
 #lock{z-index:90}#dlg{z-index:70}#saveBar{z-index:80}body.locked #full{z-index:95}
-#full{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}#full[hidden]{display:none}.fuh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}.fuh b{min-width:0;overflow:hidden;text-overflow:ellipsis}#fuIn{flex:1;overflow:auto;padding:14px;-webkit-overflow-scrolling:touch}#fuB{padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}#fuB:empty{display:none}#fuB button{flex:1 1 140px;min-height:48px}#fuIn canvas{display:block;margin:0 auto 10px;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.25);max-width:900px}#fuIn .pad{box-shadow:none;border:2px solid #f5a623;border-radius:12px;width:100%;aspect-ratio:8/3;touch-action:none;margin:0}
+#full{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}#full[hidden]{display:none}.fuh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}.fuh b{min-width:0;overflow:hidden;text-overflow:ellipsis}#full{--bgapp:var(--bg)}#fuIn{flex:1;overflow:auto;padding:14px;-webkit-overflow-scrolling:touch}#fuIn:has(>#pkHost){padding-top:0;padding-bottom:0}#fuB{padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}#fuB:empty{display:none}#fuB button{flex:1 1 140px;min-height:48px}#fuIn canvas{display:block;margin:0 auto 10px;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.25);max-width:900px}#fuIn .pad{box-shadow:none;border:2px solid #f5a623;border-radius:12px;width:100%;aspect-ratio:8/3;touch-action:none;margin:0}
 #zSafe.open{position:fixed;inset:0;z-index:55;margin:0;border-radius:0;overflow:auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom))}
 .oh{font-size:15px;margin:16px 0 8px}.osend{display:grid;gap:8px;margin:8px 0}.osend button{justify-content:space-between;text-align:left;min-height:52px}.osend small{display:block;font-weight:500;font-size:12.5px;opacity:.75}
 .mg{margin:12px 0 2px;font-weight:700}.dl .r span::before,.dl .y span::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:#b3260e}.dl .y span::before{background:#e6a100}
@@ -356,10 +356,15 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 .ask2.miss span:first-child::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#f5a623;margin-right:8px}
 .rsum{display:flex;justify-content:space-between;font-weight:700;font-size:16px;padding:10px 0;border-top:1px solid var(--line)}
 @media (max-width:380px){.tabbar button{font-size:10px}}
+#lapH,#side,#sideU,#lockLogo,#walz,#wocheCard,#miniCard,#outPrev,#zmCal,.lapb,#suche{display:none}
 </style>
+<link rel="stylesheet" href="plan.css">
+<link rel="stylesheet" href="laptop.css" media="(min-width:1150px) and (min-height:560px) and (hover:hover) and (pointer:fine)">
 </head>
 <body class="locked" data-view="fill">
 <div id="lock"><form id="lockForm" autocomplete="off">
+  <img id="lockLogo" alt="IMS Messsysteme GmbH">
+  <svg id="walz" viewBox="0 0 520 192" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="wb" x1="0" x2="1"><stop offset="0" stop-color="#ff6a12"/><stop offset=".5" stop-color="#ff9a1f"/><stop offset="1" stop-color="#ffc64a"/></linearGradient><radialGradient id="w1" cx=".38" cy=".32"><stop offset="0" stop-color="#e3ebef"/><stop offset=".55" stop-color="#93a6b0"/><stop offset="1" stop-color="#4b5f6a"/></radialGradient><radialGradient id="w2" cx=".38" cy=".32"><stop offset="0" stop-color="#b9c7ce"/><stop offset=".6" stop-color="#647883"/><stop offset="1" stop-color="#33464f"/></radialGradient><filter id="wg" x="-10%" y="-200%" width="120%" height="500%"><feGaussianBlur stdDeviation="9"/></filter></defs><path class="st" d="M71 14h68v164h-68z"/><path class="sf" d="M79 24h52v144h-52z"/><path class="st" d="M226 14h68v164h-68z"/><path class="sf" d="M234 24h52v144h-52z"/><path class="st" d="M381 14h68v164h-68z"/><path class="sf" d="M389 24h52v144h-52z"/><path d="M-20 178h560" class="bo"/><circle cx="8" cy="117" r="6" class="rt"/><circle cx="28" cy="117" r="6" class="rt"/><circle cx="48" cy="117" r="6" class="rt"/><circle cx="162" cy="117" r="6" class="rt"/><circle cx="182" cy="117" r="6" class="rt"/><circle cx="202" cy="117" r="6" class="rt"/><circle cx="317" cy="117" r="6" class="rt"/><circle cx="337" cy="117" r="6" class="rt"/><circle cx="357" cy="117" r="6" class="rt"/><circle cx="472" cy="117" r="6" class="rt"/><circle cx="492" cy="117" r="6" class="rt"/><circle cx="512" cy="117" r="6" class="rt"/><path class="gl" d="M-20 83L96 83L105 87.5L251 87.5L260 90.5L406 90.5L415 92.5L540 92.5L540 99.5L415 99.5L406 101.5L260 101.5L251 104.5L105 104.5L96 109L-20 109Z" filter="url(#wg)"/><path d="M-20 83L96 83L105 87.5L251 87.5L260 90.5L406 90.5L415 92.5L540 92.5L540 99.5L415 99.5L406 101.5L260 101.5L251 104.5L105 104.5L96 109L-20 109Z" fill="url(#wb)"/><path class="la" d="M-20 93H540"/><path class="la lb" d="M-20 98H540"/><g class="ro l"><circle cx="105" cy="72.5" r="15" fill="url(#w1)"/></g><g class="ro dr l" style="transform-origin:105px 72.5px" fill="#0b1c25"><circle cx="105" cy="63.2" r="1.3" transform="rotate(0 105 72.5)"/><circle cx="105" cy="63.2" r="1.3" transform="rotate(120 105 72.5)"/><circle cx="105" cy="63.2" r="1.3" transform="rotate(240 105 72.5)"/><circle cx="105" cy="72.5" r="3.0"/></g><g class="ro r"><circle cx="105" cy="35.5" r="22" fill="url(#w2)"/></g><g class="ro dr r" style="transform-origin:105px 35.5px" fill="#0b1c25"><circle cx="105" cy="21.9" r="2.0" transform="rotate(0 105 35.5)"/><circle cx="105" cy="21.9" r="2.0" transform="rotate(120 105 35.5)"/><circle cx="105" cy="21.9" r="2.0" transform="rotate(240 105 35.5)"/><circle cx="105" cy="35.5" r="4.4"/></g><g class="ro r"><circle cx="105" cy="119.5" r="15" fill="url(#w1)"/></g><g class="ro dr r" style="transform-origin:105px 119.5px" fill="#0b1c25"><circle cx="105" cy="110.2" r="1.3" transform="rotate(0 105 119.5)"/><circle cx="105" cy="110.2" r="1.3" transform="rotate(120 105 119.5)"/><circle cx="105" cy="110.2" r="1.3" transform="rotate(240 105 119.5)"/><circle cx="105" cy="119.5" r="3.0"/></g><g class="ro l"><circle cx="105" cy="156.5" r="22" fill="url(#w2)"/></g><g class="ro dr l" style="transform-origin:105px 156.5px" fill="#0b1c25"><circle cx="105" cy="142.9" r="2.0" transform="rotate(0 105 156.5)"/><circle cx="105" cy="142.9" r="2.0" transform="rotate(120 105 156.5)"/><circle cx="105" cy="142.9" r="2.0" transform="rotate(240 105 156.5)"/><circle cx="105" cy="156.5" r="4.4"/></g><g class="ro l"><circle cx="260" cy="75.5" r="15" fill="url(#w1)"/></g><g class="ro dr l" style="transform-origin:260px 75.5px" fill="#0b1c25"><circle cx="260" cy="66.2" r="1.3" transform="rotate(0 260 75.5)"/><circle cx="260" cy="66.2" r="1.3" transform="rotate(120 260 75.5)"/><circle cx="260" cy="66.2" r="1.3" transform="rotate(240 260 75.5)"/><circle cx="260" cy="75.5" r="3.0"/></g><g class="ro r"><circle cx="260" cy="38.5" r="22" fill="url(#w2)"/></g><g class="ro dr r" style="transform-origin:260px 38.5px" fill="#0b1c25"><circle cx="260" cy="24.9" r="2.0" transform="rotate(0 260 38.5)"/><circle cx="260" cy="24.9" r="2.0" transform="rotate(120 260 38.5)"/><circle cx="260" cy="24.9" r="2.0" transform="rotate(240 260 38.5)"/><circle cx="260" cy="38.5" r="4.4"/></g><g class="ro r"><circle cx="260" cy="116.5" r="15" fill="url(#w1)"/></g><g class="ro dr r" style="transform-origin:260px 116.5px" fill="#0b1c25"><circle cx="260" cy="107.2" r="1.3" transform="rotate(0 260 116.5)"/><circle cx="260" cy="107.2" r="1.3" transform="rotate(120 260 116.5)"/><circle cx="260" cy="107.2" r="1.3" transform="rotate(240 260 116.5)"/><circle cx="260" cy="116.5" r="3.0"/></g><g class="ro l"><circle cx="260" cy="153.5" r="22" fill="url(#w2)"/></g><g class="ro dr l" style="transform-origin:260px 153.5px" fill="#0b1c25"><circle cx="260" cy="139.9" r="2.0" transform="rotate(0 260 153.5)"/><circle cx="260" cy="139.9" r="2.0" transform="rotate(120 260 153.5)"/><circle cx="260" cy="139.9" r="2.0" transform="rotate(240 260 153.5)"/><circle cx="260" cy="153.5" r="4.4"/></g><g class="ro l"><circle cx="415" cy="77.5" r="15" fill="url(#w1)"/></g><g class="ro dr l" style="transform-origin:415px 77.5px" fill="#0b1c25"><circle cx="415" cy="68.2" r="1.3" transform="rotate(0 415 77.5)"/><circle cx="415" cy="68.2" r="1.3" transform="rotate(120 415 77.5)"/><circle cx="415" cy="68.2" r="1.3" transform="rotate(240 415 77.5)"/><circle cx="415" cy="77.5" r="3.0"/></g><g class="ro r"><circle cx="415" cy="40.5" r="22" fill="url(#w2)"/></g><g class="ro dr r" style="transform-origin:415px 40.5px" fill="#0b1c25"><circle cx="415" cy="26.9" r="2.0" transform="rotate(0 415 40.5)"/><circle cx="415" cy="26.9" r="2.0" transform="rotate(120 415 40.5)"/><circle cx="415" cy="26.9" r="2.0" transform="rotate(240 415 40.5)"/><circle cx="415" cy="40.5" r="4.4"/></g><g class="ro r"><circle cx="415" cy="114.5" r="15" fill="url(#w1)"/></g><g class="ro dr r" style="transform-origin:415px 114.5px" fill="#0b1c25"><circle cx="415" cy="105.2" r="1.3" transform="rotate(0 415 114.5)"/><circle cx="415" cy="105.2" r="1.3" transform="rotate(120 415 114.5)"/><circle cx="415" cy="105.2" r="1.3" transform="rotate(240 415 114.5)"/><circle cx="415" cy="114.5" r="3.0"/></g><g class="ro l"><circle cx="415" cy="151.5" r="22" fill="url(#w2)"/></g><g class="ro dr l" style="transform-origin:415px 151.5px" fill="#0b1c25"><circle cx="415" cy="137.9" r="2.0" transform="rotate(0 415 151.5)"/><circle cx="415" cy="137.9" r="2.0" transform="rotate(120 415 151.5)"/><circle cx="415" cy="137.9" r="2.0" transform="rotate(240 415 151.5)"/><circle cx="415" cy="151.5" r="4.4"/></g><path class="fu" style="--x:-15px;--y:25px;animation-delay:-0.44s;animation-duration:0.68s" d="M97 109l-2.6 4.3"/><path class="fu" style="--x:-35px;--y:-11px;animation-delay:-1.01s;animation-duration:1.00s" d="M97 83l-4.8 -1.5"/><path class="fu" style="--x:-17px;--y:-27px;animation-delay:-0.59s;animation-duration:0.74s" d="M97 83l-2.7 -4.2"/><path class="fu" style="--x:-13px;--y:25px;animation-delay:-0.24s;animation-duration:1.06s" d="M97 109l-2.3 4.4"/><path class="fu" style="--x:-23px;--y:-41px;animation-delay:-0.88s;animation-duration:0.70s" d="M97 83l-2.4 -4.4"/><path class="fu" style="--x:-36px;--y:-22px;animation-delay:-0.81s;animation-duration:1.03s" d="M97 83l-4.3 -2.6"/><path class="fu" style="--x:-25px;--y:12px;animation-delay:-0.67s;animation-duration:0.94s" d="M97 109l-4.5 2.2"/><path class="fu" style="--x:-22px;--y:-21px;animation-delay:-0.52s;animation-duration:0.64s" d="M97 83l-3.7 -3.4"/><path class="fu" style="--x:-19px;--y:-45px;animation-delay:-0.60s;animation-duration:0.75s" d="M97 83l-1.9 -4.6"/><path class="fu" style="--x:-37px;--y:17px;animation-delay:-0.97s;animation-duration:1.02s" d="M252 104.5l-4.6 2.1"/><path class="fu" style="--x:-27px;--y:-25px;animation-delay:-0.66s;animation-duration:0.82s" d="M252 87.5l-3.7 -3.4"/><path class="fu" style="--x:-31px;--y:-13px;animation-delay:-0.89s;animation-duration:0.62s" d="M252 87.5l-4.6 -2.0"/><path class="fu" style="--x:-15px;--y:39px;animation-delay:-0.31s;animation-duration:0.87s" d="M252 104.5l-1.8 4.7"/><path class="fu" style="--x:-26px;--y:-23px;animation-delay:-1.10s;animation-duration:0.70s" d="M252 87.5l-3.8 -3.3"/><path class="fu" style="--x:-25px;--y:-19px;animation-delay:-0.70s;animation-duration:0.74s" d="M252 87.5l-4.0 -3.0"/><path class="fu" style="--x:-27px;--y:36px;animation-delay:-0.35s;animation-duration:0.88s" d="M252 104.5l-3.0 4.0"/><path class="fu" style="--x:-12px;--y:-26px;animation-delay:-0.07s;animation-duration:0.71s" d="M252 87.5l-2.1 -4.6"/><path class="fu" style="--x:-22px;--y:-35px;animation-delay:-0.26s;animation-duration:0.77s" d="M252 87.5l-2.7 -4.2"/><path class="fu" style="--x:-18px;--y:33px;animation-delay:-0.05s;animation-duration:0.95s" d="M407 101.5l-2.3 4.4"/><path class="fu" style="--x:-21px;--y:-46px;animation-delay:-0.81s;animation-duration:1.08s" d="M407 90.5l-2.1 -4.5"/><path class="fu" style="--x:-32px;--y:-9px;animation-delay:-1.06s;animation-duration:0.99s" d="M407 90.5l-4.8 -1.3"/><path class="fu" style="--x:-32px;--y:39px;animation-delay:-0.68s;animation-duration:1.01s" d="M407 101.5l-3.2 3.8"/><path class="fu" style="--x:-27px;--y:-16px;animation-delay:-0.49s;animation-duration:0.67s" d="M407 90.5l-4.3 -2.5"/><path class="fu" style="--x:-41px;--y:-30px;animation-delay:-0.36s;animation-duration:0.60s" d="M407 90.5l-4.1 -2.9"/><path class="fu" style="--x:-11px;--y:28px;animation-delay:-0.86s;animation-duration:0.78s" d="M407 101.5l-1.8 4.7"/><path class="fu" style="--x:-25px;--y:-14px;animation-delay:-1.08s;animation-duration:0.81s" d="M407 90.5l-4.3 -2.5"/><path class="fu" style="--x:-25px;--y:-12px;animation-delay:-0.06s;animation-duration:0.68s" d="M407 90.5l-4.5 -2.2"/></svg>
   <img src="icon-192.png" alt="" width="64" height="64" style="border-radius:16px;display:block;margin-bottom:14px"><h1 id="lockTitle">Gesperrt</h1>
   <p class="mut" id="lockText"></p>
   <label for="pw1">Passwort</label><input id="pw1" type="password">
@@ -374,17 +379,19 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
   <img src="icon-180.png" alt="">
   <div class="t"><b id="hT">IMS IBN &amp; Bericht</b><span class="mut" id="tplLine">Noch kein Bericht geladen</span></div>
   <button id="hStat" hidden><i></i><span></span></button>
-  <label id="bCam" class="iconbtn" aria-label="Foto oder Beleg aufnehmen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg><input type="file" id="camIn" accept="image/*,application/pdf" multiple></label>
+  <button id="bSuch" class="lapb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5"/></svg>Suchen<kbd>Strg K</kbd></button><label id="bCam" class="iconbtn" aria-label="Foto oder Beleg aufnehmen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg><input type="file" id="camIn" accept="image/*,application/pdf" multiple></label>
   <button id="bLock" class="iconbtn" aria-label="Sperren"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
 </div></header>
 
 <div class="app">
+<div id="lapH"><h1></h1><p></p></div>
 <div class="view" data-view="fill">
 <section class="card" id="meCard" hidden><h2>Zuerst deine Angaben</h2><p class="mut">Trag einmal deinen Namen ein. Die App stempelt damit Sicherheitscheck und Arbeitsnachweis.</p><button class="pri" id="meGo" style="width:100%">Name eintragen</button></section>
 <section class="card" id="heuteCard" hidden></section>
 <section class="card nx" id="nxCard" hidden></section>
 <section class="card" id="kalCard" hidden></section>
 <section class="card" id="bakNote" hidden></section>
+<section class="card nx" id="kontoNote" hidden></section>
 <section id="tripCard" class="card">
   <div class="mh"><div id="tripT"></div><button id="tripMenu" class="ghost sm">Aufträge</button></div>
   <div id="tripList"></div>
@@ -393,6 +400,8 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 </section>
 <section class="card" id="mehrA" hidden></section>
 <section class="card" id="boxCard" hidden></section>
+<section class="card" id="wocheCard"></section>
+<section class="card" id="miniCard"></section>
 <section class="card" id="altCard" hidden></section>
 <section id="ctx" class="card ctx">
   <div class="ctxhead"><div class="ctxline" id="ctxLine"></div><button id="ctxEdit" class="ghost sm" hidden>Ändern</button></div>
@@ -489,7 +498,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
   <div id="outSum"></div>
   <label class="okbox"><input type="checkbox" id="okChk"><span id="okTxt">Ich habe alle Punkte geprüft und gebe das Formular frei.</span></label>
   </div>
-  <div class="stp" id="st2"><h2><i>2</i>Speichern</h2><p class="mut sph">Zuerst oben den Haken setzen.</p>
+  <div class="stp" id="st2"><h2><i>2</i>Speichern</h2><p class="mut sph">Zuerst <span class="lapx">oben </span>den Haken setzen.</p>
   <div class="row"><button class="pri" id="bMake" disabled>Gesamtes Projekt speichern</button></div>
   <div id="teilW" hidden><button id="bTeil" style="width:100%;margin-top:8px"></button><p class="mut" style="margin-top:6px">Gespeichert wird nur, was du freigegeben hast. Das gesamte Projekt geht, sobald alle Anlagen freigegeben sind.</p></div>
   <div class="row" style="margin-top:8px"><button id="bDoc" class="ghost sm" disabled>Nur Word-Datei</button></div>
@@ -499,8 +508,10 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
   <div class="row" style="margin-top:14px"><button class="ghost sm" id="bNew">Neuer Auftrag</button></div>
   <div id="newBox"></div>
 </section>
+<section class="card" id="outPrev" aria-label="Vorschau"></section>
 </div>
 
+<div id="suche" role="dialog" aria-label="Suchen"><div><input id="suI" placeholder="Punkt, Kunde, Anlage oder Seite suchen" autocomplete="off" aria-label="Suchen"><ul id="suL"></ul></div></div>
 <div class="view" data-view="time">
 <section class="panel">
   <div class="docs" id="zTabs" role="group" aria-label="Einsatz" style="margin:0 -12px 8px" hidden></div>
@@ -537,6 +548,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
     <div class="zk" id="zmK"></div>
     <div id="zmA"></div>
     <table class="zt" id="zmL"></table>
+    <div id="zmCal"></div>
     <ul class="zg" id="zmG"></ul>
     <button id="zmC" style="width:100%;margin-top:4px">Monatsdatei speichern (Excel)</button>
     <div class="msg" id="zmM" role="status"></div>
@@ -548,6 +560,19 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
   <div id="zNewBox"></div>
   <label for="zRound" style="margin-top:12px">Stempelzeiten runden</label><select id="zRound"><option value="0">nicht runden</option><option value="5">auf 5 Minuten</option><option value="15">auf 15 Minuten</option></select>
 </details></section>
+</div>
+
+<div class="view" data-view="plan">
+<section class="card">
+  <div class="dochead"><button id="plBack" class="ghost sm">‹ Zurück</button><h2>Planung</h2><span></span></div>
+  <div class="plk"><div class="jn"><button id="plV" class="iconbtn" aria-label="Voriges Jahr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b id="plY"></b><button id="plW" class="iconbtn" aria-label="Nächstes Jahr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button id="plT" class="sm ghost">Heute</button></div>
+  <div class="seg" id="plZ" role="group" aria-label="Zeitraum"><button data-z="m">Monat</button><button data-z="q">Quartal</button><button data-z="j">Jahr</button></div><button class="pri" id="plAdd">Eintragen</button></div>
+  <div id="plG" tabindex="0" role="region" aria-label="Balkenplan der Einsätze"></div>
+  <p class="gleg plg"><i style="background:#00599a"></i>geplant <i style="background:#1f7d57"></i>gestempelt <i style="background:#8cc4ee"></i>Reisetag <i class="ug"></i>Urlaub <i class="gg"></i>Gleitzeit <i style="background:light-dark(#fdebd2,#6b4a14)"></i>Feiertag</p>
+  <div class="msg" id="plH" role="status"></div>
+</section>
+<div id="plK"></div>
+<section class="card" id="plJ"></section>
 </div>
 
 <div class="view" data-view="akte">
@@ -568,6 +593,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <div class="view" data-view="rk"><div id="rkBox"></div></div>
 
 <div class="view" data-view="set">
+<button class="card kbtn" id="plGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 5v15M8 10h7M11 15h8M8 20h5"/></svg><span><b>Planung und Jahr</b><small>Einsätze, Urlaub, Gleitzeit, Überstunden, Jahresdatei</small></span></button>
 <button class="card kbtn" id="akGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg><span><b>Anlagen und Weltkarte</b><small>Besuche, Standorte, Messverlauf, Kalibrierung</small></span></button>
 <details class="card fold" id="secMe"><summary>Meine Angaben</summary>
   <p class="mut">Damit stempelst du Sicherheitscheck und Arbeitsnachweis. Name und Personalnummer stehen auch in Bericht, Bereitschaft und Reisekosten.</p>
@@ -625,11 +651,15 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 </div>
 </div>
 
+<aside id="side" aria-label="Aufträge"></aside>
+<div id="sideU"></div>
 <nav class="tabbar" aria-label="Bereiche">
   <button data-v="fill" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Heute</button>
   <button data-v="time"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/></svg>Zeiten<i id="zDot" hidden aria-label="Sicherheitscheck offen"></i></button>
+  <button data-v="plan" class="lapb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 5v15M8 10h7M11 15h8M8 20h5"/></svg>Planung</button>
   <button data-v="rk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6"/></svg>Reise</button>
   <button data-v="out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Abschluss</button>
+  <button data-v="akte" class="lapb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg>Anlagen</button>
   <button data-v="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4"/></svg>Mehr</button>
 </nav>
 <div id="saveBar" hidden role="dialog" aria-label="Datei sichern"><span>Bereit: <b id="saveName"></b></span><button class="pri" id="saveGo">Sichern oder teilen</button><button id="saveX" aria-label="Schließen">✕</button></div>
@@ -640,12 +670,13 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <script src="jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG"></script>
 <script src="pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"></script>
 <script src="whisper.js" integrity="sha384-oGwYoktw+Jx/++8TYSCw8tddPFXFssy6KGuc58Y06DWuHX3BsQqS9BwL1U2V9oFS"></script>
-<script src="zeit.js" integrity="sha384-PQ0kz8x+Mdb4recs/yZNboh31WdhzemOhvJMbFat46qzo85VFtZHRfsUdxyW4vzL"></script>
+<script src="zeit.js" integrity="sha384-18SYUvQcsbHrHWFlM/cJ15kk5QWHQj+w4FyHxpvJTLKAU5XUicl/or5BhcrRG64J"></script>
 <script src="reise.js" integrity="sha384-G5dGSZ4NhQdxaUlP+1dj68OirQIG/8g0EqEStvjVLMGndAgu12Pq/RdcXcU5hmVl"></script>
 <script src="korrektur.js" integrity="sha384-eEqPVJwUV6/vjcnPfQzsTbEBNQMKOQFTLUIhHwuFb1uYh7rSb0iKi3eKzBCOEQAM"></script>
 <script src="karte.js" integrity="sha384-+QWTrvENXYx2VFGTPVjAYQdIZMoW15RGIQba6XuM8bc7bp/9q2gEuoXNsi1cohP9"></script>
+<script src="plan.js" integrity="sha384-LbJ7/FKN2k8B5m1MC7QXe/zkQX1pGn8wSXdIXWGwkrIh/oR8/CCFX+gyF4bSWkHK"></script>
 <script src="analyse.js" integrity="sha384-lHkCsdIWgoyIXrVc9MAY4MZgTiZoyHZDvTkVjWxbokmHJV1+LXPps90lYRdGn8V5"></script>
-<script src="pruef.js" integrity="sha384-DniclDD/sJWX4iHZsLbs0wqxU5m6vB74kcKXlnSXMPdvinAR1OB5+oWGdhrHcyHq"></script>
-<script src="app.js" integrity="sha384-WvrtfJDPnTjzqP23Zo699m9XTSmMpH95ADZAMNguG3tyKb7kmTB6mM5Ik7NZ0vEC"></script>
+<script src="pruef.js" integrity="sha384-HToSabgedrXQkgkaTZLDByGD7ZP2KHNWJ/S6YBAvq+ZT3lTmfwjqJAUxq0LombCs"></script>
+<script src="app.js" integrity="sha384-LrtGxydaPblemTASIvKGYjki+3UdSW07eHePtlxU/tFSNrYbi1vOeag95oz/yVsW"></script>
 </body>
 </html>
