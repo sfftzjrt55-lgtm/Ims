@@ -288,7 +288,7 @@ const isW=()=>H.S().job.kind==='wartung',mk=l=>isW()?'w:'+l:l;
 const guess=l=>(GUESS.find(([r])=>r.test(l))||['',''])[1];
 function srcFor(p){if(!usable(p))return'';const l=nl(p.label);return Object.hasOwn(Z.map,mk(l))?Z.map[mk(l)]:isW()?(GUESS_W.find(([r])=>r.test(l))||['',''])[1]:guess(l)}
 function autofill(){const e=Z&&rep(),S=H.S(),r={n:0,kept:0,ziel:0};if(!e||!S.points.length)return r;const v=src(e);
-  for(const p of S.points){const k=srcFor(p);if(!k||!(k in v))continue;r.ziel++;const val=v[k];const a=H.A(p.id);if(a.bad){r.kept++;continue}
+  for(const p of S.points){const k=srcFor(p);if(!k||!(k in v))continue;r.ziel++;const val=v[k];const a=H.A(p.id);if(a.bad){r.kept++;continue}if(!val&&a.vor)continue;
     if(!a.text.trim()||(a.auto!=null&&a.text===a.auto)){if(a.text!==(val||'')){a.text=val||'';r.n++}a.auto=val||''}
     else if(a.text.trim()!==val)r.kept++}
   if(!S.job.name.trim()&&v.einsatz)S.job.name=H.safeName([v.einsatz,v.firma.split(/\s+/).slice(0,2).join(' ')].filter(Boolean).join(' '));

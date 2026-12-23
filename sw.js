@@ -1,5 +1,5 @@
 /* IMS IBN & Bericht – Offline-Speicher der App-Dateien (keine Nutzerdaten). Das Sprachmodell liegt nicht hier, sondern verschlüsselt in der App (whisper.js). */
-const CACHE = 'ims-ibn-2.9.0-c426502cf6';
+const CACHE = 'ims-ibn-2.9.0-9bb1677463';
 // Hintergrundbilder lädt nur das Laptop-Design; danach sind sie dort auch offline da
 const BILDER = 'ims-bilder-1';
 const ASSETS = ['./', 'index.html', 'laptop.css', 'plan.css', 'plan.js', 'app.js', 'zeit.js', 'reise.js', 'korrektur.js', 'analyse.js', 'karte.js', 'karte/welt.json', 'karte/orte.txt', 'pdfjs/pdf.min.js', 'pdfjs/pdf.worker.min.js', 'korrektur/de.txt', 'korrektur/en.txt', 'whisper.js', 'jszip.min.js', 'pdf-lib.min.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];

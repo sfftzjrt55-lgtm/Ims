@@ -93,6 +93,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 body[data-view=fill].has:not(.schreib) .view[data-view=fill]{display:flow-root}
 .view[data-view=fill]>section{margin:0 0 20px!important}
 body.has:not(.schreib) .view[data-view=fill]>section:not(#nxCard){float:left;clear:left;width:calc(100% - 400px)}
+body.has:not(.schreib) .view[data-view=fill]>section#vorCard{float:none;width:auto}
 body.has:not(.schreib) .view[data-view=fill]>section#heuteCard,body.has:not(.schreib) .view[data-view=fill]>section#altCard{float:right;clear:right;width:380px}
 body:not(.has) .view[data-view=fill]>section{max-width:680px}
 #mehrA{display:none}
@@ -258,3 +259,12 @@ body[data-view=abl] .view[data-view=abl]{display:grid;gap:20px}.view[data-view=a
 .ab3{padding-left:24px!important}.ab3 .row{max-width:380px}.abf button:hover{background:var(--card2)}.abg{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
 #ordHin{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:12px;background:var(--card2);margin-bottom:12px}#ordHin b{font-size:15px}#ordHin button{flex:none}
 @media (max-width:1330px){.abs{grid-template-columns:110px 190px 240px minmax(0,1fr)}}
+/* Archiv */
+#arGo{display:none}
+#arP>*,#arO>*{margin-top:20px!important}#arP>:first-child,#arO>:first-child{margin-top:0!important}
+.arK0 .seg{flex:0 0 220px}.arK0 input{flex:1 1 220px}#arN{flex:none}
+.arl{height:calc(var(--r)*38px + 14px)}.arl button{top:calc(var(--z)*38px + 8px);height:32px;transition:filter .15s}.arl button:hover>i{filter:brightness(1.25)}
+.arC{gap:18px}.arK{grid-template-columns:1fr;grid-template-rows:148px auto;transition:transform .18s,box-shadow .18s}.arK:hover{transform:translateY(-3px);box-shadow:0 0 0 1px var(--line),0 14px 30px rgba(4,24,42,.16);filter:none}.arV{padding:16px}.arV b{font-size:27px}.arV i{display:inline;margin:0 7px;font-size:15px}
+#arL{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:32px 18px}#arL>.arX{grid-column:1/-1}.arS{grid-column:span var(--n);margin:0;scroll-margin-top:24px}.arS .arC{grid-template-columns:repeat(var(--n),minmax(0,1fr))}.arS header{margin:0 0 12px;padding-bottom:9px;border-bottom:2px solid var(--line)}.arS h2{font-size:22px}
+.arW>button:hover{box-shadow:0 0 0 2px var(--acc);filter:none}.arI{padding:26px}.arH{padding:110px 26px 24px}.arH h2{font-size:34px}
+@media (prefers-reduced-motion:reduce){.arK{transition:none}}
