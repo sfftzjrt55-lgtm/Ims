@@ -24,5 +24,5 @@ open(ix, 'w', encoding='utf-8').write(h)
 ver = hashlib.sha256(b''.join(rd(f) for f in ('index.html', 'laptop.css', 'plan.css', 'plan.js', 'app.js', 'zeit.js', 'reise.js', 'korrektur.js', 'analyse.js', 'karte.js', 'whisper.js'))).hexdigest()[:10]
 sw = os.path.join(ROOT, 'sw.js')
 w = open(sw, encoding='utf-8').read()
-open(sw, 'w', encoding='utf-8').write(re.sub(r"const CACHE = '[^']*';", f"const CACHE = 'ims-ibn-2.8.0-{ver}';", w))
+open(sw, 'w', encoding='utf-8').write(re.sub(r"const CACHE = '[^']*';", f"const CACHE = 'ims-ibn-2.8.1-{ver}';", w))
 print(ver)

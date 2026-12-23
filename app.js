@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.8.0 */
+/* IMS IBN & Bericht 2.8.1 */
 {
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
