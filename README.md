@@ -35,6 +35,15 @@ Name, Personalnummer, Startort und Unterschrift trägt jeder Nutzer unter „Meh
 - `blech.js` – Blechliste lesen, Dicken und Stapel für den Messbereich oder für Wunschdicken suchen.
 - `messwerte.js` – die Seite dazu. `teile.js` – Ersatzteilliste und eingebaute Teile je Anlage.
 
+## Sprache der App
+
+- `sprache.js`, `woerter-en.js` – Deutsch oder Englisch, gewählt beim ersten Start, änderbar unter „Mehr“ → „Sprache der App“. Die App ist auf Deutsch geschrieben; auf Englisch wird jeder Text beim Anzeigen ersetzt, in Excel- und PDF-Dateien mit `TX()`. **Neue deutsche Texte immer auch in `woerter-en.js` eintragen** (deutsch, Tabulator, englisch; `{0}` ist ein Platzhalter). In der englischen App gibt es nur englische Berichte und Checklisten.
+- `satz.js` – Satzvorschläge: feste Regeln für fachliche Formulierungen, Deutsch und Englisch, ganz auf dem Gerät. Beispiele in `tests/satz.test.js`.
+
+## Anleitung
+
+- `anleitung/` (Deutsch) und `anleitung/en/` (Englisch) – Anleitung in der App („Mehr“ → „Anleitung“): `anleitung.html` mit Bildern und `Anleitung.pdf` zum Herunterladen. Sie entsteht aus der Präsentation zur App; alle Daten darin sind erfunden. Nach einer Änderung `tools/build-sri.py` ausführen.
+
 ## Tests
 
 `for t in tests/*.test.js; do node "$t"; done` – nur künstliche Daten. GitHub führt sie bei jedem Push aus (`.github/workflows/tests.yml`).

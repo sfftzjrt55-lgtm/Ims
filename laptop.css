@@ -52,7 +52,7 @@ body:not(.locked) #walz *{animation:none}
 .tabbar button:hover{background:rgba(255,255,255,.08);color:#fff}.tabbar .lapb{display:flex}
 .tabbar button[aria-current=page]{background:#0a5a99;color:#fff}
 .tabbar .tz{position:static;margin-left:auto}
-#side{display:block;position:fixed;z-index:16;left:0;top:546px;bottom:216px;width:var(--seite);padding:0 14px 16px;overflow:auto;color:#b9ccd4;scrollbar-width:thin;scrollbar-color:#33505c transparent}
+#side{display:block;position:fixed;z-index:16;left:0;top:594px;bottom:216px;width:var(--seite);padding:0 14px 16px;overflow:auto;color:#b9ccd4;scrollbar-width:thin;scrollbar-color:#33505c transparent}
 #side:empty,body.locked #side{display:none}
 #side h3{font-size:12px;font-weight:600;color:#86a1ac;margin:0 0 6px 14px}
 #side button{display:block;width:100%;min-height:0;text-align:left;border:0;background:transparent;color:#dbe7ec;border-radius:12px;padding:8px 14px;font-size:14px;font-weight:600;line-height:1.35;white-space:normal}
@@ -145,7 +145,7 @@ body[data-view=out] .view[data-view=out]{display:grid;grid-template-columns:minm
 #saveBar,#updBar{left:calc(var(--seite) + var(--luft));right:auto;bottom:22px;width:min(560px,calc(100vw - var(--seite) - 60px))}
 .drop.auf,#secStep.auf{outline:3px dashed #f39200;outline-offset:-3px}
 html.gross .tabbar{zoom:1}html.gross #side{zoom:1}
-@media (max-height:760px){.tabbar{gap:0;padding-top:76px}.tabbar button{min-height:40px}#side{top:466px;bottom:200px}}
+@media (max-height:760px){.tabbar{gap:0;padding-top:76px}.tabbar button{min-height:40px}#side{top:506px;bottom:200px}}
 @media (max-width:1330px){.app{padding-left:18px}
 body.schreib[data-view=fill]{--seite:68px}
 body.schreib[data-view=fill] .tabbar{padding-left:11px;padding-right:11px}
@@ -160,7 +160,7 @@ body.schreib[data-view=fill] .app{grid-template-columns:200px minmax(440px,1.2fr
 .row:has(>#bNew)>*{flex:none}#bNew{width:auto;min-width:200px;justify-self:start}
 #secStep>*{flex:none}
 #secStep .ttl{margin-top:2px;align-items:center}
-#secStep label:has(#fIn)::after{content:"oder hierher ziehen";font-weight:400;color:var(--mut)}
+#secStep label:has(#fIn)::after{content:"oder hierher ziehen";font-weight:400;color:var(--mut)}html[lang=en] #secStep label:has(#fIn)::after{content:"or drag here"}
 #plist button{font-size:14px;hyphens:auto}
 #grpBar+p{display:none}
 body.schreib[data-view=fill] .app{max-width:none}
@@ -250,3 +250,5 @@ body[data-view=abl] .view[data-view=abl]{display:grid;gap:20px}.view[data-view=a
 /* Messwerte */
 body[data-view=mw]::before{background-image:url(bilder/walzen.jpg);background-position:50% 66%}
 body[data-view=mw] .view[data-view=mw]{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(360px,1fr);gap:20px;align-items:start}.view[data-view=mw] .dochead,#mwGo{display:none}.view[data-view=mw]>.card{margin:0!important}.view[data-view=mw]{grid-template-rows:auto auto auto auto auto minmax(0,1fr)}#mwS{grid-area:1/1/2/3;margin:0}#mwE{grid-area:2/1/3/3}#mwD{grid-area:3/1/7/2}#mwA{grid-area:3/2}#mwP{grid-area:4/2}#mwQ{grid-area:5/2}#mwO{grid-area:6/2}#mwV{grid-area:7/1/8/3}#mwT{grid-area:8/1/9/3}body[data-view=mw] .view[data-view=mw].leer{display:grid!important}.leer #mwP{grid-area:3/1/7/2}.leer #mwQ{grid-area:3/2}.leer #mwO{grid-area:4/2}.mwk{grid-template-columns:repeat(4,1fr)}.mwb button{flex:0 1 auto;padding:0 22px}
+body[data-view=anl]::before{background-image:url(bilder/giessen.jpg);background-position:50% 60%}
+#anGo,#anBack{display:none}body[data-view=anl] .app .view[data-view=anl]{max-width:1240px!important;margin:0}#anKopf .dochead{display:none}#anKopf{display:flex;align-items:center;gap:20px}#anKopf p{margin:0;flex:1}#anPdf{width:auto;flex:none}.an{top:0;margin:0;padding-left:0}#anB article,#anB .ak{scroll-margin-top:74px}

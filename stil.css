@@ -174,3 +174,7 @@ body.werk.schreib :is(.nav button,#bMic,#ynBox button,#pickBox button,.nio butto
 .warten{height:6px;border-radius:3px;background:var(--card2);overflow:hidden;position:relative}.warten::after{content:"";position:absolute;inset:0 60% 0 0;border-radius:3px;background:var(--mw-c1);animation:warten 1.4s ease-in-out infinite alternate}@keyframes warten{to{transform:translateX(150%)}}@media (prefers-reduced-motion:reduce){.warten::after{animation:none;inset:0}}
 .vl{list-style:none;padding:0;margin:0;counter-reset:v}.vl li{border-top:1px solid var(--line);padding:6px 0 12px}.vl li>.row{margin-left:44px}.vl li.ok>label>span{color:var(--ok)}
 body.werk.schreib #wegP{bottom:calc(var(--tab) + 104px + env(safe-area-inset-bottom))}
+
+/* Satzvorschlag und Sprachwahl */
+.sab{border-left:4px solid var(--acc);padding:10px 14px 12px}.sab p{font-weight:600}.sab .row{margin:0}
+#sprW{margin:0 0 14px}#sprW>p:first-child{font-weight:700;margin:0 0 8px}#sprW .yn button{min-height:52px}#sprH{margin:8px 0 0}#lockForm.waehl>:not(#sprW):not(#lockLogo):not(#walz):not(img){display:none!important}#sprB{background:none;border:0;width:100%;font:inherit;box-shadow:none}#sprB[hidden]{display:none}
