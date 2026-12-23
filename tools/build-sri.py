@@ -16,12 +16,12 @@ gf = os.path.join(ROOT, 'karte.js'); g = open(gf, encoding='utf-8').read()
 gj = ['sha384-' + base64.b64encode(hashlib.sha384(rd('karte/' + f)).digest()).decode() for f in ('welt.json', 'orte.txt')]
 open(gf, 'w', encoding='utf-8').write(re.sub(r"const SUM=\{[^}]*\};", "const SUM={welt:'%s',orte:'%s'};" % tuple(gj), g))
 h = open(ix, encoding='utf-8').read()
-for f in ('jszip.min.js', 'pdf-lib.min.js', 'whisper.js', 'zeit.js', 'reise.js', 'korrektur.js', 'karte.js', 'plan.js', 'analyse.js', 'sync.js', 'app.js'):
+for f in ('jszip.min.js', 'pdf-lib.min.js', 'whisper.js', 'zeit.js', 'reise.js', 'korrektur.js', 'karte.js', 'plan.js', 'analyse.js', 'mess.js', 'sync.js', 'app.js'):
     sri = 'sha384-' + base64.b64encode(hashlib.sha384(rd(f)).digest()).decode()
     h, n = re.subn(r'<script src="%s" integrity="[^"]*"></script>' % re.escape(f), f'<script src="{f}" integrity="{sri}"></script>', h)
     assert n == 1, f
 open(ix, 'w', encoding='utf-8').write(h)
-ver = hashlib.sha256(b''.join(rd(f) for f in ('index.html', 'laptop.css', 'plan.css', 'plan.js', 'app.js', 'zeit.js', 'reise.js', 'korrektur.js', 'analyse.js', 'karte.js', 'sync.js', 'whisper.js'))).hexdigest()[:10]
+ver = hashlib.sha256(b''.join(rd(f) for f in ('index.html', 'laptop.css', 'plan.css', 'stil.css', 'plan.js', 'app.js', 'zeit.js', 'reise.js', 'korrektur.js', 'analyse.js', 'karte.js', 'sync.js', 'mess.js', 'whisper.js'))).hexdigest()[:10]
 sw = os.path.join(ROOT, 'sw.js')
 w = open(sw, encoding='utf-8').read()
 open(sw, 'w', encoding='utf-8').write(re.sub(r"const CACHE = '[^']*';", f"const CACHE = 'ims-ibn-2.10.0-{ver}';", w))

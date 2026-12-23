@@ -145,7 +145,7 @@ const ich=e=>(H.mich?H.mich().voll:'')||pvName(e);
 const andrer=e=>{const p=pvName(e),n=H.mich?H.mich().name:'';return p&&n&&!p.toLowerCase().includes(n.toLowerCase())?`Im Arbeitsnachweis steht ${p}, gestempelt wird ${ich(e)}.`:''};
 const ohneName=e=>{if(ich(e))return false;H.view('set');$('meV').focus();return true};
 let scQ=null,scK=null,scId=null,scAuf=null;
-function renderSafe(){const e=act(),b=$('zSafe'),due=scDue(e);$('zDot').hidden=!aktiv().some(scDue);
+function renderSafe(){const e=act(),b=$('zSafe'),due=scDue(e);
   if(!e||(!due&&!e.sc)){b.hidden=true;b.innerHTML='';return}b.hidden=false;
   if(e.sc){const op=QC.filter((_,i)=>!e.sc.q[i]);b.className='card scok';b.innerHTML=`<span><b>Sicherheitscheck ${op.length?'gestempelt, '+op.length+' offen':'gestempelt'}</b><span class="mut">${esc(e.sc.name)}, ${esc(e.sc.d)}, ${esc(e.sc.t)} Uhr${op.length?'. Offen: '+esc(op.join('; ')):''}</span></span><button class="ghost sm" data-c="redo">Neu ausfüllen</button>`;return}
   if(scAuf!==e.id){b.className='card scok due';b.innerHTML=`<span><b>Sicherheitscheck offen</b><span class="mut">Erster Arbeitstag beim Kunden</span></span><button class="pri sm" data-c="open">Jetzt prüfen</button>`;return}
@@ -439,7 +439,7 @@ function renderDays(){const e=act();$('zSheet').hidden=!e;if(!e)return;const ds=
   const w=[],ov=overlap(e);if(ds.length>ROWS)w.push('Das Formular hat nur '+ROWS+' Zeilen. Die übrigen '+(ds.length-ROWS)+' Einträge fehlen im Arbeitsnachweis.');
   if(ds.some(([,d])=>calc(d).az>600))w.push('Rot markierte Tage haben mehr als 10 Stunden Arbeitszeit, auch das PDF färbt sie rot.');
   if(ov.length)w.push('Zeilen überschneiden sich am '+ov.join(' ')+' Die Reisezeit zählt dort doppelt. Tippe den Arbeitstag an und setze die Fahrzeit auf 0, falls die Anreise die Fahrt schon enthält.');$('zWarn').textContent=w.join(' ');
-  $('zX').disabled=!ds.length||!Object.keys(e.fields).length;$('zHow').textContent=!Object.keys(e.fields).length?'Für den Arbeitsnachweis fehlt die XFDF-Datei. Lade sie unter „Heute“.':e.pdf?'':'Damit auch die PDF gespeichert wird, lade zusätzlich die PDF-Datei unter „Heute“.'}
+  $('zX').disabled=!ds.length||!Object.keys(e.fields).length;$('zX').className=e.fin?'pri':'';$('zHow').textContent=!Object.keys(e.fields).length?'Für den Arbeitsnachweis fehlt die XFDF-Datei. Lade sie unter „Heute“.':e.pdf?'':'Damit auch die PDF gespeichert wird, lade zusätzlich die PDF-Datei unter „Heute“.'}
 function monthData(){const ym=view.getFullYear()+'-'+pad(view.getMonth()+1),all=[];for(const e of Z.list)for(const[k,d]of daysOf(e))if(k.startsWith(ym))all.push([e,dk(k),d,k]);all.sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:0);return all}
 const GR=[['Samstage',(k)=>noon(k).getDay()===6],['Sonntage',(k)=>noon(k).getDay()===0],['Feiertage',(k,d)=>!!holiday(k,d)],['Reisetage',(k,d)=>isTravel(d)],['Anreisetage',(k,d)=>isTravel(d)&&d.t==='an'],['Abreisetage',(k,d)=>isTravel(d)&&d.t==='ab']];
 // Ein Kalendertag zählt einmal; war er teils im Ausland, zählt er als Ausland.
@@ -571,7 +571,7 @@ return{
     // Unterschriften aus älteren Versionen: die damals gezeigten Tage festhalten
     for(const e of Z.list)if(e.kd&&!e.kd.n&&kdOk(e))e.kd.n=Object.keys(e.days);
     view=new Date();view.setDate(1);$('zRound').value=String(Z.round||0);clearInterval(tick);tick=setInterval(()=>{if(Z&&!edit){renderStamp();nochDa()}},20000);render();setTimeout(nochDa,900)},
-  lock(){clearInterval(tick);Z=null;edit=null;scId=null;scAuf=null;kind=null;undo=null;hold=false;clearTimeout(holdT);$('zSafe').innerHTML='';$('zSafe').hidden=true;$('zDot').hidden=true;$('hStat').hidden=true;for(const i of['zTabs','zSel','zMap','zFiles','zTrace','zMarks','zLand','zmL','zmA','zAct','zBtns','zDays','zEdit','zmK','zmG','zmD','zNewBox','zFin'])$(i).innerHTML='';for(const i of['zMsg','zDay','zSum','zWarn','zStampMsg','zHow','zmM'])$(i).textContent='';$('zEdit').hidden=true},
+  lock(){clearInterval(tick);Z=null;edit=null;scId=null;scAuf=null;kind=null;undo=null;hold=false;clearTimeout(holdT);$('zSafe').innerHTML='';$('zSafe').hidden=true;$('hStat').hidden=true;for(const i of['zTabs','zSel','zMap','zFiles','zTrace','zMarks','zLand','zmL','zmA','zAct','zBtns','zDays','zEdit','zmK','zmG','zmD','zNewBox','zFin'])$(i).innerHTML='';for(const i of['zMsg','zDay','zSum','zWarn','zStampMsg','zHow','zmM'])$(i).textContent='';$('zEdit').hidden=true},
   render(){render()},ein,src,daysOf,calc,isTravel,landOf,landName,cityLand,holiday:(k,d)=>holiday(k,d),deD,dk,addDay,mins,hhmm,hm,noon,
   nochDa,zurueck:doUndo,tippe(q,t,at){const e=act();stamp(q,t,at);H.renderAll();const x=act();return!!(e&&x&&(askKey(x)||scAuf))},srcFor:p=>Z?srcFor(p):'',load:f=>importFiles(f),aktiv,archive,roh:()=>Z,alle:()=>Z?Z.list:[],landCode,vergessen,nachtrag:(id,k)=>openEdit(id,k),scDue,laeuft:e=>!!cur(e),pauseOffen:e=>!!askKey(e),kdOk,kunde,pdfOf,scOpen(){const e=act();if(scDue(e)){scAuf=e.id;renderSafe();$('zSafe').scrollTop=0}},
   setAct(id){if(Z&&ein(id)&&Z.act!==id){Z.act=id;kind=null;undo=null;$('zStampMsg').textContent='';save();render()}},
