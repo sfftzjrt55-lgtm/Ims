@@ -18,8 +18,8 @@ html = ein(html, 'header .wrap{padding-top:18px}nav{display:flex;margin-top:14px
 c = code
 c = ein(c, "const $=i=>document.getElementById(i),", "const $=i=>root.getElementById(i),")
 c = c.replace('document.activeElement', 'root.activeElement').replace('document.querySelectorAll', 'root.querySelectorAll').replace('document.addEventListener', 'root.addEventListener')
-c = ein(c, "try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');if(o.S)S=mrg(o.S);sets=o.sets||{}}catch(e){}", "if(start.S)S=mrg(start.S);sets=start.sets||{};for(const[k,v]of Object.entries(api.kopf||{}))if(v&&(!S.head[k]||k==='auftrag'||k==='kunde'||k==='stelle'))S.head[k]=v;if(!start.S&&api.lang)S.tlang=api.lang;")
-c = ein(c, "const local=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,sets}))}catch(e){}};", "const local=()=>api.save(S,sets);")
+c = ein(c, "try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');if(o.S)S=mrg(o.S);sets=o.sets||{};verl=o.verl||{}}catch(e){}", "if(start.S)S=mrg(start.S);sets=start.sets||{};verl=start.verl||{};for(const[k,v]of Object.entries(api.kopf||{}))if(v&&(!S.head[k]||k==='auftrag'||k==='kunde'||k==='stelle'))S.head[k]=v;if(!start.S&&api.lang)S.tlang=api.lang;")
+c = ein(c, "const local=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,sets,verl}))}catch(e){}};", "const local=()=>api.save(S,sets,verl);")
 c = ein(c, "if(db)try{await db.doc('saetze/'+s.id).set({json:JSON.stringify(s)})}catch(e){$('smsg').textContent='Nur auf diesem Gerät gespeichert. Der Abgleich mit dem anderen Gerät hat nicht geklappt.'}", "")
 i = c.index("async function out(name,data,msg){"); j = c.index("const safe=s=>", i)
 c = c[:i] + "async function out(name,data,msg){try{api.download(name,data instanceof Blob?data:new Blob([data]));msg('Datei erstellt: '+name)}catch(e){msg('Speichern hat hier nicht geklappt.')}}\n" + c[j:]
@@ -40,6 +40,6 @@ c += "\nif(chans().length&&S.m.length)nav('auswertung');\nreturn{tabelle:async()
 html += '<style>@media(max-width:600px){nav a{padding:11px 4px!important;font-size:14px!important}.wrap{padding:0 12px}}</style>'
 for w in ('localStorage', 'location.', 'window.claude', 'document.getElementById', 'fonts.googleapis'):
     assert w not in c + css + html, w
-out = '/* IMS IBN & Bericht – Genauigkeitskontrolle mit Prüfkörpern. Automatisch gebaut aus tools/pruef-quelle.html, nicht von Hand ändern. */\n(()=>{\n\'use strict\';\nconst HTML=' + json.dumps('<style>' + css + '</style><div class="pk">' + html + '</div>', ensure_ascii=False).replace('</', '<\\/') + ';\n// start: {S, sets}; api: save, tplSave, tplLoad, download, fertig, kopf, lang\nfunction mount(host,start,api){const root=host.attachShadow({mode:\'open\'});root.innerHTML=HTML;\n' + c + '\n}\nwindow.IMSPruef={mount};\n})();\n'
+out = '/* IMS IBN & Bericht – Genauigkeitskontrolle mit Prüfkörpern. Automatisch gebaut aus tools/pruef-quelle.html, nicht von Hand ändern. */\n(()=>{\n\'use strict\';\nconst HTML=' + json.dumps('<style>' + css + '</style><div class="pk">' + html + '</div>', ensure_ascii=False).replace('</', '<\\/') + ';\n// start: {S, sets, verl}; api: save, tplSave, tplLoad, download, fertig, kopf, lang\nfunction mount(host,start,api){const root=host.attachShadow({mode:\'open\'});root.innerHTML=HTML;\n' + c + '\n}\nwindow.IMSPruef={mount};\n})();\n'
 open(os.path.join(ROOT, 'pruef.js'), 'w', encoding='utf-8').write(out)
 print('pruef.js', len(out))
