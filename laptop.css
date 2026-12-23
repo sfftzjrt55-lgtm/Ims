@@ -1,16 +1,48 @@
 /* Laptop-Design: nur für breite Bildschirme mit Maus. Handy und Tablet laden diese Regeln nicht. */
 :root{--seite:236px;--tab:0px;--luft:26px}
-body{background:#0a151b;min-height:100dvh}
-body::before{content:"";position:fixed;inset:0;z-index:-2;background:#0a151b url(bilder/giessen.jpg) 50% 40%/cover no-repeat}
-body[data-view=time]::before,body[data-view=out]::before{background-image:url(bilder/walzen.jpg)}
-body[data-view=rk]::before,body[data-view=set]::before{background-image:url(bilder/strang.jpg)}
-body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(6,15,21,.82) 0,rgba(6,15,21,.2) 40%,rgba(6,15,21,0) 70%,rgba(6,15,21,.12)),linear-gradient(0deg,rgba(6,15,21,.4),rgba(6,15,21,0) 45%)}
-body.schreib[data-view=fill]::after,body[data-view=akte]::after{background:rgba(6,15,21,.5)}
-/* Sperrbildschirm */
-#lock{background:none;justify-content:flex-start;padding:0 0 0 9vw}
-#lock form{box-shadow:0 24px 70px rgba(0,0,0,.5);padding:28px}
+body{background:var(--bg);min-height:100dvh;--held:330px}
+body:not([data-view=fill]){--held:210px}
+/* Bild als Kopfband: oben frei zu sehen, darunter ruhige Fläche zum Arbeiten */
+body::before{content:"";position:absolute;top:0;left:var(--seite);right:0;height:var(--held);z-index:-2;background:#0a151b url(bilder/giessen.jpg) 50% 52%/cover no-repeat}
+body[data-view=time]::before,body[data-view=out]::before{background-image:url(bilder/walzen.jpg);background-position:50% 66%}
+body[data-view=rk]::before,body[data-view=set]::before{background-image:url(bilder/strang.jpg);background-position:50% 78%}
+body::after{content:"";position:absolute;top:0;left:var(--seite);right:0;height:var(--held);z-index:-1;background:linear-gradient(90deg,rgba(6,15,21,.86) 0,rgba(6,15,21,.5) 32%,rgba(6,15,21,0) 62%)}
+body.schreib[data-view=fill],body[data-view=akte]{--held:78px}
+body.schreib[data-view=fill]::after,body[data-view=akte]::after{background:linear-gradient(90deg,rgba(6,15,21,.92) 0,rgba(6,15,21,.55) 60%,rgba(6,15,21,.35))}
+/* Anmeldung: links ruhig das Formular, rechts das ganze Bild */
+body.locked{overflow:hidden}
+body.locked::before{position:fixed;inset:0 0 0 max(420px,36vw);height:auto;background:#0a151b url(bilder/walzen.jpg) 50% 50%/cover no-repeat}
+body.locked::after{display:none}
+body.locked .app,body.locked .tabbar,body.locked .appbar{visibility:hidden}
+#lock{right:auto;width:max(420px,36vw);background:var(--card);padding:32px 40px;overflow:auto}
+#lock form{width:min(340px,100%);padding:0;border-radius:0;background:none}
+#lock h1{font-size:28px}
+#lockLogo[src]{display:block;width:280px;height:auto;margin:0;background:#fff;border-radius:8px;padding:12px;box-sizing:content-box;margin-left:-12px;animation:logo .9s cubic-bezier(.2,.8,.3,1) both}
+#lockLogo[src]~img{display:none!important}
+@keyframes logo{from{opacity:0;clip-path:inset(0 100% 0 0 round 8px)}to{opacity:1;clip-path:inset(0 0 0 0 round 8px)}}
+/* Bewegte Walzstraße unter dem Logo */
+#walz{display:block;width:calc(100% + 80px);margin:22px -40px 34px;height:auto;aspect-ratio:520/192}
+#lock{align-items:center;justify-content:center;overflow-x:hidden}
+#lock form{width:100%;max-width:none}
+#lock form>:not(#walz,#lockLogo,h1){max-width:360px}
+#walz *{stroke:none}
+#walz .st{fill:#1d3a4a}#walz .sf{fill:#0f2430}
+#walz .bo{stroke:light-dark(#c3d0d6,#2b4654);stroke-width:2}
+#walz .rt{fill:url(#w2)}
+#walz .gl{fill:#ff7a18;opacity:.75;animation:glut 2.6s ease-in-out infinite alternate}
+#walz .la{stroke:#fff3c4;stroke-width:1.6;stroke-dasharray:38 60 14 90;opacity:.6;animation:lauf 1.5s linear infinite}
+#walz .lb{stroke-dasharray:20 110 50 22;opacity:.35}
+#walz .dr{animation:dreh 1.9s linear infinite}#walz .dr.l{animation-direction:reverse}
+#walz .fu{stroke:#ffd873;stroke-width:1.7;stroke-linecap:round;animation:funke .9s ease-out infinite}
+@keyframes glut{to{opacity:1}}
+@keyframes lauf{from{stroke-dashoffset:202}to{stroke-dashoffset:0}}
+@keyframes dreh{to{transform:rotate(360deg)}}
+@keyframes funke{0%{transform:none;opacity:1}100%{transform:translate(var(--x),calc(var(--y) + 14px));opacity:0}}
+body:not(.locked) #walz *{animation:none}
+@media (max-height:760px){#walz{margin-top:12px;margin-bottom:18px}#lockLogo[src]{width:220px}}
+@media (prefers-reduced-motion:reduce){#walz *,#lockLogo[src]{animation:none!important}}
 /* Menü links */
-.tabbar{top:0;right:auto;bottom:0;width:var(--seite);flex-direction:column;justify-content:flex-start;gap:4px;padding:88px 14px 14px;background:rgba(7,20,28,.86);backdrop-filter:blur(14px);border:0;border-right:1px solid rgba(255,255,255,.09)}
+.tabbar{top:0;right:auto;bottom:0;width:var(--seite);flex-direction:column;justify-content:flex-start;gap:4px;padding:88px 14px 14px;background:#0a1c26;border:0;border-right:1px solid rgba(255,255,255,.09)}
 .tabbar::before{content:"IMS IBN & Bericht";position:absolute;left:66px;top:29px;color:#fff;font-weight:700;font-size:15.5px;white-space:nowrap}
 .tabbar::after{content:"";position:absolute;left:22px;top:22px;width:34px;height:34px;border-radius:9px;background:url(icon-180.png) center/cover}
 .tabbar button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;min-height:44px;padding:0 14px;font-size:15px;color:#b9ccd4;border-radius:10px}
@@ -32,22 +64,45 @@ body.schreib[data-view=fill]::after,body[data-view=akte]::after{background:rgba(
 #lapH{display:block;color:#fff;padding:30px 0 20px;text-shadow:0 1px 14px rgba(0,0,0,.55)}
 #lapH h1{font-size:31px;line-height:1.15;margin:0;letter-spacing:-.01em}
 #lapH p{margin:6px 0 0;font-size:15.5px;color:#dce8ed}
-body[data-view=fill]:not(.schreib) #lapH{padding:clamp(48px,15vh,150px) 0 28px}
+body[data-view=fill]:not(.schreib) #lapH{padding:122px 0 34px}
 body[data-view=fill]:not(.schreib) #lapH h1{font-size:40px}
 body.schreib[data-view=fill] #lapH,body[data-view=akte] #lapH{padding:16px 0 14px}
 body.schreib[data-view=fill] #lapH h1,body[data-view=akte] #lapH h1{font-size:21px}
 body.schreib[data-view=fill] #lapH p,body[data-view=akte] #lapH p{margin:2px 0 0;font-size:14px}
 /* Fläche */
-.app{max-width:1500px;margin:0 0 0 var(--seite);padding:0 var(--luft) 34px}
+.app{max-width:1700px;margin:0 0 0 var(--seite);padding:0 var(--luft) 34px}
 .app .view:not([data-view=fill]):not([data-view=doc]):not([data-view=list]):not([data-view=akte]),body:not(.schreib) .app .view[data-view=fill]{max-width:none;margin:0}
-.card,.panel{box-shadow:0 10px 34px rgba(0,0,0,.28);padding:18px}
+.card,.panel{box-shadow:0 1px 2px rgba(6,20,28,.08),0 6px 20px rgba(6,20,28,.07);padding:20px}
 button,.drop{min-height:40px}
 button:not(:disabled):hover{filter:brightness(.97)}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #ffc21a;outline-offset:2px}
-/* Heute */
-body.has:not(.schreib) .view[data-view=fill]{columns:3 330px;column-gap:16px}
-.view[data-view=fill]>section{break-inside:avoid;margin:0 0 16px!important}
+/* Heute: oben der nächste Schritt mit dem Ablauf, darunter Aufträge und Stempeluhr */
+body.has:not(.schreib) .view[data-view=fill]{display:flow-root}
+.view[data-view=fill]>section{margin:0 0 20px!important}
+body.has:not(.schreib) .view[data-view=fill]>section:not(#nxCard){float:left;clear:left;width:calc(100% - 400px)}
+body.has:not(.schreib) .view[data-view=fill]>section#heuteCard,body.has:not(.schreib) .view[data-view=fill]>section#altCard{float:right;clear:right;width:380px}
 body:not(.has) .view[data-view=fill]>section{max-width:680px}
+#mehrA{display:none}
+#nxCard{border:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 22px;align-items:center;padding:22px 24px 20px}
+#nxCard>p{display:none}
+#nxCard>.pri{width:auto!important;min-width:300px;padding:0 28px;grid-row:1}
+#nxCard>small{margin:0;font-size:14px}
+.weg{grid-column:1/-1;list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.weg li{position:relative}
+.weg li+li::before{content:"";position:absolute;top:13px;right:calc(100% + 8px);width:calc(100% - 44px);height:2px;background:var(--line)}
+.weg li.ok+li::before{background:var(--ok)}
+.weg button{display:block;width:100%;border:0;background:none;padding:0 8px 4px 0;text-align:left;min-height:0;border-radius:8px;font-size:14px}
+.weg i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:var(--card);margin-bottom:8px}
+.weg .ok i{background:var(--ok);border-color:var(--ok);color:var(--card)}
+.weg .jetzt i{border:8px solid var(--go)}
+.weg i svg{width:16px;height:16px;stroke-width:3}
+.weg b{display:block;font-size:14.5px}
+.weg small{display:block;margin:1px 0 0;font-size:13px;color:var(--mut);font-weight:400}
+.weg button:hover b{text-decoration:underline}
+#tripCard #tripT{font-size:18px}
+#tripCard .docs{gap:12px;margin-top:6px}
+#tripCard .doc[data-d]{padding:16px 18px 20px;position:relative;border-left-width:1px;border-radius:12px;font-size:16px;overflow:hidden}
+#tripCard .doc[data-d]::after{content:"";position:absolute;left:0;bottom:0;right:0;height:5px;background:linear-gradient(90deg,var(--c) var(--p),var(--line) var(--p))}
 #heuteCard .hz{font-size:19px}
 /* Schreiben: Liste, Eingabe, Dokument */
 body.schreib[data-view=fill] .app{grid-template-columns:236px minmax(490px,1.2fr) minmax(0,1fr);gap:0 16px;grid-template-rows:auto 1fr;padding-bottom:16px}
@@ -117,3 +172,4 @@ body.schreib[data-view=fill] .app{grid-template-columns:200px minmax(440px,1.2fr
 #grpBar+p{display:none}
 body.schreib[data-view=fill] .app{max-width:none}
 @media (min-width:1600px){body.schreib[data-view=fill] .app{grid-template-columns:290px minmax(560px,1.1fr) minmax(0,1fr)}}
+#altCard button{font-size:13.5px;padding-left:6px;padding-right:6px}
