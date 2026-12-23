@@ -187,7 +187,7 @@ function render(){drawSys();if($('h-satz')&&root.activeElement!==$('h-satz'))$('
 
 /* ---------- Dateien speichern ---------- */
 async function out(name,data,msg){try{api.download(name,data instanceof Blob?data:new Blob([data]));msg('Datei erstellt: '+name)}catch(e){msg('Speichern hat hier nicht geklappt.')}}
-const lat=s=>String(s??'').replace(/[łŁøØđĐıæÆœŒ]/g,c=>({ł:'l',Ł:'L',ø:'o',Ø:'O',đ:'d',Đ:'D',ı:'i',æ:'ae',Æ:'AE',œ:'oe',Œ:'OE'}[c])),safe=s=>lat(s).replace(/[^\x00-\x7fäöüÄÖÜß]/g,c=>c.normalize('NFD').replace(/[^\x00-\x7f]/g,'')).replace(/[^\wäöüÄÖÜß-]+/g,'_').replace(/^_+|_+$/g,'');
+const lat=s=>String(s??'').replace(/[łŁøØđĐıæÆœŒ]/g,c=>({ł:'l',Ł:'L',ø:'o',Ø:'O',đ:'d',Đ:'D',ı:'i',æ:'ae',Æ:'AE',œ:'oe',Œ:'OE'}[c])),safe=s=>lat(s).replace(/[^\x00-\x7fäöüÄÖÜß]/g,c=>c.normalize('NFD').replace(/[^\x00-\x7f]/g,'')).replace(/[^\wäöüÄÖÜß-]+/g,'_').replace(/_{2,}/g,'_').replace(/^_+|_+$/g,'');
 const stamp=()=>{const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')};
 const csvn=n=>n.toFixed(2).replace('.',S.dec);
 const listCsv=()=>{const N=noms();return '\ufeff'+(S.hdr?'Measurement no.;Thickness [µm]\r\n':'')+N.map((n,i)=>i+1+';'+csvn(n)).join('\r\n')+'\r\n'};
@@ -221,12 +221,14 @@ function calcSheet(doc,M){
   for(const[r,o]of M)if(o.f){let v;try{v=val(r)}catch(e){v=undefined}for(const q of[...o.c.getElementsByTagNameNS(NS,'v')])q.remove();o.c.removeAttribute('t');if(v===undefined)continue;const q=doc.createElementNS(NS,'v');if(v&&v.e){o.c.setAttribute('t','e');q.textContent=v.e}else{if(typeof v==='string')o.c.setAttribute('t','str');q.textContent=v}o.c.appendChild(q);o.val=v}}
 
 /* ---------- Accuracy-Tabelle füllen: nur Zellinhalte, Format, Makro und Diagramme bleiben ---------- */
+// In der Accuracy-Tabelle steht unter „Auftrag Nr.“ Projekt/Anlage, z. B. 123456/654321
+const proAnl=()=>[S.head.projekt,S.head.anlage].filter(Boolean).length===2?S.head.projekt+'/'+S.head.anlage:'';
 const isAcc=M=>/Genauigkeitskontrolle/.test(M.get('B1')?.val||'')&&/Dateiname/.test(M.get('B86')?.val||'');
 function runs(a){const r=[];for(const x of a){const l=r[r.length-1];l&&x===l[1]+1?l[1]=x:r.push([x,x])}return r}
 async function fillX(buf){if(det()>CH)throw new Error('Die alte Tabelle fasst nur '+CH+' Kanäle. Bitte die neue Tabelle benutzen.');const x=await openX(buf);let sh,M;for(const s of x.sh){const m=cellMap(x,s.doc);if(isAcc(m)){sh=s;M=m;break}}if(!sh)throw new Error('Das ist keine Accuracy-Tabelle.');
   const doc=sh.doc;const set=(r,v,f)=>{const o=M.get(r);if(!o){if(v===null&&!f)return;throw new Error('Zelle '+r+' fehlt in der Tabelle.')}if(o.f&&o.f.getAttribute('t')==='shared')throw new Error('Zelle '+r+' enthält eine Formel.');while(o.c.firstChild)o.c.firstChild.remove();o.c.removeAttribute('t');o.f=null;o.val=v;
     if(f){o.f=doc.createElementNS(NS,'f');o.f.textContent=f;o.c.appendChild(o.f)}else if(typeof v==='number'){const q=doc.createElementNS(NS,'v');q.textContent=v;o.c.appendChild(q)}else if(v!==null&&v!==''){o.c.setAttribute('t','inlineStr');const i=doc.createElementNS(NS,'is'),t=doc.createElementNS(NS,'t');t.textContent=v;t.setAttribute('xml:space','preserve');i.appendChild(t);o.c.appendChild(i)}};
-  const h=S.head;for(const[r,v]of[['B4',h.auftrag],['B5',h.kunde],['B6',h.stelle],['B7',h.wer],['B8',h.satz]])if(v)set(r,v);
+  const h=S.head;for(const[r,v]of[['B4',proAnl()||h.auftrag],['B5',h.kunde],['B6',h.stelle],['B7',h.wer],['B8',h.satz]])if(v)set(r,v);
   const d=dat(h.datum);if(d)set('B9',Math.round((Date.UTC(d[2],d[1]-1,d[0])-Date.UTC(1899,11,30))/864e5));set('F8',fak());
   let P=plates();if(P.length>32)P=P.filter(p=>S.m.some(m=>m.p.includes(p.k)));if(P.length>32)throw new Error('Die Tabelle fasst nur 32 Bleche, benutzt werden '+P.length+'.');
   for(let i=0;i<32;i++){set('D'+(15+i),P[i]?P[i].id:null);set('F'+(15+i),P[i]?P[i].t:null)}
@@ -253,7 +255,7 @@ async function newX(){const P=plates(),N=noms(),n=det(),M=S.m.length,[va,vb]=cen
   const h=S.head,d=dat(h.datum),lim=num(S.lim),last=n+3,T=18,pe=Math.max(4+P.length,5),col=i=>cl(i+2),D=dv=>"'Messwerte'!$"+dv;
   // Blatt Auswertung
   const A=[['A1','Genauigkeitskontrolle / Accuracy',1],['A2','Blaue Felder sind Eingaben, alles andere rechnet sich selbst.',12]];
-  [['Auftrag Nr.',h.auftrag],['Kunde',h.kunde],['Messstelle',h.stelle],['Ausführender',h.wer],['Blechsatz',h.satz]].forEach(([a,b],i)=>A.push(['A'+(4+i),a,11],['C'+(4+i),b,3]));
+  [['Auftrag Nr.',proAnl()||h.auftrag],['Kunde',h.kunde],['Messstelle',h.stelle],['Ausführender',h.wer],['Blechsatz',h.satz]].forEach(([a,b],i)=>A.push(['A'+(4+i),a,11],['C'+(4+i),b,3]));
   A.push(['A9','Datum',11],['C9',d?Math.round((Date.UTC(d[2],d[1]-1,d[0])-Date.UTC(1899,11,30))/864e5):null,8],['A10','Fehlerfaktor',11],['C10',fak(),13]);
   const own=isM()&&num(S.von)>=1&&num(S.bis)>=num(S.von)&&num(S.bis)<=n,CF='MIN(20,MAX(1,ROUND(G4/3,0)))';
   A.push(['E4','Anzahl Detektoren',11],['G4',n,9],['E5','Mitte von Kanal',11],['G5',va,9,own?null:isM()?'INT((G4-'+CF+')/2)+1':'1'],['E6','Mitte bis Kanal',11],['G6',vb,9,own?null:isM()?'INT((G4-'+CF+')/2)+'+CF:'G4'],['E7','Kanäle in der Mitte',11],['G7',vb-va+1,10,'G6-G5+1'],['E8','Toleranz in ± %',11],['G8',lim>0?lim:null,4],['E9','Hinweis',11],['G9','Detektoren 1 bis '+n,12]);
