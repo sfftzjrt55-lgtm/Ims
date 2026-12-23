@@ -70,7 +70,7 @@ html += '''<style>
 @media(min-width:900px){.pk main>section>.wrap,.pk #v-auswertung>.wrap{padding:20px 22px}.pk{font-size:16px}.pk nav a{font-size:14px}.pk .lead h2{font-size:22px}}
 </style>'''
 # Die App duzt
-DU = [('Laden Sie', 'Lade'), ('oder laden Sie', 'oder lade'), ('Schritt laden Sie', 'Schritt lädst du'), ('Tippen Sie', 'Tippe'), ('oder tragen Sie', 'oder trage'), ('tragen Sie', 'trägst du'), ('Messen Sie', 'Miss'), ('messen Sie', 'misst du'), ('wollen Sie', 'willst du'), ('haben Sie', 'hast du'), ('brauchen Sie', 'brauchst du'), ('Meinten Sie', 'Meintest du'), ('prüfen Sie es', 'prüfst du es'), ('wie Sie die Ursache finden', 'wie du die Ursache findest'), ('die Sie eingeben', 'die du eingibst'), ('. Ihre ', '. Deine '), (' Ihre Vorlage', ' Deine Vorlage'), ('Ihre Stapeltabelle', 'deine Stapeltabelle'), ('Ihre Auswahl', 'deine Auswahl')]
+DU = [('Laden Sie', 'Lade'), ('oder laden Sie', 'oder lade'), ('Schritt laden Sie', 'Schritt lädst du'), ('Tippen Sie', 'Tippe'), ('oder tragen Sie', 'oder trage'), ('tragen Sie', 'trägst du'), ('Messen Sie', 'Miss'), ('messen Sie', 'misst du'), ('wollen Sie', 'willst du'), ('haben Sie', 'hast du'), ('brauchen Sie', 'brauchst du'), ('Meinten Sie', 'Meintest du'), ('prüfen Sie es', 'prüfst du es'), ('wie Sie die Ursache finden', 'wie du die Ursache findest'), ('die Sie eingeben', 'die du eingibst'), ('. Ihre ', '. Deine '), (' Ihre Vorlage', ' Deine Vorlage'), ('an Ihrer Eingabe', 'an deiner Eingabe'), ('wie Ihre Liste', 'wie deine Liste'), ('Ihre Stapeltabelle', 'deine Stapeltabelle'), ('Ihre Auswahl', 'deine Auswahl')]
 for a, z in DU:
     html = html.replace(a, z); c = c.replace(a, z)
 for w in re.findall(r'.{30}\b(?:Sie|Ihre?[nmrs]?|Ihnen)\b.{20}', html + c):
