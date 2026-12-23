@@ -287,7 +287,7 @@ const GUESS_W=[[/^(projekt anlage|project system)$/,'projanl'],[/^(anlagenbezeic
 const isW=()=>H.S().job.kind==='wartung',mk=l=>isW()?'w:'+l:l;
 const guess=l=>(GUESS.find(([r])=>r.test(l))||['',''])[1];
 function srcFor(p){if(!usable(p))return'';const l=nl(p.label);return Object.hasOwn(Z.map,mk(l))?Z.map[mk(l)]:isW()?(GUESS_W.find(([r])=>r.test(l))||['',''])[1]:guess(l)}
-function autofill(){const e=Z&&rep(),S=H.S(),r={n:0,kept:0,ziel:0};if(!e||!S.points.length)return r;const v=src(e);
+function autofill(){const e=Z&&rep(),S=H.S(),r={n:0,kept:0,ziel:0};if(!e||!S.points.length||H.gesp&&H.gesp())return r;const v=src(e);
   for(const p of S.points){const k=srcFor(p);if(!k||!(k in v))continue;r.ziel++;const val=v[k];const a=H.A(p.id);if(a.bad){r.kept++;continue}if(!val&&a.vor)continue;
     if(!a.text.trim()||(a.auto!=null&&a.text===a.auto)){if(a.text!==(val||'')){a.text=val||'';r.n++}a.auto=val||''}
     else if(a.text.trim()!==val)r.kept++}
@@ -478,7 +478,7 @@ function openEdit(eid,k){const e=alle(eid);if(!e)return;const d=k&&e.days[k]||{s
   $('zeT').onchange=()=>{fa=ea=true;drive()};if(!k&&e.fz!=null)$('zeT').value=e.fz;
   for(const[q]of STEPS)$('ze_'+q).onchange=()=>{if(!touched)$('zeR').value=auto()?'r':'';if(q==='s')fa=false;else if(q==='e')ea=false;else drive()};$('zeR').onchange=()=>{touched=true;slim()};
   $('zeC').onclick=closeEdit;
-  if(k)$('zeX').onclick=()=>{const b=$('zeX');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Wirklich löschen?';return}delete e.days[k];recalc(e);if(e.fin)sign(e);save();closeEdit();render()};
+  if(k)$('zeX').onclick=()=>{const b=$('zeX');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Wirklich löschen?';return}const alt=e.days[k];delete e.days[k];recalc(e);if(e.fin)sign(e);save();closeEdit();render();H.widerruf('Zeiteintrag gelöscht',()=>{if(e.days[k])return;e.days[k]=alt;recalc(e);if(e.fin)sign(e);save();render()})};
   $('zeS').onclick=()=>{const m=$('zeM'),D=$('zeD').value;if(box.querySelector('.dtx.bad')){m.textContent='Bitte korrigiere die rot markierten Felder. Datum so: 01.01.2027, Uhrzeit so: 19:00';return}if(!/^\d{4}-\d\d-\d\d$/.test(D)){m.textContent='Bitte ein Datum wählen.';return}
     const n={s:$('ze_s').value,k:$('ze_k').value,x:$('ze_x').value,e:$('ze_e').value,p:Math.max(0,Math.round(+$('zeP').value||0)),n:$('zeN').value.trim()};
     const ty=$('zeR').value;if(TR[ty]){n.k='';n.x='';n.p=0}
