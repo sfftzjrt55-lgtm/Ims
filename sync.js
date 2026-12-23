@@ -4,7 +4,7 @@
 (()=>{
 'use strict';
 // App-Schlüssel der Dropbox-App (öffentlich, kein Geheimnis: Anmeldung läuft mit PKCE ohne App-Secret)
-const APP='';
+const APP='wak91imkzd4ta21';
 const API='https://api.dropboxapi.com/',CON='https://content.dropboxapi.com/2/files/',SEITE=location.origin+location.pathname.replace(/index\.html$/,'');
 const te=new TextEncoder(),td=new TextDecoder(),hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''),b64=b=>{let s='';for(const x of new Uint8Array(b))s+=String.fromCharCode(x);return btoa(s)},ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),url64=b=>b64(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),rnd=n=>crypto.getRandomValues(new Uint8Array(n));
 
