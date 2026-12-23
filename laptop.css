@@ -1,6 +1,19 @@
 /* Laptop-Design: nur für breite Bildschirme mit Maus. Handy und Tablet laden diese Regeln nicht. */
-:root{--seite:236px;--tab:0px;--luft:26px}
-body{background:var(--bg);min-height:100dvh;--held:330px}
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(schrift/barlow-ext-400.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(schrift/barlow-400.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(schrift/barlow-ext-500.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(schrift/barlow-500.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(schrift/barlow-ext-600.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(schrift/barlow-600.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(schrift/barlow-ext-700.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(schrift/barlow-700.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+/* Farben aus dem IMS-Logo: Blau führt, Orange zeigt nur den nächsten Schritt, Grün ist erledigt, Rot ist ein Fehler */
+:root{--seite:244px;--tab:0px;--luft:28px;--night:#00406f;--night2:#0a5288;--pulse:#8fd0ff;--go:#f39200;--go-ink:#1c0f00;--bg:light-dark(#eef2f6,#07121c);--ink:light-dark(#0c2233,#e8f0f7);--card:light-dark(#fff,#0f1f2e);--card2:light-dark(#f2f6fa,#182c3f);--line:light-dark(#dbe4ec,#25405a);--mut:light-dark(#536a7d,#9ab2c6);--acc:light-dark(#00599a,#7cc0f5);--acc-s:light-dark(#e2effa,#143653);--ok:light-dark(#137a50,#4bd3a0);--r:16px}
+body,button,input,select,textarea{font-family:Barlow,"Segoe UI",system-ui,sans-serif}
+.paper{font-family:Calibri,Carlito,Arial,sans-serif}
+body{font-size:16px;font-variant-numeric:tabular-nums}
+h1,h2{letter-spacing:-.005em}
+body{background:var(--bg);min-height:100dvh;--held:290px}
 body:not([data-view=fill]){--held:210px}
 /* Bild als Kopfband: oben frei zu sehen, darunter ruhige Fläche zum Arbeiten */
 body::before{content:"";position:absolute;top:0;left:var(--seite);right:0;height:var(--held);z-index:-2;background:#0a151b url(bilder/giessen.jpg) 50% 52%/cover no-repeat}
@@ -42,14 +55,14 @@ body:not(.locked) #walz *{animation:none}
 @media (max-height:760px){#walz{margin-top:12px;margin-bottom:18px}#lockLogo[src]{width:220px}}
 @media (prefers-reduced-motion:reduce){#walz *,#lockLogo[src]{animation:none!important}}
 /* Menü links */
-.tabbar{top:0;right:auto;bottom:0;width:var(--seite);flex-direction:column;justify-content:flex-start;gap:4px;padding:88px 14px 14px;background:#0a1c26;border:0;border-right:1px solid rgba(255,255,255,.09)}
+.tabbar{top:0;right:auto;bottom:0;width:var(--seite);flex-direction:column;justify-content:flex-start;gap:4px;padding:88px 14px 14px;background:#03233d;border:0;border-right:1px solid rgba(255,255,255,.09)}
 .tabbar::before{content:"IMS IBN & Bericht";position:absolute;left:66px;top:29px;color:#fff;font-weight:700;font-size:15.5px;white-space:nowrap}
 .tabbar::after{content:"";position:absolute;left:22px;top:22px;width:34px;height:34px;border-radius:9px;background:url(icon-180.png) center/cover}
 .tabbar button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;min-height:44px;padding:0 14px;font-size:15px;color:#b9ccd4;border-radius:10px}
-.tabbar button:hover{background:rgba(255,255,255,.07);color:#fff}
-.tabbar button[aria-current=page]{background:rgba(255,194,26,.14);color:#ffc21a}
+.tabbar button:hover{background:rgba(255,255,255,.08);color:#fff}.tabbar .lapb{display:flex}
+.tabbar button[aria-current=page]{background:#0a5a99;color:#fff}
 .tabbar #zDot{position:static;margin-left:auto}
-#side{display:block;position:fixed;z-index:16;left:0;top:358px;bottom:0;width:var(--seite);padding:0 14px 16px;overflow:auto;color:#b9ccd4;scrollbar-width:thin;scrollbar-color:#33505c transparent}
+#side{display:block;position:fixed;z-index:16;left:0;top:446px;bottom:216px;width:var(--seite);padding:0 14px 16px;overflow:auto;color:#b9ccd4;scrollbar-width:thin;scrollbar-color:#33505c transparent}
 #side:empty,body.locked #side{display:none}
 #side h3{font-size:12.5px;font-weight:600;color:#86a1ac;margin:0 0 6px 14px}
 #side button{display:block;width:100%;min-height:0;text-align:left;border:0;background:transparent;color:#dbe7ec;border-radius:10px;padding:8px 14px;font-size:13.5px;font-weight:600;line-height:1.35;white-space:normal}
@@ -64,7 +77,7 @@ body:not(.locked) #walz *{animation:none}
 #lapH{display:block;color:#fff;padding:30px 0 20px;text-shadow:0 1px 14px rgba(0,0,0,.55)}
 #lapH h1{font-size:31px;line-height:1.15;margin:0;letter-spacing:-.01em}
 #lapH p{margin:6px 0 0;font-size:15.5px;color:#dce8ed}
-body[data-view=fill]:not(.schreib) #lapH{padding:122px 0 34px}
+body[data-view=fill]:not(.schreib) #lapH{padding:92px 0 30px}
 body[data-view=fill]:not(.schreib) #lapH h1{font-size:40px}
 body.schreib[data-view=fill] #lapH,body[data-view=akte] #lapH{padding:16px 0 14px}
 body.schreib[data-view=fill] #lapH h1,body[data-view=akte] #lapH h1{font-size:21px}
@@ -72,10 +85,10 @@ body.schreib[data-view=fill] #lapH p,body[data-view=akte] #lapH p{margin:2px 0 0
 /* Fläche */
 .app{max-width:1700px;margin:0 0 0 var(--seite);padding:0 var(--luft) 34px}
 .app .view:not([data-view=fill]):not([data-view=doc]):not([data-view=list]):not([data-view=akte]),body:not(.schreib) .app .view[data-view=fill]{max-width:none;margin:0}
-.card,.panel{box-shadow:0 1px 2px rgba(6,20,28,.08),0 6px 20px rgba(6,20,28,.07);padding:20px}
+.card,.panel{box-shadow:0 0 0 1px var(--line);padding:20px}
 button,.drop{min-height:40px}
 button:not(:disabled):hover{filter:brightness(.97)}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #ffc21a;outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #f39200;outline-offset:2px}
 /* Heute: oben der nächste Schritt mit dem Ablauf, darunter Aufträge und Stempeluhr */
 body.has:not(.schreib) .view[data-view=fill]{display:flow-root}
 .view[data-view=fill]>section{margin:0 0 20px!important}
@@ -138,21 +151,22 @@ body[data-view=rk] #rkBox{columns:2 400px;column-gap:16px}
 #rkBox>*{break-inside:avoid;margin:0 0 16px!important}
 body[data-view=set] .view[data-view=set]{columns:2 420px;column-gap:16px}
 .view[data-view=set]>*{break-inside:avoid;margin:0 0 14px!important}
-/* Abschluss */
-#secOut:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:0 28px;align-items:start}
-#secOut>*{grid-column:1/-1}
-#secOut>.stp:first-child{grid-column:1}#secOut>#st2{grid-column:2;border:0;margin:0;padding-top:0}
-#outDocs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;align-items:start}
-#outDocs .oc{margin:0}
+/* Abschluss: Prüfliste links, fertiges Dokument rechts */
+body[data-view=out] .view[data-view=out]{display:grid;grid-template-columns:minmax(400px,480px) minmax(0,1fr);gap:20px;align-items:start}
+#outDocs .oc{margin:0 0 12px}
+#outPrev{display:flex;flex-direction:column;position:sticky;top:20px;height:calc(100dvh - 40px);min-height:480px;padding:0;overflow:hidden}
+#outPrev .mh{padding:14px 20px;border-bottom:1px solid var(--line);margin:0}#outPrev>.mut{padding:20px}
+#outPrev .ob2{flex:1;overflow:auto;padding:22px;background:light-dark(#dfe6ed,#0a1724);scrollbar-width:thin}
+#outPrev canvas{display:block;margin:0 auto 18px;max-width:100%;box-shadow:0 2px 14px rgba(4,24,42,.22)}
 /* Karte, Fenster, Hinweise */
 #akMap{height:calc(100dvh - 250px)}
 #dlg{align-items:center}
 #dlgIn{padding:24px;box-shadow:0 24px 70px rgba(0,0,0,.5)}
 #full{inset:4vh max(4vw,calc(50vw - 480px));border-radius:18px;overflow:hidden;box-shadow:0 0 0 100vmax rgba(3,14,20,.62),0 24px 70px rgba(0,0,0,.6)}
 #saveBar,#updBar{left:calc(var(--seite) + var(--luft));right:auto;bottom:22px;width:min(560px,calc(100vw - var(--seite) - 60px))}
-.drop.auf,#secStep.auf{outline:3px dashed #ffc21a;outline-offset:-3px}
+.drop.auf,#secStep.auf{outline:3px dashed #f39200;outline-offset:-3px}
 html.gross .tabbar{zoom:1}html.gross #side{zoom:1}
-@media (max-height:680px){#side{top:330px}.tabbar{gap:0}}
+@media (max-height:760px){.tabbar{gap:0;padding-top:76px}.tabbar button{min-height:40px}#side{top:372px;bottom:200px}}
 @media (max-width:1330px){.app{padding-left:18px}
 body.schreib[data-view=fill]{--seite:68px}
 body.schreib[data-view=fill] .tabbar{padding-left:11px;padding-right:11px}
@@ -173,3 +187,61 @@ body.schreib[data-view=fill] .app{grid-template-columns:200px minmax(440px,1.2fr
 body.schreib[data-view=fill] .app{max-width:none}
 @media (min-width:1600px){body.schreib[data-view=fill] .app{grid-template-columns:290px minmax(560px,1.1fr) minmax(0,1fr)}}
 #altCard button{font-size:13.5px;padding-left:6px;padding-right:6px}
+/* Kopfzeile: nur Suche und Sperren */
+#bCam,#hStat{display:none!important}
+#bSuch{display:flex;align-items:center;gap:9px;border-radius:999px;min-height:40px;padding:0 8px 0 14px;color:#fff;font-weight:500;font-size:15px}
+#bSuch svg{width:18px;height:18px}
+kbd{font:600 12.5px Barlow,sans-serif;background:rgba(255,255,255,.16);border-radius:999px;padding:4px 9px;margin-left:6px}
+/* Uhr fest im Menü */
+#sideU{display:block;position:fixed;z-index:16;left:0;bottom:0;width:var(--seite);padding:14px;background:#03233d;border-top:1px solid rgba(255,255,255,.12)}
+#sideU:not(:has(#heuteCard:not([hidden]))),body.locked #sideU{display:none}
+#sideU .card{background:none;box-shadow:none;padding:0;margin:0!important;color:#dcebf7}
+#sideU .mut{color:#a5c0d5;font-size:13.5px;margin:4px 0 10px}#sideU .hz{font-size:15.5px!important;color:#fff}
+#sideU .mh b{font-size:15px;color:#fff}
+#sideU button.ghost{background:none;border-color:rgba(255,255,255,.22);color:#dcebf7;min-height:32px}
+#sideU .hb button,#sideU .pri{width:100%;background:#0a5a99;border-color:#0a5a99;color:#fff;min-height:44px}
+/* Heute: Woche, nächste Einsätze, Kurve */
+#wocheCard,#miniCard{display:block}
+body.has:not(.schreib) .view[data-view=fill]>section#wocheCard{float:right;clear:right;width:380px}
+body:not(.has) #wocheCard{display:none}
+.wn{display:flex;align-items:center;gap:4px;color:var(--mut)}.wn button{min-height:30px!important;width:30px;padding:0!important;font-size:18px;border:0}
+.wo{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;height:168px;margin-top:8px;position:relative}
+.wo>div{display:flex;flex-direction:column;align-items:center;gap:4px}.wo em{font-style:normal;font-size:12.5px;font-weight:600;min-height:17px;white-space:nowrap}
+.wo span{flex:1;width:100%;border-radius:7px;background:var(--card2);display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+.wo .f span{background:light-dark(#fdf0de,#33260f)}.wo i{display:block}.wo .a,.gleg i.a{background:#0a65ab}.wo .r,.gleg i.r{background:#93c7ef}.wo .a.u{background:var(--bad)}
+.wo small{font-size:13.5px;color:var(--mut)}.wo .h small{color:var(--ink);font-weight:700}.wo .h span{box-shadow:0 0 0 2px var(--go)}
+.mgd{display:grid;grid-template-columns:repeat(21,1fr);margin-left:232px;text-align:center;font-size:12px;line-height:1.35;color:var(--mut)}.mgd .so{color:light-dark(#a35400,#ffb866)}.mgd .hh{background:var(--go);color:var(--go-ink);border-radius:6px;font-weight:700}
+.mg button{display:grid;grid-template-columns:220px 1fr;gap:12px;width:100%;border:0;background:none;padding:8px 0;text-align:left;min-height:0;border-top:1px solid var(--line);border-radius:0;align-items:center;margin-top:0}.mg button:first-of-type{margin-top:8px}
+.mg button b,.mg button small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mg button small{color:var(--mut);font-weight:400;font-size:13.5px}
+.mg button>i{position:relative;height:26px;background:var(--card2);border-radius:7px;overflow:hidden}.mg u{position:absolute;top:0;bottom:0;background:#0a65ab;border-radius:7px}
+.akv{margin:10px 0 4px}.akv .kurve{width:100%;height:auto}
+/* Planung */
+body[data-view=plan]::before{background-image:url(bilder/walzen.jpg);background-position:50% 66%}
+body[data-view=plan] .view[data-view=plan]{display:grid;gap:20px}body[data-view=plan] .view>*{margin:0!important}
+.view[data-view=plan] .dochead,#plGo,#akGo,#akBack{display:none}
+#plG{max-height:max(330px,calc(100dvh - 330px))}
+.jz{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px}.kz7 dd{font-size:34px}.kz7 div:first-child{border-left:0;padding-left:0}.kz7{grid-template-columns:repeat(7,1fr)}
+#plJ>.pri{width:auto;padding:0 28px}
+/* Monatskalender */
+#zmCal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:16px 0}
+#zmCal>b{font-size:13.5px;color:var(--mut);font-weight:600;padding-left:9px}
+#zmCal button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:1px;min-height:76px;padding:7px 9px;border:0;border-radius:10px;background:var(--card2);color:var(--ink);text-align:left;line-height:1.25;opacity:1;white-space:normal}
+#zmCal i{font-style:normal;font-size:13.5px;color:var(--mut)}#zmCal strong{font-size:18px}#zmCal small{font-size:12.5px;color:inherit}
+#zmCal .we{background:light-dark(#e5ebf1,#0c1925)}#zmCal .ft{background:light-dark(#fdebd2,#43300f)}
+#zmCal .a{background:#0a65ab;color:#fff}#zmCal .r{background:light-dark(#b5d8f3,#2b5d85)}#zmCal .a i{color:#cfe5f7}#zmCal .r i{color:inherit}
+#zmCal .hh{outline:2px solid var(--go);outline-offset:1px}
+/* Schnellsuche */
+body.sucht #suche{display:block;position:fixed;inset:0;z-index:65;background:rgba(2,18,32,.55);padding-top:14vh}
+#suche>div{width:min(640px,86vw);margin:auto;background:var(--card);border-radius:18px;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,.45)}
+#suche input{border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;font-size:20px;padding:20px 24px;width:100%;outline:0}
+#suL{list-style:none;margin:0;padding:8px;max-height:52vh;overflow:auto}#suL .mut{padding:14px 16px}
+#suL button{display:flex;justify-content:space-between;gap:16px;width:100%;border:0;background:none;padding:10px 16px;text-align:left;min-height:44px;align-items:center;border-radius:10px}
+#suL button[aria-selected=true]{background:var(--acc-s)}#suL b{font-weight:600;font-size:16px}#suL small{color:var(--mut);font-size:14px;flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:1330px){body.schreib[data-view=fill] #sideU{display:none}.mgd{margin-left:182px}.mg button{grid-template-columns:170px 1fr}}
+.appbar{position:absolute}
+body[data-view=time] #sideU{display:none}
+.view[data-view=akte] .dochead{display:none}
+#outPrev{margin:0}
+#tripCard .doc:first-child{--c:#0a65ab!important}
+.panel select,.panel input,.panel .kind button:not([aria-pressed=true]){background:rgba(255,255,255,.1)!important;border-color:rgba(255,255,255,.18)!important;color:#fff}.panel select option{color:#0c2233}
+#full:has(.pf){inset:6vh calc(50vw - 340px) auto;max-height:88vh}

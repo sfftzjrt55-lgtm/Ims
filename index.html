@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'none'; connect-src 'self'; font-src 'none'; manifest-src 'self'; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'none'; connect-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>IMS IBN &amp; Bericht</title>
 <meta name="description" content="Offline-App zum Ausfüllen von IBN- und Serviceberichten">
@@ -356,8 +356,9 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 .ask2.miss span:first-child::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#f5a623;margin-right:8px}
 .rsum{display:flex;justify-content:space-between;font-weight:700;font-size:16px;padding:10px 0;border-top:1px solid var(--line)}
 @media (max-width:380px){.tabbar button{font-size:10px}}
-#lapH,#side,#lockLogo,#walz{display:none}
+#lapH,#side,#sideU,#lockLogo,#walz,#wocheCard,#miniCard,#outPrev,#zmCal,.lapb,#suche{display:none}
 </style>
+<link rel="stylesheet" href="plan.css">
 <link rel="stylesheet" href="laptop.css" media="(min-width:1150px) and (min-height:560px) and (hover:hover) and (pointer:fine)">
 </head>
 <body class="locked" data-view="fill">
@@ -378,7 +379,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
   <img src="icon-180.png" alt="">
   <div class="t"><b id="hT">IMS IBN &amp; Bericht</b><span class="mut" id="tplLine">Noch kein Bericht geladen</span></div>
   <button id="hStat" hidden><i></i><span></span></button>
-  <label id="bCam" class="iconbtn" aria-label="Foto oder Beleg aufnehmen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg><input type="file" id="camIn" accept="image/*,application/pdf" multiple></label>
+  <button id="bSuch" class="lapb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5"/></svg>Suchen<kbd>Strg K</kbd></button><label id="bCam" class="iconbtn" aria-label="Foto oder Beleg aufnehmen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg><input type="file" id="camIn" accept="image/*,application/pdf" multiple></label>
   <button id="bLock" class="iconbtn" aria-label="Sperren"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
 </div></header>
 
@@ -398,6 +399,8 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 </section>
 <section class="card" id="mehrA" hidden></section>
 <section class="card" id="boxCard" hidden></section>
+<section class="card" id="wocheCard"></section>
+<section class="card" id="miniCard"></section>
 <section class="card" id="altCard" hidden></section>
 <section id="ctx" class="card ctx">
   <div class="ctxhead"><div class="ctxline" id="ctxLine"></div><button id="ctxEdit" class="ghost sm" hidden>Ändern</button></div>
@@ -504,8 +507,10 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
   <div class="row" style="margin-top:14px"><button class="ghost sm" id="bNew">Neuer Auftrag</button></div>
   <div id="newBox"></div>
 </section>
+<section class="card" id="outPrev" aria-label="Vorschau"></section>
 </div>
 
+<div id="suche" role="dialog" aria-label="Suchen"><div><input id="suI" placeholder="Punkt, Kunde, Anlage oder Seite suchen" autocomplete="off" aria-label="Suchen"><ul id="suL"></ul></div></div>
 <div class="view" data-view="time">
 <section class="panel">
   <div class="docs" id="zTabs" role="group" aria-label="Einsatz" style="margin:0 -12px 8px" hidden></div>
@@ -542,6 +547,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
     <div class="zk" id="zmK"></div>
     <div id="zmA"></div>
     <table class="zt" id="zmL"></table>
+    <div id="zmCal"></div>
     <ul class="zg" id="zmG"></ul>
     <button id="zmC" style="width:100%;margin-top:4px">Monatsdatei speichern (Excel)</button>
     <div class="msg" id="zmM" role="status"></div>
@@ -553,6 +559,18 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
   <div id="zNewBox"></div>
   <label for="zRound" style="margin-top:12px">Stempelzeiten runden</label><select id="zRound"><option value="0">nicht runden</option><option value="5">auf 5 Minuten</option><option value="15">auf 15 Minuten</option></select>
 </details></section>
+</div>
+
+<div class="view" data-view="plan">
+<section class="card">
+  <div class="dochead"><button id="plBack" class="ghost sm">‹ Zurück</button><h2>Planung</h2><span></span></div>
+  <div class="plk"><div class="jn"><button id="plV" class="iconbtn" aria-label="Voriges Jahr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b id="plY"></b><button id="plW" class="iconbtn" aria-label="Nächstes Jahr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button id="plT" class="sm ghost">Heute</button></div>
+  <div class="seg" id="plZ" role="group" aria-label="Zeitraum"><button data-z="m">Monat</button><button data-z="q">Quartal</button><button data-z="j">Jahr</button></div><button class="pri" id="plAdd">Einsatz eintragen</button></div>
+  <div id="plG" tabindex="0" role="region" aria-label="Balkenplan der Einsätze"></div>
+  <p class="gleg plg"><i style="background:#00599a"></i>geplant <i style="background:#1f7d57"></i>gestempelt <i style="background:#8cc4ee"></i>Reisetag <i style="background:light-dark(#fdebd2,#6b4a14)"></i>Feiertag</p>
+  <div class="msg" id="plH" role="status"></div>
+</section>
+<section class="card" id="plJ"></section>
 </div>
 
 <div class="view" data-view="akte">
@@ -573,6 +591,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <div class="view" data-view="rk"><div id="rkBox"></div></div>
 
 <div class="view" data-view="set">
+<button class="card kbtn" id="plGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 5v15M8 10h7M11 15h8M8 20h5"/></svg><span><b>Planung und Jahr</b><small>Kommende Einsätze, Jahresübersicht, Jahresdatei</small></span></button>
 <button class="card kbtn" id="akGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg><span><b>Anlagen und Weltkarte</b><small>Besuche, Standorte, Messverlauf, Kalibrierung</small></span></button>
 <details class="card fold" id="secMe"><summary>Meine Angaben</summary>
   <p class="mut">Damit stempelst du Sicherheitscheck und Arbeitsnachweis. Name und Personalnummer stehen auch in Bericht, Bereitschaft und Reisekosten.</p>
@@ -631,11 +650,14 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 </div>
 
 <aside id="side" aria-label="Aufträge"></aside>
+<div id="sideU"></div>
 <nav class="tabbar" aria-label="Bereiche">
   <button data-v="fill" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Heute</button>
   <button data-v="time"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/></svg>Zeiten<i id="zDot" hidden aria-label="Sicherheitscheck offen"></i></button>
+  <button data-v="plan" class="lapb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 5v15M8 10h7M11 15h8M8 20h5"/></svg>Planung</button>
   <button data-v="rk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6"/></svg>Reise</button>
   <button data-v="out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Abschluss</button>
+  <button data-v="akte" class="lapb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg>Anlagen</button>
   <button data-v="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4"/></svg>Mehr</button>
 </nav>
 <div id="saveBar" hidden role="dialog" aria-label="Datei sichern"><span>Bereit: <b id="saveName"></b></span><button class="pri" id="saveGo">Sichern oder teilen</button><button id="saveX" aria-label="Schließen">✕</button></div>
@@ -646,11 +668,12 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <script src="jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG"></script>
 <script src="pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"></script>
 <script src="whisper.js" integrity="sha384-oGwYoktw+Jx/++8TYSCw8tddPFXFssy6KGuc58Y06DWuHX3BsQqS9BwL1U2V9oFS"></script>
-<script src="zeit.js" integrity="sha384-PQ0kz8x+Mdb4recs/yZNboh31WdhzemOhvJMbFat46qzo85VFtZHRfsUdxyW4vzL"></script>
+<script src="zeit.js" integrity="sha384-18SYUvQcsbHrHWFlM/cJ15kk5QWHQj+w4FyHxpvJTLKAU5XUicl/or5BhcrRG64J"></script>
 <script src="reise.js" integrity="sha384-G5dGSZ4NhQdxaUlP+1dj68OirQIG/8g0EqEStvjVLMGndAgu12Pq/RdcXcU5hmVl"></script>
 <script src="korrektur.js" integrity="sha384-eEqPVJwUV6/vjcnPfQzsTbEBNQMKOQFTLUIhHwuFb1uYh7rSb0iKi3eKzBCOEQAM"></script>
 <script src="karte.js" integrity="sha384-+QWTrvENXYx2VFGTPVjAYQdIZMoW15RGIQba6XuM8bc7bp/9q2gEuoXNsi1cohP9"></script>
+<script src="plan.js" integrity="sha384-QKXqu+VAiwLOQakzBG7Y1GD1jikgfXoYkXymmVZsvhbSOqxTdIDtzdJPOGYGKywT"></script>
 <script src="analyse.js" integrity="sha384-lHkCsdIWgoyIXrVc9MAY4MZgTiZoyHZDvTkVjWxbokmHJV1+LXPps90lYRdGn8V5"></script>
-<script src="app.js" integrity="sha384-tk5Y+tIwdZl8oyfvdQei9XSsmGkI2r3QT1ndwbarfoO4Oq8q2l2huGRLAk3Ys/TG"></script>
+<script src="app.js" integrity="sha384-zrNZ3A6sPN7YJydhwlWQpBVdYq03/7YVZJSWO61cz1KA44ys0peCFaGzWmq8i71Z"></script>
 </body>
 </html>

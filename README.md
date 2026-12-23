@@ -9,6 +9,7 @@ IMS IBN & Bericht – Offline-App zum Ausfüllen von IBN- und Serviceberichten: 
 - `reise.js` – Reisekostenabrechnung aus den Arbeitsnachweisen: füllt die Excel-Vorlage (auch die ActiveX-Auswahllisten), PDF-Kopie, Belege, Ersatzbeleg.
 - `korrektur.js`, `korrektur/` – Autokorrektur Deutsch/Englisch (offline, Wortlisten siehe dortige Lizenzen, gebaut mit `tools/build-korrektur.py`) und strenge Prüfung von Datum (01.01.2027) und Uhrzeit (19:00).
 - `laptop.css`, `bilder/` – eigenes Laptop-Design (nur breite Fenster mit Maus). Die drei Stahlwerk-Bilder sind selbst mit Blender gerendert, keine Fremdrechte. Handy und Tablet laden sie nicht.
+- `plan.js`, `plan.css` – Planung kommender Einsätze (Balkenplan) und Jahresübersicht mit Excel-Datei. `schrift/` – Schrift Barlow (SIL Open Font License), nur am Laptop geladen.
 - **Firmenvorlagen und persönliche Angaben gehören nicht in dieses öffentliche Repo.** `tools/build-vorlagen.py` baut daraus „IMS Vorlagen.zip“, das einmal in der App geladen wird.
 
 ## Stempeluhr und Einsatzdaten
