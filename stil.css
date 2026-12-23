@@ -187,7 +187,7 @@ body::before{background:linear-gradient(180deg,rgba(3,18,31,.72) 0,rgba(3,18,31,
 .oder{display:flex;align-items:center;gap:12px;margin:16px 0 12px;color:var(--mut);font-size:14px}.oder::before,.oder::after{content:"";flex:1;height:1px;background:var(--line)}
 .erk{display:grid;gap:2px;border:1.5px solid var(--ok);border-radius:14px;padding:14px 16px;margin-top:12px}.erk small{color:var(--ok);font-weight:600;font-size:14px}.erk b{font-size:20px;line-height:1.25}.erk .pri{margin-top:12px;min-height:54px;font-size:18px}
 /* Stempeluhr */
-.zclock{font-size:44px;font-weight:700;line-height:1}.zclock.an{color:var(--pulse)}.ptime{align-items:center;margin-top:16px}#zDay{font-size:16px;font-weight:500}
+.zclock{font-size:44px;font-weight:700;line-height:1}.zclock.uhr{color:var(--pulse)}.ptime{align-items:center;margin-top:16px}#zDay{font-size:16px;font-weight:500}
 .view[data-view=time] .zb .pri{min-height:64px;font-size:19px}.view[data-view=time]:has(#zSafe.due) #zBtns .pri{background:var(--go);border-color:var(--go);color:var(--go-ink)}.view[data-view=time] #zSafe.due .pri{background:transparent;border:1.5px solid var(--warn);color:var(--warn)}
 #zStampMsg:not(:empty){flex-wrap:wrap}.frh{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.frh small{flex:1 1 100%;font-weight:500;font-size:14px;color:var(--mut)}.frh button{flex:1 1 60px;padding:0 6px;white-space:nowrap}
 .fzv{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.fzv[hidden]{display:none}.fzv button{flex:1 1 56px;padding:0 8px;white-space:nowrap}#zAskT{margin:4px 0 0}#zAskT:empty{display:none}
@@ -198,3 +198,7 @@ body::before{background:linear-gradient(180deg,rgba(3,18,31,.72) 0,rgba(3,18,31,
 @media not all and (min-width:1150px) and (min-height:560px) and (hover:hover) and (pointer:fine){#mwD .mws,#mwT>.seg{display:flex;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin-left:-4px;margin-right:-4px}#mwD .mws::-webkit-scrollbar,#mwT>.seg::-webkit-scrollbar{display:none}#mwD .mws button,#mwT>.seg button{flex:0 0 auto;padding:0 14px;white-space:nowrap}}
 .mws3{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:18px 0 0;padding:0}.mws3 button{display:flex;gap:12px;align-items:center;justify-content:flex-start;text-align:left;width:100%;background:var(--card2);border:0;border-radius:12px;padding:12px 14px;min-height:64px}.mws3 i{flex:0 0 30px;height:30px;display:grid;place-items:center;border-radius:50%;background:var(--card);font-style:normal;font-weight:700;border:1.5px solid var(--line)}.mws3 .da i{background:var(--mw-c1);border-color:var(--mw-c1);color:var(--card)}.mws3 b,.mws3 small{display:block}.mws3 small{font-size:14px;color:var(--mut)}
 #zFin .pri,.view[data-view=time] .acts .pri{background:var(--card2);border-color:var(--line);color:var(--ink)}
+
+/* Satzvorschlag und Sprachwahl */
+.sab{border-left:4px solid var(--acc);padding:10px 14px 12px}.sab p{font-weight:600}.sab .row{margin:0}
+#sprW{margin:0 0 14px}#sprW>p:first-child{font-weight:700;margin:0 0 8px}#sprW .yn button{min-height:52px}#sprH{margin:8px 0 0}#lockForm.waehl>:not(#sprW):not(#lockLogo):not(#walz):not(img){display:none!important}#sprB{background:none;border:0;width:100%;font:inherit;box-shadow:none}#sprB[hidden]{display:none}

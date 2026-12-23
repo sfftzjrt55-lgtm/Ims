@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.13.0 – Ausgabe: Live-Dokument, Liste, Word, PDF, Ordner und ZIP */
+/* IMS IBN & Bericht 2.14.0 – Ausgabe: Live-Dokument, Liste, Word, PDF, Ordner und ZIP */
 // ---------- Live-Dokument ----------
 const rowsCache={},tplUrls={};let prevT=null,prevGen=0;
 function schedPrev(){if(SW)return;clearTimeout(prevT);prevT=setTimeout(renderPreview,350)}
@@ -14,7 +14,7 @@ async function renderPreview(){if(SW){prevT=setTimeout(renderPreview,500);return
     let mxTop=false;
     async function para(p){
       if(p.hasAttribute('farow')){const c=cb5(p)||[],i=p.getAttribute('farow'),q=S.points.find(x=>x.id===p.getAttribute('fapid')),hd=mxTop?'':`<div class="mxh"><span></span>${OPT5.map(o=>`<i>${o}</i>`).join('')}</div>`;mxTop=true;
-        return hd+`<div class="mxr" data-pid="${esc(p.getAttribute('fapid'))}" data-r="${i}"><span>${esc(q?q.rows[i]:'')}</span>${c.map((s,k)=>`<button data-k="${k}" aria-label="${OPT5[k]}">${txtOf(s)}</button>`).join('')}</div>`}
+        return hd+`<div class="mxr" data-pid="${esc(p.getAttribute('fapid'))}" data-r="${i}"><span>${esc(q?q.rows[i]:'')}</span>${c.map((s,k)=>`<button data-k="${k}" aria-label="${TX(OPT5[k])}">${txtOf(s)}</button>`).join('')}</div>`}
       if(txtOf(p))mxTop=false;
       const pp=kid(p,'pPr'),stl=wv(kid(pp,'pStyle'))||'',jc=wv(kid(pp,'jc'))||'';const head=/heading|berschrift|title|titel/i.test(stl);let h='';const st={code:false,pend:'',open:0};
       async function inl(el){for(const n of el.children){if(n.namespaceURI!==W)continue;const ln=n.localName;
@@ -58,7 +58,7 @@ function readDoc(){if(!window.speechSynthesis)return;stopRec();speechSynthesis.c
     t=t.replace(/\{\{\s*([^{}]+?)\s*\}\}|«([^«»]+)»|\[\[([^\[\]]+)\]\]/g,(m,a,b,c)=>(a||b||c)+', noch leer,').replace(/☒/g,' angekreuzt ').replace(/☐/g,' nicht angekreuzt ').replace(/[\u2002]+/g,' leer ').replace(/\s+/g,' ').trim();return t};
   const list=items.map(e=>({e,t:say(e)})).filter(x=>x.t&&x.t!=='leer');if(!list.length)return;
   $('bRead').hidden=true;$('bStop').hidden=false;const v=voice();
-  list.forEach(({e,t},i)=>{const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';if(v)u.voice=v;u.rate=1.02;
+  list.forEach(({e,t},i)=>{const u=new SpeechSynthesisUtterance(TX(t));u.lang=IMSSprache.loc;if(v)u.voice=v;u.rate=1.02;
     u.onstart=()=>{dv.querySelectorAll('.rd').forEach(x=>x.classList.remove('rd'));e.classList.add('rd');const r=e.getBoundingClientRect(),d=dv.getBoundingClientRect();dv.scrollTo({top:dv.scrollTop+r.top-d.top-40,behavior:'smooth'})};
     if(i===list.length-1)u.onend=stopRead;speechSynthesis.speak(u)})}
 function stopRead(){try{speechSynthesis.cancel()}catch(e){}$('bRead').hidden=false;$('bStop').hidden=true;$('docView').querySelectorAll('.rd').forEach(x=>x.classList.remove('rd'))}
@@ -68,7 +68,7 @@ $('bRead').onclick=readDoc;$('bStop').onclick=stopRead;
 function summary(p){const a=S.ans[p.id];if(!a)return'—';if(a.bad!=null)return'Bitte korrigieren: '+a.bad;if(a.gbad)return a.gbad+(a.gbad===1?' Feld':' Felder')+' bitte korrigieren';if(p.lay==='m'){const v=vals(p),n=v.filter(x=>x!=null).length,c=k=>v.filter(x=>marks(x).includes(k)).length;return!n?'—':p.virt?'Vorhanden: '+(p.rows.filter((_,i)=>v[i]===0).map(x=>x.replace('Antrieb: ','')).join(', ')||'nichts angegeben')+(n<v.length?' · '+(v.length-n)+' offen':''):allNv(p)?'nicht vorhanden':n+' von '+v.length+[1,2,3].map(k=>c(k)?' · '+c(k)+' '+OPT5[k]:'').join('')}if(p.type==='check')return a.check==null?'—':a.check?'Ja':'Nein';if(p.type==='pick')return a.check==null?'—':(p.opts[a.check]||{}).label||'—';if(p.lay==='g'){const n=a.text.trim()?a.text.trim().split('\n').length:0;return n?n+(n===1?' Zeile':' Zeilen')+' · '+a.text.split('\n')[0].replace(/ \| /g,' · ').slice(0,60):'—'}
   const ni=a.files.filter(f=>f.kind==='img').length,nd=a.files.length-ni;return [a.text.trim().slice(0,80),ni?ni+' Bild(er)':'',nd?nd+' Messwert-Datei(en)':''].filter(Boolean).join(' · ')||'—'}
 function renderList(){if(!S.points.length)return;
-  const oo=$('onlyOpen').checked;let lg='';$('plist').innerHTML=S.points.map((p,i)=>oo&&!isOpen(p)&&!isBad(p)?'':(grp(p)!==lg?`<li class="gh">${GN[lg=grp(p)]}</li>`:'')+`<li${isDel(p)?' class="del"':''}><button data-i="${i}"${i===S.idx?' aria-current="step"':''}><span class="dot${isBad(p)?' bad':isDone(p)?' ok':''}"></span><span><b>${esc(p.label)}</b><br><span class="s">${isDel(p)?'Kapitel entfernt':esc(summary(p))}</span></span><span class="mut">${i+1}</span></button></li>`).join('')||'<li class="mut" style="padding:10px 0">Alles ausgefüllt.</li>';
+  const oo=$('onlyOpen').checked;let lg='';$('plist').innerHTML=S.points.map((p,i)=>oo&&!isOpen(p)&&!isBad(p)?'':(grp(p)!==lg?`<li class="gh">${GN[lg=grp(p)]}</li>`:'')+`<li${isDel(p)?' class="del"':''}><button data-i="${i}"${i===S.idx?' aria-current="step"':''}><span class="dot${isBad(p)?' bad':isDone(p)?' ok':''}"></span><span><b>${esc(p.label)}</b><br><span class="s"${!isDel(p)&&(p.type==='text'||p.lay==='n')&&A(p.id).text?' data-nt="1"':''}>${isDel(p)?'Kapitel entfernt':esc(summary(p))}</span></span><span class="mut">${i+1}</span></button></li>`).join('')||'<li class="mut" style="padding:10px 0">Alles ausgefüllt.</li>';
   $('chapList').innerHTML=(S.chaps||[]).map((c,i)=>{const d=(S.del||[]).includes(c);return`<li${d?' class="del"':''}><span><span class="mut">${i+1}</span> ${esc(c)}</span><button class="${d?'':'ghost'}" data-chap="${i}">${d?'Wiederherstellen':'Entfernen'}</button></li>`}).join('');
   const open=S.points.filter(isOpen);
   $('outSum').innerHTML='';}
@@ -193,13 +193,13 @@ async function buildDocx(opts={}){
 // ---------- Auftrag (IBN / Service) ----------
 const safeName=s=>String(s||'').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'_').replace(/\s+/g,' ').replace(/^[ .]+|[ .]+$/g,'').slice(0,100);
 const tplBase=()=>(S.tplName||'Formular').replace(/\.(docx|dotx)$/i,'');
-const KN={ibn:'IBN',service:'Service',wartung:'Wartung',bereit:'Bereitschaft'},jobLabel=()=>KN[S.job.kind]||'';
+const KN={ibn:IMSSprache.en?'Commissioning':'IBN',service:'Service',wartung:TX('Wartung'),bereit:TX('Bereitschaft')},jobLabel=()=>KN[S.job.kind]||'';
 const isForm=k=>k!=='wartung'&&k!=='bereit';
-const folderName=()=>{if(S.job.kind==='bereit'){const p=S.points.find(isZeitraum),z=p&&S.ans[p.id]&&S.ans[p.id].text;return safeName(S.job.name)||safeName('Bereitschaft '+(z||today()))}
-  const n=safeName(S.job.name),t=trip();if(n)return t&&t.docs.length>1&&!n.startsWith(jobLabel())?safeName(jobLabel()+' '+n):n;return safeName((isForm(S.job.kind)?jobLabel()+' '+tplBase():jobLabel())+' '+today())||'Auftrag'};
-function sayText(t,keep){if(!S.set.speak||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';const v=voice();if(v)u.voice=v;if(!keep)speechSynthesis.cancel();speechSynthesis.speak(u)}
+const folderName=()=>{if(S.job.kind==='bereit'){const p=S.points.find(isZeitraum),z=p&&S.ans[p.id]&&S.ans[p.id].text;return safeName(S.job.name)||safeName(TX('Bereitschaft')+' '+(z||today()))}
+  const n=safeName(S.job.name),t=trip();if(n)return t&&t.docs.length>1&&!n.startsWith(jobLabel())?safeName(jobLabel()+' '+n):n;return safeName((isForm(S.job.kind)?jobLabel()+' '+tplBase():jobLabel())+' '+today())||TX('Auftrag')};
+function sayText(t,keep){if(!S.set.speak||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(TX(t));u.lang=IMSSprache.loc;const v=voice();if(v)u.voice=v;if(!keep)speechSynthesis.cancel();speechSynthesis.speak(u)}
 function askJob(){reveal(S.points.length&&!S.job.kind?$('secJob'):$('tripCard'));sayText(S.points.length?'Ist das eine IBN oder ein Serviceauftrag?':'Was steht an? IBN, Service, Wartung oder Bereitschaft?')}
-function setJob(k){const first=!S.job.kind;S.job.kind=k;if(!S.job.name.trim())S.job.name=safeName((k==='ibn'?'IBN':'Service')+' '+tplBase()+' '+today());saveMeta();renderJob();if(first&&S.points.length){const j=openFrom(S.idx);go(j<0?S.idx:j)}}
+function setJob(k){const first=!S.job.kind;S.job.kind=k;if(!S.job.name.trim())S.job.name=safeName(KN[k]+' '+tplBase()+' '+today());saveMeta();renderJob();if(first&&S.points.length){const j=openFrom(S.idx);go(j<0?S.idx:j)}}
 $('jIbn').onclick=()=>setJob('ibn');$('jSrv').onclick=()=>setJob('service');
 $('jName').oninput=e=>{S.job.name=e.target.value;saveMeta();renderTree()};
 function renderTree(){const ibn=S.job.kind==='ibn',n=folderName();const pics=[],mess=[];
@@ -332,7 +332,7 @@ async function docxToPdf(xml,z,rels,opt={}){
 // ---------- Ordner / ZIP erzeugen ----------
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function anchorSave(name,blob){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
-function download(name,blob){return downloadAll([[name,blob]])}
+function download(name,blob){return downloadAll([[TX(name),blob]])}
 // Eine oder mehrere Dateien speichern. Am iPhone gemeinsam über „Teilen“; nimmt iOS sie nicht zusammen an, nacheinander.
 function downloadAll(list,teilen){let fs=null;try{fs=list.map(([n,b])=>new File([b],n,{type:b.type||'application/octet-stream'}))}catch(e){}
   const can=f=>{try{return!!(navigator.canShare&&navigator.canShare({files:f}))}catch(e){return false}};
@@ -367,7 +367,7 @@ async function planTrip(say,nur){const T0=trip(),t=nur?{...T0,docs:T0.docs.filte
   let out=parts[0];if(t.docs.length>1){out={n:tripName(t),dirs:[],files:[]};for(const p of parts){let n=p.n,i=2;while(used.has(n.toLowerCase()))n=p.n+' '+i++;used.add(n.toLowerCase());
     for(const d of p.dirs)out.dirs.push(n+'/'+d);for(const f of p.files)out.files.push({...f,name:!f.dir?n+extOf(f.name):f.name,dir:n+(f.dir?'/'+f.dir:'')})}}
   {const da=new Set();for(const id of tripEins(t)){const f=await koordDatei(id);if(f&&!da.has(f.name)){da.add(f.name);out.files.push(f)}}}
-  if(RK&&RK.started(t)){say('Erzeuge Reisekosten …');const R=await RK.files(T0,nur?tripEins(t):null);for(const f of R)out.files.push({...f,dir:'Reisekosten'+(f.dir?'/'+f.dir:'')});if(R.length)out.dirs.push('Reisekosten')}
+  if(RK&&RK.started(t)){say('Erzeuge Reisekosten …');const R=await RK.files(T0,nur?tripEins(t):null);for(const f of R)out.files.push({...f,dir:TX('Reisekosten')+(f.dir?'/'+f.dir:'')});if(R.length)out.dirs.push(TX('Reisekosten'))}
   return out}
 // ZIP kennt keine Zeitzone: Ortszeit eintragen, sonst zeigt das iPhone eine Stunde zu wenig
 const zipTime=()=>{const d=new Date();JSZip.defaults.date=new Date(d.getTime()-d.getTimezoneOffset()*60000)};

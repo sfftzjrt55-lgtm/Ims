@@ -155,7 +155,7 @@ function load(m, onStep) {
     for (const f of filesFor(m)) {
       const b = await readFile(f);
       const n = f.n.split('/').pop();
-      if (n === 'whisper-worker.js') wUrl = js(b);
+      if (n === 'whisper-worker.js') wUrl = js(IMSSprache.en ? new TextEncoder().encode(new TextDecoder().decode(b).replaceAll("language: 'german'", "language: 'english'").replace('|vielen dank(', '|thank you( for watching)?|thanks for watching.*|you|vielen dank(')) : b); // geprüfte Datei, nur die Sprache umgestellt
       else if (n === 'transformers.min.js') tUrl = js(b);
       else if (n.endsWith('.mjs')) mjsUrl = js(b);
       else if (n.endsWith('.wasm')) wasm = b.buffer;

@@ -19,14 +19,20 @@ open(gf, 'w', encoding='utf-8').write(re.sub(r"const SUM=\{[^}]*\};", "const SUM
 lf = os.path.join(ROOT, 'lesen.js'); l = open(lf, encoding='utf-8').read()
 lj = ['sha384-' + base64.b64encode(hashlib.sha384(rd('ocr/' + f)).digest()).decode() for f in ('tesseract.min.js', 'worker.min.js', 'tesseract-core-simd-lstm.wasm.js', 'deu.traineddata.gz')]
 open(lf, 'w', encoding='utf-8').write(re.sub(r"const SUM=\{[^}]*\};", "const SUM={lib:'%s',worker:'%s',core:'%s',deu:'%s'};" % tuple(lj), l))
+# Anleitung (Deutsch und Englisch): Prüfsummen der Seiten in app.js, Liste und Kennung der Dateien in sw.js
+AD = os.path.join(ROOT, 'anleitung'); al = sorted(f for f in os.listdir(AD) if os.path.isfile(os.path.join(AD, f))); ae = sorted(os.listdir(os.path.join(AD, 'en')))
+pf = os.path.join(ROOT, 'app.js'); q = open(pf, encoding='utf-8').read()
+aj = ['sha384-' + base64.b64encode(hashlib.sha384(rd('anleitung/' + f)).digest()).decode() for f in ('anleitung.html', 'en/anleitung.html')]
+open(pf, 'w', encoding='utf-8').write(re.sub(r"const AN_SUM=\{[^}]*\}", "const AN_SUM={de:'%s',en:'%s'}" % tuple(aj), q))
+av = hashlib.sha256(b''.join(f.encode() + rd('anleitung/' + f) for f in al + ['en/' + f for f in ae])).hexdigest()[:10]
 h = open(ix, encoding='utf-8').read()
-for f in ('jszip.min.js', 'pdf-lib.min.js', 'whisper.js', 'zeit.js', 'reise.js', 'korrektur.js', 'karte.js', 'plan.js', 'analyse.js', 'mess.js', 'blech.js', 'begriffe.js', 'lesen.js', 'accuracy.js', 'messwerte.js', 'teile.js', 'sync.js', 'kern.js', 'word.js', 'eingabe.js', 'ausgabe.js', 'auftrag.js', 'mangel.js', 'schutz.js', 'app.js'):
+for f in ('woerter-en.js', 'sprache.js', 'satz.js', 'jszip.min.js', 'pdf-lib.min.js', 'whisper.js', 'zeit.js', 'reise.js', 'korrektur.js', 'karte.js', 'plan.js', 'analyse.js', 'mess.js', 'blech.js', 'begriffe.js', 'lesen.js', 'accuracy.js', 'messwerte.js', 'teile.js', 'sync.js', 'kern.js', 'word.js', 'eingabe.js', 'ausgabe.js', 'auftrag.js', 'mangel.js', 'schutz.js', 'app.js'):
     sri = 'sha384-' + base64.b64encode(hashlib.sha384(rd(f)).digest()).decode()
     h, n = re.subn(r'<script src="%s" integrity="[^"]*"></script>' % re.escape(f), f'<script src="{f}" integrity="{sri}"></script>', h)
     assert n == 1, f
 open(ix, 'w', encoding='utf-8').write(h)
-ver = hashlib.sha256(b''.join(rd(f) for f in ('index.html', 'laptop.css', 'plan.css', 'stil.css', 'plan.js', 'kern.js', 'word.js', 'eingabe.js', 'ausgabe.js', 'auftrag.js', 'mangel.js', 'schutz.js', 'app.js', 'zeit.js', 'reise.js', 'korrektur.js', 'analyse.js', 'karte.js', 'sync.js', 'mess.js', 'blech.js', 'begriffe.js', 'lesen.js', 'accuracy.js', 'messwerte.js', 'teile.js', 'whisper.js'))).hexdigest()[:10]
+ver = hashlib.sha256(b''.join(rd(f) for f in ('index.html', 'laptop.css', 'plan.css', 'stil.css', 'plan.js', 'woerter-en.js', 'sprache.js', 'satz.js', 'kern.js', 'word.js', 'eingabe.js', 'ausgabe.js', 'auftrag.js', 'mangel.js', 'schutz.js', 'app.js', 'zeit.js', 'reise.js', 'korrektur.js', 'analyse.js', 'karte.js', 'sync.js', 'mess.js', 'blech.js', 'begriffe.js', 'lesen.js', 'accuracy.js', 'messwerte.js', 'teile.js', 'whisper.js'))).hexdigest()[:10]
 sw = os.path.join(ROOT, 'sw.js')
 w = open(sw, encoding='utf-8').read()
-open(sw, 'w', encoding='utf-8').write(re.sub(r"const CACHE = '[^']*';", f"const CACHE = 'ims-ibn-2.13.0-{ver}';", w))
+open(sw, 'w', encoding='utf-8').write(re.sub(r"const CACHE = '[^']*';", f"const CACHE = 'ims-ibn-2.14.0-{ver}';", re.sub(r"const ANL = '[^']*', ANLF = \[[^\]]*\];", f"const ANL = 'ims-anleitung-{av}', ANLF = [{', '.join(repr(f) for f in al)}];", w)))
 print(ver)

@@ -138,7 +138,7 @@ function wire(){const b=$('rkBox');
     if(d.fx){const L=d.fx==='x'?r.x:r.q[+d.fx].files,i=+d.j,f=L.splice(i,1)[0];if(!f)return done(true);return zurueck('Datei gelöscht',[f],()=>L.splice(i,0,f))}
     if(d.ers){const q=r.q[+d.ers],s=sumOf(q);q.ers={b:s?eur(s):'',g:plain(q.a)+(val(r,a,'ziel')?' '+val(r,a,'ziel'):''),d:today()};return done(true)}
     if(d.ex){const q=r.q[+d.ex.slice(1)],alt=q.ers;q.ers=null;return zurueck('Ersatzbeleg gelöscht',[],()=>{q.ers=alt})}
-    if(x.id==='rkSave'){const m=$('rkMsg');x.disabled=true;m.textContent='Erzeuge Reisekosten …';try{await H.saved();const G=groups(t).length,fs=await files(t),z=(H.zipTime(),new JSZip()),n=G>1?'Reisekosten '+Z.docName(a.E[0])+' und '+(G-1)+' weitere':nameOf(a.E),root=z.folder(n);for(const f of fs)(f.dir?root.folder(f.dir):root).file(f.name,f.data);H.download(n+'.zip',await z.generateAsync({type:'blob',compression:'DEFLATE'}));m.textContent='Gespeichert: '+n+'.zip'}catch(q){m.textContent='Fehler: '+q.message}x.disabled=false}});
+    if(x.id==='rkSave'){const m=$('rkMsg');x.disabled=true;m.textContent='Erzeuge Reisekosten …';try{await H.saved();const G=groups(t).length,fs=await files(t),z=(H.zipTime(),new JSZip()),n=G>1?TX('Reisekosten')+' '+Z.docName(a.E[0])+(IMSSprache.en?' and '+(G-1)+' more':' und '+(G-1)+' weitere'):nameOf(a.E),root=z.folder(n);for(const f of fs)(f.dir?root.folder(f.dir):root).file(f.name,f.data);H.download(n+'.zip',await z.generateAsync({type:'blob',compression:'DEFLATE'}));m.textContent='Gespeichert: '+n+'.zip'}catch(q){m.textContent='Fehler: '+q.message}x.disabled=false}});
   const inputs=(e,fin)=>{const x=e.target,c=ctx();if(!c)return;const{r,a}=c,d=x.dataset,mark=bad=>x.classList.toggle('miss',!!bad);
     if(x.id==='rkBem'){r.bem=x.value;return done()}
     if(d.f){if(x.value===String(a.o[d.f]??''))delete r.ov[d.f];else r.ov[d.f]=x.value;if(d.f==='region'&&fin)return done(true);mark(!x.value&&a.info.miss.includes(d.f));done();return tail(c)}
@@ -153,7 +153,7 @@ function sheetVals(t,g){const r=rkOf(t,g),a=auto(t,g),v=k=>String(val(r,a,k)??''
   if(q.length>12){const m=new Map();for(const x of q){const k=[x.a,x.w,x.k,x.fk].join('|'),o=m.get(k);if(o){o.b=Math.round(((o.b||0)+(x.b||0))*100)/100;o.n+=x.n}else m.set(k,{...x})}q=[...m.values()]}
   if(q.length>12)throw new Error('Das Formular hat nur 12 Zeilen für Rechnungen, du hast '+q.length+' verschiedene.');
   return{v,p,r,a,q,fl:(r.fahrt?r.fl:[]).slice(0,4),j:x=>x==null?'':x?'Ja':'Nein'}}
-const nameOf=E=>H.safeName('Reisekosten '+E.map(e=>Z.docName(e)).join(' und '));
+const nameOf=E=>H.safeName(TX('Reisekosten')+' '+E.map(e=>Z.docName(e)).join(IMSSprache.en?' and ':' und '));
 
 // ---------- Excel: nur Werte in die Originalvorlage schreiben ----------
 const serial=k=>Math.round((Date.UTC(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8,10))-Date.UTC(1899,11,30))/864e5);

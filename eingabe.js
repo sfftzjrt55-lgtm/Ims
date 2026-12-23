@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.13.0 – Geführte Eingabe: Punkte, Tabellen, Checkliste, Sprache, Diktieren */
+/* IMS IBN & Bericht 2.14.0 – Geführte Eingabe: Punkte, Tabellen, Checkliste, Sprache, Diktieren */
 // ---------- Geführte Eingabe ----------
 const TYPE_Q={text:'Was soll hier stehen?',img:'Bitte füge die Bilder hinzu.',mess:'Bitte füge die Messwerte hinzu, als Datei oder Bild, oder sprich sie.',check:'Ja oder nein?',pick:'Bitte wählen.'};
 // ---------- Datum, Uhrzeit und Autokorrektur ----------
@@ -107,7 +107,7 @@ $('gridBox').addEventListener('focusout',e=>{const t=e.target.closest('textarea[
 function gStep(p,d){const n=gN(p),rows=gRows(p);gAsk=false;const k=gCur.r*n+gCur.c+d;if(k<0){gCur={r:0,c:0};return}if(k>=rows.length*n){gAsk=true;gCur={r:rows.length-1,c:n-1};return}gCur={r:Math.floor(k/n),c:k%n}}
 function gAddRow(p){const rows=gRows(p);rows.push(Array(gN(p)).fill(''));gCur={r:rows.length-1,c:0};gAsk=false;gSave(p);renderGrid()}
 function gDelRow(p,i){const rows=gRows(p),alt=[...rows],did=S.did;if(rows[i]&&rows[i].some(c=>String(c||'').trim()))widerruf('Zeile gelöscht',()=>{if(S.did!==did)return haken('Bitte zuerst das Dokument öffnen');A(p.id).rows=alt;gSave(p);renderStep();renderList()});rows.splice(i,1);if(!rows.length)rows.push(Array(gN(p)).fill(''));gCur={r:Math.min(i,rows.length-1),c:0};gAsk=false;gSave(p);renderGrid()}
-function sayThen(t,cb){if(!S.set.speak||!window.speechSynthesis){cb&&cb();return}const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';const v=voice();if(v)u.voice=v;u.onend=()=>cb&&cb();u.onerror=()=>cb&&cb();speechSynthesis.cancel();speechSynthesis.speak(u)}
+function sayThen(t,cb){if(!S.set.speak||!window.speechSynthesis){cb&&cb();return}const u=new SpeechSynthesisUtterance(TX(t));u.lang=IMSSprache.loc;const v=voice();if(v)u.voice=v;u.onend=()=>cb&&cb();u.onerror=()=>cb&&cb();speechSynthesis.cancel();speechSynthesis.speak(u)}
 function gTell(p){renderGrid();if(!S.set.speak)return;const on=!!(WH&&WH.listening);if(on)stopRec();sayThen(gQ(p),()=>{if(on&&cur()===p)startRec()})}
 function gLeave(p){gAsk=false;next(live())}
 function gridHeard(p,t,c){if(cur()!==p)return;
@@ -154,7 +154,7 @@ const MX5=[[/^(alles |der |den )?rest(liche[ns]?)?( ist| sind)? (in ordnung|i ?o
 const MX2=[[/^(der )?rest (nein|nicht)$|^alles nein$/,'all1'],[/^(der )?rest ja$|^alles ja$/,'all0'],[/^(ja|ja bitte|vorhanden|yes)$/,0],[/^(nein|nein danke|nicht vorhanden|gibt es nicht|no)$/,1]];
 function mxHeard(p,t,c){if(cur()!==p)return;c=c.replace(/-/g,' ').replace(/\bi\s*o\b/,'io').replace(/\s+/g,' ');
   if(/^(stopp|stop)$/.test(c)){stopRec();return}if(/^(fertig|nächster punkt|nächster abschnitt)$/.test(c))return next(live());
-  const bm=/^bemerkung(?:en)?\W+(.+)$/is.exec(t.trim());if(bm&&!p.virt){const q=S.points.find(x=>x.lay==='n'&&x.chap===p.chap);if(q){let x=joinT(getAns(q).replace(/[ \t]+$/,''),whClean(bm[1]));if(S.set.norm)x=normSpeech(x);x=korrText(q,x);A(q.id).text=x;saveMeta();renderList();$('recState').textContent='Bemerkung notiert: '+x}return}
+  const bm=/^(?:bemerkung(?:en)?|remarks?)\W+(.+)$/is.exec(t.trim());if(bm&&!p.virt){const q=S.points.find(x=>x.lay==='n'&&x.chap===p.chap);if(q){let x=joinT(getAns(q).replace(/[ \t]+$/,''),whClean(bm[1]));if(S.set.norm)x=normSpeech(x);x=korrText(q,x);A(q.id).text=x;saveMeta();renderList();$('recState').textContent='Bemerkung notiert: '+x}return}
   if(/^(weiter|überspringen)$/.test(c)){if(mR+1<p.rows.length){mR++;mTell(p)}else next(live());return}
   if(c==='zurück'){if(mR>0){mR--;mTell(p)}else prev(live());return}
   const h=(p.virt?MX2:MX5).find(([r])=>r.test(c));if(!h){$('recState').textContent='„'+t+'“ nicht erkannt. Sag z. B. '+(p.virt?'„ja“ oder „nein“.':'„in Ordnung“, „nicht vorhanden“ oder „Rest in Ordnung“.');return}
@@ -183,7 +183,7 @@ function fitDoc(){const dv=$('docView');dv.style.maxHeight=docEdit?Math.max(120,
 if(window.ResizeObserver)new ResizeObserver(fitDoc).observe($('docSheet'));
 if(window.visualViewport){const kb=()=>{document.documentElement.style.setProperty('--kb',Math.max(0,Math.round(innerHeight-visualViewport.height-visualViewport.offsetTop))+'px');if(docEdit)requestAnimationFrame(fitDoc)};visualViewport.addEventListener('resize',kb);visualViewport.addEventListener('scroll',kb)}
 function neuZeig(){const v=document.body.dataset.view;if(!/^(abl|plan|akte|out|rk|mw)$/.test(v))return;const y=scrollY;document.body.classList.add('still');document.body.dataset.view='';view(v);scrollTo(0,y);setTimeout(()=>document.body.classList.remove('still'),60)}
-function view(v){if(document.body.dataset.view===v)return;if(v!=='doc')closeSheet();document.body.dataset.view=v;for(const b of document.querySelectorAll('.tabbar [data-v]'))b.setAttribute('aria-current',b.dataset.v===(v==='list'||v==='doc'?'fill':!LAP.matches&&/^(akte|plan|abl|mw)$/.test(v)?'set':v)?'page':'false');window.scrollTo({top:0});if(v==='doc')schedPrev();if(v==='akte')akShow();else akHide();if(KEY&&W_){if(v==='rk'&&RK){RK.render();rkH='';rkVor(80)}if(v==='out'){syncDoc();renderOut();outAuto();if(MW)MW.stand().then(j=>{if(j&&KEY&&document.body.dataset.view==='out'){syncDoc();renderOut()}})}if(v==='plan'&&PL){PL.zeig();PL.render()}if(v==='abl')renderAbl();if(v==='mw'&&MW)MW.zeig()}kopf()}
+function view(v){if(document.body.dataset.view===v)return;if(v!=='doc')closeSheet();document.body.dataset.view=v;for(const b of document.querySelectorAll('.tabbar [data-v]'))b.setAttribute('aria-current',b.dataset.v===(v==='list'||v==='doc'?'fill':!LAP.matches&&/^(akte|plan|abl|mw|anl)$/.test(v)?'set':v)?'page':'false');window.scrollTo({top:0});if(v==='doc')schedPrev();if(v==='akte')akShow();else akHide();if(KEY&&W_){if(v==='rk'&&RK){RK.render();rkH='';rkVor(80)}if(v==='out'){syncDoc();renderOut();outAuto();if(MW)MW.stand().then(j=>{if(j&&KEY&&document.body.dataset.view==='out'){syncDoc();renderOut()}})}if(v==='plan'&&PL){PL.zeig();PL.render()}if(v==='abl')renderAbl();if(v==='mw'&&MW)MW.zeig()}if(v==='anl')anZeig();kopf()}
 function reveal(el){if(/^(ctx|tripCard|secJob)$/.test(el.id))setFocus(false);const v=el.closest('.view')?.dataset.view;if(v)view(v);requestAnimationFrame(()=>el.scrollIntoView({behavior:'smooth',block:'start'}))}
 document.querySelector('.tabbar').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;if(b.dataset.v==='fill'&&document.body.dataset.view==='fill')setFocus(false);view(b.dataset.v)};
 // Falsches Datum oder falsche Uhrzeit: erst korrigieren, dann weiter
@@ -221,9 +221,9 @@ $('fCam').onchange=$('fIn').onchange=async ev=>{const p=cur(),a=A(p.id),msg=$('f
   msg.textContent=n?n+' Datei(en) verschlüsselt gespeichert.'+ort:'';saveMeta();renderStep();renderList()};
 
 // ---------- Sprache ----------
-function voice(){const vs=speechSynthesis.getVoices().filter(v=>/^de/i.test(v.lang));return vs.find(v=>v.localService&&/de-DE/i.test(v.lang))||vs.find(v=>v.localService)||null}
+function voice(){const vs=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith(IMSSprache.l));return vs.find(v=>v.localService&&/de-DE|en-GB/i.test(v.lang))||vs.find(v=>v.localService)||null}
 function say(){if(!S.set.speak||!window.speechSynthesis||!cur())return;const p=cur();if(live())stopRec();
-  const cx=p.ctx&&p.ctx!==p.label?' Im Dokument steht: '+p.ctx.replace(/…/g,', Lücke, ')+'.':'';const u=new SpeechSynthesisUtterance('Punkt '+(S.idx+1)+' von '+S.points.length+'. '+p.label+'.'+cx+' '+(p.type==='pick'?'Bitte wählen: '+p.opts.map(o=>o.label).join(', ')+'.':p.lay==='g'?gQ(p)+'?':p.lay==='m'?mQ(p):TYPE_Q[p.type]));u.lang='de-DE';const v=voice();if(v)u.voice=v;else if(speechSynthesis.getVoices().length&&!speechSynthesis.getVoices().some(x=>x.localService))return;
+  const cx=p.ctx&&p.ctx!==p.label?' Im Dokument steht: '+p.ctx.replace(/…/g,', Lücke, ')+'.':'';const u=new SpeechSynthesisUtterance(TX('Punkt '+(S.idx+1)+' von '+S.points.length)+'. '+p.label+'.'+TX(cx)+' '+TX(p.type==='pick'?'Bitte wählen: '+p.opts.map(o=>o.label).join(', ')+'.':p.lay==='g'?gQ(p)+'?':p.lay==='m'?mQ(p):TYPE_Q[p.type]));u.lang=IMSSprache.loc;const v=voice();if(v)u.voice=v;else if(speechSynthesis.getVoices().length&&!speechSynthesis.getVoices().some(x=>x.localService))return;
   u.onend=()=>{if((whOn()||S.set.rec)&&p.type!=='img'&&cur()===p)startRec()};speechSynthesis.cancel();speechSynthesis.speak(u)}
 $('bSpeak').onclick=()=>{const s=S.set.speak;S.set.speak=true;say();S.set.speak=s};
 // ---------- Gesprochene Zahlen und Satzzeichen umwandeln ----------
@@ -238,7 +238,7 @@ function pNum(s){s=s.toLowerCase();if(s==='null')return 0;if(!s)return null;
 function pNum0(s){if(s==='')return 0;const m=s.match(/^(.*?)tausend(.*)$/);if(m){const a=m[1]===''?1:p999(m[1]),b=p999(m[2]);return a==null||b==null?null:a*1000+b}return p999(s)}
 const ARTICLE=/^(ein|eine)$/i;
 const SIGNS={punkt:'.',komma:',',doppelpunkt:':',fragezeichen:'?',ausrufezeichen:'!',semikolon:';',strichpunkt:';',bindestrich:'-',schrägstrich:'/',prozent:'%'};
-function normSpeech(text){
+function normSpeech(text){if(IMSSprache.en)return IMSSprache.zahlen(text);
   text=text.replace(/[^\S\n]*\b(nächste|neue) spalte\b[.,]?[^\S\n]*/gi,' | ');
   const tk=(text.match(/\n|[^\S\n]+|[\p{L}]+|\d+(?:[.,]\d+)*|[^\s\p{L}\d]/gu)||[]).map(t=>({t,k:t==='\n'?'nl':/^\s+$/.test(t)?'ws':/^\p{L}+$/u.test(t)?'w':/^\d/.test(t)?'n':'p'}));
   const nxt=(i,d=1)=>{let j=i+d;while(tk[j]&&(tk[j].k==='ws'||tk[j].k==='x'))j+=d;return j};
@@ -274,13 +274,13 @@ const joinT=(a,b)=>!b?a:!a?b:(a.endsWith('\n')||b.startsWith('\n')||a.endsWith('
 function stopRec(flush){if(WH&&WH.listening){WH.stop(!!flush);return}recWant=false;if(rec){const r=rec;rec=null;try{r.abort()}catch(e){}}$('bMic').setAttribute('aria-pressed','false');$('recState').textContent='';$('recLive').textContent=''}
 function startRec(){if(whOn()){whStart();return}const C=SR();if(!C||!S.set.rec)return;stopRec();try{speechSynthesis.cancel()}catch(e){}
   recWant=true;recRestarts=0;recBase=$('ans').value.replace(/\s+$/,'');openRec()}
-function openRec(){const C=SR(),p=cur();if(!p)return;const r=new C();rec=r;r.lang='de-DE';r.interimResults=true;r.continuous=true;r.maxAlternatives=1;const done=new Set();
+function openRec(){const C=SR(),p=cur();if(!p)return;const r=new C();rec=r;r.lang=IMSSprache.loc;r.interimResults=true;r.continuous=true;r.maxAlternatives=1;const done=new Set();
   r.onresult=e=>{if(rec!==r)return;
-    if(p.lay==='g'||p.lay==='m'||[...e.results].some(x=>x.isFinal&&(DEL.test(x[0].transcript.toLowerCase().replace(/[.!?,;:…]+/g,'').trim())||UNDEL.test(x[0].transcript.toLowerCase().replace(/[.!?,;:…]+/g,'').trim())))){for(let i=0;i<e.results.length;i++){const x=e.results[i];if(x.isFinal&&!done.has(i)){done.add(i);whText(p,(x[0].transcript||'').trim())}}return}
+    if(p.lay==='g'||p.lay==='m'||[...e.results].some(x=>{const q=IMSSprache.bef(x[0].transcript.toLowerCase().replace(/[.!?,;:…]+/g,'').trim());return x.isFinal&&(DEL.test(q)||UNDEL.test(q))})){for(let i=0;i<e.results.length;i++){const x=e.results[i];if(x.isFinal&&!done.has(i)){done.add(i);whText(p,(x[0].transcript||'').trim())}}return}
     const fin=[];let inter='',cmd=null;
     for(let i=0;i<e.results.length;i++){const res=e.results[i],t=(res[0]?.transcript||'').trim();if(!t)continue;
       if(!res.isFinal){inter+=(inter?' ':'')+t;continue}
-      const c=t.toLowerCase().replace(/[.!?,;:]+$/,'').trim();
+      const c=IMSSprache.bef(t.toLowerCase().replace(/[.!?,;:]+$/,'').trim());
       if(/^(neue zeile|neuer absatz|absatz)$/.test(c)){fin.push('\n');continue}
       if(GOTO.test(c)&&findPoint(GOTO.exec(c)[1])>=0){if(!done.has(i)){done.add(i);cmd='goto:'+c}continue}
       if(/^(weiter|nächster punkt|zurück|stopp|stop|fertig)$/.test(c)||(p.type==='check'&&/^(ja|nein)$/.test(c))){if(!done.has(i)){done.add(i);cmd=c}continue}
@@ -302,7 +302,7 @@ const WH=window.IMSWhisper||null;let whHave={base:false,small:false};
 const whModel=()=>S.set.whSmall?'small':'base';
 function whOn(){return!!(WH&&WH.available&&S.set.wh&&whHave[whModel()])}
 const getAns=p=>A(p.id).text||'';
-function setAns(p,t){putAns(p,t);const a=A(p.id);if(cur()===p){$('ans').value=a.bad??a.text;markAns();renderKorr()}saveMeta();renderList()}
+function setAns(p,t){putAns(p,t);const a=A(p.id);if(cur()===p){$('ans').value=a.bad??a.text;markAns();renderKorr();szZeig(200,true)}saveMeta();renderList()}
 // Whisper hängt an jeden Abschnitt selbst einen Punkt an. Mit „Zahlen und Satzzeichen umwandeln“ gilt nur der gesprochene („… Punkt“).
 const whClean=t=>S.set.norm?t.replace(/\s*[.!?…]+$/,'').trim():t;
 // „gehe zu Messwerte“, „spring zu Punkt 5“, „zeige Bilder“ …
@@ -335,7 +335,7 @@ const GOTO2=/^(?:die|sie|geh\w*|jetzt|bitte|ich)\s+(?:zu(?:m|r)?|nach|auf|jetzt)
 function goSpoken(c){let m=GOTO.exec(c);if(!m){m=GOTO2.exec(c);if(!m||c.split(' ').length>6||findPoint(m[1])<0)return false}const i=findPoint(m[1]);
   if(i<0){$('recState').textContent='Punkt „'+m[1]+'“ nicht gefunden – sag z. B. „gehe zu Messwerte“ oder „gehe zu Punkt 5“.';sayText('Punkt '+m[1]+' nicht gefunden.');return true}
   go(i,live());return true}
-function whText(p,t){poke();const c=t.toLowerCase().replace(/[.!?,;:…]+/g,'').trim();
+function whText(p,t){poke();const c=IMSSprache.bef(t.toLowerCase().replace(/[.!?,;:…]+/g,'').trim());
   if(delSpoken(c))return;
   if(goSpoken(c))return;
   if(p.lay==='g'){gridHeard(p,t,c);return}

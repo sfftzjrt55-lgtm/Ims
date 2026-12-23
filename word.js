@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.13.0 – Word lesen: IMS-Vorlagen, Checklisten, Bereinigen */
+/* IMS IBN & Bericht 2.14.0 – Word lesen: IMS-Vorlagen, Checklisten, Bereinigen */
 // ---------- Word lesen ----------
 const kids=(el,n)=>el?[...el.children].filter(c=>c.namespaceURI===W&&c.localName===n):[];
 const kid=(el,n)=>kids(el,n)[0];
@@ -232,7 +232,8 @@ async function setTemplate(name,bytes,wipe){
   S.lang=docLang(xml);S.chaps=chapters(xml);if(wipe||name!==S.tplName)S.del=[];S.del=(S.del||[]).filter(c=>S.chaps.includes(c));S.tplName=name;S.points=pts;S.ans=keep;S.idx=0;tplBytes=bytes;await queue(()=>putB('dt:'+S.did,bytes));if(ZT)ZT.autofill();prefillAnl();saveMeta();return pts}
 const sumClean=c=>[[c.fields,'ausgefülltes Feld','ausgefüllte Felder'],[c.imgs,'Bild','Bilder'],[c.checks,'Häkchen','Häkchen']].filter(x=>x[0]).map(x=>x[0]+' '+(x[0]===1?x[1]:x[2])).join(', ');
 async function loadTpl(f){const msg=$('tplMsg');msg.textContent='Lese '+f.name+' …';$('cleanBox').innerHTML='';
-  try{const raw=new Uint8Array(await f.arrayBuffer()),mode=docMode((await openDocx(raw)).xml);
+  try{const raw=new Uint8Array(await f.arrayBuffer()),dx=(await openDocx(raw)).xml,mode=docMode(dx);
+    if(IMSSprache.en&&mode!=='bereit'&&docLang(dx)==='de'){msg.textContent='Diese Vorlage ist auf Deutsch. In der englischen App werden nur englische Berichte und Checklisten verwendet.';$('tpl').value='';return}
     // Ein neues Projekt beginnt immer mit einem leeren Dokument: alte Eintragungen werden beim Laden entfernt
     const c=await cleanDocx(raw),tot=c.fields+c.checks+c.imgs,bytes=tot?c.bytes:raw;$('cleanHint').innerHTML='';
     // Checkliste oder Bereitschaft ersetzt nie einen angefangenen Bericht, sondern wird ein eigenes Dokument

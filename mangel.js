@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.13.0 – Mängel: Widersprüche finden, mit dem letzten Besuch vergleichen, Dringlichkeit und Frist, Fotopaare mit Bildunterschrift, gesperrte Berichte, Werksmodus, Fachwörter. */
+/* IMS IBN & Bericht 2.14.0 – Mängel: Widersprüche finden, mit dem letzten Besuch vergleichen, Dringlichkeit und Frist, Fotopaare mit Bildunterschrift, gesperrte Berichte, Werksmodus, Fachwörter. */
 const nz=t=>String(t||'').toLowerCase().replace(/[^a-z0-9äöüß]+/g,''),EN=()=>S.lang==='en';
 // ---------- Widersprüche: Dinge, die in einem Bericht nicht zusammenpassen ----------
 // Liefert [Text, Punkt, Zeile, 'r' rot | 'y' gelb]
@@ -87,5 +87,15 @@ $('zuBar').onclick=e=>{if(e.target.closest('[data-zu]'))zuAuf()};
 $('bWerk').onclick=()=>werk(!S.set.werk);
 $('fwBox').onclick=e=>{if(e.target.closest('[data-fw]'))fachErs()};
 $('ans').addEventListener('input',fachZeig);
+
+// ---------- Satzvorschläge: nach jedem fertigen Satz eine fachliche Formulierung (satz.js), nur mit einem Tipp übernommen ----------
+const SZ=window.IMSSatz,szNein=new Set();let szT=0,szV=null;
+const szL=()=>S.lang==='en'?'en':'de',szAn=p=>!!p&&S.set.satz!==false&&(p.type==='text'||p.lay==='n'||p.type==='img'||p.type==='mess')&&!dKind(p)&&!p.cols&&!$('txtBox').hidden&&!istZu();
+function szZeig(ms=350,alles){clearTimeout(szT);szT=setTimeout(()=>{const b=$('saBox'),p=cur();if(!b)return;const ta=$('ans'),t=szAn(p)?ta.value:'',v=t?SZ.vorschlag(t,szL(),document.activeElement===ta?ta.selectionStart||t.length:t.length,alles):null;szV=v&&!szNein.has(v.alt)?{...v,pid:p.id,did:S.did}:null;b.hidden=!szV;b.innerHTML=szV?`<span class="lbl">${v.zus?'Zusammengefasst':'Fachlicher Vorschlag'}</span><p lang="${szL()}" data-nt="1">${esc(v.neu)}</p><div class="row"><button class="sm pri" data-sz="1">Übernehmen</button><button class="sm ghost" data-sz="0">Nein danke</button></div>`:''},ms)}
+function szNimm(){const v=szV,p=cur();if(!v||!p||v.pid!==p.id||v.did!==S.did)return;const ta=$('ans'),alt=ta.value;if(alt.slice(v.a,v.e)!==v.alt)return szZeig(0);const neu=alt.slice(0,v.a)+v.neu+alt.slice(v.e),did=S.did;szNein.add(v.neu);putAns(p,neu);ta.value=neu;const c=v.a+v.neu.length+(neu[v.a+v.neu.length]===' '?1:0);if(document.activeElement===ta)ta.setSelectionRange(c,c);saveMeta();markAns(true);renderList();schedPrev();fachZeig();szZeig(0);widerruf('Satz übernommen',()=>{if(S.did!==did)return;szNein.add(v.alt);putAns(p,alt);saveMeta();if(cur()===p)renderStep();renderList()})}
+$('saBox').addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault()});
+$('saBox').onclick=e=>{const b=e.target.closest('[data-sz]');if(!b)return;if(b.dataset.sz==='1')return szNimm();if(szV)szNein.add(szV.alt);szZeig(0)};
+$('ans').addEventListener('input',e=>szZeig(/[.!?;]\s*$|\n$/.test($('ans').value.slice(0,$('ans').selectionStart))?250:1600,!/[.!?;\n]\s*$/.test($('ans').value)));
+$('ans').addEventListener('blur',()=>szZeig(150,true));
 $('mgCard').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.alle){frAlle=true;return renderFr()}const x=frL[+(b.dataset.i??b.dataset.ok)];if(!x)return;if(b.dataset.ok!=null){(x.d.fo=x.d.fo||{})[x.f.k]=today();saveW();renderFr();widerruf('Als erledigt markiert',()=>{delete x.d.fo[x.f.k];saveW();renderFr()});return}
   if(x.t.id!==W_.act)await openTrip(x.t.id);if(x.d.id!==S.did)await openDoc(x.d.id);view('fill');widerZu('wi:'+x.f.k.replace('|',':'))};

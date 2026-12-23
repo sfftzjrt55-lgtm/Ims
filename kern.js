@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.13.0 – Grundlagen: verschlüsselter Speicher, Zustand, Sperre */
+/* IMS IBN & Bericht 2.14.0 – Grundlagen: verschlüsselter Speicher, Zustand, Sperre */
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const xe=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
@@ -22,7 +22,7 @@ const putJ=async(k,o)=>SY_ZU&&/^(meta|wsp|zeit|lib|doc:|al:)/.test(k)?undefined:
 let saveQ=Promise.resolve();let saveErr=0;const queue=fn=>(saveQ=saveQ.then(fn).catch(e=>{$('secMsg').textContent='Speichern fehlgeschlagen: '+e.message;if(KEY&&Date.now()-saveErr>60000){saveErr=Date.now();ask('Speichern fehlgeschlagen',`<p>Die letzte Eingabe wurde nicht gespeichert.${/quota/i.test(e.name+e.message)?' Der Speicher des Handys ist voll. Gib Platz frei oder lösche fertige Aufträge.':''}</p><p class="mut">${esc(e.message)}</p>`,[['ok','Verstanden','pri']])}}));
 
 // ---------- Zustand ----------
-const fresh=()=>({tplName:null,points:[],ans:{},idx:0,set:{speak:true,rec:false,norm:true,korr:true,wh:false,whSmall:false,th:'auto',gross:false},lang:'de',chaps:[],del:[],job:{kind:null,name:''},extra:{fa:[],ec:[]},eid:null,did:null});
+const fresh=()=>({tplName:null,points:[],ans:{},idx:0,set:{speak:true,rec:false,norm:true,korr:true,wh:false,whSmall:false,th:'auto',gross:false},lang:IMSSprache.l,chaps:[],del:[],job:{kind:null,name:''},extra:{fa:[],ec:[]},eid:null,did:null});
 const ZT=window.IMSZeit||null,RK=window.IMSReise||null,KO=window.IMSKorr;
 let S=fresh(),tplBytes=null;const urls={};
 // Beim Erzeugen mehrerer Dokumente wird S kurz ausgetauscht (withDoc); gespeichert wird immer der Stand auf dem Bildschirm (SW).
@@ -39,13 +39,19 @@ async function showLock(msg){
   ['thumbs','plist','pwBox','newBox','cleanBox','cleanHint','docView','docs','addBox','tripList','libList','mxBox','outDocs','korrBox'].forEach(i=>$(i).innerHTML='');for(const k in rowsCache)delete rowsCache[k];for(const k in tplUrls){if(tplUrls[k])URL.revokeObjectURL(tplUrls[k]);delete tplUrls[k]}$('ans').value='';$('tpl').value='';
   document.body.classList.add('locked');
   let neu=true;try{neu=!(await kget('salt'))}catch(e){}
+  // Beim ersten Start zuerst die Sprache wählen
+  {const w=neu&&!IMSSprache.gewaehlt;$('sprW').hidden=!w;$('lockForm').classList.toggle('waehl',w);$('sprB').hidden=w;$('sprB').textContent=IMSSprache.en?'Auf Deutsch umstellen':'Switch to English';$('sprB').lang=IMSSprache.en?'de':'en'}
   logoZeigen();$('lockTitle').textContent=neu?'Passwort festlegen':'Gesperrt';
   $('lockText').textContent=neu?'Lege ein Passwort fest (mindestens 8 Zeichen). Damit wird alles auf diesem Gerät verschlüsselt. Ein vergessenes Passwort lässt sich nicht wiederherstellen.':'Gib dein Passwort ein, um deine Formulare zu entschlüsseln.';
   $('pw2wrap').hidden=!neu;$('lockBtn').textContent=neu?'Festlegen & starten':'Entsperren';
   $('lockBak').hidden=!neu;fidLock(neu);$('pw1').autocomplete=neu?'new-password':'current-password';$('pw1').value='';$('pw2').value='';$('lockErr').textContent=msg||'';
   if(!window.crypto?.subtle||!window.indexedDB)$('lockErr').textContent='Dieser Browser bietet hier keine Verschlüsselung oder keinen Speicher. Bitte in Chrome, Edge, Firefox oder Safari öffnen.';
-  setTimeout(()=>{if(document.activeElement===document.body||document.activeElement===$('lockBtn'))$('pw1').focus()},50);
+  setTimeout(()=>{if(!$('sprW').hidden)return;if(document.activeElement===document.body||document.activeElement===$('lockBtn'))$('pw1').focus()},50);
 }
+// Sprache der App: gespeichert ohne Passwort, damit schon die Sperrseite stimmt. Nach dem Wechsel startet die App neu
+function sprSetz(l){if(!IMSSprache.setz(l))return false;location.reload();return true}
+$('sprW').onclick=e=>{const b=e.target.closest('[data-spr]');if(!b)return;if(b.dataset.spr===IMSSprache.l){if(!IMSSprache.setz(b.dataset.spr))$('sprH').textContent='';$('sprW').hidden=true;$('lockForm').classList.remove('waehl');$('sprB').hidden=false;$('pw1').focus()}else if(!sprSetz(b.dataset.spr))$('sprH').textContent='The language could not be saved on this device. Please allow website data in the browser.'};
+$('sprB').onclick=()=>{if(!sprSetz(IMSSprache.en?'de':'en'))$('lockErr').textContent='Die Sprache konnte auf diesem Gerät nicht gespeichert werden.'};
 $('lockForm').onsubmit=async ev=>{ev.preventDefault();const pw=$('pw1').value,err=$('lockErr');if(!window.crypto?.subtle)return;
   $('lockBtn').disabled=true;err.textContent='Bitte warten …';
   try{await fenHol();const salt=await kget('salt');
