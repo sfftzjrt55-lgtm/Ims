@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.14.0 – Mängel: Widersprüche finden, mit dem letzten Besuch vergleichen, Dringlichkeit und Frist, Fotopaare mit Bildunterschrift, gesperrte Berichte, Werksmodus, Fachwörter. */
+/* IMS IBN & Bericht 2.15.0 – Mängel: Widersprüche finden, mit dem letzten Besuch vergleichen, Dringlichkeit und Frist, Fotopaare mit Bildunterschrift, gesperrte Berichte, Werksmodus, Fachwörter. */
 const nz=t=>String(t||'').toLowerCase().replace(/[^a-z0-9äöüß]+/g,''),EN=()=>S.lang==='en';
 // ---------- Widersprüche: Dinge, die in einem Bericht nicht zusammenpassen ----------
 // Liefert [Text, Punkt, Zeile, 'r' rot | 'y' gelb]

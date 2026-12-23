@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.14.0 – Einstellungen, Anlagenakte, Abschluss, Sicherung, Ablage, Archiv, Abgleich, Start.
+/* IMS IBN & Bericht 2.15.0 – Einstellungen, Anlagenakte, Abschluss, Sicherung, Ablage, Archiv, Abgleich, Start.
    Reihenfolge der Dateien: kern, word, eingabe, ausgabe, auftrag, app (gemeinsamer Namensraum, siehe tests/syntax.test.js) */
 // ---------- Anzeige: Farben und Größe ----------
 let akK=null;
@@ -435,7 +435,7 @@ $('anPdf').onclick=async e=>{const b=e.currentTarget,m=$('anM');b.disabled=true;
 // ---------- Fehlerbericht: nur technische Angaben, bleibt im Speicher bis zum Schließen ----------
 const FEHL=[],fehl=(m,s)=>{m=String(m||'').replace(/[„"'»][^“"'«]*[“"'«]/g,'…').replace(/\d{4,}/g,'…').slice(0,200);if(FEHL.length<30&&!FEHL.some(x=>x.m===m&&x.s===s))FEHL.push({t:new Date().toLocaleTimeString('de-DE'),v:document.body.dataset.view,m,s})};
 addEventListener('error',e=>fehl(e.message,(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno));addEventListener('unhandledrejection',e=>{const r=e.reason||{};fehl(r.message||r,((r.stack||'').match(/[\w-]+\.js:\d+:\d+/)||[''])[0])});
-$('bFehl').onclick=()=>{const t=['IMS IBN & Bericht 2.14.0',navigator.userAgent,'Bildschirm '+innerWidth+' x '+innerHeight,...(FEHL.length?FEHL.map(x=>`${x.t} Seite ${x.v}: ${x.m} (${x.s})`):['Kein Fehler seit dem Öffnen der App.'])].join('\n');full('Fehlerbericht','<p>Nur technische Angaben, keine Texte, Namen oder Bilder aus deinen Aufträgen. Die App sendet nichts von selbst.</p><textarea id="feT" rows="10" readonly aria-label="Fehlerbericht"></textarea>',[['Kopieren','pri',async()=>{try{await navigator.clipboard.writeText(t);haken('Kopiert')}catch(e){$('feT').select()}}]]);$('feT').value=t};
+$('bFehl').onclick=()=>{const t=['IMS IBN & Bericht 2.15.0',navigator.userAgent,'Bildschirm '+innerWidth+' x '+innerHeight,...(FEHL.length?FEHL.map(x=>`${x.t} Seite ${x.v}: ${x.m} (${x.s})`):['Kein Fehler seit dem Öffnen der App.'])].join('\n');full('Fehlerbericht','<p>Nur technische Angaben, keine Texte, Namen oder Bilder aus deinen Aufträgen. Die App sendet nichts von selbst.</p><textarea id="feT" rows="10" readonly aria-label="Fehlerbericht"></textarea>',[['Kopieren','pri',async()=>{try{await navigator.clipboard.writeText(t);haken('Kopiert')}catch(e){$('feT').select()}}]]);$('feT').value=t};
 
 // ---------- Kleine Feinheiten: Kopfzeile beim Scrollen, Bestätigung, Wischen ----------
 addEventListener('scroll',()=>document.body.classList.toggle('roll',scrollY>36),{passive:true});

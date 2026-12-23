@@ -202,3 +202,6 @@ body::before{background:linear-gradient(180deg,rgba(3,18,31,.72) 0,rgba(3,18,31,
 /* Satzvorschlag und Sprachwahl */
 .sab{border-left:4px solid var(--acc);padding:10px 14px 12px}.sab p{font-weight:600}.sab .row{margin:0}
 #sprW{margin:0 0 14px}#sprW>p:first-child{font-weight:700;margin:0 0 8px}#sprW .yn button{min-height:52px}#sprH{margin:8px 0 0}#lockForm.waehl>:not(#sprW):not(#lockLogo):not(#walz):not(img){display:none!important}#sprB{background:none;border:0;width:100%;font:inherit;box-shadow:none}#sprB[hidden]{display:none}
+
+/* ---------- 2.15: vor und nach dem Abgleich ---------- */
+.vnl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.vnl .drop{margin:0}.mwk.vn{grid-template-columns:1fr 1fr}.mwk .gut b{color:var(--ok)}.mwx td.bad{color:var(--bad);font-weight:600}.abn p{margin:0 0 10px}.mwf .seg{margin:8px 0}

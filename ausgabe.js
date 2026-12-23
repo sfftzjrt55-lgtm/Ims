@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.14.0 – Ausgabe: Live-Dokument, Liste, Word, PDF, Ordner und ZIP */
+/* IMS IBN & Bericht 2.15.0 – Ausgabe: Live-Dokument, Liste, Word, PDF, Ordner und ZIP */
 // ---------- Live-Dokument ----------
 const rowsCache={},tplUrls={};let prevT=null,prevGen=0;
 function schedPrev(){if(SW)return;clearTimeout(prevT);prevT=setTimeout(renderPreview,350)}
@@ -352,7 +352,7 @@ async function plan(){
   const D=dirs();
   for(const [i,p] of S.points.entries())for(const f of (S.ans[p.id]?.files||[])){const dir=p.type==='mess'?D.mess:D.pic;
     if(f.kind==='img'){const b=await getB('f:'+f.id);if(b)files.push({dir,name:uniq(dir,pad(i+1)+' '+f.name.replace(/\.[^.]+$/,'')+'.jpg'),data:b})}
-    else{const o=await getB('o:'+f.id);if(o)files.push({dir:D.mess,name:uniq(D.mess,f.name),data:o});else{const rows=await getJ('f:'+f.id);if(rows)files.push({dir:D.mess,name:uniq(D.mess,f.name.replace(/\.[^.]+$/,'')+'.csv'),data:csvOf(rows)})}}}
+    else{const o=await getB('o:'+f.id);const vn=MW&&MW.vorher&&MW.vorher(f.id)?TX('vor Abgleich')+' ':'';if(o)files.push({dir:D.mess,name:uniq(D.mess,vn+f.name),data:o});else{const rows=await getJ('f:'+f.id);if(rows)files.push({dir:D.mess,name:uniq(D.mess,f.name.replace(/\.[^.]+$/,'')+'.csv'),data:csvOf(rows)})}}}
   if(MW&&PL&&files.some(f=>f.dir===D.mess))try{for(const q of await MW.fuerOrdner())files.push({dir:D.mess,name:uniq(D.mess,q.name),data:q.data})}catch(e){}
   const dl=S.job.kind==='bereit'?[]:[D.pic,D.mess];
   if(S.job.kind==='ibn'){dl.push(D.fa,D.ec);for(const [key,dir] of [['fa',D.fa],['ec',D.ec]])for(const f of S.extra[key]){const b=await getB('x:'+f.id);if(b)files.push({dir,name:uniq(dir,f.name),data:b})}}

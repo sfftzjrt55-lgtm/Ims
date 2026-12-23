@@ -2964,4 +2964,66 @@ Danach	Then
 Anreisetag seit {0} Uhr	Outbound trip since {0}
 Abreisetag seit {0} Uhr	Return trip since {0}
 Unterwegs seit {0} Uhr	On the way since {0}
-Rückweg seit {0} Uhr	On the way back since {0}`;
+Rückweg seit {0} Uhr	On the way back since {0}
+Vor und nach dem Abgleich	Before and after adjustment
+Vor und nach dem Abgleich gemessen	Measured before and after adjustment
+Zwei Messreihen getrennt auswerten und vergleichen.	Evaluate two series separately and compare them.
+vor dem Abgleich	before adjustment
+nach dem Abgleich	after adjustment
+{0}. Stand vor dem Abgleich	{0}. Status before adjustment
+{0}. Stand nach dem Abgleich	{0}. Status after adjustment
+Stand vor dem Abgleich	Status before adjustment
+Stand nach dem Abgleich	Status after adjustment
+Vorher laden	Load “before”
+Nachher laden	Load “after”
+Messdateien vor dem Abgleich	Measurement files before adjustment
+Messdateien nach dem Abgleich	Measurement files after adjustment
+Messreihe	Series
+{0} von {1} außerhalb	{0} of {1} outside
+Vorher %	Before %
+Nachher %	After %
+Vorher (%)	Before (%)
+Nachher (%)	After (%)
+Änderung (%)	Change (%)
+Für das Urteil zählt die Messung nach dem Abgleich.	The measurement after adjustment counts for the verdict.
+Keine Dicke kommt in beiden Messreihen vor. Miss nach dem Abgleich dieselben Dicken noch einmal.	No thickness appears in both series. After adjustment, measure the same thicknesses again.
+Abgleich am	Adjusted on
+Nur ausfüllen, wenn beide Reihen in denselben Dateien stehen.	Only fill in if both series are in the same files.
+um	at
+Messreihen zusammenlegen?	Merge the series?
+Getrennt lassen	Keep separate
+Zusammenlegen	Merge
+{0} vor dem Abgleich zählt dann mit zum Ergebnis.	{0} before adjustment then counts towards the result.
+Datei von	file from
+Dateien von	files from
+Du hast alle Dicken zweimal gemessen. Hast du dazwischen abgeglichen?	You measured all thicknesses twice. Did you adjust in between?
+Ja, um {0} Uhr trennen	Yes, split at {0}
+Eine geplante Dicke fehlt noch	One planned thickness is still missing
+{0} geplante Dicken fehlen noch	{0} planned thicknesses are still missing
+Im Messplan stehen, aber nicht gemessen: {0}.	In the measurement plan but not measured: {0}.
+Miss die fehlenden Dicken, solange du an der Anlage bist. Danach die Messdateien neu laden.	Measure the missing thicknesses while you are at the system. Then load the measurement files again.
+Messplan und Messdateien passen nicht zusammen	Measurement plan and measurement files do not match
+Keine der geplanten Dicken kommt in den Messdateien vor.	None of the planned thicknesses appears in the measurement files.
+Prüfe, ob die richtigen Dateien geladen sind. Oder plane die Messung neu.	Check whether the right files are loaded. Or plan the measurement again.
+{0} fehlt bei einzelnen Dicken	{0} is missing at some thicknesses
+{0} fehlen bei einzelnen Dicken	{0} are missing at some thicknesses
+Keine Messung bei {0}.	No measurement at {0}.
+Betroffen: {0}.	Affected: {0}.
+Dateien auf Vollständigkeit prüfen und die Dicken dort nachmessen.	Check the files for completeness and measure the thicknesses there again.
+Die Sollwerte passen nicht zu den Messwerten	The nominal values do not match the measured values
+Fast alle Dicken liegen weit daneben, im Mittel {0} %. So stark weicht eine Anlage kaum ab.	Almost all thicknesses are far off, {0} % on average. A system rarely deviates that much.
+Unter „Messdateien“ Sollspalte und Einheit prüfen, danach Blechsatz und eingestelltes Material.	Check nominal column and unit under “Measurement files”, then the plate set and the material setting.
+Etwas davon war falsch: korrigieren, die App rechnet neu.	One of them was wrong: correct it, the app recalculates.
+Alles stimmt: die Anlage nicht verstellen, zuerst eine einzelne bekannte Dicke messen.	Everything is right: do not adjust the system, first measure a single known thickness.
+Bei {0} mm liegt wahrscheinlich ein falsches Blech ({1} %)	Probably a wrong plate at {0} mm ({1} %)
+Gemessen wurden etwa {0} mm. So stark weicht eine Anlage kaum ab. Wahrscheinlich stimmt der Stapel oder der eingetragene Sollwert nicht.	About {0} mm was measured. A system rarely deviates that much. The stack or the entered nominal value is probably wrong.
+Gemessen wurden etwa {0} mm. So stark weicht eine Anlage kaum ab. Wahrscheinlich stimmt der Stapel oder der eingetragene Sollwert nicht. Der Unterschied passt zu Blech {1} ({2} mm): Es fehlte vielleicht im Stapel.	About {0} mm was measured. A system rarely deviates that much. The stack or the entered nominal value is probably wrong. The difference matches plate {1} ({2} mm): it may have been missing from the stack.
+Gemessen wurden etwa {0} mm. So stark weicht eine Anlage kaum ab. Wahrscheinlich stimmt der Stapel oder der eingetragene Sollwert nicht. Der Unterschied passt zu Blech {1} ({2} mm): Es lag vielleicht zusätzlich im Stapel.	About {0} mm was measured. A system rarely deviates that much. The stack or the entered nominal value is probably wrong. The difference matches plate {1} ({2} mm): it may have been in the stack additionally.
+Blechnummern mit dem Messplan vergleichen und die Dicke neu messen. Bis dahin nichts abgleichen.	Compare the plate numbers with the measurement plan and measure the thickness again. Do not adjust anything until then.
+Der Fehler ist weg: Den alten Wert nicht verwenden.	The error is gone: do not use the old value.
+Der Fehler bleibt: Sollwert in der Datei und Zertifikat des Blechsatzes prüfen.	The error remains: check the nominal value in the file and the certificate of the plate set.
+Einzelmessungen vorher	Single readings before
+Außerhalb der Toleranz	Outside the tolerance
+Vorher, größte Abweichung (%)	Before, largest deviation (%)
+Nachher, größte Abweichung (%)	After, largest deviation (%)
+vor Abgleich	before adjustment`;
