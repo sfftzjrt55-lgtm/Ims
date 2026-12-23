@@ -531,11 +531,12 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
   <div class="ptime"><div class="zclock" id="zClock">--:--</div><div id="zDay" role="status"></div></div>
   <div id="zTrace"></div>
   <div class="marks" id="zMarks"></div>
-  <div id="zAsk" hidden><b>Hast du Pause gemacht?</b>
-    <div class="pq"><button class="pri" data-p="0">Keine</button><button data-p="15">15</button><button data-p="30">30</button><button data-p="45">45</button><button data-p="60">60 min</button></div>
+  <div id="zAsk" hidden><b>Hast du Pause gemacht?</b><p class="mut" id="zAskT"></p>
+    <div class="pq"><button data-p="0">Keine</button><button data-p="15">15</button><button data-p="30">30</button><button data-p="45">45</button><button data-p="60">60 min</button></div>
     <div class="pq"><input id="zPin" type="number" min="1" max="600" inputmode="numeric" placeholder="andere Minuten" aria-label="Pause in Minuten"><button data-p="x">Eintragen</button></div>
   </div>
   <label class="fz" id="zFzW" hidden><span id="zFzL">Fahrzeit zum Kunden (einfach)</span><input id="zFz" type="number" min="0" max="600" inputmode="numeric" placeholder="–"><span>min</span></label>
+  <div id="zFzV" class="fzv" hidden></div>
   <div class="zb"><div id="zBtns"></div><button id="zPause" aria-pressed="false" hidden>Pause</button></div>
   <div id="zWe" class="row" style="margin-top:8px"></div>
   <div class="msg" id="zStampMsg" role="status"></div>
@@ -625,14 +626,14 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 
 <div class="view" data-view="set">
 <button class="such" data-such="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5"/></svg>Suchen: Auftrag, Anlage, Punkt</button>
-<div class="gr"><h3 class="gruppe">Arbeiten</h3>
+<div class="gr lst"><h3 class="gruppe">Arbeiten</h3>
 <button class="card kbtn" id="plGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 5v15M8 10h7M11 15h8M8 20h5"/></svg><span><b>Planung und Jahr</b><small>Einsätze, Urlaub, Gleitzeit, Überstunden, Jahresdatei</small></span></button>
 <button class="card kbtn" id="abGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v5H4zM5 9v11h14V9M9 13h6"/></svg><span><b>Archiv</b><small>Alte Einsätze, Berichte, Nachweise, Messwerte</small></span></button>
 <button class="card kbtn" id="mwGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16M7 15l4-5 3 3 5-7"/></svg><span><b>Messwerte</b><small>Auswerten, Linearität, Messwerttabelle</small></span></button>
 <button class="card kbtn" id="akGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg><span><b>Anlagen und Weltkarte</b><small>Besuche, Standorte, Messverlauf, Kalibrierung</small></span></button>
 </div>
-<div class="gr"><h3 class="gruppe">Ich und meine Vorlagen</h3>
-<details class="card fold" id="secMe"><summary>Meine Angaben</summary>
+<div class="gr lst"><h3 class="gruppe">Ich und meine Vorlagen</h3>
+<details class="card fold" id="secMe"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.500-6 8-6s8 2 8 6"/></svg><span>Meine Angaben<small>Name, Personalnummer, Startort, Unterschrift</small></span></summary>
   <p class="mut">Damit stempelst du Sicherheitscheck und Arbeitsnachweis. Name und Personalnummer stehen auch in Bericht, Bereitschaft und Reisekosten.</p>
   <div class="rf">
     <div><label for="meV">Vorname</label><input id="meV" autocomplete="off" autocapitalize="words" maxlength="40"></div>
@@ -646,23 +647,23 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
   <div class="mut" id="meSigT" role="status"></div>
   <div class="row" style="margin-top:8px"><button id="meSigB">Unterschreiben</button><button id="meSigX" class="ghost">Unterschrift löschen</button></div>
 </details>
-<details class="card fold" id="secLib"><summary>Vorlagen</summary>
+<details class="card fold" id="secLib"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/></svg><span>Vorlagen<small>Berichte, Checklisten und Formulare</small></span></summary>
   <p class="mut">Einmal laden, danach sind sie fest in der App. Nur der Arbeitsnachweis kommt jedes Mal neu.</p>
   <ul class="fl" id="libList"></ul>
   <label class="drop" style="margin-top:10px">Vorlagenpaket oder Bericht laden<input type="file" id="libFile"></label>
   <div class="msg" id="libMsg" role="status"></div>
 </details>
-<details class="card fold" id="secBau"><summary>Textbausteine</summary><p class="mut">Sätze, die du oft brauchst. Beim Ausfüllen fügst du sie über „Text einfügen“ ein.</p><ul class="xl" id="bauL"></ul><textarea id="bauT" aria-label="Neuer Textbaustein" placeholder="Neuer Satz" style="min-height:64px"></textarea><button id="bauA" style="margin-top:8px">Baustein speichern</button></details>
+<details class="card fold" id="secBau"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>Textbausteine<small>Sätze, die du oft brauchst</small></span></summary><p class="mut">Sätze, die du oft brauchst. Beim Ausfüllen fügst du sie über „Text einfügen“ ein.</p><ul class="xl" id="bauL"></ul><textarea id="bauT" aria-label="Neuer Textbaustein" placeholder="Neuer Satz" style="min-height:64px"></textarea><button id="bauA" style="margin-top:8px">Baustein speichern</button></details>
 </div>
-<div class="gr"><h3 class="gruppe">Geräte und Sicherheit</h3>
-<details class="card fold" id="secSy"><summary>Handy und Laptop abgleichen</summary><div id="syBox"></div></details>
-<details class="card fold" id="secBak"><summary>Sicherungskopie</summary>
+<div class="gr lst"><h3 class="gruppe">Geräte und Sicherheit</h3>
+<details class="card fold" id="secSy"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4"/></svg><span>Handy und Laptop abgleichen<small>Am Handy anfangen, am Laptop weitermachen</small></span></summary><div id="syBox"></div></details>
+<details class="card fold" id="secBak"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8 10l4 4 4-4M4 16v4h16v-4"/></svg><span>Sicherungskopie<small>Eine Datei mit allem, verschlüsselt</small></span></summary>
   <p class="mut">Eine Datei mit allen Aufträgen, Vorlagen, Bildern und Zeiten, verschlüsselt mit deinem jetzigen Passwort. Bewahre sie außerhalb des Handys auf.</p>
   <p id="bakT" style="font-weight:600"></p>
   <div class="row"><button class="pri" id="bakS">Sicherung speichern</button><label class="drop" style="flex:1 1 140px;padding:8px">Sicherung laden<input type="file" id="bakF"></label></div>
   <div class="msg" id="bakM" role="status"></div>
 </details>
-<details class="card fold" id="secSec"><summary>Sicherheit</summary>
+<details class="card fold" id="secSec"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3"/></svg><span>Sicherheit<small>Passwort, Face ID, Gerät verloren</small></span></summary>
   <label class="chk" id="fidW" hidden><input type="checkbox" id="sFid"><span>Mit Face ID oder Fingerabdruck entsperren<span class="mut">Dein Passwort gilt weiter und wird bei Bedarf gebraucht. Der Schlüssel liegt im Passwortspeicher deines Handys und kann mit deinem Apple- oder Google-Konto abgeglichen werden. Die App-Daten bleiben auf dem Gerät.</span></span></label>
   <p class="mut">Alles – Formular, Antworten, Bilder, Messwerte, Einsatzdaten und Arbeitszeiten – liegt nur auf diesem Gerät, verschlüsselt mit deinem Passwort (AES-256). Internet nur zum einmaligen Laden des Sprachmodells von der eigenen Adresse und, falls du ihn einschaltest, für den verschlüsselten Abgleich über Dropbox. Bilder werden ohne Ortsdaten (GPS) gespeichert. Nach 15 Minuten ohne Eingabe sperrt sich die App.</p>
   <label class="chk"><input type="checkbox" id="sSperr"><span>Fertige Berichte nach dem Speichern sperren<span class="mut">Zum Ändern tippst du auf „Bearbeiten“. So ändert sich nichts aus Versehen.</span></span></label>
@@ -672,18 +673,18 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
   <div class="mut" id="secMsg" role="status" style="margin-top:8px"></div>
 </details>
 </div>
-<div class="gr"><h3 class="gruppe">Einstellungen</h3>
-<details class="card fold" id="secAnz"><summary>Anzeige</summary>
+<div class="gr lst"><h3 class="gruppe">Einstellungen</h3>
+<details class="card fold" id="secAnz"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v2M12 18v2M4 12h2M18 12h2M6.500 6.500l1.400 1.400M16.100 16.100l1.400 1.400M17.500 6.500l-1.400 1.400M7.900 16.100l-1.400 1.400M12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z"/></svg><span>Anzeige<small>Hell, dunkel, große Knöpfe, Werksmodus</small></span></summary>
   <div class="seg" id="thSeg" role="group" aria-label="Farben" style="margin-top:0"><button data-th="auto">Automatisch</button><button data-th="light">Hell</button><button data-th="dark">Dunkel</button></div>
   <label class="chk"><input type="checkbox" id="sGross"><span>Große Knöpfe und Schrift<span class="mut">Leichter zu treffen, zum Beispiel mit Handschuhen.</span></span></label>
   <label class="chk"><input type="checkbox" id="sWerk"><span>Werksmodus beim Ausfüllen<span class="mut">Zeigt nur den aktuellen Prüfpunkt mit sehr großen Knöpfen.</span></span></label>
 </details>
-<details class="card fold" id="secAz"><summary>Hinweise zur Arbeitszeit</summary>
+<details class="card fold" id="secAz"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2"/></svg><span>Hinweise zur Arbeitszeit<small>Ruhezeit, lange Tage und Pausen</small></span></summary>
   <p class="mut">Die App weist dich auf zu kurze Ruhezeiten und zu lange Tage hin. Sie ändert dabei nichts. Im Ausland können andere Regeln gelten.</p>
   <label class="chk"><input type="checkbox" id="azA"><span>Hinweise anzeigen</span></label>
   <div class="rf"><div><label for="azR">Ruhezeit mindestens (Stunden)</label><input id="azR" inputmode="decimal" autocomplete="off"></div><div><label for="azT">Arbeitstag höchstens (Stunden)</label><input id="azT" inputmode="decimal" autocomplete="off"></div></div><div class="msg" id="azM" role="status"></div>
 </details>
-<details class="card fold" id="secSp"><summary>Sprache und Diktieren</summary>
+<details class="card fold" id="secSp"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Sprache und Diktieren<small>Offline diktieren, Vorlesen, Fachwörter</small></span></summary>
   <label class="chk"><input type="checkbox" id="sSpeak"><span>Frage bei jedem Punkt vorlesen<span class="mut">Läuft auf dem Gerät.</span></span></label>
   <label class="chk"><input type="checkbox" id="sNorm"><span>Zahlen und Satzzeichen umwandeln<span class="mut">Aus „zwei Punkt fünf“ wird 2.5, aus „Komma“ ein Komma.</span></span></label>
   <label class="chk"><input type="checkbox" id="sKorr"><span>Autokorrektur Deutsch und Englisch<span class="mut">Läuft auf dem Gerät, in der Sprache des Dokuments. Jede Korrektur kannst du mit einem Tipp zurücknehmen, das Wort bleibt dann für immer so.</span></span></label>
@@ -726,7 +727,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <script src="jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG"></script>
 <script src="pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"></script>
 <script src="whisper.js" integrity="sha384-oGwYoktw+Jx/++8TYSCw8tddPFXFssy6KGuc58Y06DWuHX3BsQqS9BwL1U2V9oFS"></script>
-<script src="zeit.js" integrity="sha384-WmcwL5FvUTAdSkVWYjCJei356Zxo0YP4ZwNUVykwx64svUrO2WQ0OmaJW+DGl5kA"></script>
+<script src="zeit.js" integrity="sha384-5cJjwCLOOmNUN8jqNf+jewZv54X+IEy4mzP+DN916FHzbUNOu1kTezW5eQuxk6U2"></script>
 <script src="reise.js" integrity="sha384-URjlU8XTg7Q/Iseb7XFxcGIhwOAYqa5JZJdk00I05CQUmWIPWdKz3oZ3JmK1oOpf"></script>
 <script src="korrektur.js" integrity="sha384-eEqPVJwUV6/vjcnPfQzsTbEBNQMKOQFTLUIhHwuFb1uYh7rSb0iKi3eKzBCOEQAM"></script>
 <script src="karte.js" integrity="sha384-+QWTrvENXYx2VFGTPVjAYQdIZMoW15RGIQba6XuM8bc7bp/9q2gEuoXNsi1cohP9"></script>
@@ -737,16 +738,16 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <script src="begriffe.js" integrity="sha384-JvHACz8hi5y1XaagaFJ9lH+Y4pCkn2BcAxTrOC8U+sPaRSPTW1A+dZVOg6vOaicu"></script>
 <script src="lesen.js" integrity="sha384-qm6/SJ58RnSzpN4gU+6MsqLcMgn3vaVBFYylEeWMxsUfZ/W4rluAhtMv+0Jr9WTu"></script>
 <script src="accuracy.js" integrity="sha384-Clyo+FmzNK7p0ej3mOXBu0ujgeArnpUqX9t7LVQMROjgPCBJXDy/FmhJOf0kW1iz"></script>
-<script src="messwerte.js" integrity="sha384-SE7UvaHzum+hN5Xxz8XEnG8ziwd7zeA3TPteyFtjn/9lxe6IsM8hu8+9kMrkkLyK"></script>
+<script src="messwerte.js" integrity="sha384-Ap0oDOXmfZbLMSQRbkcWOg/+1xEaqCMiRofcsxF8mZ9fre/Umm20zkZkB5ND3Zw+"></script>
 <script src="teile.js" integrity="sha384-2lQHJL9b4N7tZkZs1UUFI2F2N4WuWBYm96ESdATSguZkYFYuoXb6Lo1kmwyGHSKa"></script>
 <script src="sync.js" integrity="sha384-6SdFiN0oz061Gbmws4oKbrB4RuS7NPwSRfCeXCZn8nS4OsFDmf+NIY0NgrVGcinF"></script>
-<script src="kern.js" integrity="sha384-1hAuGzJzajOyc197s0lxo55r5s+NomMN5Iu1+rEO7dcT4r/wVvXR9V2K0pkoD8Fd"></script>
-<script src="word.js" integrity="sha384-qPNJQ5Mvr66mqwgn8XqgwPh+cpC7Whymrr1mbe3i2qcaU6VZzNFJkZ6iUuFvUArG"></script>
-<script src="eingabe.js" integrity="sha384-DNU6pJ8epHneYD+dmMfk2tYyiKJEC1jX21T6/jwhz/evMh1ibd6Ei54LjbeWHsNZ"></script>
-<script src="ausgabe.js" integrity="sha384-BC3drlrUNG/bo0bRjV2Uvpfkcx6uYtve3L7d43gWFQSqiDZ7i/RtcxZMln62e/gJ"></script>
-<script src="auftrag.js" integrity="sha384-zR3geNH+12aJnD0fPOBkL0rBseNz6+DPPT4c9nT/UBcpZ7sDujBaZ7qvnPjvFIux"></script>
-<script src="mangel.js" integrity="sha384-ivo9nt3h+80+KQNeJfarKRxHUc7EXpE8bDE3MafkjdE31imM8c6QAqxwaFSM0gZI"></script>
-<script src="schutz.js" integrity="sha384-cgu2iJHXYuq6SCzdQ23HCAVP0XY/PHOWeFEnrl/nHFGYFU49tTm4xxZY7ME0Yjv/"></script>
-<script src="app.js" integrity="sha384-Pm37SslFrO/gZpzw6IfBSObCmFGVZs+slFpCIRG4aTprV6QGDkDbqBlE91RMw4z6"></script>
+<script src="kern.js" integrity="sha384-ctrp3OgbA/4gLdZVz0iphoPO5+RTkRSy0XUFqqOWMigh4aEFHywxmTEK78FRoGqj"></script>
+<script src="word.js" integrity="sha384-g7B7p3lDcZm+sdTw9GJiXPrfoFBmMZQ3XtP8Hx5C5Xvam/x/bw6HU0xfeP3SGpuy"></script>
+<script src="eingabe.js" integrity="sha384-epsP3ckca02W2Z7exs2wsoFS83pDa4tCmEAszExfNNyCNix5cvk2Fd9a8gw8eYNX"></script>
+<script src="ausgabe.js" integrity="sha384-+CuEdCb6qBhwke2PAvbEfoRLsIOCqgW+fzJKzLrLynUDsFv3UT8qzAx2jzmPz9/a"></script>
+<script src="auftrag.js" integrity="sha384-vqoBX8IQExFCBwSlwmoFc29CojHjhJxqlqMvgqLDPpLD51OZz2BeXWx/B+imXlJQ"></script>
+<script src="mangel.js" integrity="sha384-J69cw7drQzFV4jvals0s4K6Ar+ht4wUKrdZrKUVjh6xiibdMtGnCT+ZgoFK8NXSY"></script>
+<script src="schutz.js" integrity="sha384-ibcu/F6eFPlsxgR3JhMmRsOE++dJmIaI2hvxZnh0OZnnqwGFP37Kxl/a7cUG6JOx"></script>
+<script src="app.js" integrity="sha384-1Pp3y9TIgU0GCGSNpMxtxvo/9cHGRIuwLDisyQiN1+GZvpuqVKAOiQxe/0R/xWLD"></script>
 </body>
 </html>

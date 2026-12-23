@@ -92,7 +92,7 @@ body:not(.has) .view[data-view=fill]>section{max-width:680px}
 #nxCard>.pri{width:auto!important;min-width:300px;padding:0 28px;grid-row:1}
 #nxCard>small{margin:0;font-size:14px}
 #nxCard .weg{grid-column:1/-1;margin:20px 0 0}.weg small{display:block;margin:0;font-size:14px;color:var(--mut);font-weight:400}.weg button:hover b{text-decoration:underline}.wegt{display:none}
-.gr:nth-child(-n+3) .gruppe{color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.7)}
+.gr:nth-child(-n+4) .gruppe{color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.7)}
 #tripCard #tripT{font-size:18px}
 #tripCard .docs{gap:12px;margin-top:6px}
 #tripCard .doc[data-d]{padding:16px 18px 20px;position:relative;border-left-width:1px;border-radius:12px;font-size:16px;overflow:hidden}
@@ -250,3 +250,7 @@ body[data-view=abl] .view[data-view=abl]{display:grid;gap:20px}.view[data-view=a
 /* Messwerte */
 body[data-view=mw]::before{background-image:url(bilder/walzen.jpg);background-position:50% 66%}
 body[data-view=mw] .view[data-view=mw]{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(360px,1fr);gap:20px;align-items:start}.view[data-view=mw] .dochead,#mwGo{display:none}.view[data-view=mw]>.card{margin:0!important}.view[data-view=mw]{grid-template-rows:auto auto auto auto auto minmax(0,1fr)}#mwS{grid-area:1/1/2/3;margin:0}#mwE{grid-area:2/1/3/3}#mwD{grid-area:3/1/7/2}#mwA{grid-area:3/2}#mwP{grid-area:4/2}#mwQ{grid-area:5/2}#mwO{grid-area:6/2}#mwV{grid-area:7/1/8/3}#mwT{grid-area:8/1/9/3}body[data-view=mw] .view[data-view=mw].leer{display:grid!important}.leer #mwP{grid-area:3/1/7/2}.leer #mwQ{grid-area:3/2}.leer #mwO{grid-area:4/2}.mwk{grid-template-columns:repeat(4,1fr)}.mwb button{flex:0 1 auto;padding:0 22px}
+/* 2.13: Abschluss mit Vorschau rechts, Ersatzteile links darunter */
+body[data-view=out] #secOut{grid-area:1/1}body[data-view=out] #etCard{grid-area:2/1;margin:0!important}body[data-view=out] #outPrev{grid-area:1/2/4/3}body[data-view=out] .view[data-view=out]{grid-template-rows:auto auto 1fr}
+.gr.lst .gruppe{margin-bottom:10px}
+body[data-view=set]::before{background-image:linear-gradient(rgba(3,18,31,.3),rgba(3,18,31,.72) 70%),url(bilder/strang.jpg)}
