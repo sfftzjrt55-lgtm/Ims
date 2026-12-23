@@ -391,6 +391,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <section class="card nx" id="nxCard" hidden></section>
 <section class="card" id="kalCard" hidden></section>
 <section class="card" id="bakNote" hidden></section>
+<section class="card nx" id="kontoNote" hidden></section>
 <section id="tripCard" class="card">
   <div class="mh"><div id="tripT"></div><button id="tripMenu" class="ghost sm">Aufträge</button></div>
   <div id="tripList"></div>
@@ -565,11 +566,12 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <section class="card">
   <div class="dochead"><button id="plBack" class="ghost sm">‹ Zurück</button><h2>Planung</h2><span></span></div>
   <div class="plk"><div class="jn"><button id="plV" class="iconbtn" aria-label="Voriges Jahr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b id="plY"></b><button id="plW" class="iconbtn" aria-label="Nächstes Jahr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button id="plT" class="sm ghost">Heute</button></div>
-  <div class="seg" id="plZ" role="group" aria-label="Zeitraum"><button data-z="m">Monat</button><button data-z="q">Quartal</button><button data-z="j">Jahr</button></div><button class="pri" id="plAdd">Einsatz eintragen</button></div>
+  <div class="seg" id="plZ" role="group" aria-label="Zeitraum"><button data-z="m">Monat</button><button data-z="q">Quartal</button><button data-z="j">Jahr</button></div><button class="pri" id="plAdd">Eintragen</button></div>
   <div id="plG" tabindex="0" role="region" aria-label="Balkenplan der Einsätze"></div>
-  <p class="gleg plg"><i style="background:#00599a"></i>geplant <i style="background:#1f7d57"></i>gestempelt <i style="background:#8cc4ee"></i>Reisetag <i style="background:light-dark(#fdebd2,#6b4a14)"></i>Feiertag</p>
+  <p class="gleg plg"><i style="background:#00599a"></i>geplant <i style="background:#1f7d57"></i>gestempelt <i style="background:#8cc4ee"></i>Reisetag <i class="ug"></i>Urlaub <i class="gg"></i>Gleitzeit <i style="background:light-dark(#fdebd2,#6b4a14)"></i>Feiertag</p>
   <div class="msg" id="plH" role="status"></div>
 </section>
+<div id="plK"></div>
 <section class="card" id="plJ"></section>
 </div>
 
@@ -591,7 +593,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <div class="view" data-view="rk"><div id="rkBox"></div></div>
 
 <div class="view" data-view="set">
-<button class="card kbtn" id="plGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 5v15M8 10h7M11 15h8M8 20h5"/></svg><span><b>Planung und Jahr</b><small>Kommende Einsätze, Jahresübersicht, Jahresdatei</small></span></button>
+<button class="card kbtn" id="plGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 5v15M8 10h7M11 15h8M8 20h5"/></svg><span><b>Planung und Jahr</b><small>Einsätze, Urlaub, Gleitzeit, Überstunden, Jahresdatei</small></span></button>
 <button class="card kbtn" id="akGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg><span><b>Anlagen und Weltkarte</b><small>Besuche, Standorte, Messverlauf, Kalibrierung</small></span></button>
 <details class="card fold" id="secMe"><summary>Meine Angaben</summary>
   <p class="mut">Damit stempelst du Sicherheitscheck und Arbeitsnachweis. Name und Personalnummer stehen auch in Bericht, Bereitschaft und Reisekosten.</p>
@@ -672,8 +674,8 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <script src="reise.js" integrity="sha384-G5dGSZ4NhQdxaUlP+1dj68OirQIG/8g0EqEStvjVLMGndAgu12Pq/RdcXcU5hmVl"></script>
 <script src="korrektur.js" integrity="sha384-eEqPVJwUV6/vjcnPfQzsTbEBNQMKOQFTLUIhHwuFb1uYh7rSb0iKi3eKzBCOEQAM"></script>
 <script src="karte.js" integrity="sha384-+QWTrvENXYx2VFGTPVjAYQdIZMoW15RGIQba6XuM8bc7bp/9q2gEuoXNsi1cohP9"></script>
-<script src="plan.js" integrity="sha384-4T8AbXrgo9f99A/fGAVVwZccLCB/oSlSx9VcYpac+kFBC+UpwwPRheML1txrIZYJ"></script>
+<script src="plan.js" integrity="sha384-LbJ7/FKN2k8B5m1MC7QXe/zkQX1pGn8wSXdIXWGwkrIh/oR8/CCFX+gyF4bSWkHK"></script>
 <script src="analyse.js" integrity="sha384-lHkCsdIWgoyIXrVc9MAY4MZgTiZoyHZDvTkVjWxbokmHJV1+LXPps90lYRdGn8V5"></script>
-<script src="app.js" integrity="sha384-zrNZ3A6sPN7YJydhwlWQpBVdYq03/7YVZJSWO61cz1KA44ys0peCFaGzWmq8i71Z"></script>
+<script src="app.js" integrity="sha384-PTZ2Fg0kgkY9RGxw0PzddvZbHFw4qefWRnK1BWxeZel2HihlFF59/iv4plp9UANA"></script>
 </body>
 </html>

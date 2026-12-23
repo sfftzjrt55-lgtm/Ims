@@ -246,3 +246,6 @@ body[data-view=time] #sideU{display:none}
 .panel select,.panel input,.panel .kind button:not([aria-pressed=true]){background:rgba(255,255,255,.1)!important;border-color:rgba(255,255,255,.18)!important;color:#fff}.panel select option{color:#0c2233}
 #full:has(.pf){inset:6vh calc(50vw - 340px) auto;max-height:88vh}
 #docs .tags .no,.tags .no{color:var(--bad)!important;border-color:color-mix(in srgb,var(--bad) 55%,transparent)!important}
+#plK{grid-template-columns:1fr 1.1fr;grid-template-rows:auto 1fr;gap:20px;margin:0}#kM{grid-column:2;grid-row:1/3}#kZ{grid-row:2}#plK:not(:has(#kM)) #kZ{grid-row:1}#plK:not(:has(#kM)){grid-template-columns:1fr 1fr}
+.nem .u u{background:#6d4cc2}.nem .g u{background:#c73a78}
+body.has:not(.schreib) .view[data-view=fill]>section#kontoNote{width:100%}

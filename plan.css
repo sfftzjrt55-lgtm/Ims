@@ -43,3 +43,18 @@
 #plJ>.pri{width:100%}
 .pf>label:not(.chk){margin-top:12px}.pf .g2{align-items:end}
 #plG .gbar.aus.li span{left:auto;right:100%;padding:0 8px 0 0}
+/* Urlaub, Gleitzeit, Überstunden */
+#plG .gbar .u{background:#6d4cc2}#plG .gbar .uf{background:#c9bcec}#plG .gbar .g{background:#c73a78}#plG .gbar .gf{background:#efb9d0}
+#plG .gr.ab{height:50px}#plG .gr.ab .gbar{top:9px;height:32px}#plG .gr.ab .gbar span{line-height:32px}
+.ug{background:#6d4cc2}.gg{background:#c73a78}.up{background:repeating-linear-gradient(135deg,#a995e3 0 4px,transparent 4px 7px);box-shadow:inset 0 0 0 1px #a995e3}
+#plK{display:grid;gap:10px;margin-top:10px}#plK .card{margin:0!important}
+.kgr{margin:6px 0 10px;font-size:16px;color:var(--mut)}.kgr strong{font-size:36px;line-height:1.1;color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.ub{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--card2);box-shadow:inset 0 0 0 1px var(--line)}.ub .g{background:#6d4cc2}.ub .p{background:repeating-linear-gradient(135deg,#a995e3 0 5px,transparent 5px 9px)}
+.km+.km{margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}.km h3{margin:0 0 6px;font-size:18px}.km h3 small{font-weight:500;color:var(--ok);font-size:13.5px}
+.kl{list-style:none;margin:0;padding:0}.kl li{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--line)}.kl small{display:block;color:var(--mut);font-size:13px}.kl b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.kerg{margin:12px 0;padding:12px 14px;border-radius:12px;background:var(--acc-s);font-size:16px}.kerg strong{display:block;font-size:24px;line-height:1.25}
+.km.due .kerg{background:light-dark(#fdebd2,#43300f)}
+.ksf{margin:0 0 12px}.ksf>b{font-size:14.5px}
+.pfw{margin:0 0 6px}.pfw .wu[aria-pressed=true]{color:#6d4cc2}.pfw .wg[aria-pressed=true]{color:#c73a78}
+#kontoNote p{margin:6px 0 10px}
+@media (min-width:900px){#plK{grid-template-columns:1fr 1fr;align-items:start}#kM{grid-column:1/-1}}
