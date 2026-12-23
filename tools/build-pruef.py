@@ -29,12 +29,13 @@ i = c.index("const idb=(mode,fn)=>"); j = c.index("const tplInfo=", i); c = c[:i
 c = ein(c, "try{await idb('readwrite',s=>s.put(tpl,'tpl'))}catch(x){}", "await api.tplSave(tpl.name,buf);")
 c = ein(c, "idb('readonly',s=>s.get('tpl')).then(t=>{if(t){tpl=t;tplInfo()}}).catch(()=>{});", "api.tplLoad().then(t=>{if(t){tpl=t;tplInfo()}}).catch(()=>{});")
 c = ein(c, "Bilder kann ich nur lesen, wenn die Seite in Claude geöffnet ist. CSV- und Excel-Dateien gehen immer", "Bilder kann diese App noch nicht lesen. Bitte die Blechliste als Excel- oder CSV-Datei laden oder von Hand anlegen")
-c = ein(c, "const v=SCHR.includes(location.hash.slice(1))?location.hash.slice(1):S.sel.length?'plan':'saetze';", "const v=ort;")
-c = ein(c, "$('fhin').textContent=ok[wo]?'':hin[wo];", "$('fhin').textContent=ok[wo]?'':hin[wo];$('weiter').classList.toggle('go',ok[wo]);root.querySelector('main').classList.toggle('ok',ok[wo]);")
+c = ein(c, "const v=[...SCHR,'stapel'].includes(location.hash.slice(1))?location.hash.slice(1):S.sel.length?'plan':'saetze';", "const v=ort;")
+c = ein(c, "$('fhin').textContent=ok[wo]?'':hin[wo];", "$('fhin').textContent=ok[wo]?'':hin[wo];$('weiter').classList.toggle('go',ok[wo]&&$('v-stapel').hidden);root.querySelector('main').classList.toggle('ok',ok[wo]);")
 c = ein(c, "const root0=()=>document;", "const root0=()=>root;")
 i = c.index("async function pdfLib(){"); j = c.index("async function machPdf(", i); c = c[:i] + "const pdfLib=async()=>window.PDFLib;\n" + c[j:]
-c = ein(c, "a.hash==='#'+v", "a.getAttribute('href')==='#'+v")
+c = ein(c, "a.hash==='#'+(", "a.getAttribute('href')==='#'+(")
 c = ein(c, "const nav=v=>{location.hash=v;go();scrollTo(0,0)};", "let ort=S.sel.length?'plan':'saetze';const nav=v=>{ort=v;go();host.parentNode.scrollTop=0};root.querySelector('nav').onclick=e=>{const a=e.target.closest('a');if(a){e.preventDefault();nav(a.getAttribute('href').slice(1))}};")
+c = ein(c, "drawLpc();scrollTo(0,0)}", "drawLpc();host.parentNode.scrollTop=0}")
 c = ein(c, "addEventListener('hashchange',go);\n", "")
 i = c.index("const use=n=>window.claude"); c = c[:i]
 c = ein(c, "if(e.target.id==='altx')", "if(e.target.id==='altx')")
@@ -70,7 +71,7 @@ html += '''<style>
 @media(min-width:900px){.pk main>section>.wrap,.pk #v-auswertung>.wrap{padding:20px 22px}.pk{font-size:16px}.pk nav a{font-size:14px}.pk .lead h2{font-size:22px}}
 </style>'''
 # Die App duzt
-DU = [('Laden Sie', 'Lade'), ('oder laden Sie', 'oder lade'), ('Schritt laden Sie', 'Schritt lädst du'), ('Tippen Sie', 'Tippe'), ('oder tragen Sie', 'oder trage'), ('tragen Sie', 'trägst du'), ('Messen Sie', 'Miss'), ('messen Sie', 'misst du'), ('wollen Sie', 'willst du'), ('haben Sie', 'hast du'), ('brauchen Sie', 'brauchst du'), ('Meinten Sie', 'Meintest du'), ('prüfen Sie es', 'prüfst du es'), ('wie Sie die Ursache finden', 'wie du die Ursache findest'), ('die Sie eingeben', 'die du eingibst'), ('. Ihre ', '. Deine '), (' Ihre Vorlage', ' Deine Vorlage'), ('an Ihrer Eingabe', 'an deiner Eingabe'), ('wie Ihre Liste', 'wie deine Liste'), ('Ihre Stapeltabelle', 'deine Stapeltabelle'), ('Ihre Auswahl', 'deine Auswahl')]
+DU = [('Laden Sie', 'Lade'), ('oder laden Sie', 'oder lade'), ('Schritt laden Sie', 'Schritt lädst du'), ('Tippen Sie', 'Tippe'), ('oder tragen Sie', 'oder trage'), ('tragen Sie', 'trägst du'), ('Messen Sie', 'Miss'), ('messen Sie', 'misst du'), ('wollen Sie', 'willst du'), ('haben Sie', 'hast du'), ('brauchen Sie', 'brauchst du'), ('Meinten Sie', 'Meintest du'), ('prüfen Sie es', 'prüfst du es'), ('wie Sie die Ursache finden', 'wie du die Ursache findest'), ('die Sie eingeben', 'die du eingibst'), ('. Ihre ', '. Deine '), (' Ihre Vorlage', ' Deine Vorlage'), ('an Ihrer Eingabe', 'an deiner Eingabe'), ('wie Ihre Liste', 'wie deine Liste'), ('haken Sie ab', 'hakst du ab'), ('starten Sie', 'startest du'), ('Ihre Stapeltabelle', 'deine Stapeltabelle'), ('Ihre Auswahl', 'deine Auswahl')]
 for a, z in DU:
     html = html.replace(a, z); c = c.replace(a, z)
 for w in re.findall(r'.{30}\b(?:Sie|Ihre?[nmrs]?|Ihnen)\b.{20}', html + c):
