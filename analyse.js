@@ -51,7 +51,7 @@ function auswerten(secs,leer){const o={kopf:{},offen:[],nio:[],nb:[],ohne:[],beh
   for(const s of secs)for(const r of s.rows){const c=r.cells&&r.cells.filter(Boolean),m=c&&c.length===2?[c[0].replace(/\s*:$/,''),c[1]]:(/^([^:]{3,48}?)\s*:\s*(\S.*)$/.exec(r.t)||[]).slice(1);if(m.length!==2)continue;if(s.h&&!R.gen.test(s.h))continue;
     const l=m[0],v=m[1].replace(/^[:\s]+/,'');if(!v)continue;if(/tt\.mm|dd\.mm/i.test(v))continue;const k=/^(projekt|project)/i.test(l)?'projekt':/anlagenbez|system designation/i.test(l)?'typ':/^(anlage|installation)/i.test(l)?'anlage':/^(kunde|company|customer)/i.test(l)?'kunde':/durchgeführt am|carried out on|(^| )(bis|to)$|travel to/i.test(l)?'datum':/^(von|reise von|travel date)/i.test(l)?'von':/auftrag|order/i.test(l)?'auftrag':'';if(k&&!o.kopf[k])o.kopf[k]=v}
   for(const s of secs){let bem=false,prev='';for(const[i,r]of s.rows.entries()){
-      if(r.cb){o.wartung=true;const k=r.cb.findIndex(Boolean),t=tidy(prev+' '+r.t),e={s:s.h,t};prev='';bem=false;if(k===1)o.nio.push(e);else if(k===2)o.behoben.push(e);else if(k===3)o.nb.push(e);else if(k<0)o.ohne.push(e);continue}
+      if(r.cb){o.wartung=true;const k=r.cb.findIndex(Boolean),t=tidy(prev+' '+r.t),e={s:s.h,t};prev='';bem=false;if(r.cb[2])o.behoben.push(e);else if(r.cb[1])o.nio.push(e);else if(r.cb[3])o.nb.push(e);else if(k<0)o.ohne.push(e);continue}
       if(r.opt){const c=r.opt.find(x=>x[0]);if(/abgeschlossen|completed/i.test(r.t)&&c)o.fertig=c[1];continue}
       if(/^(bemerkung(en)?|remarks?)\s*:?/i.test(r.t)&&!R.open.test(s.h)){bem=true;const q=r.t.replace(/^(bemerkung(en)?|remarks?)\s*:?\s*/i,'');if(q)o.bem.push({s:s.h,t:q});continue}
       if(s.rows[i+1]&&s.rows[i+1].cb&&!bem){prev=r.t;continue}

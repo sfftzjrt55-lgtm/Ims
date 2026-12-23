@@ -86,7 +86,7 @@ const qCard=(q,i,reg)=>{const A=(arts||[]),f=A.filter(x=>reg==='Ausland'||!/Ausl
 const thumbs=(fs,at)=>fs.length?`<ul class="xl">${fs.map((f,j)=>`<li><span>${esc(f.name)}</span><button data-fx="${at}" data-j="${j}" aria-label="Entfernen">✕</button></li>`).join('')}</ul>`:'';
 const ersForm=(e,at)=>`<div class="rf" style="margin-top:10px" data-e="${at}"><div class="w mh"><b>Ersatzbeleg</b><button class="ghost sm" data-ex="${at}">Entfernen</button></div><div><label>Summe EURO</label><input data-ef="b" inputmode="decimal" value="${esc(e.b)}"${num(e.b)==null?' class="miss"':''}></div><div><label>Datum auf dem Beleg</label><input data-ef="d" type="date" value="${esc(e.d)}"></div><div class="w"><label>Grund (steht hinter „für“)</label><input data-ef="g" value="${esc(e.g)}"${e.g?'':' class="miss"'}></div></div>`;
 function render(){const b=$('rkBox');if(!b||!H)return;const t=H.trip(),G=groups(t);
-  if(!t||!G.length){b.innerHTML='<section class="card"><h2>Reisekosten</h2><p class="mut">Lade zuerst unter „Bericht“ den Arbeitsnachweis. Daraus füllt die App die Abrechnung aus.</p></section>';return}
+  if(!t||!G.length){b.innerHTML='<section class="card"><h2>Reisekosten</h2><p class="mut">Lade zuerst unter „Heute“ den Arbeitsnachweis. Daraus füllt die App die Abrechnung aus.</p></section>';return}
   if(!arts){loadArts().then(a=>{if(a.length)render()}).catch(()=>{})}
   if(!G.some(g=>g.key===sel))sel=G[0].key;const g=G.find(x=>x.key===sel),r=rkOf(t,g),a=auto(t,g),n=H.tripEins(t).length,reg=val(r,a,'region');
   const sum=r.q.reduce((s,q)=>s+sumOf(q),0);
