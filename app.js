@@ -423,7 +423,7 @@ if(MW){$('mwGo').onclick=()=>view('mw');$('mwBack').onclick=()=>view('set');MW.a
   alt:async()=>{const o=await altLoad();return o.mess.length?{mess:o.mess,d:o.d}:altHist()},folge:()=>W_&&W_.csvf||undefined,folgeSetz:h=>{if(JSON.stringify(W_.csvf)!==JSON.stringify(h)){W_.csvf=h;saveW()}}})}
 
 // ---------- Anleitung: liegt als fertige Seite mit Bildern im Ordner „anleitung“, dazu als PDF ----------
-const AN_SUM={de:'sha384-YayBRWpjPBUkieiqWfP3dbiusLf+oVXhfTwhGXsEOtV6nyBIfAmxD71KfImffWdc',en:'sha384-sQw9dBmN8WK8DqU0/4P2XH+yW5oSmcMKwkazu1ie5xvSWc+KLw9NrWRtKf6hfCsB'},AN_D=IMSSprache.en?'anleitung/en/':'anleitung/';let anT=[],anL=null;
+const AN_SUM={de:'sha384-OQEsLDLuVYk6yUlROBfKsq32itswx9l5q3We+fYM2kDuZ1vw+UxG7N0BjGcnWV9D',en:'sha384-aBuNNDo8cfOa69VwDVdCOShOA8mJTs1P097z9nhqUY2tWWiKzopy09VWl2u0eYk5'},AN_D=IMSSprache.en?'anleitung/en/':'anleitung/';let anT=[],anL=null;
 const anHol=()=>anL||(anL=(async()=>{try{const r=await fetch(AN_D+'anleitung.html',{integrity:AN_SUM[IMSSprache.l]});if(!r.ok)throw 0;$('anB').innerHTML=await r.text();anT=[...$('anB').querySelectorAll('article')].map(a=>[a.id,a.querySelector('.ah').textContent]);if(IMSSprache.en)anVor();return true}catch(e){anL=null;$('anB').innerHTML='<p class="note">'+TX('Die Anleitung konnte nicht geladen werden. Verbinde dich einmal mit dem Internet und öffne die Seite noch einmal.')+'</p>';return false}})());
 // Die englische Anleitung holt sw.js erst bei Bedarf in den Speicher: beim ersten Öffnen alle Bilder und die PDF nachladen
 async function anVor(){if(!navigator.serviceWorker?.controller)return;for(const f of[...new Set([...$('anB').querySelectorAll('img')].map(i=>i.getAttribute('src'))),AN_D+'Anleitung.pdf'])try{await(await fetch(f)).arrayBuffer()}catch(e){return}}
