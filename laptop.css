@@ -210,10 +210,10 @@ body:not(.has) #wocheCard{display:none}
 .wo span{flex:1;width:100%;border-radius:7px;background:var(--card2);display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
 .wo .f span{background:light-dark(#fdf0de,#33260f)}.wo i{display:block}.wo .a,.gleg i.a{background:#0a65ab}.wo .r,.gleg i.r{background:#93c7ef}.wo .a.u{background:var(--bad)}
 .wo small{font-size:13.5px;color:var(--mut)}.wo .h small{color:var(--ink);font-weight:700}.wo .h span{box-shadow:0 0 0 2px var(--go)}
-.mgd{display:grid;grid-template-columns:repeat(21,1fr);margin-left:232px;text-align:center;font-size:12px;line-height:1.35;color:var(--mut)}.mgd .so{color:light-dark(#a35400,#ffb866)}.mgd .hh{background:var(--go);color:var(--go-ink);border-radius:6px;font-weight:700}
-.mg button{display:grid;grid-template-columns:220px 1fr;gap:12px;width:100%;border:0;background:none;padding:8px 0;text-align:left;min-height:0;border-top:1px solid var(--line);border-radius:0;align-items:center;margin-top:0}.mg button:first-of-type{margin-top:8px}
-.mg button b,.mg button small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mg button small{color:var(--mut);font-weight:400;font-size:13.5px}
-.mg button>i{position:relative;height:26px;background:var(--card2);border-radius:7px;overflow:hidden}.mg u{position:absolute;top:0;bottom:0;background:#0a65ab;border-radius:7px}
+.nemd{display:grid;grid-template-columns:repeat(21,1fr);margin-left:232px;text-align:center;font-size:12px;line-height:1.35;color:var(--mut)}.nemd .so{color:light-dark(#a35400,#ffb866)}.nemd .hh{background:var(--go);color:var(--go-ink);border-radius:6px;font-weight:700}
+.nem button{display:grid;grid-template-columns:220px 1fr;gap:12px;width:100%;border:0;background:none;padding:8px 0;text-align:left;min-height:0;border-top:1px solid var(--line);border-radius:0;align-items:center;margin-top:0}.nem button:first-of-type{margin-top:8px}
+.nem button b,.nem button small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nem button small{color:var(--mut);font-weight:400;font-size:13.5px}
+.nem button>i{position:relative;height:26px;background:var(--card2);border-radius:7px;overflow:hidden}.nem u{position:absolute;top:0;bottom:0;background:#0a65ab;border-radius:7px}
 .akv{margin:10px 0 4px}.akv .kurve{width:100%;height:auto}
 /* Planung */
 body[data-view=plan]::before{background-image:url(bilder/walzen.jpg);background-position:50% 66%}
@@ -237,7 +237,7 @@ body.sucht #suche{display:block;position:fixed;inset:0;z-index:65;background:rgb
 #suL{list-style:none;margin:0;padding:8px;max-height:52vh;overflow:auto}#suL .mut{padding:14px 16px}
 #suL button{display:flex;justify-content:space-between;gap:16px;width:100%;border:0;background:none;padding:10px 16px;text-align:left;min-height:44px;align-items:center;border-radius:10px}
 #suL button[aria-selected=true]{background:var(--acc-s)}#suL b{font-weight:600;font-size:16px}#suL small{color:var(--mut);font-size:14px;flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media (max-width:1330px){body.schreib[data-view=fill] #sideU{display:none}.mgd{margin-left:182px}.mg button{grid-template-columns:170px 1fr}}
+@media (max-width:1330px){body.schreib[data-view=fill] #sideU{display:none}.nemd{margin-left:182px}.nem button{grid-template-columns:170px 1fr}}
 .appbar{position:absolute}
 body[data-view=time] #sideU{display:none}
 .view[data-view=akte] .dochead{display:none}
