@@ -580,6 +580,8 @@ return{
   setLand(e,isIn,n){e.land={in:isIn,n};delete e.askLand;save();render()},
   autofill(){return Z?autofill():null},
   files(){return files()},
+  // Monatsdatei für die Ablage, ohne die Ansicht zu ändern
+  async monatsDatei(y,m){const v=view;view=new Date(y,m-1,1);try{return monthData().length?await xlsx():null}finally{view=v}},
   tree(){const e=Z&&rep();return!!(e&&Object.keys(e.days).length&&Object.keys(e.fields).length)}
 };
 })();

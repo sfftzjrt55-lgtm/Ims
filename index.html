@@ -356,7 +356,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 .ask2.miss span:first-child::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#f5a623;margin-right:8px}
 .rsum{display:flex;justify-content:space-between;font-weight:700;font-size:16px;padding:10px 0;border-top:1px solid var(--line)}
 @media (max-width:380px){.tabbar button{font-size:10px}}
-#lapH,#side,#sideU,#lockLogo,#walz,#wocheCard,#miniCard,#outPrev,#zmCal,.lapb,#suche{display:none}
+#lapH,#side,#sideU,#lockLogo,#walz,#wocheCard,#miniCard,#outPrev,#zmCal,.lapb,#suche,#ordHin{display:none}
 </style>
 <link rel="stylesheet" href="plan.css">
 <link rel="stylesheet" href="laptop.css" media="(min-width:1150px) and (min-height:560px) and (hover:hover) and (pointer:fine)">
@@ -499,7 +499,9 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
   <label class="okbox"><input type="checkbox" id="okChk"><span id="okTxt">Ich habe alle Punkte geprüft und gebe das Formular frei.</span></label>
   </div>
   <div class="stp" id="st2"><h2><i>2</i>Speichern</h2><p class="mut sph">Zuerst <span class="lapx">oben </span>den Haken setzen.</p>
+  <div id="ordHin"></div>
   <div class="row"><button class="pri" id="bMake" disabled>Gesamtes Projekt speichern</button></div>
+  <button id="bZip" class="ghost sm" hidden style="width:100%;margin-top:8px">Zusätzlich als ZIP speichern</button>
   <div id="teilW" hidden><button id="bTeil" style="width:100%;margin-top:8px"></button><p class="mut" style="margin-top:6px">Gespeichert wird nur, was du freigegeben hast. Das gesamte Projekt geht, sobald alle Anlagen freigegeben sind.</p></div>
   <div class="row" style="margin-top:8px"><button id="bDoc" class="ghost sm" disabled>Nur Word-Datei</button></div>
   <p class="mut" id="outHow"></p></div>
@@ -562,6 +564,11 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 </details></section>
 </div>
 
+<div class="view" data-view="abl">
+<section class="card"><div class="dochead"><button id="abBack" class="ghost sm">‹ Zurück</button><h2>Ablage</h2><span></span></div><div id="abKopf"></div></section>
+<section class="card"><nav id="abW" aria-label="Ordnerpfad"></nav><div id="abB"></div></section>
+</div>
+
 <div class="view" data-view="plan">
 <section class="card">
   <div class="dochead"><button id="plBack" class="ghost sm">‹ Zurück</button><h2>Planung</h2><span></span></div>
@@ -594,6 +601,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 
 <div class="view" data-view="set">
 <button class="card kbtn" id="plGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 5v15M8 10h7M11 15h8M8 20h5"/></svg><span><b>Planung und Jahr</b><small>Einsätze, Urlaub, Gleitzeit, Überstunden, Jahresdatei</small></span></button>
+<button class="card kbtn" id="abGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span><b>Ablage</b><small>Alle Dateien nach Jahr, Kunde und Anlage</small></span></button>
 <button class="card kbtn" id="akGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg><span><b>Anlagen und Weltkarte</b><small>Besuche, Standorte, Messverlauf, Kalibrierung</small></span></button>
 <details class="card fold" id="secMe"><summary>Meine Angaben</summary>
   <p class="mut">Damit stempelst du Sicherheitscheck und Arbeitsnachweis. Name und Personalnummer stehen auch in Bericht, Bereitschaft und Reisekosten.</p>
@@ -659,6 +667,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
   <button data-v="plan" class="lapb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 5v15M8 10h7M11 15h8M8 20h5"/></svg>Planung</button>
   <button data-v="rk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6"/></svg>Reise</button>
   <button data-v="out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Abschluss</button>
+  <button data-v="abl" class="lapb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>Ablage</button>
   <button data-v="akte" class="lapb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg>Anlagen</button>
   <button data-v="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4"/></svg>Mehr</button>
 </nav>
@@ -670,12 +679,12 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <script src="jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG"></script>
 <script src="pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"></script>
 <script src="whisper.js" integrity="sha384-oGwYoktw+Jx/++8TYSCw8tddPFXFssy6KGuc58Y06DWuHX3BsQqS9BwL1U2V9oFS"></script>
-<script src="zeit.js" integrity="sha384-18SYUvQcsbHrHWFlM/cJ15kk5QWHQj+w4FyHxpvJTLKAU5XUicl/or5BhcrRG64J"></script>
+<script src="zeit.js" integrity="sha384-iRiG/GFtUABXt93WNVl5DYicURbo6r/pYC8bqQ+AH016HY025hTuadGCGdXjwK83"></script>
 <script src="reise.js" integrity="sha384-G5dGSZ4NhQdxaUlP+1dj68OirQIG/8g0EqEStvjVLMGndAgu12Pq/RdcXcU5hmVl"></script>
 <script src="korrektur.js" integrity="sha384-eEqPVJwUV6/vjcnPfQzsTbEBNQMKOQFTLUIhHwuFb1uYh7rSb0iKi3eKzBCOEQAM"></script>
 <script src="karte.js" integrity="sha384-+QWTrvENXYx2VFGTPVjAYQdIZMoW15RGIQba6XuM8bc7bp/9q2gEuoXNsi1cohP9"></script>
 <script src="plan.js" integrity="sha384-LbJ7/FKN2k8B5m1MC7QXe/zkQX1pGn8wSXdIXWGwkrIh/oR8/CCFX+gyF4bSWkHK"></script>
 <script src="analyse.js" integrity="sha384-lHkCsdIWgoyIXrVc9MAY4MZgTiZoyHZDvTkVjWxbokmHJV1+LXPps90lYRdGn8V5"></script>
-<script src="app.js" integrity="sha384-PTZ2Fg0kgkY9RGxw0PzddvZbHFw4qefWRnK1BWxeZel2HihlFF59/iv4plp9UANA"></script>
+<script src="app.js" integrity="sha384-ys+6rveusNQ6AhI60KR/e0T3OcUlyO+KpNb11ORobBwm3P2DcYhyHyljZDwlqaBS"></script>
 </body>
 </html>
