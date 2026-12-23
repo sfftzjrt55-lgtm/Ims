@@ -14,7 +14,7 @@ IMS IBN & Bericht – Offline-App zum Ausfüllen von IBN- und Serviceberichten: 
 
 - `pruef.js` – Blechsätze, Stapel berechnen, Linearitätsplan, Messdateien je Kanal, Mittendicke und alle Lamellen gegen die Toleranz, Vergleich mit einer alten Messung, Excel-Tabelle. Läuft im Shadow-DOM, speichert nur über die App (verschlüsselt: `pk:<id>`, `pks`, `pkv` (Verlauf je Anlage), `pkt`, `pkx:<id>`).
 - Gebaut aus `tools/pruef-quelle.html` mit `tools/build-pruef.py`, danach `tools/build-sri.py`.
-- Der Auswertungstext kommt automatisch unter Bemerkungen (Bericht: Anmerkungen), die Tabelle in den Ordner Messwerte. Von Hand geänderter Text wird nicht überschrieben.
+- Mehrere Messsysteme je Auftrag, Vergleich untereinander je Straße. Der Auswertungstext kommt automatisch unter Bemerkungen (Bericht: Anmerkungen), Tabellen und Diagramme direkt unter Messwerte, Excel und Kunden-PDF in den Ordner Messwerte. Von Hand geänderter Text wird nicht überschrieben.
 - **Blechdaten und Kundentabellen gehören nicht in dieses öffentliche Repo.**
 
 ## Stempeluhr und Einsatzdaten

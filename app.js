@@ -843,7 +843,7 @@ async function buildDocx(opts={}){
   async function content(p,pPr,rPr){const a=S.ans[p.id];const blocks=[],inl=[];const t=a.text.replace(/\s+$/,'');
     if(t){t.split('\n').forEach(l=>blocks.push(`<w:p>${pPr}${runsT(l,rPr)}</w:p>`));inl.push(runsT(t,rPr))}
     for(const f of a.files){if(f.kind==='img'){const r=await imgRun(f);if(r){blocks.push(`<w:p>${pPr}${r}</w:p>`);inl.push(r)}}
-      else{const rows=rowsCache[f.id]||(rowsCache[f.id]=(await getJ('f:'+f.id))||[]);blocks.push(`<w:p>${pPr}<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${xe(f.name)}</w:t></w:r></w:p>`+tbl(rows));inl.push(runsT(rows.slice(0,200).map(r=>r.join('; ')).join('\n'),rPr))}}
+      else{const rows=rowsCache[f.id]||(rowsCache[f.id]=(await getJ('f:'+f.id))||[]);blocks.push(`<w:p>${pPr}<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${xe(f.pk?f.name.replace(/\.csv$/,''):f.name)}</w:t></w:r></w:p>`+tbl(rows));inl.push(runsT(rows.slice(0,200).map(r=>r.join('; ')).join('\n'),rPr))}}
     return{blocks:blocks.join(''),inline:inl.join(`<w:r>${rPr}<w:br/></w:r>`),simple:a.files.length===0&&!t.includes('\n')}}
   const phName=m=>(m[1]||m[2]||m[3]).trim();
   const wrapI=(n,x)=>`<w:sdt><w:sdtPr><w:alias w:val="${xe(n)}"/><w:tag w:val="fa:ph:${xe(n)}"/></w:sdtPr><w:sdtContent>${x||'<w:r/>'}</w:sdtContent></w:sdt>`;
@@ -1087,7 +1087,7 @@ async function plan(){
   for(const [i,p] of S.points.entries())for(const f of (S.ans[p.id]?.files||[])){const dir=p.type==='mess'?D.mess:D.pic;
     if(f.kind==='img'){const b=await getB('f:'+f.id);if(b)files.push({dir,name:uniq(dir,pad(i+1)+' '+f.name.replace(/\.[^.]+$/,'')+'.jpg'),data:b})}
     else{const o=await getB('o:'+f.id);if(o)files.push({dir:D.mess,name:uniq(D.mess,f.name),data:o});else{const rows=await getJ('f:'+f.id);if(rows)files.push({dir:D.mess,name:uniq(D.mess,f.name.replace(/\.[^.]+$/,'')+'.csv'),data:csvOf(rows)})}}}
-  if(S.pk&&S.pk.datei){const b=await getB('pkx:'+S.did);if(b)files.push({dir:D.mess,name:uniq(D.mess,S.pk.datei),data:b})}
+  for(const[i,n]of((S.pk||{}).dateien||[]).entries()){const b=await getB('pkx:'+S.did+':'+i);if(b)files.push({dir:D.mess,name:uniq(D.mess,n),data:b})}
   const dl=S.job.kind==='bereit'?[]:[D.pic,D.mess];
   if(S.job.kind==='ibn'){dl.push(D.fa,D.ec);for(const [key,dir] of [['fa',D.fa],['ec',D.ec]])for(const f of S.extra[key]){const b=await getB('x:'+f.id);if(b)files.push({dir,name:uniq(dir,f.name),data:b})}}
   if(ZT)for(const f of await ZT.files()){const dir=D.zeit;if(!dl.includes(dir))dl.push(dir);files.push({dir,name:f.name,data:f.data})}
@@ -1154,7 +1154,7 @@ async function newDoc({kind,lang,eid,name,bytes}){closeSheet();stopRec();await s
   await queue(()=>putJ('meta',snapS()));saveW();saveMeta()}
 async function delDoc(id){const t=trip(),cur0=id===S.did,m=cur0?S:await loadDocState(id);await dropFiles({files:Object.values(m.ans||{}).flatMap(a=>a.files||[])});for(const k of['fa','ec'])for(const f of (m.extra||{})[k]||[])queue(()=>kdel('x:'+f.id));
   t.docs=t.docs.filter(d=>d.id!==id);if(cur0){clearTimeout(mt);S=blankS();tplBytes=null;resetOut()}
-  if(cur0&&t.docs[0])await openDoc(t.docs[0].id);else if(cur0)await queue(()=>putJ('meta',snapS()));queue(()=>kdel('doc:'+id));queue(()=>kdel('dt:'+id));queue(()=>kdel('al:'+id));queue(()=>kdel('pk:'+id));queue(()=>kdel('pkx:'+id));saveW();renderAll()}
+  if(cur0&&t.docs[0])await openDoc(t.docs[0].id);else if(cur0)await queue(()=>putJ('meta',snapS()));queue(()=>kdel('doc:'+id));queue(()=>kdel('dt:'+id));queue(()=>kdel('al:'+id));queue(()=>kdel('pk:'+id));queue(()=>pkWeg(id));saveW();renderAll()}
 async function openTrip(id){setFocus(false);await storeCur();W_.act=id;add=null;const t=trip();if(t.docs[0]){S=blankS();await openDoc(t.docs[0].id)}else{S=blankS();tplBytes=null;resetOut();await queue(()=>putJ('meta',snapS()))}saveW();$('tripList').innerHTML='';renderAll();view('fill')}
 async function newTrip(still){if(trip()&&!trip().docs.length&&!Object.keys(trip().rk).length&&!slEins(trip()).length&&!(trip().box||[]).length){const t=trip();delete t.n;delete t.sl;add=null;saveW();view('fill');renderAll();return}const t=mkTrip();W_.list.unshift(t);await openTrip(t.id);if(!still)sayText('Hat der Einsatz eine Anlage oder mehrere?')}
 async function delTrip(){const t=trip();for(const d of [...t.docs].reverse())await delDoc(d.id);if(RK)for(const f of RK.fileIds(t))queue(()=>kdel('x:'+f));for(const f of t.box||[])queue(()=>kdel('x:'+f.id));W_.list=W_.list.filter(x=>x!==t);if(!W_.list.length)W_.list.push(mkTrip());await openTrip(W_.list[0].id)}
@@ -1245,7 +1245,7 @@ async function askOld(neu){const t=trip(),v=pre?pre.a:'nein';pre=null;if(!t)retu
   if(v==='alles'){const ids=new Set(old.map(e=>e.id));for(const x of tr){if(x.docs.some(d=>d.eid&&!ids.has(d.eid)&&ZT.ein(d.eid)))continue;await dropTrip(x)}}
   W_.act=act;saveW();renderAll();$('zMsg').textContent=(one?'Alter Arbeitsnachweis':'Alte Arbeitsnachweise')+' gelöscht'+(v==='alles'?', Berichte und Reisekosten dazu auch':'')+'.'}
 // Auftrag löschen, der gerade nicht geöffnet ist
-async function dropTrip(t){for(const d of t.docs){const m=await loadDocState(d.id);await dropFiles({files:Object.values(m.ans||{}).flatMap(a=>a.files||[])});for(const k of['fa','ec'])for(const f of (m.extra||{})[k]||[])queue(()=>kdel('x:'+f.id));queue(()=>kdel('doc:'+d.id));queue(()=>kdel('dt:'+d.id));queue(()=>kdel('al:'+d.id));queue(()=>kdel('pk:'+d.id));queue(()=>kdel('pkx:'+d.id))}
+async function dropTrip(t){for(const d of t.docs){const m=await loadDocState(d.id);await dropFiles({files:Object.values(m.ans||{}).flatMap(a=>a.files||[])});for(const k of['fa','ec'])for(const f of (m.extra||{})[k]||[])queue(()=>kdel('x:'+f.id));queue(()=>kdel('doc:'+d.id));queue(()=>kdel('dt:'+d.id));queue(()=>kdel('al:'+d.id));queue(()=>kdel('pk:'+d.id));queue(()=>pkWeg(d.id))}
   for(const f of t.box||[])queue(()=>kdel('x:'+f.id));  if(RK)for(const f of RK.fileIds(t))queue(()=>kdel('x:'+f));W_.list=W_.list.filter(x=>x!==t)}
 // Was fehlt noch, bevor der Auftragsordner gespeichert wird? [Text, Ziel, Dokument]
 function missing(){const t=trip(),L=[],many=t.docs.length>1;
@@ -1454,15 +1454,22 @@ const pkRaus=p=>{const t=S.pk&&S.pk.txt;if(!t||!p)return true;const a=A(p.id),i=
 function pkText(neu,zwang){const p=pkZiel(),k=S.pk=S.pk||{};if(!p||!neu)return'Im Dokument gibt es kein Feld für Bemerkungen. Den Text kannst du oben kopieren.';if(p.lay==='g')return'„'+p.label+'“ ist eine Tabelle. Bitte den Text von Hand einfügen.';
   const a=A(p.id);if(k.txt===neu&&(a.text||'').includes(neu))return'Der Text steht unter „'+p.label+'“.';
   if(k.txt&&!pkRaus(p)&&!zwang)return null;a.text=[(a.text||'').trim(),neu].filter(Boolean).join('\n');k.txt=neu;k.pid=p.id;saveMeta();renderAll();return'Der Text steht unter „'+p.label+'“.'}
+const pkHash=s=>{let a=5381,b=52711;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=(a*33^c)|0;b=(b*31^c)|0}return(a>>>0).toString(36)+(b>>>0).toString(36)};
+const pkMess=()=>S.points.find(p=>p.type==='mess'&&!isDel(p))||null;
+const pkWeg=async id=>{for(const k of (await kkeys()).filter(k=>String(k).startsWith('pkx:'+id)))await kdel(k)};
+// Tabellen und Diagramme direkt unter Messwerte, Excel und Kunden-PDF in den Ordner Messwerte. Frühere eigene Einträge werden ersetzt, andere Dateien bleiben.
+async function pkLegen(did,P){const p=pkMess();if(p){const a=A(p.id);for(const f of a.files.filter(f=>f.pk)){queue(()=>kdel('f:'+f.id));if(urls[f.id]){URL.revokeObjectURL(urls[f.id]);delete urls[f.id]}}a.files=a.files.filter(f=>!f.pk);const neu=[];
+    for(const t of P.tabs){const id=uid();await queue(()=>putJ('f:'+id,t.rows));neu.push({id,kind:'data',name:safeName(t.name)+'.csv',nrows:t.rows.length,preview:t.rows.slice(0,3),pk:1,o:t.o})}for(const b of P.bilder){const id=uid();await queue(()=>putB('f:'+id,b.bytes));neu.push({id,kind:'img',name:safeName(b.name)+'.jpg',w:b.w,h:b.h,pk:1,o:b.o})}neu.sort((x,y)=>x.o-y.o);a.files.push(...neu)}
+  await queue(()=>pkWeg(did));const D=[];for(const[i,d]of P.dateien.entries()){const b=new Uint8Array(await d.data.arrayBuffer());await queue(()=>putB('pkx:'+did+':'+i,b));D.push(safeName(d.name))}S.pk.dateien=D}
 async function openPk(){const did=S.did,x=S.eid&&ZT.ein(S.eid)?ZT.src(ZT.ein(S.eid)):{};let last=null,app=null,tt;const st=await getJ('pk:'+did).catch(()=>null),sets=await getJ('pks').catch(()=>null)||{},verl=await getJ('pkv').catch(()=>null)||{},da=()=>S.did===did&&!!KEY&&!!$('pkHost');
   full('Genauigkeit','<div id="pkM" class="msg" role="status"></div><div id="pkZ"></div><div id="pkHost"></div>',[]);if(S.did!==did)return;
   const ziel=()=>{const L=pkZiele(),p=pkZiel();$('pkZ').innerHTML=last&&L.length>1?`<label for="pkS">Text steht unter</label><select id="pkS" style="margin-bottom:10px">${L.map(q=>`<option value="${esc(q.id)}"${p===q?' selected':''}>${esc(q.label)}</option>`).join('')}</select>`:'';if($('pkS'))$('pkS').onchange=e=>{pkRaus(pkZiel());S.pk={...S.pk,pid:e.target.value,txt:''};schreib(true)}};
   const schreib=zwang=>{if(!da()||!last)return;const m=$('pkM'),r=pkText(last[S.lang==='en'?'en':'de'],zwang);if(r===null){m.innerHTML='Du hast den Text im Bericht geändert, deshalb bleibt er so. <button class="sm" id="pkN">Neuen Text dazuschreiben</button>';$('pkN').onclick=()=>schreib(true)}else m.textContent=r;ziel()};
-  app=IMSPruef.mount($('pkHost'),{S:st,sets,verl},{lang:S.lang==='en'?'en':'de',kopf:{auftrag:x.auftrag,kunde:x.firma,stelle:x.anlage,wer:mich().name},download,
+  app=IMSPruef.mount($('pkHost'),{S:st,sets,verl},{lang:S.lang==='en'?'en':'de',kopf:{auftrag:x.auftrag,kunde:x.firma,anlage:x.anlage,wer:mich().name},download,
     save:(s,z,v)=>{if(!KEY)return;const a=JSON.stringify(s),b=JSON.stringify(z);queue(()=>putB('pk:'+did,te.encode(a)));queue(()=>putB('pks',te.encode(b)));const c=JSON.stringify(v);queue(()=>putB('pkv',te.encode(c)))},
     tplSave:async(n,b)=>{await queue(()=>putJ('pktn',n));await queue(()=>putB('pkt',new Uint8Array(b)))},tplLoad:async()=>{const n=await getJ('pktn'),b=n&&await getB('pkt');return b?{name:n,buf:b.buffer}:null},
-    fertig:o=>{last=o;clearTimeout(tt);tt=setTimeout(async()=>{if(!da())return;const T=o.mok==null?'':'Mittendicke '+(o.mok?'in der Toleranz':'außerhalb der Toleranz')+', ';S.pk={...S.pk,kurz:'Genauigkeit: '+T+(o.out?o.out+' von '+o.n+' Kanälen außerhalb.':'alle '+o.n+' Kanäle in der Toleranz.')};schreib();
-      try{const t=await app.tabelle(),b=new Uint8Array(await t.data.arrayBuffer());if(!da())return;await queue(()=>putB('pkx:'+did,b));S.pk.datei=safeName(t.name.replace(/\.xlsx$/,''))+'.xlsx';saveMeta();renderAltC()}catch(e){$('pkM')&&($('pkM').textContent='Die Tabelle konnte nicht erstellt werden: '+e.message)}},600)}})}
+    fertig:o=>{last=o;clearTimeout(tt);tt=setTimeout(async()=>{if(!da())return;const z=a=>(a.n?a.n+': ':'')+(a.mok==null?'':'Mittendicke '+(a.mok?'in der Toleranz':'außerhalb')+', ')+(a.out?a.out+' von '+a.k+' Kanälen außerhalb':'alle '+a.k+' Kanäle in der Toleranz');S.pk={...S.pk,kurz:'Genauigkeit. '+o.A.map(z).join('. ')+'.'};schreib();
+      const sig=S.lang+o.sig,h=pkHash(sig);if(S.pk.sig===h){renderAltC();return}try{const P=await app.paket(S.lang==='en'?'en':'de');if(!da())return;await pkLegen(did,P);S.pk.sig=h;saveMeta();renderAll();$('pkM').append(pkMess()?' Tabellen und Diagramme stehen unter „'+pkMess().label+'“.':' Dieses Dokument hat kein Feld für Messwerte. Excel und Kunden-PDF liegen im Ordner Messwerte.')}catch(e){$('pkM')&&($('pkM').textContent='Die Tabellen und Diagramme konnten nicht erstellt werden: '+e.message)}},600)}})}
 async function openAlt(msg){const o=await altLoad();if(!o.grp.length&&!o.mess.length){const h=await altHist();if(h){o.name='Dein letzter Einsatz';o.d=h.d;o.grp=h.grp.map(g=>({...g,p:g.p.map(x=>({...x,an:SELG.test(g.art)}))}));o.mess=h.mess||[];altSave()}}
   full('Letztes Mal und heute','',[['Kurzbericht nur für mich','pri',altPdf]]);drawAlt(msg);const F=$('fuIn');
   F.onclick=async e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;if(D.st){const[g,i,v]=D.st.split(','),x=o.grp[g].p[i];x.st=x.st===v?'':v;altSave();drawAlt()}else if(D.ueb)altUeb();else if(D.neu){o.grp=[];o.mess=[];o.name='';o.d='';o.ueb=0;o.sel={};altSave();drawAlt()}};
