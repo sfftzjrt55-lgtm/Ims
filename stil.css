@@ -8,7 +8,7 @@
 @font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(schrift/barlow-600.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(schrift/barlow-ext-700.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
 @font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(schrift/barlow-700.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-:root{--night:#00406f;--night2:#0a5288;--pulse:#8fd0ff;--go:#f39200;--go-ink:#1c0f00;--bg:light-dark(#eef2f6,#07121c);--ink:light-dark(#0c2233,#e8f0f7);--card:light-dark(#fff,#0f1f2e);--card2:light-dark(#f2f6fa,#182c3f);--line:light-dark(#dbe4ec,#25405a);--mut:light-dark(#536a7d,#9ab2c6);--acc:light-dark(#00599a,#7cc0f5);--acc-s:light-dark(#e2effa,#143653);--ok:light-dark(#137a50,#4bd3a0);--r:16px;--blau:#0a5a99;--warn:light-dark(#a35400,#ffb866);--k-see:light-dark(#e7eef4,#0a1826);--k-land:light-dark(#f7f9fb,#1a2f43);--k-war:light-dark(#6fa8d6,#2b6aa0);--k-rand:light-dark(#a9bccc,#3a5570);--k-txt:light-dark(#2b4357,#c6d6e4);--k-pin:light-dark(#d9480f,#ff9d5c)}
+:root{--night:#00406f;--night2:#0a5288;--pulse:#8fd0ff;--go:#f39200;--go-ink:#1c0f00;--bg:light-dark(#eef2f6,#07121c);--ink:light-dark(#0c2233,#e8f0f7);--card:light-dark(#fff,#0f1f2e);--card2:light-dark(#f2f6fa,#182c3f);--line:light-dark(#dbe4ec,#25405a);--mut:light-dark(#536a7d,#9ab2c6);--acc:light-dark(#00599a,#7cc0f5);--acc-s:light-dark(#e2effa,#143653);--ok:light-dark(#137a50,#4bd3a0);--r:16px;--blau:#0a5a99;--warn:light-dark(#a35400,#ffb866);--k-see:light-dark(#e7eef4,#0a1826);--k-land:light-dark(#f7f9fb,#1a2f43);--k-war:light-dark(#8dbce2,#2b6aa0);--k-rand:light-dark(#a9bccc,#3a5570);--k-txt:light-dark(#2b4357,#c6d6e4);--k-pin:light-dark(#d9480f,#ff9d5c)}
 body,button,input,select,textarea{font-family:Barlow,"Segoe UI",system-ui,sans-serif}
 .paper{font-family:Calibri,Carlito,Arial,sans-serif}
 body{font-size:16px;font-variant-numeric:tabular-nums}
@@ -120,3 +120,5 @@ body.schreib[data-view=fill] #secStep{display:flex;flex-direction:column;min-hei
 .akz{max-width:38vw}
 .ask2.miss span:first-child{display:flex;gap:8px;align-items:baseline}.ask2.miss span:first-child::before{flex:none;margin:0;background:#f39200}
 @media not all and (min-width:1150px) and (min-height:560px) and (hover:hover) and (pointer:fine){.gr:first-child .gruppe{color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.7)}}
+html.gross #secStep .nav{bottom:calc(61px + env(safe-area-inset-bottom))}.ttl h2{hyphens:auto}
+#rkBox>*+*{margin-top:12px}#rkBel:empty{display:none}.tmx{flex:none}.tmx button{flex:none}
