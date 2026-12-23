@@ -101,3 +101,11 @@
 /* Wieder vor Ort */
 .vo+.vo{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.vo p{margin:3px 0 9px}.vo>.mut{margin:0;font-size:14px}.vo>b{font-size:18px}.vo.bald>.mut{color:light-dark(#8a4b00,#ffc77a);font-weight:700}.vo .row{flex-wrap:wrap}.vo .row>*{flex:0 1 auto}
 .pfi{margin:10px 0 2px;padding:12px 14px;border-radius:12px;background:var(--card2);display:grid;gap:5px}.pfi.ok{background:light-dark(#e1f3ea,#123527)}.pfi .row{flex-wrap:wrap;margin-top:4px}.pfi .row>*{flex:0 1 auto;min-height:40px}.pfi small{display:block;font-weight:400;color:var(--mut);font-size:12.5px}.pfi button:has(small){flex-direction:column;align-items:flex-start;gap:0;text-align:left;padding:7px 12px}.pfk{margin-top:0}
+
+/* Abgleich */
+.syS{display:flex;gap:12px;align-items:flex-start;margin:0 0 12px}.syS i{flex:none;width:12px;height:12px;border-radius:50%;margin-top:6px;background:var(--mut)}.syS b,.syS small{display:block}.syS small{color:var(--mut);margin-top:2px}
+.syS.sy-ok i{background:var(--ok)}.syS.sy-lauf i{background:var(--acc)}.syS.sy-frage i{background:#f39200}.syS.sy-fehler i{background:var(--bad)}
+#syB{position:relative}#syB.sy-lauf svg{animation:syd 1.4s linear infinite}#syB.sy-frage::after,#syB.sy-fehler::after,#syB.sy-offline::after,#syB.sy-ok::after{content:"";position:absolute;right:2px;top:2px;width:10px;height:10px;border-radius:50%;background:#2fbf87;border:2px solid var(--night)}#syB.sy-frage::after{background:#f39200}#syB.sy-fehler::after{background:#e5533c}#syB.sy-offline::after{background:#9aa9b1}
+@keyframes syd{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){#syB.sy-lauf svg{animation:none}}
+.syK{margin:12px 0}.syK h3{margin:2px 0 10px;font-size:16px}.syK>div{display:grid;grid-template-columns:1fr 1fr;gap:10px}.syK button{white-space:pre-line}.syK>div button{display:block;text-align:left;padding:12px;min-height:72px;font-weight:400;overflow-wrap:anywhere}.syK>div small{display:block;color:var(--mut);margin-bottom:4px}.syK>button{margin-top:10px}.syK button[aria-pressed=true]{border-color:var(--acc);background:var(--acc-s);box-shadow:inset 0 0 0 1px var(--acc)}
+@media (max-width:480px){.syK>div{grid-template-columns:1fr}}.syO{padding-left:20px;line-height:1.6}

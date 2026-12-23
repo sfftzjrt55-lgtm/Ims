@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'none'; connect-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'none'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; font-src 'self'; manifest-src 'self'; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>IMS IBN &amp; Bericht</title>
 <meta name="description" content="Offline-App zum Ausfüllen von IBN- und Serviceberichten">
@@ -380,6 +380,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
   <div class="t"><b id="hT">IMS IBN &amp; Bericht</b><span class="mut" id="tplLine">Noch kein Bericht geladen</span></div>
   <button id="hStat" hidden><i></i><span></span></button>
   <button id="bSuch" class="lapb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5"/></svg>Suchen<kbd>Strg K</kbd></button><label id="bCam" class="iconbtn" aria-label="Foto oder Beleg aufnehmen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg><input type="file" id="camIn" accept="image/*,application/pdf" multiple></label>
+  <button id="syB" class="iconbtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4L20 15M20 20v-5h-5"/></svg></button>
   <button id="bLock" class="iconbtn" aria-label="Sperren"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
 </div></header>
 
@@ -638,6 +639,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
   <div class="row"><button class="pri" id="bakS">Sicherung speichern</button><label class="drop" style="flex:1 1 140px;padding:8px">Sicherung laden<input type="file" id="bakF"></label></div>
   <div class="msg" id="bakM" role="status"></div>
 </details>
+<details class="card fold" id="secSy"><summary>Handy und Laptop abgleichen</summary><div id="syBox"></div></details>
 <details class="card fold" id="secSp"><summary>Sprache und Diktieren</summary>
   <label class="chk"><input type="checkbox" id="sSpeak"><span>Frage bei jedem Punkt vorlesen<span class="mut">Läuft auf dem Gerät.</span></span></label>
   <label class="chk"><input type="checkbox" id="sNorm"><span>Zahlen und Satzzeichen umwandeln<span class="mut">Aus „zwei Punkt fünf“ wird 2.5, aus „Komma“ ein Komma.</span></span></label>
@@ -655,7 +657,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 </details>
 <details class="card fold" id="secSec"><summary>Sicherheit</summary>
   <label class="chk" id="fidW" hidden><input type="checkbox" id="sFid"><span>Mit Face ID oder Fingerabdruck entsperren<span class="mut">Dein Passwort gilt weiter und wird bei Bedarf gebraucht. Der Schlüssel liegt im Passwortspeicher deines Handys und kann mit deinem Apple- oder Google-Konto abgeglichen werden. Die App-Daten bleiben auf dem Gerät.</span></span></label>
-  <p class="mut">Alles – Formular, Antworten, Bilder, Messwerte, Einsatzdaten und Arbeitszeiten – liegt nur auf diesem Gerät, verschlüsselt mit deinem Passwort (AES-256). Internet nur zum einmaligen Laden des Sprachmodells, und nur von der eigenen Adresse. Bilder werden ohne Ortsdaten (GPS) gespeichert. Nach 15 Minuten ohne Eingabe sperrt sich die App.</p>
+  <p class="mut">Alles – Formular, Antworten, Bilder, Messwerte, Einsatzdaten und Arbeitszeiten – liegt nur auf diesem Gerät, verschlüsselt mit deinem Passwort (AES-256). Internet nur zum einmaligen Laden des Sprachmodells von der eigenen Adresse und, falls du ihn einschaltest, für den verschlüsselten Abgleich über Dropbox. Bilder werden ohne Ortsdaten (GPS) gespeichert. Nach 15 Minuten ohne Eingabe sperrt sich die App.</p>
   <div class="row"><button id="bPw" class="sm">Passwort ändern</button><button id="bWipe" class="sm">Alles löschen</button></div>
   <div id="pwBox"></div>
   <div class="mut" id="secMsg" role="status" style="margin-top:8px"></div>
@@ -683,12 +685,13 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <script src="jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG"></script>
 <script src="pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"></script>
 <script src="whisper.js" integrity="sha384-oGwYoktw+Jx/++8TYSCw8tddPFXFssy6KGuc58Y06DWuHX3BsQqS9BwL1U2V9oFS"></script>
-<script src="zeit.js" integrity="sha384-xXSqIxyw+eEIXzoF0D2gTYOCLc2pvbKhv3kG4ekFS0R/B64ajkAodY6zasKn3pmO"></script>
+<script src="zeit.js" integrity="sha384-bJ2hX7Z2hIahtOIl2lia0o8kPp4ang5dri3UN8dJXFWgZdnP3zkSSN/tjPdsS8VV"></script>
 <script src="reise.js" integrity="sha384-G5dGSZ4NhQdxaUlP+1dj68OirQIG/8g0EqEStvjVLMGndAgu12Pq/RdcXcU5hmVl"></script>
 <script src="korrektur.js" integrity="sha384-eEqPVJwUV6/vjcnPfQzsTbEBNQMKOQFTLUIhHwuFb1uYh7rSb0iKi3eKzBCOEQAM"></script>
 <script src="karte.js" integrity="sha384-+QWTrvENXYx2VFGTPVjAYQdIZMoW15RGIQba6XuM8bc7bp/9q2gEuoXNsi1cohP9"></script>
 <script src="plan.js" integrity="sha384-1tYmjrFneQ+bhquVyD5n9GuuYLxzYN0WzRvTE9p6Sg/91bjSgyimrBE0chY09RQK"></script>
 <script src="analyse.js" integrity="sha384-lHkCsdIWgoyIXrVc9MAY4MZgTiZoyHZDvTkVjWxbokmHJV1+LXPps90lYRdGn8V5"></script>
-<script src="app.js" integrity="sha384-9a8uxs3reH1w75imP0n153gs0R7aul8LB3lqiIBxE63hXaRym/NOxqGYmTwfQTi9"></script>
+<script src="sync.js" integrity="sha384-m7m/CCjYEHW3hFgHE6HL7sEk8eYKXuZmZmMtLse5kJ6na2PYIG47aRV7AcANAx0c"></script>
+<script src="app.js" integrity="sha384-SOrpY51HkXNDTPsZwTCSLnkwN0+v0dIEB4031INKWf2ClSMF9PiMgUzohN4N9Jtr"></script>
 </body>
 </html>

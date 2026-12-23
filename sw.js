@@ -1,8 +1,8 @@
 /* IMS IBN & Bericht – Offline-Speicher der App-Dateien (keine Nutzerdaten). Das Sprachmodell liegt nicht hier, sondern verschlüsselt in der App (whisper.js). */
-const CACHE = 'ims-ibn-2.9.0-9bb1677463';
+const CACHE = 'ims-ibn-2.10.0-f2bc7b2a1d';
 // Hintergrundbilder lädt nur das Laptop-Design; danach sind sie dort auch offline da
 const BILDER = 'ims-bilder-1';
-const ASSETS = ['./', 'index.html', 'laptop.css', 'plan.css', 'plan.js', 'app.js', 'zeit.js', 'reise.js', 'korrektur.js', 'analyse.js', 'karte.js', 'karte/welt.json', 'karte/orte.txt', 'pdfjs/pdf.min.js', 'pdfjs/pdf.worker.min.js', 'korrektur/de.txt', 'korrektur/en.txt', 'whisper.js', 'jszip.min.js', 'pdf-lib.min.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
+const ASSETS = ['./', 'index.html', 'laptop.css', 'plan.css', 'plan.js', 'app.js', 'zeit.js', 'reise.js', 'korrektur.js', 'analyse.js', 'sync.js', 'karte.js', 'karte/welt.json', 'karte/orte.txt', 'pdfjs/pdf.min.js', 'pdfjs/pdf.worker.min.js', 'korrektur/de.txt', 'korrektur/en.txt', 'whisper.js', 'jszip.min.js', 'pdf-lib.min.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(a => new Request(a, {cache: 'reload'}))))));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== BILDER).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('message', e => { if (e.data === 'skip') self.skipWaiting(); });
