@@ -356,7 +356,9 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 .ask2.miss span:first-child::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#f5a623;margin-right:8px}
 .rsum{display:flex;justify-content:space-between;font-weight:700;font-size:16px;padding:10px 0;border-top:1px solid var(--line)}
 @media (max-width:380px){.tabbar button{font-size:10px}}
+#lapH,#side{display:none}
 </style>
+<link rel="stylesheet" href="laptop.css" media="(min-width:1150px) and (min-height:560px) and (hover:hover) and (pointer:fine)">
 </head>
 <body class="locked" data-view="fill">
 <div id="lock"><form id="lockForm" autocomplete="off">
@@ -379,6 +381,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 </div></header>
 
 <div class="app">
+<div id="lapH"><h1></h1><p></p></div>
 <div class="view" data-view="fill">
 <section class="card" id="meCard" hidden><h2>Zuerst deine Angaben</h2><p class="mut">Trag einmal deinen Namen ein. Die App stempelt damit Sicherheitscheck und Arbeitsnachweis.</p><button class="pri" id="meGo" style="width:100%">Name eintragen</button></section>
 <section class="card" id="heuteCard" hidden></section>
@@ -489,7 +492,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
   <div id="outSum"></div>
   <label class="okbox"><input type="checkbox" id="okChk"><span id="okTxt">Ich habe alle Punkte geprüft und gebe das Formular frei.</span></label>
   </div>
-  <div class="stp" id="st2"><h2><i>2</i>Speichern</h2><p class="mut sph">Zuerst oben den Haken setzen.</p>
+  <div class="stp" id="st2"><h2><i>2</i>Speichern</h2><p class="mut sph">Zuerst <span class="lapx">oben </span>den Haken setzen.</p>
   <div class="row"><button class="pri" id="bMake" disabled>Gesamtes Projekt speichern</button></div>
   <div id="teilW" hidden><button id="bTeil" style="width:100%;margin-top:8px"></button><p class="mut" style="margin-top:6px">Gespeichert wird nur, was du freigegeben hast. Das gesamte Projekt geht, sobald alle Anlagen freigegeben sind.</p></div>
   <div class="row" style="margin-top:8px"><button id="bDoc" class="ghost sm" disabled>Nur Word-Datei</button></div>
@@ -625,6 +628,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 </div>
 </div>
 
+<aside id="side" aria-label="Aufträge"></aside>
 <nav class="tabbar" aria-label="Bereiche">
   <button data-v="fill" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Heute</button>
   <button data-v="time"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/></svg>Zeiten<i id="zDot" hidden aria-label="Sicherheitscheck offen"></i></button>
@@ -645,6 +649,6 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <script src="korrektur.js" integrity="sha384-eEqPVJwUV6/vjcnPfQzsTbEBNQMKOQFTLUIhHwuFb1uYh7rSb0iKi3eKzBCOEQAM"></script>
 <script src="karte.js" integrity="sha384-+QWTrvENXYx2VFGTPVjAYQdIZMoW15RGIQba6XuM8bc7bp/9q2gEuoXNsi1cohP9"></script>
 <script src="analyse.js" integrity="sha384-lHkCsdIWgoyIXrVc9MAY4MZgTiZoyHZDvTkVjWxbokmHJV1+LXPps90lYRdGn8V5"></script>
-<script src="app.js" integrity="sha384-MNvmCfnLai15oEARb1Nl3wAIGki4gkKLADLXZgH3CBWdLuvaU6dNlFxg80vMnV85"></script>
+<script src="app.js" integrity="sha384-xVqh/AswPxDr+99Te3r9oZF8UvkHq4+YJcXXJHlLt/SlpbTQwt7tvUaEvqXOgQ+n"></script>
 </body>
 </html>

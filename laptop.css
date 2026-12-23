@@ -1,0 +1,119 @@
+/* Laptop-Design: nur für breite Bildschirme mit Maus. Handy und Tablet laden diese Regeln nicht. */
+:root{--seite:236px;--tab:0px;--luft:26px}
+body{background:#0a151b;min-height:100dvh}
+body::before{content:"";position:fixed;inset:0;z-index:-2;background:#0a151b url(bilder/giessen.jpg) 50% 40%/cover no-repeat}
+body[data-view=time]::before,body[data-view=out]::before{background-image:url(bilder/walzen.jpg)}
+body[data-view=rk]::before,body[data-view=set]::before{background-image:url(bilder/strang.jpg)}
+body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(6,15,21,.82) 0,rgba(6,15,21,.2) 40%,rgba(6,15,21,0) 70%,rgba(6,15,21,.12)),linear-gradient(0deg,rgba(6,15,21,.4),rgba(6,15,21,0) 45%)}
+body.schreib[data-view=fill]::after,body[data-view=akte]::after{background:rgba(6,15,21,.5)}
+/* Sperrbildschirm */
+#lock{background:none;justify-content:flex-start;padding:0 0 0 9vw}
+#lock form{box-shadow:0 24px 70px rgba(0,0,0,.5);padding:28px}
+/* Menü links */
+.tabbar{top:0;right:auto;bottom:0;width:var(--seite);flex-direction:column;justify-content:flex-start;gap:4px;padding:88px 14px 14px;background:rgba(7,20,28,.86);backdrop-filter:blur(14px);border:0;border-right:1px solid rgba(255,255,255,.09)}
+.tabbar::before{content:"IMS IBN & Bericht";position:absolute;left:66px;top:29px;color:#fff;font-weight:700;font-size:15.5px;white-space:nowrap}
+.tabbar::after{content:"";position:absolute;left:22px;top:22px;width:34px;height:34px;border-radius:9px;background:url(icon-180.png) center/cover}
+.tabbar button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;min-height:44px;padding:0 14px;font-size:15px;color:#b9ccd4;border-radius:10px}
+.tabbar button:hover{background:rgba(255,255,255,.07);color:#fff}
+.tabbar button[aria-current=page]{background:rgba(255,194,26,.14);color:#ffc21a}
+.tabbar #zDot{position:static;margin-left:auto}
+#side{display:block;position:fixed;z-index:16;left:0;top:358px;bottom:0;width:var(--seite);padding:0 14px 16px;overflow:auto;color:#b9ccd4;scrollbar-width:thin;scrollbar-color:#33505c transparent}
+#side:empty,body.locked #side{display:none}
+#side h3{font-size:12.5px;font-weight:600;color:#86a1ac;margin:0 0 6px 14px}
+#side button{display:block;width:100%;min-height:0;text-align:left;border:0;background:transparent;color:#dbe7ec;border-radius:10px;padding:8px 14px;font-size:13.5px;font-weight:600;line-height:1.35;white-space:normal}
+#side button:hover{background:rgba(255,255,255,.07)}
+#side button[aria-current=true]{background:rgba(255,255,255,.1)}
+#side small{display:block;color:#93acb6;font-weight:400;font-size:12.5px}
+/* Kopf und Seitentitel */
+.appbar{position:fixed;top:14px;right:var(--luft);left:auto;background:none;border:0;padding:0;z-index:17}
+.appbar .t{display:none}
+.appbar button,.appbar label.iconbtn{background:rgba(9,26,35,.78);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14)}
+.appbar button:hover,.appbar label.iconbtn:hover{background:#17475c}
+#lapH{display:block;color:#fff;padding:30px 0 20px;text-shadow:0 1px 14px rgba(0,0,0,.55)}
+#lapH h1{font-size:31px;line-height:1.15;margin:0;letter-spacing:-.01em}
+#lapH p{margin:6px 0 0;font-size:15.5px;color:#dce8ed}
+body[data-view=fill]:not(.schreib) #lapH{padding:clamp(48px,15vh,150px) 0 28px}
+body[data-view=fill]:not(.schreib) #lapH h1{font-size:40px}
+body.schreib[data-view=fill] #lapH,body[data-view=akte] #lapH{padding:16px 0 14px}
+body.schreib[data-view=fill] #lapH h1,body[data-view=akte] #lapH h1{font-size:21px}
+body.schreib[data-view=fill] #lapH p,body[data-view=akte] #lapH p{margin:2px 0 0;font-size:14px}
+/* Fläche */
+.app{max-width:1500px;margin:0 0 0 var(--seite);padding:0 var(--luft) 34px}
+.app .view:not([data-view=fill]):not([data-view=doc]):not([data-view=list]):not([data-view=akte]),body:not(.schreib) .app .view[data-view=fill]{max-width:none;margin:0}
+.card,.panel{box-shadow:0 10px 34px rgba(0,0,0,.28);padding:18px}
+button,.drop{min-height:40px}
+button:not(:disabled):hover{filter:brightness(.97)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #ffc21a;outline-offset:2px}
+/* Heute */
+body.has:not(.schreib) .view[data-view=fill]{columns:3 330px;column-gap:16px}
+.view[data-view=fill]>section{break-inside:avoid;margin:0 0 16px!important}
+body:not(.has) .view[data-view=fill]>section{max-width:680px}
+#heuteCard .hz{font-size:19px}
+/* Schreiben: Liste, Eingabe, Dokument */
+body.schreib[data-view=fill] .app{grid-template-columns:236px minmax(490px,1.2fr) minmax(0,1fr);gap:0 16px;grid-template-rows:auto 1fr;padding-bottom:16px}
+body.schreib[data-view=fill] #lapH{grid-column:1/-1}
+body.schreib[data-view=fill] .view[data-view=list],body.schreib[data-view=fill] .view[data-view=fill],body.schreib[data-view=fill] .view[data-view=doc]{display:block;position:static;height:calc(100dvh - 94px);max-height:none;overflow:auto;border-radius:var(--r);scrollbar-width:thin}
+body.schreib[data-view=fill] .view[data-view=list]{order:0;background:var(--card)}
+body.schreib[data-view=fill] .view[data-view=list] .card{box-shadow:none;padding:14px}
+body.schreib[data-view=fill] #lapH{order:-1}
+body.schreib[data-view=fill] .view[data-view=fill]{order:1}
+body.schreib[data-view=fill] .view[data-view=doc]{order:2;background:var(--card);padding:14px 16px;display:flex;flex-direction:column}
+body.schreib[data-view=fill] #secDoc{display:flex;flex-direction:column;min-height:0;flex:1}
+body.schreib[data-view=fill] #secDoc[hidden]{display:none}
+.paper{flex:1;max-height:none;font-size:13.5px;padding:26px 28px;border:1px solid var(--line)}
+#secStep{min-height:100%;margin:0!important;display:flex;flex-direction:column}
+#secStep .nav{margin:auto -18px -18px;padding:12px 18px 16px;bottom:0}
+#secStep label:has(#fCam){display:none}
+#toDoc{display:none}
+#plist button{min-height:38px}
+/* Checkliste als Tabelle */
+.mr:not(:has(.two)){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,60%);gap:4px 14px;align-items:center;padding:5px 0}
+.mr:not(:has(.two)) .ml{margin:0}
+.mr .nio{grid-column:1/-1}
+.mb{grid-template-columns:repeat(5,minmax(0,1fr))}
+.mb button{min-width:0;padding:4px 0;min-height:38px;font-size:11.5px;gap:3px;flex-direction:column}
+.mr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
+/* Zeiten */
+body[data-view=time] .view[data-view=time]{display:grid;grid-template-columns:minmax(380px,460px) minmax(0,1fr);gap:16px;align-items:start}
+.view[data-view=time]>section,.view[data-view=time]>#zEdit{grid-column:1;margin:0!important}
+.view[data-view=time]>section:has(#zSeg){grid-column:2;grid-row:1/span 6}
+#zEdit .card{margin:0}
+/* Reise und Mehr */
+body[data-view=rk] #rkBox{columns:2 400px;column-gap:16px}
+#rkBox>*{break-inside:avoid;margin:0 0 16px!important}
+body[data-view=set] .view[data-view=set]{columns:2 420px;column-gap:16px}
+.view[data-view=set]>*{break-inside:avoid;margin:0 0 14px!important}
+/* Abschluss */
+#secOut:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:0 28px;align-items:start}
+#secOut>*{grid-column:1/-1}
+#secOut>.stp:first-child{grid-column:1}#secOut>#st2{grid-column:2;border:0;margin:0;padding-top:0}
+#outDocs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;align-items:start}
+#outDocs .oc{margin:0}
+/* Karte, Fenster, Hinweise */
+#akMap{height:calc(100dvh - 250px)}
+#dlg{align-items:center}
+#dlgIn{padding:24px;box-shadow:0 24px 70px rgba(0,0,0,.5)}
+#full{inset:4vh max(4vw,calc(50vw - 480px));border-radius:18px;overflow:hidden;box-shadow:0 0 0 100vmax rgba(3,14,20,.62),0 24px 70px rgba(0,0,0,.6)}
+#saveBar,#updBar{left:calc(var(--seite) + var(--luft));right:auto;bottom:22px;width:min(560px,calc(100vw - var(--seite) - 60px))}
+.drop.auf,#secStep.auf{outline:3px dashed #ffc21a;outline-offset:-3px}
+html.gross .tabbar{zoom:1}html.gross #side{zoom:1}
+@media (max-height:680px){#side{top:330px}.tabbar{gap:0}}
+@media (max-width:1330px){.app{padding-left:18px}
+body.schreib[data-view=fill]{--seite:68px}
+body.schreib[data-view=fill] .tabbar{padding-left:11px;padding-right:11px}
+body.schreib[data-view=fill] .tabbar::before,body.schreib[data-view=fill] #side{display:none}
+body.schreib[data-view=fill] .tabbar::after{left:17px}
+body.schreib[data-view=fill] .tabbar button{font-size:0;gap:0;justify-content:center;padding:0;position:relative}
+body.schreib[data-view=fill] .tabbar #zDot{position:absolute;top:8px;right:8px}
+body.schreib[data-view=fill] .app{grid-template-columns:200px minmax(440px,1.2fr) minmax(0,1fr);gap:0 12px}}
+.appbar img,.lapx{display:none}
+.prog{margin:6px -18px 12px}
+#secList .grp{grid-template-columns:1fr 1fr}
+.row:has(>#bNew)>*{flex:none}#bNew{width:auto;min-width:200px;justify-self:start}
+#secStep>*{flex:none}
+#secStep .ttl{margin-top:2px;align-items:center}
+#secStep label:has(#fIn)::after{content:"oder hierher ziehen";font-weight:400;color:var(--mut)}
+#plist button{font-size:13.5px;hyphens:auto}
+#grpBar+p{display:none}
+body.schreib[data-view=fill] .app{max-width:none}
+@media (min-width:1600px){body.schreib[data-view=fill] .app{grid-template-columns:290px minmax(560px,1.1fr) minmax(0,1fr)}}
