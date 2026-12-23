@@ -254,4 +254,4 @@ body[data-view=mw] .view[data-view=mw]{display:grid;grid-template-columns:minmax
 body[data-view=out] #secOut{grid-area:1/1}body[data-view=out] #etCard{grid-area:2/1;margin:0!important}body[data-view=out] #outPrev{grid-area:1/2/4/3}body[data-view=out] .view[data-view=out]{grid-template-rows:auto auto 1fr}
 .gr.lst .gruppe{margin-bottom:10px}
 body[data-view=set]::before{background-image:linear-gradient(rgba(3,18,31,.3),rgba(3,18,31,.72) 70%),url(bilder/strang.jpg)}
-.mwz{grid-template-columns:repeat(3,auto);justify-content:start}.mwz .pri{grid-column:auto;font-size:16px;min-height:48px}.mwz button{padding:0 24px;min-height:48px}.mwz2{display:flex;flex-wrap:wrap}.mwz2 button{padding:0 20px}#side .hb .pri,#sideU .pri{font-size:16px;white-space:nowrap}
+.mwz{grid-template-columns:repeat(3,auto);justify-content:start}.mwz .pri{grid-column:auto;font-size:16px;min-height:48px}.mwz button{padding:0 24px;min-height:48px}.mwz2{display:flex;flex-wrap:wrap}.mwz2 button{padding:0 20px}#side .hb .pri,#sideU .pri{font-size:15px;white-space:nowrap;padding-left:8px;padding-right:8px;letter-spacing:-.01em}
