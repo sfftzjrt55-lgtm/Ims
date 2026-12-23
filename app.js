@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.11.0 */
+/* IMS IBN & Bericht 2.11.1 */
 {
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -834,7 +834,7 @@ async function buildDocx(opts={}){
   if(![...ct.documentElement.children].some(e=>e.localName==='Default'&&/^jpe?g$/i.test(e.getAttribute('Extension'))&&e.getAttribute('Extension').toLowerCase()==='jpg')){const d=ct.createElementNS(CTN,'Default');d.setAttribute('Extension','jpg');d.setAttribute('ContentType','image/jpeg');ct.documentElement.insertBefore(d,ct.documentElement.firstChild)}
   for(const o of [...ct.documentElement.children])if(o.getAttribute('PartName')==='/word/document.xml')o.setAttribute('ContentType','application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml');
   let nImg=0,docPr=7000;
-  const imgRun=async f=>{let b=null;if(!PV){b=await getB('f:'+f.id);if(!b)return''}nImg++;const nm='fa_bild'+nImg+'.jpg',rid='rIdFa'+nImg;if(PV)opts.imgMap[rid]=f;else z.file('word/media/'+nm,b);
+  const imgRun=async f=>{let b=f.bytes||null;if(!PV&&!b){b=await getB('f:'+f.id);if(!b)return''}nImg++;const nm='fa_bild'+nImg+'.jpg',rid='rIdFa'+nImg;if(PV)opts.imgMap[rid]=f;else z.file('word/media/'+nm,b);
     const r=rels.createElementNS(RN,'Relationship');r.setAttribute('Id',rid);r.setAttribute('Type','http://schemas.openxmlformats.org/officeDocument/2006/relationships/image');r.setAttribute('Target','media/'+nm);rels.documentElement.appendChild(r);
     let w=Math.round(f.w*EMU),h=Math.round(f.h*EMU);const mw=5400000,mh=6480000,s=Math.min(1,mw/w,mh/h);w=Math.round(w*s);h=Math.round(h*s);const id=++docPr;
     return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${w}" cy="${h}"/><wp:docPr id="${id}" name="Bild ${id}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="${nm}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${w}" cy="${h}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`};
@@ -843,7 +843,8 @@ async function buildDocx(opts={}){
     return `<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>${b}</w:tblBorders><w:tblLook w:val="04A0"/></w:tblPr><w:tblGrid>${('<w:gridCol w:w="'+cw+'"/>').repeat(nc)}</w:tblGrid>${cut.map((r,i)=>'<w:tr>'+Array.from({length:nc},(_,j)=>`<w:tc><w:tcPr><w:tcW w:w="${cw}" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr>${i===0?'<w:b/>':''}<w:sz w:val="18"/></w:rPr><w:t xml:space="preserve">${xe(r[j]??'')}</w:t></w:r></w:p></w:tc>`).join('')+'</w:tr>').join('')}</w:tbl>`+(rows.length>500?`<w:p><w:r><w:rPr><w:i/></w:rPr><w:t>… ${rows.length-500} weitere Zeilen in der Originaldatei</w:t></w:r></w:p>`:'')+'<w:p/>'};
   async function content(p,pPr,rPr){const a=S.ans[p.id];const blocks=[],inl=[];const t=a.text.replace(/\s+$/,'');
     if(t){t.split('\n').forEach(l=>blocks.push(`<w:p>${pPr}${runsT(l,rPr)}</w:p>`));inl.push(runsT(t,rPr))}
-    for(const f of a.files){if(f.kind==='img'){const r=await imgRun(f);if(r){blocks.push(`<w:p>${pPr}${r}</w:p>`);inl.push(r)}}
+    const kz=p.type==='mess'&&MW?await MW.fuerBericht(p.id).catch(()=>null):null;if(kz){const h=(x,b)=>`<w:p>${b?'<w:pPr><w:keepNext/><w:spacing w:before="160" w:after="60"/></w:pPr>':pPr}<w:r><w:rPr>${b?'<w:b/>':'<w:i/>'}</w:rPr><w:t xml:space="preserve">${xe(x)}</w:t></w:r></w:p>`;for(const q of kz){if(q.t0){blocks.push(h(q.t0));continue}if(q.rows){blocks.push(h(q.t,1));blocks.push(tbl(q.rows));inl.push(runsT(q.t+'\n'+q.rows.map(r=>r.join('; ')).join('\n'),rPr))}else{if(!q.bild.id){q.bild.id='mwd'+uid();urls[q.bild.id]=URL.createObjectURL(new Blob([q.bild.bytes],{type:'image/jpeg'}))}blocks.push(`<w:p>${await imgRun(q.bild)}</w:p>`)}}}
+    for(const f of a.files){if(kz&&f.kind==='data'&&!((S.mw||{}).f||{})[f.id]?.aus)continue;if(f.kind==='img'){const r=await imgRun(f);if(r){blocks.push(`<w:p>${pPr}${r}</w:p>`);inl.push(r)}}
       else{const rows=rowsCache[f.id]||(rowsCache[f.id]=(await getJ('f:'+f.id))||[]);blocks.push(`<w:p>${pPr}<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${xe(f.name)}</w:t></w:r></w:p>`+tbl(rows));inl.push(runsT(rows.slice(0,200).map(r=>r.join('; ')).join('\n'),rPr))}}
     return{blocks:blocks.join(''),inline:inl.join(`<w:r>${rPr}<w:br/></w:r>`),simple:a.files.length===0&&!t.includes('\n')}}
   const phName=m=>(m[1]||m[2]||m[3]).trim();
@@ -964,7 +965,7 @@ $('secJob').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if
 
 // ---------- PDF-Kopie der Word-Datei ----------
 const WIN=new Set([...'€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ']);
-const pdfSafe=s=>[...String(s)].map(c=>{const k=c.charCodeAt(0);if((k>=32&&k<127)||(k>=160&&k<=255)||WIN.has(c))return c;if(c==='☒'||c==='☑')return'[X]';if(c==='☐')return'[ ]';if(c==='\t')return'    ';
+const pdfSafe=s=>[...String(s).replace(/−/g,'-')].map(c=>{const k=c.charCodeAt(0);if((k>=32&&k<127)||(k>=160&&k<=255)||WIN.has(c))return c;if(c==='☒'||c==='☑')return'[X]';if(c==='☐')return'[ ]';if(c==='\t')return'    ';
   const b=c.normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(b.length===1&&b.charCodeAt(0)<256)return b;return({'ł':'l','Ł':'L','đ':'d','Đ':'D','ı':'i'})[c]||'?'}).join('');
 // opt.kunde: Kapitel, die in der Vorlage (unsichtbar) als „Nicht für den Kunden bestimmt“ markiert sind, weglassen
 async function docxToPdf(xml,z,rels,opt={}){
@@ -1966,7 +1967,7 @@ if(MW){$('mwGo').onclick=()=>view('mw');$('mwBack').onclick=()=>view('set');MW.a
 // ---------- Fehlerbericht: nur technische Angaben, bleibt im Speicher bis zum Schließen ----------
 const FEHL=[],fehl=(m,s)=>{m=String(m||'').replace(/[„"'»][^“"'«]*[“"'«]/g,'…').replace(/\d{4,}/g,'…').slice(0,200);if(FEHL.length<30&&!FEHL.some(x=>x.m===m&&x.s===s))FEHL.push({t:new Date().toLocaleTimeString('de-DE'),v:document.body.dataset.view,m,s})};
 addEventListener('error',e=>fehl(e.message,(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno));addEventListener('unhandledrejection',e=>{const r=e.reason||{};fehl(r.message||r,((r.stack||'').match(/[\w-]+\.js:\d+:\d+/)||[''])[0])});
-$('bFehl').onclick=()=>{const t=['IMS IBN & Bericht 2.11.0',navigator.userAgent,'Bildschirm '+innerWidth+' x '+innerHeight,...(FEHL.length?FEHL.map(x=>`${x.t} Seite ${x.v}: ${x.m} (${x.s})`):['Kein Fehler seit dem Öffnen der App.'])].join('\n');full('Fehlerbericht','<p>Nur technische Angaben, keine Texte, Namen oder Bilder aus deinen Aufträgen. Die App sendet nichts von selbst.</p><textarea id="feT" rows="10" readonly aria-label="Fehlerbericht"></textarea>',[['Kopieren','pri',async()=>{try{await navigator.clipboard.writeText(t);haken('Kopiert')}catch(e){$('feT').select()}}]]);$('feT').value=t};
+$('bFehl').onclick=()=>{const t=['IMS IBN & Bericht 2.11.1',navigator.userAgent,'Bildschirm '+innerWidth+' x '+innerHeight,...(FEHL.length?FEHL.map(x=>`${x.t} Seite ${x.v}: ${x.m} (${x.s})`):['Kein Fehler seit dem Öffnen der App.'])].join('\n');full('Fehlerbericht','<p>Nur technische Angaben, keine Texte, Namen oder Bilder aus deinen Aufträgen. Die App sendet nichts von selbst.</p><textarea id="feT" rows="10" readonly aria-label="Fehlerbericht"></textarea>',[['Kopieren','pri',async()=>{try{await navigator.clipboard.writeText(t);haken('Kopiert')}catch(e){$('feT').select()}}]]);$('feT').value=t};
 
 // ---------- Kleine Feinheiten: Kopfzeile beim Scrollen, Bestätigung, Wischen ----------
 addEventListener('scroll',()=>document.body.classList.toggle('roll',scrollY>36),{passive:true});
