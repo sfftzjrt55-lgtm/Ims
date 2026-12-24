@@ -1,5 +1,5 @@
 // Prüft den Rechenkern der Messwerte mit künstlichen Daten: node tests/mess.test.js
-const vm=require('vm'),fs=require('fs'),path=require('path'),W=path.join(__dirname,'..');global.window=global;for(const f of['analyse.js','mess.js'])vm.runInThisContext(fs.readFileSync(path.join(W,f),'utf8'),{filename:f});
+const vm=require('vm'),fs=require('fs'),path=require('path'),W=path.join(__dirname,'..');global.window=global;for(const f of['analyse.js','mess.js'])vm.runInThisContext(require('./wo').lies(f),{filename:f});
 const M=IMSMess;let s=7,fehler=0,n=0;const r=()=>(s=s*16807%2147483647)/2147483647,g=()=>{let t=0;for(let i=0;i<12;i++)t+=r();return t-6},ok=(b,t)=>{n++;if(!b){fehler++;console.log('FALSCH',t)}};
 const k=(x,n=4)=>x.toFixed(n).replace('.',','),p2=x=>String(x).padStart(2,'0');
 // Dateien wie aus dem Messsystem: je Kanal eine, Werte in µm

@@ -9,7 +9,7 @@
   const MANIFEST = /*MANIFEST*/ {
     engine: [
       {
-        n: 'whisper-worker.js',
+        n: 'app/dienste/whisper-worker.js',
         size: 3092,
         sha: '7138ba4cfe904dbece5e25fddb7522da9a442ea2b365eed877f9ef63de51208b',
         parts: [{ size: 3092, sha: '7138ba4cfe904dbece5e25fddb7522da9a442ea2b365eed877f9ef63de51208b' }]

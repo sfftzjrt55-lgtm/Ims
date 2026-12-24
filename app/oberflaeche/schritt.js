@@ -81,6 +81,7 @@ function schmutz() {
   SC.t = setTimeout(scNimm, 1100);
 }
 // Dateien, die ein Schritt löscht oder ersetzt, bleiben verschlüsselt im Arbeitsspeicher
+SPEICHER.vorher = scDatei;
 async function scDatei(k, weg) {
   if (SC.aus || !SC.basis || !/^(f|o|fo|x|dt|doc|al|zp):/.test(k)) return;
   const top = SC.L[SC.L.length - 1],
@@ -666,18 +667,7 @@ $('vbK').addEventListener('keydown', e => {
 // ---------- Seiten nebeneinander wie auf dem Startbildschirm ----------
 // Handy: Die fünf Bereiche liegen wirklich nebeneinander, und das Gerät selbst rollt sie. Es entscheidet über Richtung, Schwung und Einrasten,
 // auch wenn die App gerade rechnet. Die App schaut nur nach, auf welcher Seite man gelandet ist.
-const PGM = matchMedia('(max-width:899px),(max-height:559px)'),
-  PGT = ['fill', 'time', 'rk', 'out', 'set'];
 const pgTab = v => PGM.matches && PGT.includes(v) && !document.body.classList.contains('schreib');
-function rollEl() {
-  return (PGM.matches && document.querySelector('.app>.view[data-view="' + document.body.dataset.view + '"]')) || document.scrollingElement;
-}
-function rollY() {
-  return rollEl().scrollTop;
-}
-function rollZu(y) {
-  rollEl().scrollTo({ top: y, behavior: 'instant' });
-}
 function rollMerk() {
   document.body.classList.toggle('roll', rollY() > 36);
 }

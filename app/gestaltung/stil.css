@@ -1,13 +1,13 @@
 /* Gemeinsames Aussehen für Handy, Tablet und Laptop.
    Schriftgrößen: 12 14 16 18 24 32. Ecken: 8 12 16. Farben: Blau führt, Orange ist der nächste Schritt, Grün ist erledigt, Rot ist ein Problem. */
-@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(schrift/barlow-ext-400.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
-@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(schrift/barlow-400.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(schrift/barlow-ext-500.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
-@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(schrift/barlow-500.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(schrift/barlow-ext-600.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
-@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(schrift/barlow-600.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(schrift/barlow-ext-700.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
-@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(schrift/barlow-700.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(../../schrift/barlow-ext-400.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(../../schrift/barlow-400.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(../../schrift/barlow-ext-500.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(../../schrift/barlow-500.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(../../schrift/barlow-ext-600.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(../../schrift/barlow-600.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(../../schrift/barlow-ext-700.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(../../schrift/barlow-700.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{--night:#00406f;--night2:#0a5288;--pulse:#8fd0ff;--go:#f39200;--go-ink:#1c0f00;--bg:light-dark(#eef2f6,#07121c);--ink:light-dark(#0c2233,#e8f0f7);--card:light-dark(#fff,#0f1f2e);--card2:light-dark(#f2f6fa,#182c3f);--line:light-dark(#dbe4ec,#25405a);--mut:light-dark(#536a7d,#9ab2c6);--acc:light-dark(#00599a,#7cc0f5);--acc-s:light-dark(#e2effa,#143653);--ok:light-dark(#137a50,#4bd3a0);--r:16px;--blau:#0a5a99;--warn:light-dark(#a35400,#ffb866);--k-see:light-dark(#e7eef4,#0a1826);--k-land:light-dark(#f7f9fb,#1a2f43);--k-war:light-dark(#8dbce2,#2b6aa0);--k-rand:light-dark(#a9bccc,#3a5570);--k-txt:light-dark(#2b4357,#c6d6e4);--k-pin:light-dark(#d9480f,#ff9d5c)}
 body,button,input,select,textarea{font-family:Barlow,"Segoe UI",system-ui,sans-serif}
 .paper{font-family:Calibri,Carlito,Arial,sans-serif}
@@ -56,9 +56,9 @@ body:not(.still):not(.locked) .view.ein{animation:ein .22s cubic-bezier(.2,.7,.3
 :root{--tab:58px}
 body{--held:250px;position:relative;min-height:100dvh}
 body:not([data-view=fill]){--held:178px}
-.held{position:absolute;top:0;left:0;right:0;height:calc(var(--held) + env(safe-area-inset-top));z-index:-1;background:linear-gradient(180deg,rgba(3,18,31,.62) 0,rgba(3,18,31,.28) 45%,rgba(3,18,31,.1) 72%,var(--bg) 100%),var(--bild,url(bilder/giessen-m.jpg)) 50% 45%/cover no-repeat,#0a151b}
-body[data-view=time],body[data-view=out],body[data-view=plan],body[data-view=mw]{--bild:url(bilder/walzen-m.jpg)}
-body[data-view=rk],body[data-view=set],body[data-view=abl]{--bild:url(bilder/strang-m.jpg)}
+.held{position:absolute;top:0;left:0;right:0;height:calc(var(--held) + env(safe-area-inset-top));z-index:-1;background:linear-gradient(180deg,rgba(3,18,31,.62) 0,rgba(3,18,31,.28) 45%,rgba(3,18,31,.1) 72%,var(--bg) 100%),var(--bild,url(../../bilder/giessen-m.jpg)) 50% 45%/cover no-repeat,#0a151b}
+body[data-view=time],body[data-view=out],body[data-view=plan],body[data-view=mw]{--bild:url(../../bilder/walzen-m.jpg)}
+body[data-view=rk],body[data-view=set],body[data-view=abl]{--bild:url(../../bilder/strang-m.jpg)}
 body.schreib[data-view=fill] #held,body[data-view=doc] #held,body[data-view=list] #held{display:none}
 .appbar{background:transparent;border-bottom:0;transition:background .2s}
 body.roll .appbar,body.schreib[data-view=fill] .appbar,body[data-view=doc] .appbar,body[data-view=list] .appbar{background:#03233d}
@@ -86,7 +86,7 @@ body.schreib[data-view=fill] #secStep{display:flex;flex-direction:column;min-hei
 
 .mb button{min-height:48px}
 /* Anmeldung */
-#lock{background:#03233d url(bilder/walzen-m.jpg) 50% 0/auto 62dvh no-repeat;align-items:flex-end;padding:0}
+#lock{background:#03233d url(../../bilder/walzen-m.jpg) 50% 0/auto 62dvh no-repeat;align-items:flex-end;padding:0}
 #lock::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,20,34,.1) 20%,#03233d 62%)}
 #lock form{position:relative;width:min(480px,100%);margin:0 auto;border-radius:16px 16px 0 0;padding:24px 20px calc(24px + env(safe-area-inset-bottom))}
 #lockLogo[src]{display:block;width:210px;max-width:70%;height:auto;margin:0 0 16px;background:#fff;border-radius:8px;padding:8px 10px}#lockLogo[src]~img{display:none!important}
@@ -176,7 +176,7 @@ body.werk.schreib :is(.nav button,#bMic,#ynBox button,#pickBox button,.nio butto
 body.werk.schreib #wegP{bottom:calc(var(--tab) + 104px + env(safe-area-inset-bottom))}
 /* ---------- 2.13: Feinschliff ---------- */
 /* Überschrift auf dem Bild immer gut lesbar */
-.held{background:linear-gradient(180deg,rgba(3,18,31,.72) 0,rgba(3,18,31,.6) 50%,rgba(3,18,31,.4) 76%,var(--bg) 100%),var(--bild,url(bilder/giessen-m.jpg)) 50% 45%/cover no-repeat,#0a151b}
+.held{background:linear-gradient(180deg,rgba(3,18,31,.72) 0,rgba(3,18,31,.6) 50%,rgba(3,18,31,.4) 76%,var(--bg) 100%),var(--bild,url(../../bilder/giessen-m.jpg)) 50% 45%/cover no-repeat,#0a151b}
 /* „Mehr“ als ruhige Listen: eine Karte je Gruppe, Zeilen mit Symbol und kurzer Erklärung */
 .lst{background:none}.lst>.card{border-radius:0;box-shadow:none;margin:0!important;border:solid var(--line);border-width:0 1px 1px}.lst>.card+.card{margin-top:0!important}.lst>.gruppe+.card{border-radius:var(--r) var(--r) 0 0;border-top-width:1px}.lst>.card:last-child{border-radius:0 0 var(--r) var(--r)}.lst>.gruppe+.card:last-child{border-radius:var(--r)}
 .lst>.fold{padding:4px 16px!important}.lst>.fold[open]{padding-bottom:18px!important}.lst>.fold>summary{min-height:60px;gap:14px;font-size:17px;font-weight:600;justify-content:flex-start}.lst>.fold>summary>svg,.lst>.kbtn>svg{flex:0 0 26px;width:26px;height:26px;fill:none;stroke:var(--acc);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.lst>.fold>summary>span{flex:1}.lst>.fold>summary small{display:block;font-size:14px;font-weight:400;color:var(--mut);line-height:1.3}
@@ -243,8 +243,8 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}body{min-height:0
 .app::-webkit-scrollbar{display:none}
 .app>.view{flex:0 0 100%;width:100%;max-width:none!important;margin:0!important;height:100%;position:relative;isolation:isolate;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:auto;scroll-snap-align:start;scroll-snap-stop:always;touch-action:pan-x pan-y pinch-zoom;scroll-padding-top:calc(var(--ab,54px) + 10px);scroll-padding-bottom:calc(var(--tab) + 14px + env(safe-area-inset-bottom));
  padding:var(--ab,54px) max(12px,env(safe-area-inset-right),calc(50vw - 360px)) calc(var(--tab) + 18px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left),calc(50vw - 360px));
- --held:178px;--bild:url(bilder/walzen-m.jpg)}
-.app>.view[data-view=fill]{--held:250px;--bild:url(bilder/giessen-m.jpg)}.app>.view:is([data-view=rk],[data-view=set],[data-view=abl]){--bild:url(bilder/strang-m.jpg)}.app>.view:is([data-view=akte],[data-view=anl]){--bild:url(bilder/giessen-m.jpg)}
+ --held:178px;--bild:url(../../bilder/walzen-m.jpg)}
+.app>.view[data-view=fill]{--held:250px;--bild:url(../../bilder/giessen-m.jpg)}.app>.view:is([data-view=rk],[data-view=set],[data-view=abl]){--bild:url(../../bilder/strang-m.jpg)}.app>.view:is([data-view=akte],[data-view=anl]){--bild:url(../../bilder/giessen-m.jpg)}
 .app>.view:is([data-view=doc],[data-view=list]),.app>.view.pkt,body.schreib .app>.view[data-view=fill]:not(.pgK){padding-top:calc(var(--ab,54px) + 8px)}
 body.pgT .app>.view:is([data-view=fill],[data-view=time],[data-view=rk],[data-view=out],[data-view=set]):not(.pgK),body.pgP .app>.pgK:not([hidden]){display:block}
 .app>.view[data-view=fill]{order:1}.app>.view[data-view=time]{order:2}.app>.view[data-view=rk]{order:3}.app>.view[data-view=out]{order:4}.app>.view[data-view=set]{order:5}.app>.pgK[data-s=l]{order:0}.app>.pgK[data-s=r]{order:9}

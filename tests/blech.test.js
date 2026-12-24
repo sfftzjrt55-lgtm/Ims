@@ -1,5 +1,5 @@
 // Prüft die Stapelsuche: node tests/blech.test.js
-const vm=require('vm'),fs=require('fs'),path=require('path'),W=path.join(__dirname,'..');global.window=global;for(const f of['analyse.js','mess.js','blech.js'])vm.runInThisContext(fs.readFileSync(path.join(W,f),'utf8'),{filename:f});
+const vm=require('vm'),fs=require('fs'),path=require('path'),W=path.join(__dirname,'..');global.window=global;for(const f of['analyse.js','mess.js','blech.js'])vm.runInThisContext(require('./wo').lies(f),{filename:f});
 const B=IMSBlech;let n=0,x=0;const ok=(b,t)=>{n++;if(!b){x++;console.log('FALSCH',t)}},dk=[50.12,50.31,100.35,100.22,200.41,200.18,500.6,501.1,1000.7,1001.2,2002.4,2000.9,3001.5].map((t,i)=>['DS-Al-'+(1001+i),t]);
 {const R=[['Blechsatz','DS-Al 5'],[],['Plate ID','Dicke µm'],...dk.map(([i,t])=>[i,String(t).replace('.',',')])],q=B.lese(R,'liste.csv');ok(q.n==='DS-Al 5'&&q.p.length===13&&q.p[2][1]===100.35,'lesen '+JSON.stringify(q).slice(0,90))}
 {const q=B.lese(dk.map(([i,t])=>[i,(t/1000).toFixed(5)]),'DS-Al 7_stapelliste.csv');ok(q.n==='DS-Al 7'&&Math.abs(q.p[0][1]-50.12)<.01,'mm-Liste')}

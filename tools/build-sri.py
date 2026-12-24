@@ -1,42 +1,73 @@
-"""Prüfsummen (SRI) in index.html und Versionskennung in sw.js neu eintragen – nach jeder Änderung an den Skripten ausführen."""
+"""Trägt Prüfsummen, Offline-Liste und Versionskennung ein. Nach jeder Änderung an der App ausführen.
+
+Quellen: Reihenfolge der Skripte und Stile steht nur in index.html, die Versionsnummer nur in VERSION."""
 import base64, hashlib, os, re
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-rd = lambda f: open(os.path.join(ROOT, f), 'rb').read()
-ix = os.path.join(ROOT, 'index.html')
-# Prüfsummen der Wortlisten in korrektur.js
-kf = os.path.join(ROOT, 'korrektur.js'); k = open(kf, encoding='utf-8').read()
-sm = {l: 'sha384-' + base64.b64encode(hashlib.sha384(rd(f'korrektur/{l}.txt')).digest()).decode() for l in ('de', 'en')}
-open(kf, 'w', encoding='utf-8').write(re.sub(r"const SUM\s*=\s*\{[^}]*\}", "const SUM = {de:'%s',en:'%s'}" % (sm['de'], sm['en']), k))
-# Prüfsummen der PDF-Anzeige in analyse.js
-af = os.path.join(ROOT, 'analyse.js'); a = open(af, encoding='utf-8').read()
-pj = ['sha384-' + base64.b64encode(hashlib.sha384(rd('pdfjs/' + f)).digest()).decode() for f in ('pdf.min.mjs', 'pdf.worker.min.mjs', 'openjpeg.wasm', 'jbig2.wasm')]
-open(af, 'w', encoding='utf-8').write(re.sub(r"const SUM\s*=\s*\{[^}]*\}", "const SUM = {lib:'%s',worker:'%s',jpx:'%s',jbig2:'%s'}" % tuple(pj), a))
-# Prüfsummen der Kartendaten in karte.js
-gf = os.path.join(ROOT, 'karte.js'); g = open(gf, encoding='utf-8').read()
-gj = ['sha384-' + base64.b64encode(hashlib.sha384(rd('karte/' + f)).digest()).decode() for f in ('welt.json', 'orte.txt')]
-open(gf, 'w', encoding='utf-8').write(re.sub(r"const SUM\s*=\s*\{[^}]*\}", "const SUM = {welt:'%s',orte:'%s'}" % tuple(gj), g))
-# Prüfsummen der Texterkennung in lesen.js
-lf = os.path.join(ROOT, 'lesen.js'); l = open(lf, encoding='utf-8').read()
-lj = ['sha384-' + base64.b64encode(hashlib.sha384(rd('ocr/' + f)).digest()).decode() for f in ('tesseract.min.js', 'worker.min.js', 'tesseract-core-simd-lstm.wasm.js', 'deu.traineddata.gz')]
-open(lf, 'w', encoding='utf-8').write(re.sub(r"const SUM\s*=\s*\{[^}]*\}", "const SUM = {lib:'%s',worker:'%s',core:'%s',deu:'%s'}" % tuple(lj), l))
-# Anleitung (Deutsch und Englisch): Prüfsummen der Seiten in app.js, Liste und Kennung der Dateien in sw.js
-AD = os.path.join(ROOT, 'anleitung'); al = sorted(f for f in os.listdir(AD) if os.path.isfile(os.path.join(AD, f))); ae = sorted(os.listdir(os.path.join(AD, 'en')))
-pf = os.path.join(ROOT, 'app.js'); q = open(pf, encoding='utf-8').read()
-aj = ['sha384-' + base64.b64encode(hashlib.sha384(rd('anleitung/' + f)).digest()).decode() for f in ('anleitung.html', 'en/anleitung.html')]
-open(pf, 'w', encoding='utf-8').write(re.sub(r"const AN_SUM\s*=\s*\{[^}]*\}", "const AN_SUM = {de:'%s',en:'%s'}" % tuple(aj), q))
-av = hashlib.sha256(b''.join(f.encode() + rd('anleitung/' + f) for f in al + ['en/' + f for f in ae])).hexdigest()[:10]
-# Prüfsumme der PDF-Bibliothek in wache.js
-wf = os.path.join(ROOT, 'wache.js'); wt = open(wf, encoding='utf-8').read()
-open(wf, 'w', encoding='utf-8').write(re.sub(r"const PDFLIB_SUM\s*=\s*'[^']*'", "const PDFLIB_SUM = 'sha384-%s'" % base64.b64encode(hashlib.sha384(rd('pdf-lib.min.js')).digest()).decode(), wt))
-h = open(ix, encoding='utf-8').read()
-JS = re.findall(r'<script src="([^"]+)" integrity="', h)  # Reihenfolge und Liste stehen nur in index.html
+VERSION = '2.19'
+# Dateien, die nicht in index.html stehen, aber ohne Internet da sein müssen
+OFFLINE = ['bilder/giessen-m.jpg', 'bilder/walzen-m.jpg', 'bilder/strang-m.jpg',
+           'schrift/barlow-400.woff2', 'schrift/barlow-500.woff2', 'schrift/barlow-600.woff2', 'schrift/barlow-700.woff2',
+           'karte/welt.json', 'karte/orte.txt', 'pdfjs/pdf.min.mjs', 'pdfjs/pdf.worker.min.mjs', 'pdfjs/openjpeg.wasm', 'pdfjs/jbig2.wasm',
+           'pdf-lib.min.js', 'korrektur/de.txt', 'korrektur/en.txt', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']
+# Skript -> (Name der Konstante, {Kürzel: Datei})
+SUMMEN = {
+    'app/sprache/korrektur.js': ('SUM', {'de': 'korrektur/de.txt', 'en': 'korrektur/en.txt'}),
+    'app/fach/analyse.js': ('SUM', {'lib': 'pdfjs/pdf.min.mjs', 'worker': 'pdfjs/pdf.worker.min.mjs', 'jpx': 'pdfjs/openjpeg.wasm', 'jbig2': 'pdfjs/jbig2.wasm'}),
+    'app/dienste/karte.js': ('SUM', {'welt': 'karte/welt.json', 'orte': 'karte/orte.txt'}),
+    'app/dienste/lesen.js': ('SUM', {'lib': 'ocr/tesseract.min.js', 'worker': 'ocr/worker.min.js', 'core': 'ocr/tesseract-core-simd-lstm.wasm.js', 'deu': 'ocr/deu.traineddata.gz'}),
+    'app/oberflaeche/app.js': ('AN_SUM', {'de': 'anleitung/anleitung.html', 'en': 'anleitung/en/anleitung.html'}),
+}
+
+
+def roh(f):
+    with open(os.path.join(ROOT, f), 'rb') as h:
+        return h.read()
+
+
+def text(f):
+    return roh(f).decode('utf-8')
+
+
+def schreib(f, t):
+    with open(os.path.join(ROOT, f), 'w', encoding='utf-8') as h:
+        h.write(t)
+
+
+def sri(f):
+    return 'sha384-' + base64.b64encode(hashlib.sha384(roh(f)).digest()).decode()
+
+
+def ersetz(muster, neu, t, wo):
+    t, n = re.subn(muster, lambda _: neu, t)
+    assert n == 1, f'{wo}: {n} Treffer für {muster}'
+    return t
+
+
+def liste(L):
+    return '[\n' + ',\n'.join(f"  '{x}'" for x in L) + '\n]'
+
+
+for f, (name, D) in SUMMEN.items():
+    inhalt = ',\n'.join(f"    {k}: '{sri(v)}'" for k, v in D.items())
+    schreib(f, ersetz(r'const %s\s*=\s*\{[^}]*\}' % name, 'const %s = {\n%s\n  }' % (name, inhalt), text(f), f))
+schreib('app/kern/wache.js', ersetz(r"const PDFLIB_SUM\s*=\s*'[^']*'", "const PDFLIB_SUM = '%s'" % sri('pdf-lib.min.js'), text('app/kern/wache.js'), 'wache.js'))
+
+h = text('index.html')
+CSS = re.findall(r'<link rel="stylesheet" href="([^"]+)"', h)
+JS = re.findall(r'<script src="([^"]+)" integrity="', h)
 for f in JS:
-    sri = 'sha384-' + base64.b64encode(hashlib.sha384(rd(f)).digest()).decode()
-    h, n = re.subn(r'<script src="%s" integrity="[^"]*"></script>' % re.escape(f), f'<script src="{f}" integrity="{sri}"></script>', h)
-    assert n == 1, f
-open(ix, 'w', encoding='utf-8').write(h)
-ver = hashlib.sha256(b''.join(rd(f) for f in ['index.html', 'laptop.css', 'plan.css', 'stil.css'] + JS)).hexdigest()[:10]
-sw = os.path.join(ROOT, 'sw.js')
-w = open(sw, encoding='utf-8').read()
-open(sw, 'w', encoding='utf-8').write(re.sub(r"const CACHE = '[^']*';", f"const CACHE = 'ims-ibn-2.18-{ver}';", re.sub(r"const ANL = '[^']*', ANLF = \[[^\]]*\];", f"const ANL = 'ims-anleitung-{av}', ANLF = [{', '.join(repr(f) for f in al)}];", w)))
+    h = ersetz(r'<script src="%s" integrity="[^"]*"></script>' % re.escape(f), f'<script src="{f}" integrity="{sri(f)}"></script>', h, f)
+schreib('index.html', h)
+
+A = os.path.join(ROOT, 'anleitung')
+de = sorted(f for f in os.listdir(A) if os.path.isfile(os.path.join(A, f)))
+en = sorted(os.listdir(os.path.join(A, 'en')))
+anl = hashlib.sha256(b''.join(f.encode() + roh('anleitung/' + f) for f in de + ['en/' + f for f in en])).hexdigest()[:10]
+ver = hashlib.sha256(b''.join(roh(f) for f in ['index.html'] + CSS + JS)).hexdigest()[:10]
+w = text('sw.js')
+w = ersetz(r"const CACHE = '[^']*';", f"const CACHE = 'ims-ibn-{VERSION}-{ver}';", w, 'sw.js')
+w = ersetz(r"const ANL = '[^']*',\s*ANLF = \[[^\]]*\];", f"const ANL = 'ims-anleitung-{anl}',\n  ANLF = {liste(de)};", w, 'sw.js')
+w = ersetz(r'const ASSETS = \[[^\]]*\];', f"const ASSETS = {liste(['./', 'index.html'] + CSS + JS + OFFLINE)};", w, 'sw.js')
+schreib('sw.js', w)
 print(ver)

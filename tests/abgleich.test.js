@@ -1,5 +1,5 @@
 // Angriffe auf den Abgleich, mit nachgebautem Dropbox im Arbeitsspeicher: node tests/abgleich.test.js
-const{lade,ok,wehrt,ende,sp}=require('./lade');lade('wache.js','krypto.js','sync.js');const K=IMSKrypto,te=new TextEncoder(),SYQ=require('fs').readFileSync(require('path').join(__dirname,'..','sync.js'),'utf8');
+const{lade,ok,wehrt,ende,sp}=require('./lade');lade('wache.js','krypto.js','sync.js');const K=IMSKrypto,te=new TextEncoder(),SYQ=require('./wo').lies('sync.js');
 // Protokolle mitlesen: nichts Vertrauliches darf dort landen
 const LOG=[];for(const k of['log','warn','error','info','debug'])if(k!=='log')console[k]=(...a)=>LOG.push(a.join(' '));
 const D={f:new Map(),nr:0,log:[],netz:true,ruf:new Set()},R=(s,b,h={})=>new Response(b instanceof Uint8Array?b:JSON.stringify(b),{status:s,headers:h});
