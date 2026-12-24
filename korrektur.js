@@ -3,7 +3,7 @@
 window.IMSKorr=(()=>{
 'use strict';
 const SUM={de:'sha384-Bdk0mUvRkkSEurZVvYfM42GOcD/TojJD5rq09x0zPR39TrsSGPp5op2TkKeZn/Oj',en:'sha384-+68jx/g2uvL9IplqWABvwIbme3491McajtFc1197zJV5eXSP03RtkHPu9hiufmA8'};
-const D={de:null,en:null};let loading=null,own=new Set(),extra=new Set();
+const D={de:null,en:null};let loading=null,own=new Set(),extra=new Set(),fach=new Map(),fachT=[];
 const TECH=new Set('shutter detektor hardcopy hardcopys raid firewall switch ethernet profinet profibus szintillator kollimator server client backup update reset display encoder trigger offset sensor sensoren fokus ims ibn sno koax repeater router patchkabel tableau standby setup layout interface netzteil'.split(' '));
 function mk(raw){const n=[0];for(let i=raw.indexOf('\n');i>=0;i=raw.indexOf('\n',i+1))n.push(i+1);n.push(raw.length+1);const at=Int32Array.from(n);
   const line=i=>raw.slice(at[i],at[i+1]-1),key=i=>raw.slice(at[i],at[i+1]-2).toLowerCase();
@@ -27,9 +27,13 @@ function edits(w,l){const m=new Map(),put=(x,s)=>{if(x!==w&&(m.get(x)||0)<s)m.se
 // Abstand mit Vertauschung, Abbruch über 2
 function dist(a,b){const n=a.length,m=b.length;if(Math.abs(n-m)>2)return 9;let p2=null,p=Array.from({length:m+1},(_,j)=>j);for(let i=1;i<=n;i++){const c=[i];let lo=i;for(let j=1;j<=m;j++){let v=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])v=Math.min(v,p2[j-2]+1);c[j]=v;if(v<lo)lo=v}if(lo>2)return 9;p2=p;p=c}return p[m]}
 const shape=(w,form)=>{if(isCap(w))return isCap(form)?form:cap(form);if(isCap(form)){const l=form.toLowerCase();if(has('de',l).concat(has('en',l)).some(x=>x.w===l&&x.c>=2))return l}return form};
+// Kölner Phonetik: gleich klingende Wörter bekommen denselben Code (Schatter, Shutter)
+function klang(t){const w=t.toLowerCase().replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ß/g,'s').replace(/sch/g,'sh').replace(/ph/g,'f').replace(/[^a-z]/g,'');let o='',l='';for(let i=0;i<w.length;i++){const c=w[i],n=w[i+1]||'',v=w[i-1]||'';let k='';if('aeijouy'.includes(c))k='0';else if(c==='h')continue;else if(c==='b'||c==='p')k='1';else if(c==='d'||c==='t')k='csz'.includes(n)&&n?'8':'2';else if('fvw'.includes(c))k='3';else if('gkq'.includes(c))k='4';else if(c==='c')k=(i===0?'ahkloqrux':'ahkoqux').includes(n)&&n&&!'sz'.includes(v||'-')?'4':'8';else if(c==='x')k='ckq'.includes(v)&&v?'8':'48';else if(c==='l')k='5';else if(c==='m'||c==='n')k='6';else if(c==='r')k='7';else k='8';if(k!==l)o+=k;l=k}return o[0]+o.slice(1).replace(/0/g,'')}
+// Das nächste Wort aus der Wortdatenbank: eindeutig ähnlich geschrieben oder gleich klingend
+function fachNah(w,lw){if(lw.length<5||!fachT.length)return null;const k=klang(lw),L=[];for(const f of fachT){if(Math.abs(f.l.length-lw.length)>3)continue;const d=dist(lw,f.l),mx=lw.length>=9?2:1,g=f.k===k&&k.length>3;if(d<=mx||g)L.push([f.w,Math.min(d,3)-(g?.5:0)])}if(!L.length)return null;L.sort((a,b)=>a[1]-b[1]);const b=L.filter(x=>x[1]===L[0][1]);return b.length===1&&(!L[1]||L[1][1]-L[0][1]>=.5)?{to:shape(w,L[0][0])}:{sug:[...new Set(L.slice(0,3).map(x=>shape(w,x[0])))]}}
 // Ein Wort prüfen: null = in Ordnung, {to} = sicher korrigieren, {sug} = nur vorschlagen
 function word(w,l){const lw=w.toLowerCase(),o=l==='de'?'en':'de';
-  if(own.has(lw)||extra.has(lw)||TECH.has(lw))return null;if(w==='i'&&l==='en')return{to:'I'};
+  if(own.has(lw)||extra.has(lw)||fach.has(lw)||TECH.has(lw))return null;if(w==='i'&&l==='en')return{to:'I'};
   if(w.length<3||/\d/.test(w)||(w===w.toUpperCase())||/[a-zäöüß][A-ZÄÖÜ]/.test(w))return null;
   const e=has(l,lw);if(e.some(x=>x.w===w||x.w===lw))return null;
   if(e.length){const f=e[0];if(isCap(w))return null;return/[A-ZÄÖÜ]{2}/.test(f.w)?null:has(o,lw).some(x=>x.w===lw&&x.c>=4)?null:{to:f.w}}
@@ -37,6 +41,7 @@ function word(w,l){const lw=w.toLowerCase(),o=l==='de'?'en':'de';
     if(/ae|oe|ue|ss/.test(lw)){const v=new Set([lw]);for(const[a,b]of[['ae','ä'],['oe','ö'],['ue','ü'],['ss','ß']])for(const x of [...v])if(x.includes(a))v.add(x.split(a).join(b));for(const x of v)if(x!==lw){const h=has('de',x);if(h.length)return{to:shape(w,h.find(q=>isCap(w)===isCap(q.w))?.w||h[0].w)}}}
     const c=comp(lw);if(c)return!isCap(w)&&c.every(x=>isCap(x.w))?{to:cap(w)}:null}
   if(has(o,lw).length||(o==='de'&&isCap(w)&&comp(lw)))return null;
+  {const f=fachNah(w,lw);if(f)return f}
   const C=new Map(),add=(form,s)=>{const k=form.toLowerCase();if(!C.has(k)||C.get(k).s<s)C.set(k,{w:form,s})};
   for(const[x,s]of edits(lw,l))for(const f of has(l,x)){let q=s*Math.pow(10,f.c);if(l==='de'&&isCap(w)&&!isCap(f.w))q*=.3;if(l==='en'&&/[^aeiou]d$/.test(lw)&&/ed$/.test(x))q*=15;add(f.w,q)}
   let L=[...C.values()].sort((a,b)=>b.s-a.s);
@@ -78,5 +83,8 @@ const auto=(k,t0)=>{const t=String(t0).replace(/([.:\/])\1$/,'$1');return k==='d
 // Im Kalender gewählten Wert (JJJJ-MM-TT oder HH:MM) in den Text einsetzen
 function pick(k,t,iso){if(!iso)return t;if(k==='t')return iso.slice(0,5);const d=iso.split('-').reverse().join('.');if(k==='m')return iso.slice(5,7)+'/'+iso.slice(0,4);if(k==='d')return d;const r=/\d{1,2}\s?[.,;:\/\-]\s?\d{1,2}\s?[.,;:\/\-]\s?\d{2,4}/;t=String(t||'').trim();return r.test(t)?t.replace(r,d):t?t.replace(/,$/,'')+', '+d:d}
 const isoOf=(k,t)=>{if(k==='t')return time1(String(t||''))||'';const m=/\d\d\.\d\d\.\d{4}/.exec(String(t||'')),v=date1(m?m[0]:String(t||''));return v?v.split('.').reverse().join('-'):''};
-return{auto,pick,isoOf,load,lang,ready:()=>!!(D.de&&D.en),fix,word,kind,check,typing,odd,setOwn(a){own=new Set((a||[]).map(x=>x.toLowerCase()))},setExtra(t){extra=new Set((String(t||'').match(WRE)||[]).map(x=>x.toLowerCase()))}}
+return{auto,pick,isoOf,load,lang,ready:()=>!!(D.de&&D.en),fix,word,kind,check,typing,odd,setFach(a,b){fach=new Map();fachT=[];for(const t of a||[])for(const w of String(t).match(WRE)||[]){const l=w.toLowerCase();if(l.length<3||fach.has(l))continue;fach.set(l,w);if(l.length>=5&&String(t).trim()===w){fachT.push({w,l,k:klang(l)});for(const e of/[aeiouy]$/.test(l)?['n','s']:/(el|er|en)$/.test(l)?['s','n']:/or$/.test(l)?['en','s']:['e','en','s','es'])if(!fach.has(l+e)){fach.set(l+e,w+e);if(D.de&&!has('de',l+e).length)fachT.push({w:w+e,l:l+e,k:klang(l+e)})}}}for(const t of b||[])for(const w of String(t).match(WRE)||[])if(!fach.has(w.toLowerCase()))fach.set(w.toLowerCase(),w)},
+  nah:(a,b)=>{const x=a.toLowerCase().replace(/ /g,''),y=b.toLowerCase().replace(/ /g,''),k=klang(x);return k.length>2&&k===klang(y)||dist(x,y)<=(Math.max(x.length,y.length)>5?2:1)},
+  kennt:w=>{const l=w.toLowerCase();return own.has(l)||fach.has(l)||has('de',l).length>0||has('en',l).length>0||!!comp(l)},offen:w=>!!D.de&&!!D.en&&(q=>!own.has(q)&&!fach.has(q)&&!extra.has(q)&&!TECH.has(q)&&!has('de',q).length&&!has('en',q).length&&!comp(q))(w.toLowerCase()),
+  setOwn(a){own=new Set((a||[]).map(x=>x.toLowerCase()))},setExtra(t){extra=new Set((String(t||'').match(WRE)||[]).map(x=>x.toLowerCase()))}}
 })();

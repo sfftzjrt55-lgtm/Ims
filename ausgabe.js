@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.15.0 – Ausgabe: Live-Dokument, Liste, Word, PDF, Ordner und ZIP */
+/* IMS IBN & Bericht 2.16.0 – Ausgabe: Live-Dokument, Liste, Word, PDF, Ordner und ZIP */
 // ---------- Live-Dokument ----------
 const rowsCache={},tplUrls={};let prevT=null,prevGen=0;
 function schedPrev(){if(SW)return;clearTimeout(prevT);prevT=setTimeout(renderPreview,350)}
@@ -69,11 +69,11 @@ function summary(p){const a=S.ans[p.id];if(!a)return'—';if(a.bad!=null)return'
   const ni=a.files.filter(f=>f.kind==='img').length,nd=a.files.length-ni;return [a.text.trim().slice(0,80),ni?ni+' Bild(er)':'',nd?nd+' Messwert-Datei(en)':''].filter(Boolean).join(' · ')||'—'}
 function renderList(){if(!S.points.length)return;
   const oo=$('onlyOpen').checked;let lg='';$('plist').innerHTML=S.points.map((p,i)=>oo&&!isOpen(p)&&!isBad(p)?'':(grp(p)!==lg?`<li class="gh">${GN[lg=grp(p)]}</li>`:'')+`<li${isDel(p)?' class="del"':''}><button data-i="${i}"${i===S.idx?' aria-current="step"':''}><span class="dot${isBad(p)?' bad':isDone(p)?' ok':''}"></span><span><b>${esc(p.label)}</b><br><span class="s"${!isDel(p)&&(p.type==='text'||p.lay==='n')&&A(p.id).text?' data-nt="1"':''}>${isDel(p)?'Kapitel entfernt':esc(summary(p))}</span></span><span class="mut">${i+1}</span></button></li>`).join('')||'<li class="mut" style="padding:10px 0">Alles ausgefüllt.</li>';
-  $('chapList').innerHTML=(S.chaps||[]).map((c,i)=>{const d=(S.del||[]).includes(c);return`<li${d?' class="del"':''}><span><span class="mut">${i+1}</span> ${esc(c)}</span><button class="${d?'':'ghost'}" data-chap="${i}">${d?'Wiederherstellen':'Entfernen'}</button></li>`}).join('');
-  const open=S.points.filter(isOpen);
+  $('chapList').innerHTML=(S.chaps||[]).map((c,i)=>{const d=(S.del||[]).includes(c);return`<li${d?' class="del"':''}><span><span class="mut">${i+1}</span> ${esc(c)}</span>${!d&&kapFest(c)?'<span class="mut">Prüfpunkte, bleibt</span>':`<button class="${d?'':'ghost'}" data-chap="${i}">${d?'Wiederherstellen':'Nicht im Bericht'}</button>`}</li>`}).join('');
+  fussZeig();const open=S.points.filter(isOpen);
   $('outSum').innerHTML='';}
 $('plist').onclick=e=>{const b=e.target.closest('[data-i]');if(b)go(+b.dataset.i)};
-$('chapList').onclick=e=>{const b=e.target.closest('[data-chap]');if(!b)return;const c=S.chaps[+b.dataset.chap];setChap(c,!(S.del||[]).includes(c),false)};
+$('chapList').onclick=e=>{const b=e.target.closest('[data-chap]');if(!b)return;const c=S.chaps[+b.dataset.chap];(S.del||[]).includes(c)?setChap(c,false,false):kapOhne(c)};
 $('delNote').onclick=e=>{if(e.target.id==='bUndel')setChap(cur().chap,false,false)};
 // Punkte-Leiste (Chips) zum schnellen Springen
 // Formular & Auftrag: eingeklappt, sobald alles gewählt ist
@@ -108,7 +108,7 @@ async function buildDocx(opts={}){
     // Vorher/Nachher nebeneinander, darunter die Bildunterschrift
     const cap=t=>`<w:p><w:pPr><w:spacing w:before="40" w:after="160"/></w:pPr><w:r><w:rPr><w:i/><w:sz w:val="18"/></w:rPr><w:t xml:space="preserve">${xe(t)}</w:t></w:r></w:p>`,halt=x=>x?/<w:keepNext\b/.test(x)?x:x.replace(/<w:pPr([^>]*)\/>/,'<w:pPr$1><w:keepNext/></w:pPr>').replace(/(<w:pPr[^>\/]*>)(<w:pStyle[^>]*\/>)?(?!<w:keepNext)/,'$1$2<w:keepNext/>'):'<w:pPr><w:keepNext/></w:pPr>';
     for(const q of paare(a.files)){const f=q[0];if(q.length===2){const[v,n]=q,x=await imgRun(v,2640000),y=await imgRun(n,2640000);if(!x||!y){for(const r of[x,y])if(r)blocks.push(`<w:p>${pPr}${r}</w:p>`);continue}const en=S.lang==='en',lk=en?'Left before':'Links vorher',re=en?'Right after':'Rechts nachher',u=(v.cap||'')===(n.cap||'')?(v.cap?v.cap+'. ':'')+lk+', '+re.toLowerCase()+'.':lk+(v.cap?': '+v.cap:'')+'. '+re+(n.cap?': '+n.cap:'')+'.',r=x+'<w:r><w:t xml:space="preserve">  </w:t></w:r>'+y;blocks.push(`<w:p>${halt(pPr)}${r}</w:p>`,cap(u));inl.push(r,runsT(u,rPr));continue}
-      if(kz&&f.kind==='data'&&!((S.mw||{}).f||{})[f.id]?.aus)continue;if(f.kind==='img'){const r=await imgRun(f);if(r){const u=[f.vn?vnW(f):'',f.cap||''].filter(Boolean).join(': ');blocks.push(`<w:p>${u?halt(pPr):pPr}${r}</w:p>`);inl.push(r);if(u){blocks.push(cap(u));inl.push(runsT(u,rPr))}}}
+      if(kz&&f.kind==='data'&&!((S.mw||{}).f||{})[f.id]?.aus)continue;if(MW&&MW.ruht(f.id))continue;if(f.kind==='img'){const r=await imgRun(f);if(r){const u=[f.vn?vnW(f):'',f.cap||''].filter(Boolean).join(': ');blocks.push(`<w:p>${u?halt(pPr):pPr}${r}</w:p>`);inl.push(r);if(u){blocks.push(cap(u));inl.push(runsT(u,rPr))}}}
       else{const rows=rowsCache[f.id]||(rowsCache[f.id]=(await getJ('f:'+f.id))||[]);blocks.push(`<w:p>${pPr}<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${xe(f.name)}</w:t></w:r></w:p>`+tbl(rows));inl.push(runsT(rows.slice(0,200).map(r=>r.join('; ')).join('\n'),rPr))}}
     return{blocks:blocks.join(''),inline:inl.join(`<w:r>${rPr}<w:br/></w:r>`),simple:a.files.length===0&&!t.includes('\n')}}
   const phName=m=>(m[1]||m[2]||m[3]).trim();

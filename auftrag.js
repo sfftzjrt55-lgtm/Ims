@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.15.0 – Aufträge: Dokumente, Rückfragen, Übersicht, Sammelmappe, letzter Stand der Anlage */
+/* IMS IBN & Bericht 2.16.0 – Aufträge: Dokumente, Rückfragen, Übersicht, Sammelmappe, letzter Stand der Anlage */
 // ---------- Aufträge: mehrere Dokumente (IBN, Service, Wartung, Bereitschaft) und Arbeitsnachweise in einem Auftrag ----------
 // „wsp“ hält die Liste, „doc:<id>“ den Stand eines Dokuments, „dt:<id>“ dessen Word-Datei. Das geöffnete Dokument steht wie bisher in S („meta“).
 let W_=null,add=null,LIB={items:{},profil:null};
@@ -6,7 +6,7 @@ const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random()
 const trip=()=>W_&&W_.list.find(t=>t.id===W_.act)||null;
 const docIdx=()=>{const t=trip();return t&&S.did?t.docs.find(d=>d.id===S.did):null};
 const mkTrip=()=>({id:uid(),name:'',docs:[],rk:{}});
-const saveW=()=>{if(!KEY||!W_)return;const o=JSON.parse(JSON.stringify(W_));queue(()=>putJ('wsp',o))};
+const saveW=()=>{if(!KEY||!W_)return;schmutz();const o=JSON.parse(JSON.stringify(W_));queue(()=>putJ('wsp',o))};
 const docBytes=async id=>(id&&await getB('dt:'+id))||await getB('tpl');
 const tripName=t=>{const n=safeName(t.name);if(n)return n;const e=tripEins(t).map(id=>ZT.ein(id)),k=[...new Set(e.map(x=>(ZT.src(x).firma||x.name).split(/\s+/).slice(0,2).join(' ')))];return safeName([TX(t.docs.some(d=>d.kind==='bereit')?'Bereitschaft':'Auftrag'),...e.map(x=>x.nr).filter(Boolean).slice(0,3),...k.slice(0,2)].join(' ')+(e.length?'':' '+today()))};
 const tripEins=t=>[...new Set(t.docs.map(d=>d.eid).filter(Boolean))].filter(id=>ZT&&ZT.ein(id));
@@ -111,7 +111,7 @@ async function assign(ids){
 // ---------- Rückfragen ----------
 let dlgRes=null;
 function closeDlg(v){const d=$('dlg');d.hidden=true;$('dlgIn').innerHTML='';const r=dlgRes;dlgRes=null;if(r)r(v)}
-function ask(title,html,btns){closeDlg(null);$('dlgIn').innerHTML=`<h2 id="dlgT">${esc(title)}</h2>${html}<div class="db">${btns.map(([v,l,c])=>`<button data-v="${v}" class="${c||''}">${esc(l)}</button>`).join('')}</div>`;$('dlg').hidden=false;$('dlgIn').querySelector('button').focus({preventScroll:true});return new Promise(r=>dlgRes=r)}
+function ask(title,html,btns){closeDlg(null);$('wegP').hidden=true;$('dlgIn').innerHTML=`<h2 id="dlgT">${esc(title)}</h2>${html}<div class="db">${btns.map(([v,l,c])=>`<button data-v="${v}" class="${c||''}">${esc(l)}</button>`).join('')}</div>`;$('dlg').hidden=false;$('dlgIn').querySelector('button').focus({preventScroll:true});return new Promise(r=>dlgRes=r)}
 $('dlg').onclick=e=>{const b=e.target.closest('[data-v]');if(b)closeDlg(b.dataset.v)};
 // Neues Projekt mit neuem Arbeitsnachweis: fragen, ob die alten gelöscht werden sollen
 const oldList=(neu,ohne)=>{const t=trip(),mine=new Set([...(ohne?[]:[...tripEins(t),...(t.keep||[])]),...slEins(t),...(add&&add.eins||[]),...neu]);const fe=new Set(W_.list.filter(x=>x.fertig).flatMap(x=>x.docs.map(d=>d.eid)));return ZT.aktiv().filter(e=>!mine.has(e.id)&&!fe.has(e.id)&&Object.keys(e.fields).length)};
@@ -229,12 +229,13 @@ $('tripMenu').onclick=()=>{const b=$('tripList');if(b.innerHTML){b.innerHTML='';
   <div class="row" style="margin-top:8px"><button class="pri sm" data-new="1">Neuer Auftrag</button>${t.docs.length>1&&S.did?'<button class="sm ghost" data-deld="1">Dieses Dokument löschen</button>':''}<button class="sm ghost" data-del="1">Diesen Auftrag löschen</button>${t.fertig?'<button class="sm ghost" data-auf="1">Wieder öffnen</button>':''}</div>`};
 $('tripList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.new){$('tripList').innerHTML='';return newTrip()}if(b.dataset.t){if(b.dataset.t===W_.act){$('tripList').innerHTML='';return}return openTrip(b.dataset.t)}if(b.dataset.auf){delete trip().fertig;saveW();$('tripList').innerHTML='';return renderAll()}
   $('tripList').innerHTML='';const t=trip(),one=!!b.dataset.deld,docs=one?t.docs.filter(d=>d.id===S.did):t.docs,rest=W_.list.flatMap(x=>x.docs).filter(d=>!docs.includes(d)).map(d=>d.eid);
-  // Arbeitsnachweise, die nach dem Löschen niemand mehr braucht: mitlöschen nur auf Nachfrage
-  const E=[...new Set(docs.map(d=>d.eid).filter(Boolean))].filter(id=>ZT.ein(id)&&!rest.includes(id)),w=one?'Dokument':'Auftrag',nm=one?folderName():docs.length?tripName(t):'Neuer Auftrag';
-  const v=await ask(w+' löschen?',`<p><b>${esc(nm)}</b></p>${!t.saved&&docs.length?'<p class="note">Noch nicht als Auftragsordner gespeichert.</p>':''}${E.length?`<p>Dazu ist der Arbeitsnachweis <b>${E.map(id=>esc(ZT.ein(id).name)).join(', ')}</b> geladen. Soll er auch weg?</p><p class="mut">Deine Zeiten und Reisetage bleiben in der Monatsübersicht erhalten.</p>`:''}`,
-    [...(!one&&docs.length&&!t.fertig?[['archiv','Ins Archiv legen statt löschen','pri']]:[]),['nein','Nichts löschen',!one&&docs.length&&!t.fertig?'':'pri'],...(E.length?[['alles',w+' und Arbeitsnachweis löschen'],['nur','Nur '+w+' löschen']]:[['nur',w+' löschen']])]);
+  // Alles, was nur zu diesem Auftrag gehört, geht mit: Berichte, Messwerte, Reisekosten, Fotos und der offene Arbeitsnachweis samt laufender Uhr
+  const E=[...new Set([...docs.map(d=>d.eid),...(one?[]:slEins(t))].filter(Boolean))].filter(id=>ZT.ein(id)&&!rest.includes(id)),w=one?'Dokument':'Auftrag',nm=one?folderName():docs.length?tripName(t):'Neuer Auftrag',tage=E.reduce((n,id)=>n+Object.keys(ZT.ein(id).days).length,0),uhr=E.some(id=>ZT.laeuft(ZT.ein(id)));syncDoc();
+  const J=[];for(const d of docs)J.push((KN[d.kind]||'Bericht')+(d.n?': '+(d.d||0)+' von '+d.n+' Punkten ausgefüllt':''));{const f=docs.reduce((n,d)=>n+(d.pics||0),0)+(one?0:(t.box||[]).length),m=docs.reduce((n,d)=>n+(d.mess||0),0);if(f)J.push(f===1?'1 Foto':f+' Fotos');if(m||docs.some(d=>d.mu))J.push('Messwerte')}if(!one&&RK&&RK.started(t))J.push('Reisekosten');for(const id of E)J.push('Arbeitsnachweis '+ZT.ein(id).name);if(uhr)J.push('Die laufende Stempeluhr wird beendet');
+  const frage=ask(w+' löschen?',`<p><b>${esc(nm)}</b></p>${J.length?`<p>Das wird alles gelöscht:</p><ul class="lö">${J.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${!t.saved&&docs.length?'<p class="note">Noch nicht als Auftragsordner gespeichert.</p>':''}${tage?`<label class="chk"><input type="checkbox" id="loeZ"><span>Auch die gestempelten Stunden löschen<span class="mut">Ohne Haken bleiben ${tage===1?'1 Tag':tage+' Tage'} in deiner Monatsübersicht.</span></span></label>`:''}`,
+    [...(!one&&docs.length&&!t.fertig?[['archiv','Ins Archiv legen statt löschen','pri']]:[]),['nein','Nichts löschen',!one&&docs.length&&!t.fertig?'':'pri'],['alles',w+' komplett löschen']]);let mitZ=false;if($('loeZ'))$('loeZ').onchange=e=>mitZ=e.target.checked;const v=await frage;
   if(KEY&&v==='archiv'){t.fertig=Date.now();saveW();const n=W_.list.find(x=>!x.fertig);if(n)await openTrip(n.id);else await newTrip(true);return}
-  if(!KEY||(v!=='alles'&&v!=='nur'))return;if(one)await delDoc(docs[0].id);else await delTrip();if(v==='alles'){E.forEach(ZT.archive);renderAll()}};
+  if(!KEY||v!=='alles')return;await alsSchritt(async()=>{if(one)await delDoc(docs[0].id);else await delTrip();if(!KEY)return;for(const id of E)mitZ?ZT.entfernen(id):ZT.archive(id);renderAll()});if(KEY)widerruf(w+' gelöscht',()=>schrittZurueck(),0,true)};
 // Bei mehreren Anlagen wird jede einzeln freigegeben. Ändert sich danach etwas im Dokument, gilt die Freigabe nicht mehr.
 // Jede gespeicherte Fassung bekommt eine Nummer; eine Änderung danach ist sichtbar
 const fasse=d=>{d.sv=d.h;const F=d.fs=d.fs||[],l=F[F.length-1];if(!l||l.h!==d.h)F.push({v:(l?l.v:0)+1,h:d.h,at:today()});if(F.length>20)F.shift()},fassT=d=>{const l=d.fs&&d.fs[d.fs.length-1];return!l?'':l.h===d.h?'Fassung '+l.v+' vom '+isoDe(l.at):'geändert nach Fassung '+l.v+' vom '+isoDe(l.at)};
@@ -385,7 +386,7 @@ $('bIns').onclick=async()=>{const p=cur(),t=trip(),T=[],did=S.did;let h='';clear
 let histOn=false,altD=null; // altD: große Daten der Auswertung des offenen Dokuments
 const altKey=()=>{const k=anlKey();return k?k+'|'+(S.job.kind==='wartung'?'w':'b'):''},deT=()=>today().split('-').reverse().join('.');
 let fixMem=null;async function vorl(){const n=Object.keys(LIB.items).filter(k=>/^(bericht|wartung)/.test(k)).join();if(fixMem&&fixMem.n===n)return fixMem;const fix=new Set(),titel=new Set();for(const k of n.split(',').filter(Boolean)){const b=await libGet(k);if(!b)continue;const s=await AN.docxSecs(b);for(const x of AN.fixOf(s))fix.add(x);for(const q of s)if(q.h)titel.add(q.h)}return fixMem={n,fix,titel:[...titel]}}
-const messRows=async()=>{const L=[];for(const p of S.points)for(const f of (S.ans[p.id]?.files||[]))if(f.kind==='data'&&!((S.mw||{}).f||{})[f.id]?.aus)L.push({name:f.name,rows:await getJ('f:'+f.id),...(MW?{sy:MW.sysVon(f.id),c:MW.spalten(f.id)}:{})});return L.filter(x=>x.rows&&x.rows.length)};
+const messRows=async()=>{const L=[];for(const p of S.points)for(const f of (S.ans[p.id]?.files||[]))if(f.kind==='data'&&!((S.mw||{}).f||{})[f.id]?.aus&&!(MW&&MW.ruht(f.id)))L.push({name:f.name,rows:await getJ('f:'+f.id),...(MW?{sy:MW.sysVon(f.id),c:MW.spalten(f.id)}:{})});return L.filter(x=>x.rows&&x.rows.length)};
 // Beim Speichern merkt sich die App je Anlage, was offen geblieben ist, und die Messwerte
 async function histSave(blob){try{if(S.job.kind==='bereit'||!altKey())return;const V=await vorl(),o=AN.auswerten(await AN.docxSecs(new Uint8Array(await blob.arrayBuffer())),V.fix),k=altKey(),h={d:deT(),did:S.did,grp:AN.stichpunkte(o),mess:await messRows()};const mw=MW?await MW.kurz().catch(()=>[]):[];const alt=await getJ('hi:'+k);const last=alt&&alt.did===S.did?alt.vor:alt?{...alt,vor:undefined}:undefined;await queue(()=>putJ('hi:'+k,{...h,vor:last}));(W_.hist=W_.hist||{})[k]=h.d;akBesuch({...h,mw});saveW()}catch(e){}}
 const altHist=async()=>{const k=altKey(),h=k?await getJ('hi:'+k):null;return h?(h.did===S.did?h.vor||null:h):null};

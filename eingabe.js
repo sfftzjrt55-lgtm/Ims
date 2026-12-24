@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.15.0 – Geführte Eingabe: Punkte, Tabellen, Checkliste, Sprache, Diktieren */
+/* IMS IBN & Bericht 2.16.0 – Geführte Eingabe: Punkte, Tabellen, Checkliste, Sprache, Diktieren */
 // ---------- Geführte Eingabe ----------
 const TYPE_Q={text:'Was soll hier stehen?',img:'Bitte füge die Bilder hinzu.',mess:'Bitte füge die Messwerte hinzu, als Datei oder Bild, oder sprich sie.',check:'Ja oder nein?',pick:'Bitte wählen.'};
 // ---------- Datum, Uhrzeit und Autokorrektur ----------
@@ -9,12 +9,13 @@ const pickBtn=(k,iso,at,txt)=>`<span class="dtp${txt?' big':''}">${ICO[k==='t'?'
 const PV=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
 function dualInput(n){if(n.dataset.dual||n.classList.contains('raw'))return;n.dataset.dual='1';const k=n.type==='time'?'t':'d',w=document.createElement('span'),t=document.createElement('input'),ic=document.createElement('span');w.className='dt';ic.className='dtp';ic.innerHTML=ICO[k];
   t.type='text';t.inputMode='numeric';t.autocomplete='off';t.placeholder=k==='t'?'hh:mm':'tt.mm.jjjj';t.className='dtx'+(n.classList.contains('miss')?' miss':'');const lb=n.id&&n.parentNode.querySelector(`label[for="${n.id}"]`)||n.parentNode.querySelector('label');t.setAttribute('aria-label',(lb?lb.textContent.replace(/automatisch$/,'').trim():k==='t'?'Uhrzeit':'Datum')+(k==='t'?', Format 19:00':', Format 01.01.2027'));
-  n.parentNode.insertBefore(w,n);w.append(t,ic);ic.append(n);const show=()=>{const v=PV.get.call(n);t.value=!v?'':k==='t'?v.slice(0,5):v.split('-').reverse().join('.');t.classList.remove('bad')};
+  n.parentNode.insertBefore(w,n);w.append(t,ic);ic.append(n);if(VB[n.id]){n.tabIndex=-1;n.style.pointerEvents='none';n.setAttribute('aria-hidden','true');ic.setAttribute('role','button');ic.tabIndex=0;ic.setAttribute('aria-label','Zeitraum im Kalender auswählen');ic.onclick=()=>vbOffen(n.id);ic.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();vbOffen(n.id)}}}const show=()=>{const v=PV.get.call(n);t.value=!v?'':k==='t'?v.slice(0,5):v.split('-').reverse().join('.');t.classList.remove('bad')};
   Object.defineProperty(n,'value',{configurable:true,get(){return PV.get.call(n)},set(v){PV.set.call(n,v);show()}});show();
   const send=v=>{if(PV.get.call(n)===v)return;PV.set.call(n,v);for(const e of['input','change'])n.dispatchEvent(new Event(e,{bubbles:true}))};let own=false;
   t.addEventListener('input',e=>{e.stopPropagation();if(!/^delete/.test(e.inputType||'')&&t.selectionEnd===t.value.length)t.value=KO.auto(k,t.value);const r=KO.check(k,t.value),full=t.value.length>=(k==='t'?5:10);t.classList.toggle('bad',!r.ok&&!KO.typing(k,t.value));if(t.value&&r.ok&&full){own=true;send(KO.isoOf(k,r.val));own=false}});
   t.addEventListener('change',e=>{e.stopPropagation();const r=KO.check(k,t.value);own=true;if(!t.value.trim())send('');else if(r.ok&&!/ - /.test(r.val)){t.value=r.val;t.classList.remove('bad');send(KO.isoOf(k,r.val))}else{t.classList.add('bad');send('')}own=false});
   n.addEventListener('change',()=>{if(!own)show()})}
+const VB={pfV:['pfV','pfB'],pfB:['pfV','pfB'],axV:['axV','axB'],axB:['axV','axB'],dV:['dV','dB'],dB:['dV','dB']};
 const dualAll=r=>{if(r.nodeType!==1)return;if(r.matches('input[type=date],input[type=time]'))dualInput(r);r.querySelectorAll('input[type=date],input[type=time]').forEach(dualInput)};
 dualAll(document.body);new MutationObserver(L=>{for(const m of L)m.addedNodes.forEach(dualAll)}).observe(document.body,{childList:true,subtree:true});
 const dKind=p=>p&&p.type==='text'&&!['g','m','n'].includes(p.lay)?KO.kind(p.label):'';
@@ -27,18 +28,20 @@ function markAns(typing){const p=cur(),ta=$('ans'),er=$('ansErr');if(!p||p.lay==
   ta.classList.toggle('bad',!!m);ta.setAttribute('aria-invalid',String(!!m));er.textContent=m}
 const korrOn=p=>S.set.korr!==false&&KO.ready()&&p&&!dKind(p)&&(!ZT||['','grund'].includes(ZT.srcFor(p)))&&!/name|nummer|number|\bnr\b|kunde|customer|company|ansprech|contact|mitarbeiter|employee|reporter|ausführende|executor/i.test(p.lay==='g'?'':p.label);
 let kLast=null,xKey='',kT;
-function korrText(p,t,skip){if(!korrOn(p))return t;const r=KO.fix(t,KO.lang(t,S.lang==='en'?'en':'de'),skip);if(r.ch.length||r.un.length||(kLast&&kLast.pid===p.id&&kLast.did===S.did)){const old=kLast&&kLast.pid===p.id&&kLast.did===S.did?kLast.ch.filter(c=>!r.ch.some(x=>x[0]===c[0])):[];kLast={pid:p.id,did:S.did,label:p.label,ch:[...old,...r.ch].slice(-4),un:r.un.slice(0,3),nav:0}}return r.text}
-function renderKorr(){const b=$('korrBox'),k=kLast;if(!k||k.did!==S.did||(!k.ch.length&&!k.un.length)){b.innerHTML='';return}const here=cur()&&cur().id===k.pid;
+function korrText(p,t,skip){if(!korrOn(p))return t;const g=wdbErsetze(t,skip);if(skip!=null&&g.ch.length)skip+=g.text.length-t.length;const r=KO.fix(g.text,KO.lang(g.text,S.lang==='en'?'en':'de'),skip);r.ch=[...g.ch,...r.ch];if(r.ch.length||r.un.length||(kLast&&kLast.pid===p.id&&kLast.did===S.did)){const old=kLast&&kLast.pid===p.id&&kLast.did===S.did?kLast.ch.filter(c=>!r.ch.some(x=>x[0]===c[0])):[];kLast={pid:p.id,did:S.did,label:p.label,ch:[...old,...r.ch].slice(-4),un:r.un.slice(0,3),nav:0}}return r.text}
+function renderKorr(){const b=$('korrBox'),k=kLast;if(!k||k.did!==S.did||(!k.ch.length&&!k.un.length&&!(k.lr||[]).length)){b.innerHTML='';return}const here=cur()&&cur().id===k.pid;
   b.innerHTML=(k.ch.length?`<div class="kz"><span class="mut">Korrigiert${here?'':' in „'+esc(k.label)+'“'}:</span>${k.ch.map((c,i)=>`<button class="sm" data-kb="${i}" aria-label="${esc(c[1])} zurück zu ${esc(c[0])}"><s>${esc(c[0])}</s> ${esc(c[1])} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 12"/></svg></button>`).join('')}</div>`:'')
-    +(here?k.un.map((u,i)=>`<div class="kz"><span class="mut">„${esc(u[0])}“ gemeint als</span>${u[1].map((s,j)=>`<button class="sm" data-ks="${i}" data-j="${j}">${esc(s)}</button>`).join('')}<button class="sm ghost" data-kk="${i}">So lassen</button></div>`).join(''):'')}
-function ownWord(w){W_.own=[...new Set([...(W_.own||[]),w.toLowerCase()])];KO.setOwn(W_.own);saveW()}
+    +(here?k.un.map((u,i)=>`<div class="kz"><span class="mut">„${esc(u[0])}“ gemeint als</span>${u[1].map((s,j)=>`<button class="sm" data-ks="${i}" data-j="${j}">${esc(s)}</button>`).join('')}<button class="sm ghost" data-kk="${i}">So lassen</button></div>`).join(''):'')
+    +(k.lr||[]).map((l,i)=>`<div class="kz"><span class="mut">„<span data-nt="1">${esc(l[0])}</span>“ künftig immer als „<span data-nt="1">${esc(l[1])}</span>“ schreiben?</span><button class="sm" data-kl="${i}">Ja, merken</button><button class="sm ghost" data-kn="${i}">Nein</button></div>`).join('')}
+function ownWord(w){W_.own=[...new Set([...(W_.own||[]),w.toLowerCase()])];saveW();wdbLaden()}
 function swapWord(p,from,to){const L='A-Za-zÀ-ÖØ-öø-ÿ',re=new RegExp('(?<!['+L+'])'+from.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?!['+L+'])','g');if(p.lay==='g'){for(const r of gRows(p))r.forEach((c,i)=>r[i]=c.replace(re,to));gSave(p)}else{const a=A(p.id);a.text=a.text.replace(re,to);saveMeta()}}
 $('korrBox').onclick=e=>{const b=e.target.closest('button'),k=kLast;if(!b||!k)return;const p=S.points.find(q=>q.id===k.pid);if(!p)return;clearTimeout(normT);
-  if(b.dataset.kb!=null){const[c]=k.ch.splice(+b.dataset.kb,1);swapWord(p,c[1],c[0]);ownWord(c[0])}
+  if(b.dataset.kl!=null||b.dataset.kn!=null){const[l]=k.lr.splice(+(b.dataset.kl??b.dataset.kn),1);if(b.dataset.kl!=null){if(wdbMerk(l[0],l[1]))haken('Gemerkt')}else wdbNein.add(wdbK(l[0])+'|'+wdbK(l[1]));renderKorr();return}
+  if(b.dataset.kb!=null){const[c]=k.ch.splice(+b.dataset.kb,1);if(c[2]==='r'){wdbVergiss(c[0]);haken('Dieser Hörfehler ist wieder gelöscht')}else ownWord(c[0]);swapWord(p,c[1],c[0])}
   else if(b.dataset.ks!=null){const[u]=k.un.splice(+b.dataset.ks,1);swapWord(p,u[0],u[1][+b.dataset.j])}
   else if(b.dataset.kk!=null){const[u]=k.un.splice(+b.dataset.kk,1);ownWord(u[0])}
   renderStep();renderList()};
-async function loadKorr(){if(!KEY||S.set.korr===false)return;try{await KO.load();KO.setOwn(W_&&W_.own);xKey='';korrExtra()}catch(e){$('korrMsg').textContent='Die Wortlisten konnten nicht geladen werden. Öffne die App einmal mit Internet.'}}
+async function loadKorr(){if(!KEY||S.set.korr===false)return;try{await KO.load();wdbLaden()}catch(e){$('korrMsg').textContent='Die Wortlisten konnten nicht geladen werden. Öffne die App einmal mit Internet.'}}
 // Wörter aus der Vorlage und dem Einsatz (Kunde, Ort, Namen) nie korrigieren
 async function korrExtra(){const k=S.did+'|'+S.tplName+'|'+S.eid;if(k===xKey||!tplBytes)return;xKey=k;try{const x=(await openDocx(tplBytes)).xml,e=ZT&&S.eid&&ZT.ein(S.eid);if(xKey===k)KO.setExtra(txtOf(kid(x.documentElement,'body'))+' '+S.points.map(p=>p.label+' '+(p.rows||[]).join(' ')).join(' ')+' '+(e?['firma','strasse','ort','kontakt','tech','anlage','typ','betreiber'].map(q=>ZT.src(e)[q]).join(' '):''))}catch(e){}}
 function isDone(p){const a=S.ans[p.id];if(!a)return false;if(p.lay==='m')return!!a.vals&&p.rows.every((_,i)=>a.vals[i]!=null);return p.type==='check'||p.type==='pick'?a.check!=null:!!(a.text.trim()||a.files.length)}
@@ -62,7 +65,7 @@ function renderStep(){
   $('bPrev').disabled=S.idx===0;$('bNext').textContent=S.idx===S.points.length-1?'Zum Abschluss':'Weiter';
   $('bMic').hidden=!micReady();$('bMic').classList.toggle('soft',!micReady());if(!live()&&!rec)$('bMic').querySelector('span').textContent=micReady()?'Diktieren':'Diktieren einrichten';
   document.body.classList.toggle('werk',!!S.set.werk);$('bWerk').hidden=!S.set.werk;$('toDoc').hidden=!!S.set.werk;
-  renderFiles().then(zuZeigen);markCur();zuZeigen();fachZeig();mLade();
+  renderFiles().then(zuZeigen);markCur();zuZeigen();fachZeig();mLade();fussZeig();
 }
 async function fileURL(f){if(urls[f.id])return urls[f.id];const b=await getB('f:'+f.id);if(!b)return'';return urls[f.id]=URL.createObjectURL(new Blob([b],{type:'image/jpeg'}))}
 async function renderFiles(){const p=cur();if(!p)return;const a=A(p.id),box=$('thumbs');
@@ -183,7 +186,7 @@ function fitDoc(){const dv=$('docView');dv.style.maxHeight=docEdit?Math.max(120,
 if(window.ResizeObserver)new ResizeObserver(fitDoc).observe($('docSheet'));
 if(window.visualViewport){const kb=()=>{document.documentElement.style.setProperty('--kb',Math.max(0,Math.round(innerHeight-visualViewport.height-visualViewport.offsetTop))+'px');if(docEdit)requestAnimationFrame(fitDoc)};visualViewport.addEventListener('resize',kb);visualViewport.addEventListener('scroll',kb)}
 function neuZeig(){const v=document.body.dataset.view;if(!/^(abl|plan|akte|out|rk|mw)$/.test(v))return;const y=scrollY;document.body.classList.add('still');document.body.dataset.view='';view(v);scrollTo(0,y);setTimeout(()=>document.body.classList.remove('still'),60)}
-function view(v){if(document.body.dataset.view===v)return;if(v!=='doc')closeSheet();document.body.dataset.view=v;for(const b of document.querySelectorAll('.tabbar [data-v]'))b.setAttribute('aria-current',b.dataset.v===(v==='list'||v==='doc'?'fill':!LAP.matches&&/^(akte|plan|abl|mw|anl)$/.test(v)?'set':v)?'page':'false');window.scrollTo({top:0});if(v==='doc')schedPrev();if(v==='akte')akShow();else akHide();if(KEY&&W_){if(v==='rk'&&RK){RK.render();rkH='';rkVor(80)}if(v==='out'){syncDoc();renderOut();outAuto();if(MW)MW.stand().then(j=>{if(j&&KEY&&document.body.dataset.view==='out'){syncDoc();renderOut()}})}if(v==='plan'&&PL){PL.zeig();PL.render()}if(v==='abl')renderAbl();if(v==='mw'&&MW)MW.zeig()}if(v==='anl')anZeig();kopf()}
+function view(v){if(document.body.dataset.view===v)return;if(v!=='doc')closeSheet();document.body.dataset.view=v;for(const b of document.querySelectorAll('.tabbar [data-v]'))b.setAttribute('aria-current',b.dataset.v===(v==='list'||v==='doc'?'fill':!LAP.matches&&/^(akte|plan|abl|mw|anl)$/.test(v)?'set':v)?'page':'false');window.scrollTo({top:0});if(v==='doc')schedPrev();if(v==='akte')akShow();else akHide();if(KEY&&W_){if(v==='rk'&&RK){RK.render();rkFuss();rkH='';rkVor(80)}if(v==='out'){syncDoc();renderOut();outAuto();if(MW)MW.stand().then(j=>{if(j&&KEY&&document.body.dataset.view==='out'){syncDoc();renderOut()}})}if(v==='plan'&&PL){PL.zeig();PL.render()}if(v==='abl')renderAbl();if(v==='mw'&&MW)MW.zeig()}if(v==='anl')anZeig();kopf()}
 function reveal(el){if(/^(ctx|tripCard|secJob)$/.test(el.id))setFocus(false);const v=el.closest('.view')?.dataset.view;if(v)view(v);requestAnimationFrame(()=>el.scrollIntoView({behavior:'smooth',block:'start'}))}
 document.querySelector('.tabbar').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;if(b.dataset.v==='fill'&&document.body.dataset.view==='fill')setFocus(false);view(b.dataset.v)};
 // Falsches Datum oder falsche Uhrzeit: erst korrigieren, dann weiter
@@ -328,6 +331,7 @@ const strongChap=q=>{const i=findChap(q);if(i<0)return false;const a=nrm(S.chaps
 function delSpoken(c){let m=DEL.exec(c),undo=false;if(!m){m=UNDEL.exec(c);undo=true}
   if(!m&&c.split(' ').length<=5){m=DEL3.exec(c);undo=false;if(!m){m=UNDEL3.exec(c);undo=true}if(m&&!strongChap(m[1]))m=null}
   if(!m)return false;const q=m[1]||m[2],i=findChap(q);
+  if(i>=0&&!undo&&kapFest(S.chaps[i])){$('recState').textContent='Kapitel mit Kästchen oder Bemerkungen bleiben in der Checkliste.';sayText('Kapitel mit Kästchen oder Bemerkungen bleiben in der Checkliste.',true);return true}
   if(i<0){$('recState').textContent='Kapitel „'+q+'“ nicht gefunden.';sayText('Kapitel '+q+' nicht gefunden.',true);return true}
   setChap(S.chaps[i],!undo,true);return true}
 // Whisper verhört „gehe zu“ manchmal als „die zu“ / „geht zu“ – kurze Sätze dieser Form auch akzeptieren

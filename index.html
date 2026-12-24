@@ -380,7 +380,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <header class="appbar"><div>
   <img src="icon-180.png" alt="">
   <div class="t"><b id="hT">IMS IBN &amp; Bericht</b><span class="mut" id="tplLine">Noch kein Bericht geladen</span></div>
-  <button id="hStat" hidden><i></i><span></span></button>
+  <button id="hStat" hidden><i></i><span></span></button><button id="bZur" class="iconbtn" aria-label="Schritt zurück" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4 11l5 5M4 11h9.500a5.500 5.500 0 0 1 0 11H11"/></svg></button>
   <button id="bSuch" class="lapb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5"/></svg>Suchen<kbd>Strg K</kbd></button><label id="bCam" class="iconbtn" aria-label="Foto oder Beleg aufnehmen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg><input type="file" id="camIn" accept="image/*,application/pdf" multiple></label>
   <button id="syB" class="iconbtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4L20 15M20 20v-5h-5"/></svg></button>
   <button id="bLock" class="iconbtn" aria-label="Sperren"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
@@ -471,6 +471,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
     <div class="mut" id="fileMsg" role="status"></div>
   </div>
   <div class="nav"><button id="bPrev" aria-label="Zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button id="bOpen" title="Zum nächsten leeren Punkt" hidden></button><button class="pri" id="bNext">Weiter</button></div>
+  <div class="stf" id="stFuss" hidden><button id="bLeer" class="ghost sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>Seite leeren</button><button id="bOhne" class="ghost sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM9 12l6 6M15 12l-6 6"/></svg>Nicht im Bericht</button></div>
 </section>
 </div>
 
@@ -555,6 +556,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
     <div class="scok" id="zFin" hidden style="margin-top:8px"></div>
     <div class="msg" id="zWarn" role="status"></div>
     <div class="acts"><button id="zX" class="pri">XFDF + PDF speichern</button><button id="zAdd" class="ghost">Nachtragen</button></div>
+    <button id="zAlle" class="ghost sm" hidden>Alle Stunden löschen</button>
     <p class="mut" id="zHow" style="margin:8px 0 0"></p>
   </div></div>
   <div id="zPaneM" hidden>
@@ -621,12 +623,13 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <section class="card" id="mwD" hidden></section>
 <section class="card" id="mwP"></section>
 <section class="card" id="mwQ"></section>
+<section class="card" id="mwH" hidden></section>
 <section class="card" id="mwO"></section>
 <section class="card" id="mwV" hidden></section>
 <section class="card" id="mwT" hidden></section>
 </div>
 
-<div class="view" data-view="rk"><div id="rkBox"></div><section class="card pdfv" id="rkPrev" aria-label="Vorschau"></section></div>
+<div class="view" data-view="rk"><div id="rkBox"></div><section class="card" id="rkWeg" hidden><button class="ghost sm" id="rkLeer">Reisekosten leeren</button></section><section class="card pdfv" id="rkPrev" aria-label="Vorschau"></section></div>
 
 <div class="view" data-view="anl">
 <section class="card" id="anKopf"><div class="dochead"><button class="ghost" id="anBack">‹ Zurück</button><h2>Anleitung</h2><span></span></div>
@@ -704,8 +707,8 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
   <label class="chk"><input type="checkbox" id="sNorm"><span>Zahlen und Satzzeichen umwandeln<span class="mut">Aus „zwei Punkt fünf“ wird 2.5, aus „Komma“ ein Komma.</span></span></label>
   <label class="chk"><input type="checkbox" id="sKorr"><span>Autokorrektur Deutsch und Englisch<span class="mut">Läuft auf dem Gerät, in der Sprache des Dokuments. Jede Korrektur kannst du mit einem Tipp zurücknehmen, das Wort bleibt dann für immer so.</span></span></label>
   <label class="chk"><input type="checkbox" id="sSatz"><span>Satzvorschläge<span class="mut">Schlägt nach jedem Satz eine fachliche Formulierung vor. Läuft auf dem Gerät und ändert nichts ohne deinen Tipp.</span></span></label>
-  <div class="row"><button class="sm" id="bFach">Fachwörter Deutsch – Englisch</button></div>
-  <button class="sm ghost" id="bOwn" hidden></button><div class="mut" id="korrMsg" role="status"></div>
+  <div class="row"><button class="sm pri" id="bOwn">Wortdatenbank</button></div><p class="mut" id="wdbZ" style="margin:6px 0 0"></p>
+  <div class="mut" id="korrMsg" role="status"></div>
   <label class="chk"><input type="checkbox" id="sRec"><span>Spracherkennung des Browsers, falls Whisper aus ist<span class="mut">Achtung: Je nach Browser geht die Sprache dafür an Server von Google oder Apple.</span></span></label>
 <div id="whBox" style="margin-top:14px">
     <label class="chk"><input type="checkbox" id="sWh"><span><b>Offline-Spracherkennung (Whisper)</b> <br><span class="mut">Läuft nur auf diesem Gerät, auch im Flugmodus.</span></span></label>
@@ -738,36 +741,40 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <div id="wegP" role="status" hidden><span></span><button>Rückgängig</button></div>
 <div id="okP" role="status"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span></span></div>
 <div id="full" hidden role="dialog" aria-modal="true" aria-labelledby="fuT"><div class="fuh"><b id="fuT"></b><button id="fuX" class="sm">Schließen</button></div><div id="fuIn"></div><div id="fuB" class="row"></div></div>
+<div id="vbK" hidden role="dialog" aria-modal="true" aria-label="Zeitraum auswählen"></div>
 <div id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT"><div id="dlgIn"></div></div>
 <div id="updBar" hidden role="dialog" aria-label="Update"><span>Eine neue Version der App ist bereit.</span><button class="pri" id="updGo">Jetzt aktualisieren</button></div>
 
-<script src="woerter-en.js" integrity="sha384-I26MRUaxTMOXnTCzSVJfJU7J7TNfki5+Us9iR7l0wlKpcmLNZiSSYGdbnuIFUOB5"></script>
+<script src="woerter-en.js" integrity="sha384-zF0QxC+SeMRoMR8qIpqBinuZtJWiIMOv4Jf9VMRMd/WtJrSWw8tIm27ym6+gC9De"></script>
 <script src="sprache.js" integrity="sha384-OVpfhXJooUGRoDCta23NpFKdLIW5fF5zJIPKpZ57zDZy6a70ejCGJQev8kEwVCY9"></script>
-<script src="satz.js" integrity="sha384-9D6AlowFhEf715XTmhNqfMHBTf4J+lXFGAogpEWZAihWwlWq2wrZPR2Cth2Wkmk4"></script>
+<script src="satz.js" integrity="sha384-nGwFNVwULhfOZ5ZRUMYDqS83pltmn2ezJRlrP2ccVgJe3A3Ne4CbEkdbhxXExhrM"></script>
 <script src="jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG"></script>
 <script src="pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"></script>
 <script src="whisper.js" integrity="sha384-zrVApv9KYL/b0JVQoZfIx5LAWGsGnqb6zQV5VEbtmClj3NLiuSz6i9EfmofhwAWa"></script>
-<script src="zeit.js" integrity="sha384-RuBBvx0kmUC/HYBZDg4g/LiPLS7YYmz9gtqnAe+qWf74c18hre9thQpMN6H4dXT0"></script>
+<script src="zeit.js" integrity="sha384-7vtt1bBeiRpLD/Na7rF09YPwcYTwtNE+QTk1NwiqlmrHwESuTTMGcuA2QJhWfJOO"></script>
 <script src="reise.js" integrity="sha384-OArneKtoCDy9HMJ7oiDc/aZuCB+HQ67Rfo3cMGID761PaLvz8hicYCAqLBVG5SJ9"></script>
-<script src="korrektur.js" integrity="sha384-eEqPVJwUV6/vjcnPfQzsTbEBNQMKOQFTLUIhHwuFb1uYh7rSb0iKi3eKzBCOEQAM"></script>
+<script src="korrektur.js" integrity="sha384-vfWdKYKBJvz9z9Sqc3fAEuPyTScQVeYyX60LElg9ZyCgMNMSBKpXY5381ccfelbO"></script>
 <script src="karte.js" integrity="sha384-+QWTrvENXYx2VFGTPVjAYQdIZMoW15RGIQba6XuM8bc7bp/9q2gEuoXNsi1cohP9"></script>
 <script src="plan.js" integrity="sha384-fAB9cbYcTZl473K2g8eOZEq0x5sdma8QhMWivtK+6V9dmUVX9AdyQ5+BM4dmxr6D"></script>
 <script src="analyse.js" integrity="sha384-qbDYfjCD5SvZxIWeRv/ngM1NNA48vIzsRaeHNV1wDQ6Vs5b7y4RVMCcEXjpz9IlL"></script>
-<script src="mess.js" integrity="sha384-ZgsgI71MU0EHIY2XFqQW11PwL0lcxwc2EEZaaAxN/bqY64gFVO+oKfM7M5SdLjkI"></script>
+<script src="pruefen.js" integrity="sha384-fHLBWr5gdKjluxhfizqgXxkzPdW+iSQytyQjNaBRPcMsmuZEt+jfZK42QJIR5QTd"></script>
+<script src="mess.js" integrity="sha384-vjmz0ffZTX+TqtLk6zPLg+UaANES9vCYkfxnkie0mfplMx0a0ArHR4BRa864EpJS"></script>
 <script src="blech.js" integrity="sha384-MZ4k8fk6tEr7EXfs8+FgpBL9VT2oEyF9RkjXscF685Q/VVoEaEfAd/bkctaXl11S"></script>
 <script src="begriffe.js" integrity="sha384-JvHACz8hi5y1XaagaFJ9lH+Y4pCkn2BcAxTrOC8U+sPaRSPTW1A+dZVOg6vOaicu"></script>
 <script src="lesen.js" integrity="sha384-qm6/SJ58RnSzpN4gU+6MsqLcMgn3vaVBFYylEeWMxsUfZ/W4rluAhtMv+0Jr9WTu"></script>
 <script src="accuracy.js" integrity="sha384-Clyo+FmzNK7p0ej3mOXBu0ujgeArnpUqX9t7LVQMROjgPCBJXDy/FmhJOf0kW1iz"></script>
-<script src="messwerte.js" integrity="sha384-DmnMUaoLsG/Z406YwBFBua3lXMQNlvPzf/fR821MlDXK71DnUYtB8eBT8dW/QYL/"></script>
+<script src="messwerte.js" integrity="sha384-jdLcoNJyxIwkXYdLwFVEEO2BAYpLRqddV0quSuMAeW3zV3cwSOCGa+FmE9HDEZLR"></script>
 <script src="teile.js" integrity="sha384-2lQHJL9b4N7tZkZs1UUFI2F2N4WuWBYm96ESdATSguZkYFYuoXb6Lo1kmwyGHSKa"></script>
 <script src="sync.js" integrity="sha384-6SdFiN0oz061Gbmws4oKbrB4RuS7NPwSRfCeXCZn8nS4OsFDmf+NIY0NgrVGcinF"></script>
-<script src="kern.js" integrity="sha384-YA7qiVymeTOeTERL6DlfWA1x0srGNz2pkMJSiJIIZOic0V3+sMpfhmOUWfbifgKa"></script>
-<script src="word.js" integrity="sha384-aRv4QCPCoKEKi8f8qA/+YKRumNwoQ4gqkRRd2Vv8JNGqF8DsX98n5sf3gVh/DiQa"></script>
-<script src="eingabe.js" integrity="sha384-sg+3IZTgmXnooS+Vu7IvBBupjBsvvodt6XxaFcxG22sDBkL+OoBinaX0tMz9mIUJ"></script>
-<script src="ausgabe.js" integrity="sha384-fbXzC+Z3Y2jyDgnDROX5vCpgfuOqYAO5k1wtnR8VFJbfSnBvgPS7RV8eQlYBHQHj"></script>
-<script src="auftrag.js" integrity="sha384-T8ctd529A5hQYP3r2T1rqk+6V9LlSJKIghJe358v3p0AfS1cI9cFtgrP0+5py1xr"></script>
-<script src="mangel.js" integrity="sha384-fjlEPEMgMXDvUlDSY3K+5sZjZzgj6MCFJ+b77Yt8wVj76VkHOtT33YS16IqO7GrN"></script>
-<script src="schutz.js" integrity="sha384-hJl09XPpVo758EVC2OI6xP/Rj5pdUlEAazhqFnv1QxCouEfYRZ9egyQsOyRutz5V"></script>
-<script src="app.js" integrity="sha384-tUIyHUYc7FblchlkLZPGaupwmwyc7Fc6so73WRBANxlSko4mdLi7a6R7MAzm+Xq0"></script>
+<script src="kern.js" integrity="sha384-neA69GWT31ibdLCpmiq2wOH9RUDLkMU+TBmiJOAR7KDF2E8UWRzDeko2E+wBZza3"></script>
+<script src="word.js" integrity="sha384-Ug0aj93GoqO8OREizQPBoFMrdxkLpUzr9Jbj3wb87kgDxbemZlVuYKzo80jhFsXp"></script>
+<script src="eingabe.js" integrity="sha384-L52/eNBHXufkG8rAQ0OsrRmW9zahofytz48mRCPDTgqgnX8HVZX5TTOY3tFGFY7K"></script>
+<script src="ausgabe.js" integrity="sha384-krrMImMT6ZYGwQWH9C9J/hRQHnBN6UUjlqQ2ZN9HqVmuqjGYiymKjz9Gt4bcITYw"></script>
+<script src="auftrag.js" integrity="sha384-ZLwPcTgBDM7AgZwEVqch17+y8bBNb/VQW1HbxVqHSmcjlqhWn0/l7tGK2tmVwekH"></script>
+<script src="mangel.js" integrity="sha384-zhn2MMcLuDAssgv2AprAgYfb3SCOfZxAZXBF3nCaU7Ccdp1INOKCDI3DZp0nclJu"></script>
+<script src="schritt.js" integrity="sha384-6oYs7lIjzCNkbEJXrjQ2oK8eChP1E+TXXBGwdVfpvdBZBJPxG8r4TURI7PMlwXd3"></script>
+<script src="wortdb.js" integrity="sha384-uYmJw3AIA+UObIxNQgvcVPT8xl3CbHyMHsUvZ0DZjca06Vs+KjYC03iOIYBql3oH"></script>
+<script src="schutz.js" integrity="sha384-mApkzwjmMDk8HUdr3ZTYFOqgA/170SUNgMFgwkvg4b0JpzqADj/3cHqyBJPeBTov"></script>
+<script src="app.js" integrity="sha384-65OsAXe/bKRKvXgnWm2/6R6+bzkNlSvpKeiLyZyeEOQk22Bm1wW18j21+rbbZXta"></script>
 </body>
 </html>

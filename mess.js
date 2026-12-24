@@ -43,7 +43,7 @@ function rechne(Q,o){if(typeof o!=='object'||!o)o={tol:o};const M=[],W=[],F=[];l
     T.D.forEach((d,j)=>{const s=S.v[j];if(s==null){if(!c.teil||c.teil[0]==='n')W.push({q:q.name,z:d.z,t:d.r.join('; '),g:'Sollwert fehlt'});return}
       const t=zeit(d,x);if(c.teil&&(t!=null&&t<c.teil[1]?'v':'n')!==c.teil[0])return;c.k.forEach((k,ki)=>{let n,kn=null;if(je)kn=nrs[qi]+null0;else if(kz)kn=c.kc>=0?(T.cols[c.kc].v[j]??0)+nl+(koepfe.length>1?koepfe.indexOf(T.cols[x.hd].v[j])*1e3:0):ki+1;
         n=kn!=null?'Kanal '+kn:T.ims&&Q.length===1&&c.k.length===1?(nrs[0]!=null?'Kanal '+nrs[0]:'Messkanal'):allein?stamm(q.name):T.cols[k].name.replace(/\s*[\[(].*?[\])]\s*$/,'')+(Q.length>1?' · '+stamm(q.name):'');
-        const v=T.cols[k].v[j],roh=d.r[k]||'';if(v==null){W.push({q:q.name,z:d.z,t:d.r.join('; '),g:n+' nicht lesbar'});return}
+        const v=T.cols[k].v[j],roh=d.r[k]||'';if(v==null&&c.hand&&!roh)return;if(v==null){W.push({q:q.name,z:d.z,t:d.r.join('; '),g:n+' nicht lesbar'});return}
         const a=s*eS,b=v*eI,df=(b-a)*1000,l=grenz(a,o),dz=(/[.,](\d+)\s*$/.exec(roh)||[0,''])[1].length,hol=i=>i>=0&&i!=null?T.cols[i].v[j]:null;
         M.push({q:q.name,qi,z:d.z,k:n,kn,s:a,i:b,d:df,p:a?df/a/10:null,l,aus:l!=null&&Math.abs(df)>l+1e-6,b:c.b>=0?d.r[c.b]||'':'',t,j,st:10**-dz*eI*1000,sd:hol(x.sd),mm:hol(x.mm),mv:hol(x.mv)});if(x.bs>=0){const y=hol(x.bs);if(y>0)bs[n]=y}})})}
   let KN=[...new Set(M.map(m=>m.k))];const N=new Map();for(const m of M)if(!N.has(m.k))N.set(m.k,m.kn??((/(\d+)\s*$/.exec(m.k)||[])[1]??null));

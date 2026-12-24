@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.15.0 – Grundlagen: verschlüsselter Speicher, Zustand, Sperre */
+/* IMS IBN & Bericht 2.16.0 – Grundlagen: verschlüsselter Speicher, Zustand, Sperre */
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const xe=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
@@ -12,7 +12,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+
 // ---------- verschlüsselter Speicher (IndexedDB) ----------
 let _db;function idb(){return _db||(_db=new Promise((res,rej)=>{const r=indexedDB.open('formular-assistent',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
 async function tx(mode,fn){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('kv',mode);const r=fn(t.objectStore('kv'));t.oncomplete=()=>res(r?.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
-const kget=k=>tx('readonly',s=>s.get(k)),kput=(k,v)=>{if(SY)SY.mark(k);return tx('readwrite',s=>s.put(v,k))},kdel=k=>{if(SY)SY.mark(k);return tx('readwrite',s=>s.delete(k))},ktx=(L,W)=>tx('readwrite',s=>{for(const[k,v]of L)s.put(v,k);for(const k of W)s.delete(k)}),kclear=()=>tx('readwrite',s=>s.clear()),kkeys=()=>tx('readonly',s=>s.getAllKeys()),kall=(L,leer)=>tx('readwrite',s=>{if(leer)s.clear();for(const[k,v]of L)s.put(v,k)});
+const kget=k=>tx('readonly',s=>s.get(k)),kput=async(k,v)=>{await scDatei(k);if(SY)SY.mark(k);return tx('readwrite',s=>s.put(v,k))},kdel=async k=>{await scDatei(k,true);if(SY)SY.mark(k);return tx('readwrite',s=>s.delete(k))},ktx=(L,W)=>tx('readwrite',s=>{for(const[k,v]of L)s.put(v,k);for(const k of W)s.delete(k)}),kclear=()=>tx('readwrite',s=>s.clear()),kkeys=()=>tx('readonly',s=>s.getAllKeys()),kall=(L,leer)=>tx('readwrite',s=>{if(leer)s.clear();for(const[k,v]of L)s.put(v,k)});
 let KEY=null,lockT=null,SY_ZU=false;const SY=window.IMSSync||null;
 async function derive(pw,salt){const k=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 async function encB(bytes,key=KEY){const iv=crypto.getRandomValues(new Uint8Array(12));return{iv,ct:await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes)}}
@@ -27,14 +27,14 @@ const ZT=window.IMSZeit||null,RK=window.IMSReise||null,KO=window.IMSKorr;
 let S=fresh(),tplBytes=null;const urls={};
 // Beim Erzeugen mehrerer Dokumente wird S kurz ausgetauscht (withDoc); gespeichert wird immer der Stand auf dem Bildschirm (SW).
 let SW=null;const snapS=()=>JSON.parse(JSON.stringify(SW?SW.S:S));
-let mt;function saveMeta(){if(SW)return;schedPrev();clearTimeout(mt);mt=setTimeout(flushMeta,400)}
+let mt;function saveMeta(){if(SW)return;schmutz();schedPrev();clearTimeout(mt);mt=setTimeout(flushMeta,400)}
 function flushMeta(){clearTimeout(mt);if(!KEY||SW)return;syncDoc();const snap=snapS();queue(()=>putJ('meta',snap))}
 const A=pid=>S.ans[pid]||(S.ans[pid]={text:'',check:null,files:[]});
 const cur=()=>S.points[S.idx];
 
 // ---------- Sperre ----------
 async function showLock(msg){
-  KEY=null;fenFrei();if(MW)MW.lock();if(SY){SY.lock();$('syB').hidden=true;$('syBox').innerHTML=''}kLast=null;xKey='';KO.setOwn([]);KO.setExtra('');closeDlg(null);W_=null;SW=null;add=null;slAt=null;slMsg='';LIB={items:{},profil:null};pre=null;altD=null;akHide();for(const i of['akL','akStat','kalCard','akM'])$(i).innerHTML='';$('akS').value='';closeFull();document.body.classList.remove('schreib','has');$('hT').textContent='IMS IBN & Bericht';$('tplLine').textContent='';document.body.style.removeProperty('--an');for(const i of['nxCard','bakNote','boxCard','altCard','heuteCard','mehrA','side','doneBox','bauL','grpBar'])$(i).innerHTML='';$('bauT').value='';sigOn=false;sigP=null;drawSig();for(const i of['meV','meN','meP','meS'])$(i).value='';$('meView').innerHTML='';docEdit=false;placeStep();if(ZT)ZT.lock();if(RK)RK.lock();if(PL)PL.lock();ablLock();suZu();outN++;$('outPrev').innerHTML='';for(const i of['wocheCard','miniCard','zmCal'])$(i).innerHTML='';stopRec();if(window.IMSWhisper)IMSWhisper.lock();try{speechSynthesis.cancel()}catch(e){}
+  KEY=null;scWeg();vbZu();fenFrei();if(MW)MW.lock();if(SY){SY.lock();$('syB').hidden=true;$('syBox').innerHTML=''}kLast=null;xKey='';KO.setOwn([]);KO.setExtra('');closeDlg(null);W_=null;SW=null;add=null;slAt=null;slMsg='';LIB={items:{},profil:null};pre=null;altD=null;akHide();for(const i of['akL','akStat','kalCard','akM'])$(i).innerHTML='';$('akS').value='';closeFull();document.body.classList.remove('schreib','has');$('hT').textContent='IMS IBN & Bericht';$('tplLine').textContent='';document.body.style.removeProperty('--an');for(const i of['nxCard','bakNote','boxCard','altCard','heuteCard','mehrA','side','doneBox','bauL','grpBar'])$(i).innerHTML='';$('bauT').value='';sigOn=false;sigP=null;drawSig();for(const i of['meV','meN','meP','meS'])$(i).value='';$('meView').innerHTML='';docEdit=false;placeStep();if(ZT)ZT.lock();if(RK)RK.lock();if(PL)PL.lock();ablLock();suZu();outN++;$('outPrev').innerHTML='';for(const i of['wocheCard','miniCard','zmCal'])$(i).innerHTML='';stopRec();if(window.IMSWhisper)IMSWhisper.lock();try{speechSynthesis.cancel()}catch(e){}
   S=fresh();tplBytes=null;for(const k in urls){URL.revokeObjectURL(urls[k]);delete urls[k]}
   ['thumbs','plist','pwBox','newBox','cleanBox','cleanHint','docView','docs','addBox','tripList','libList','mxBox','outDocs','korrBox'].forEach(i=>$(i).innerHTML='');for(const k in rowsCache)delete rowsCache[k];for(const k in tplUrls){if(tplUrls[k])URL.revokeObjectURL(tplUrls[k]);delete tplUrls[k]}$('ans').value='';$('tpl').value='';
   document.body.classList.add('locked');

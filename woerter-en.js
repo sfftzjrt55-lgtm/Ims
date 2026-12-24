@@ -3026,4 +3026,188 @@ Einzelmessungen vorher	Single readings before
 Außerhalb der Toleranz	Outside the tolerance
 Vorher, größte Abweichung (%)	Before, largest deviation (%)
 Nachher, größte Abweichung (%)	After, largest deviation (%)
-vor Abgleich	before adjustment`;
+vor Abgleich	before adjustment
+Schritt zurück	Step back
+Schritt zurück: {0}	Step back: {0}
+Punkt {0}	Item {0}
+Zurückgenommen: {0}	Undone: {0}
+Wiederhergestellt: {0}	Restored: {0}
+Es gibt keinen Schritt zum Zurücknehmen	There is no step to undo
+Schritt wirklich zurücknehmen?	Really undo this step?
+Dieser Schritt betrifft die Unterschrift des Kunden im Bericht.	This step affects the customer's signature in the report.
+Dieser Schritt betrifft die Unterschrift des Kunden im Arbeitsnachweis.	This step affects the customer's signature on the timesheet.
+Der Kunde hat diesen Stand unterschrieben. Danach muss er neu unterschreiben.	The customer has signed this version. They will have to sign again.
+Der Kunde hat diese Zeiten unterschrieben. Danach muss er neu unterschreiben.	The customer has signed these times. They will have to sign again.
+Trotzdem	Do it anyway
+Letzte Schritte	Recent steps
+Tippe auf einen Schritt, um ihn und alles danach zurückzunehmen. Die Liste gilt, bis die App gesperrt wird.	Tap a step to undo it and everything after it. The list lasts until the app is locked.
+Seit dem Entsperren hast du noch nichts geändert.	You have not changed anything since unlocking.
+Auftrag gelöscht	Order deleted
+Auftrag angelegt	Order created
+Aufträge geändert	Orders changed
+Dokument gelöscht	Document deleted
+Dokument angelegt	Document created
+Datei hinzugefügt	File added
+Datei hinzugefügt: {0}	File added: {0}
+Datei entfernt: {0}	File removed: {0}
+Eingabe	Entry
+Kapitel im Bericht	Chapters in the report
+Auftrag ins Archiv	Order to the archive
+Wortdatenbank	Word database
+Einstellung	Setting
+Seite leeren	Clear page
+Seite geleert	Page cleared
+Nicht im Bericht	Not in the report
+Kapitel nicht in den Bericht?	Leave this chapter out of the report?
+fehlt dann im Dokument, in der PDF und im Inhaltsverzeichnis.	will then be missing in the document, the PDF and the table of contents.
+Das betrifft {0} Punkte: {1}	This affects {0} items: {1}
+1 Punkt ist schon ausgefüllt. Die Eingaben bleiben gespeichert, falls du das Kapitel wieder aufnimmst.	1 item is already filled in. The entries stay saved in case you put the chapter back.
+{0} Punkte sind schon ausgefüllt. Die Eingaben bleiben gespeichert, falls du das Kapitel wieder aufnimmst.	{0} items are already filled in. The entries stay saved in case you put the chapter back.
+Im Bericht lassen	Keep in the report
+Weglassen	Leave out
+Kapitel weggelassen	Chapter left out
+Prüfpunkte, bleibt	Check items, stays
+Kapitel mit Kästchen oder Bemerkungen bleiben in der Checkliste.	Chapters with tick boxes or remarks stay in the checklist.
+Reisekosten leeren	Clear travel expenses
+Reisekosten leeren?	Clear travel expenses?
+Alle Angaben und Belege der Reisekosten in diesem Auftrag werden gelöscht. Berichte und Zeiten bleiben.	All travel expense entries and receipts in this order will be deleted. Reports and times stay.
+Reisekosten geleert	Travel expenses cleared
+Zeitraum im Kalender auswählen	Choose the period in the calendar
+Zeitraum auswählen	Choose period
+Zeitraum gewählt	Period selected
+Tippe auf das Ende	Tap the end
+Tippe auf den Beginn	Tap the start
+Erst der erste Tag, dann der letzte Tag. Für einen einzelnen Tag zweimal darauf tippen.	First the first day, then the last day. For a single day, tap it twice.
+{0} bis {1}, {2} Tage	{0} to {1}, {2} days
+{0} bis {1}, 1 Tag	{0} to {1}, 1 day
+{0} bis …	{0} to …
+Das wird alles gelöscht:	All of this will be deleted:
+{0}: {1} von {2} Punkten ausgefüllt	{0}: {1} of {2} items filled in
+Die laufende Stempeluhr wird beendet	The running time clock will be stopped
+Auch die gestempelten Stunden löschen	Also delete the stamped hours
+Ohne Haken bleiben {0} Tage in deiner Monatsübersicht.	Without the tick, {0} days stay in your monthly overview.
+Ohne Haken bleiben 1 Tag in deiner Monatsübersicht.	Without the tick, 1 day stays in your monthly overview.
+Auftrag komplett löschen	Delete order completely
+Dokument komplett löschen	Delete document completely
+Alle Stunden löschen	Delete all hours
+Alle Stunden löschen?	Delete all hours?
+Diese Zeile löschen?	Delete this row?
+Alle löschen	Delete all
+{0} Einträge mit zusammen {1} h	{0} entries, {1} h in total
+Die Stempeluhr läuft gerade in diesem Eintrag. Sie wird dabei beendet.	The time clock is running in this entry. It will be stopped.
+Die Stunden fehlen dann auch in der Monatsübersicht.	The hours will then also be missing in the monthly overview.
+Alle Stunden gelöscht	All hours deleted
+{0} Fachwörter, {1} gemerkte Hörfehler	{0} technical terms, {1} saved mishearings
+{0} Fachwörter, 1 gemerkter Hörfehler	{0} technical terms, 1 saved mishearing
+{0} Fachwörter, {1} gemerkte Hörfehler. Hilft beim Diktieren und Schreiben, nur auf deinen Geräten.	{0} technical terms, {1} saved mishearings. Helps with dictating and typing, only on your devices.
+{0} Fachwörter, 1 gemerkter Hörfehler. Hilft beim Diktieren und Schreiben, nur auf deinen Geräten.	{0} technical terms, 1 saved mishearing. Helps with dictating and typing, only on your devices.
+Gemerkt	Saved
+Gemerkt: {0} wird zu {1}	Saved: {0} becomes {1}
+“ künftig immer als „	” always be written as “
+“ schreiben?	” from now on?
+„	“
+Ja, merken	Yes, remember
+Dieser Hörfehler ist wieder gelöscht	This mishearing has been removed
+Bitte eine Excel-, CSV-, Text- oder Word-Datei wählen	Please choose an Excel, CSV, text or Word file
+Auch gehört als:	Also heard as:
+Je mehr Wörter du eingibst, desto besser versteht die App dein Diktat. Hörfehler ersetzt sie beim Schreiben, du kannst jede Änderung mit einem Tipp zurücknehmen.	The more words you enter, the better the app understands your dictation. It replaces mishearings as you write, and you can undo each change with a tap.
+Neues Wort	New word
+Wort ändern	Change word
+Fachwort	Technical term (German)
+z. B. Messbügel	e.g. Strahler
+Englisch (optional)	English (optional)
+Wird falsch verstanden als (optional)	Is misheard as (optional)
+z. B. Messbübel, Mess Bügel	e.g. Straler, Strahlar
+Viele Wörter auf einmal	Many words at once
+Eine Zeile je Wort: Deutsch; Englisch; falsch verstanden. Englisch und Hörfehler dürfen fehlen.	One line per word: German; English; misheard as. English and mishearings are optional.
+Einlesen	Import
+Datei laden (Excel, CSV, Text)	Load file (Excel, CSV, text)
+Wörter aus Texten sammeln	Collect words from texts
+Die App sucht Wörter, die sie noch nicht kennt. Du wählst aus, was in die Datenbank soll.	The app looks for words it does not know yet. You choose what goes into the database.
+Aus diesem Auftrag	From this order
+Aus Dateien (Word, Text)	From files (Word, text)
+Alle Wörter	All words
+Wörter suchen	Search words
+Nur eigene Einträge	Only my own entries
+Sichern (CSV)	Save (CSV)
+Bitte das Fachwort eintragen.	Please enter the technical term.
+„{0}“ ist das richtige Wort und kann nicht zugleich falsch sein.	“{0}” is the correct word and cannot be wrong at the same time.
+„{0}“ steht selbst als richtiges Wort in der Liste.	“{0}” is itself in the list as a correct word.
+„{0}“ ist eingetragen.	“{0}” has been added.
+„{0}“ ist geändert.	“{0}” has been changed.
+Keine Wörter gefunden.	No words found.
+Wörter einlesen?	Import words?
+1 Wort gefunden, davon {0} neu.	1 word found, {0} of them new.
+{0} Wörter gefunden, davon {1} neu.	{0} words found, {1} of them new.
+1 Wort eingelesen.	1 word imported.
+{0} Wörter eingelesen.	{0} words imported.
+Unbekannte Wörter	Unknown words
+Dieses Wort kennt die App noch nicht. Setze den Haken nur bei Wörtern, die richtig geschrieben sind.	The app does not know this word yet. Only tick words that are spelled correctly.
+Diese {0} Wörter kennt die App noch nicht. Setze den Haken nur bei Wörtern, die richtig geschrieben sind.	The app does not know these {0} words yet. Only tick words that are spelled correctly.
+Keine unbekannten Wörter gefunden.	No unknown words found.
+1 Wort übernommen	1 word added
+{0} Wörter übernommen	{0} words added
+IMS Wortdatenbank	IMS word database
+Mehrfach geprüft, alles stimmt überein	Checked several times, everything matches
+Die Gegenprüfung hat etwas gefunden	The cross-check found something
+Zweimal gerechnet	Calculated twice
+Die beiden Rechenwege stimmen nicht überein.	The two calculations do not match.
+{0} Werte auf zwei verschiedenen Rechenwegen, beide gleich.	{0} values calculated in two different ways, both the same.
+Mit der Messdatei verglichen	Compared with the measurement file
+Noch nicht möglich, die Werte sind von Hand eingetragen.	Not possible yet, the values were entered by hand.
+Diese Zeilen passen nicht zu der Abweichung, die in der Datei steht.	These rows do not match the deviation given in the file.
+{0} Abweichungen stimmen mit denen des Messsystems überein.	{0} deviations match those of the measuring system.
+Die Abweichungen in der Datei beziehen sich auf andere Werte und werden nicht verglichen.	The deviations in the file refer to other values and are not compared.
+In der Datei stehen keine eigenen Abweichungen.	The file contains no deviations of its own.
+Dateien geprüft	Files checked
+Eingaben geprüft	Entries checked
+Bitte ansehen:	Please look at this:
+Nichts doppelt, alles aus einem Einsatz.	Nothing duplicated, all from one job.
+Kein Wert weicht auffällig weit ab.	No value is conspicuously far off.
+{0}, Zeile {1}: Abweichung in der Datei {2} µm, gerechnet {3} µm	{0}, row {1}: deviation in the file {2} µm, calculated {3} µm
+{0}, Zeile {1}: Abweichung in der Datei {2} %, gerechnet {3} %	{0}, row {1}: deviation in the file {2} %, calculated {3} %
+{0}, Soll {1} mm: {2} mm weicht mehr als 5 % ab. Vertippt?	{0}, nominal {1} mm: {2} mm is more than 5 % off. Typo?
+1 Messung ist doppelt vorhanden (zum Beispiel {0}). Ist eine Datei zweimal geladen?	1 reading is duplicated (for example {0}). Is a file loaded twice?
+{0} Messungen sind doppelt vorhanden (zum Beispiel {1}). Ist eine Datei zweimal geladen?	{0} readings are duplicated (for example {1}). Is a file loaded twice?
+{0} und {1} haben denselben Inhalt.	{0} and {1} have the same content.
+Die Messungen liegen {0} Tage auseinander. Gehören alle Dateien zu diesem Einsatz?	The readings are {0} days apart. Do all files belong to this job?
+Du hast das geprüft und freigegeben.	You have checked and approved this.
+Das Ergebnis kommt erst in den Bericht, wenn du das geprüft hast.	The result only goes into the report once you have checked this.
+Geprüft, Werte sind richtig	Checked, values are correct
+Bitte die Messdatei neu laden	Please load the measurement file again
+Der gespeicherte Stand passt nicht mehr zur Originaldatei: {0}.	The saved data no longer matches the original file: {0}.
+Bitte zuerst prüfen	Please check first
+Die beiden Rechenwege kommen nicht auf dasselbe Ergebnis. Lade die Messdateien neu. Bleibt der Hinweis, benutze das Ergebnis nicht.	The two calculations do not give the same result. Load the measurement files again. If this message stays, do not use the result.
+Die Gegenprüfung hat Unterschiede gefunden. Sie stehen oben unter „Gegenprüfung“.	The cross-check found differences. They are listed at the top.
+Nur von Hand eingetragen	Entered by hand only
+Für das Endergebnis sind die Messdateien der Anlage sicherer. Sie enthalten jede Messung ohne Tippfehler.	For the final result, the system's measurement files are safer. They contain every reading without typos.
+Im Bericht steht sonst dabei, dass die Werte von Hand eingetragen und vorläufig sind.	Otherwise the report will say that the values were entered by hand and are preliminary.
+Erst Messdateien laden	Load measurement files first
+Vorläufig übernehmen	Use as preliminary
+Vorläufig, von Hand eingetragen	Preliminary, entered by hand
+Von Hand eingetragen, vorläufig	Entered by hand, preliminary
+Von Hand eingetragen	Entered by hand
+Von Hand eintippen	Type in by hand
+Zum schnellen Prüfen direkt an der Anlage. Für das Endergebnis bitte immer die Messdateien laden.	For a quick check right at the system. For the final result, always load the measurement files.
+Messwerte eintippen	Type in readings
+Es sind Messdateien geladen. Sie zählen für das Ergebnis, deine Werte hier dienen zum Vergleich.	Measurement files are loaded. They count for the result, your values here are for comparison.
+Vorläufig. Für das Endergebnis bitte die Messdateien der Anlage laden.	Preliminary. For the final result, please load the system's measurement files.
+Ein Kanal weniger	One channel fewer
+Ein Kanal mehr	One channel more
+Dicken aus dem Messplan	Thicknesses from the plan
+Messwert in mm	Reading in mm
+＋ Dicke	＋ Thickness
+Letzte Dicke noch einmal messen	Measure the last thickness again
+Alle eingetippten Werte löschen	Delete all typed values
+Keine eingetippte Dicke kommt in den Messdateien vor.	None of the typed thicknesses are in the measurement files.
+Vergleich mit den Messdateien	Comparison with the measurement files
+Deine Werte passen zu den Messdateien. Größter Unterschied {0} % bei {1} mm.	Your values match the measurement files. Largest difference {0} % at {1} mm.
+Deine Werte weichen von den Messdateien ab. Bitte die markierten Dicken prüfen. Größter Unterschied {0} % bei {1} mm.	Your values differ from the measurement files. Please check the marked thicknesses. Largest difference {0} % at {1} mm.
+Von Hand und Datei	By hand and file
+Von Hand %	By hand %
+Datei %	File %
+Unterschied	Difference
+vertippt?	typo?
+Eingetippte Werte löschen?	Delete typed values?
+Geladene Messdateien bleiben.	Loaded measurement files stay.
+Eingetippte Werte gelöscht	Typed values deleted`;

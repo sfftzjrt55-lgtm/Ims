@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.15.0 – Word lesen: IMS-Vorlagen, Checklisten, Bereinigen */
+/* IMS IBN & Bericht 2.16.0 – Word lesen: IMS-Vorlagen, Checklisten, Bereinigen */
 // ---------- Word lesen ----------
 const kids=(el,n)=>el?[...el.children].filter(c=>c.namespaceURI===W&&c.localName===n):[];
 const kid=(el,n)=>kids(el,n)[0];
