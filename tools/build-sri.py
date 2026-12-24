@@ -53,6 +53,8 @@ for f, (name, D) in SUMMEN.items():
     schreib(f, ersetz(r'const %s\s*=\s*\{[^}]*\}' % name, 'const %s = {\n%s\n  }' % (name, inhalt), text(f), f))
 schreib('app/kern/wache.js', ersetz(r"const PDFLIB_SUM\s*=\s*'[^']*'", "const PDFLIB_SUM = '%s'" % sri('pdf-lib.min.js'), text('app/kern/wache.js'), 'wache.js'))
 
+schreib('app/oberflaeche/app.js', ersetz(r"'IMS IBN & Bericht [\d.]+'", f"'IMS IBN & Bericht {VERSION}'", text('app/oberflaeche/app.js'), 'app.js'))
+
 h = text('index.html')
 CSS = re.findall(r'<link rel="stylesheet" href="([^"]+)"', h)
 JS = re.findall(r'<script src="([^"]+)" integrity="', h)

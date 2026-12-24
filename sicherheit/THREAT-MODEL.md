@@ -1,6 +1,6 @@
 # Threat Model – IMS IBN & Bericht
 
-Stand: Version 2.18. Methode: STRIDE (Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege).
+Stand: Version 2.19. Methode: STRIDE (Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege).
 Dieses Dokument beschreibt, was geschützt wird, gegen wen, womit, und was **nicht** geschützt werden kann.
 
 ## 1. Was geschützt wird
@@ -52,7 +52,10 @@ Einen lokalen Helfer oder Server gibt es nicht.
 | **T** | A1 vertauscht Einträge in IndexedDB | Eintrag ist an seinen Schlüsselnamen gebunden | Zurückspielen älterer eigener Einträge auf demselben Gerät |
 | **T** | A5 ändert den Code | SRI, Tests, Zwei-Faktor-Anmeldung, kleine Zahl fester Bibliotheken | Wer das GitHub-Konto hat, kann eine neue Version ausliefern |
 | **R** | „Das habe ich nicht geändert“ | Änderungsverlauf in der App, Freigabe-Prüfwert je Dokument | Kein rechtsverbindlicher Nachweis |
-| **I** | A1 liest den Speicher | PBKDF2-SHA-256, 600.000 Runden, 16 Byte Salt; Sperre nach 15 min / 2 min im Hintergrund | Schwaches Passwort: ab 2.18 mindestens 12 Zeichen für neue |
+| **I** | A1 liest den Speicher | PBKDF2-SHA-256, 600.000 Runden, 16 Byte Salt; Sperre nach 15 min / 2 min im Hintergrund | Alte Passwörter von vor 2.18 dürfen kürzer sein. Neue: ab 12 Zeichen, leicht zu erratende abgelehnt |
+| **S** | A1 probiert Passwörter am Gerät | Nach fünf Fehlern Wartezeit, bis 15 Minuten | Wer den Speicher kopiert oder Websitedaten ändert, umgeht die Wartezeit |
+| **T** | A1 ändert am offenen Gerät das Passwort | Jetziges Passwort nötig (fehlte bis 2.18) | – |
+| **I** | Daten bleiben länger als nötig | Erinnerung und Aufräumen, Suche nach Personen | Exportierte Dateien und Sicherungen |
 | **I** | A1 sieht die App-Vorschau | Abdeckung, sobald die App verlassen wird | Zeitpunkt des Bildes bestimmt das Betriebssystem |
 | **I** | A1 liest die Namen der Einträge | Nur zufällige Kennungen. Bis 2.17.1 standen Kunde und Nummern im Namen des Messverlaufs, wird beim Entsperren umbenannt | Alte Sicherungsdateien enthalten diese Namen weiter |
 | **I** | A2 liest Dropbox | Inhalt und Dateinamen verschlüsselt bzw. HMAC | Zahl, Größe und Zeitpunkt der Dateien sind sichtbar |

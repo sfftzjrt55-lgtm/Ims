@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.18 – Mängel: Widersprüche finden, mit dem letzten Besuch vergleichen, Dringlichkeit und Frist, Fotopaare mit Bildunterschrift, gesperrte Berichte, Werksmodus, Fachwörter. */
+/* IMS IBN & Bericht 2.19 – Mängel: Widersprüche finden, mit dem letzten Besuch vergleichen, Dringlichkeit und Frist, Fotopaare mit Bildunterschrift, gesperrte Berichte, Werksmodus, Fachwörter. */
 const nz = t =>
     String(t || '')
       .toLowerCase()

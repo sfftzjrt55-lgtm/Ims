@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.18 – Große Ansicht, Sammelmappe, Textbausteine, letzter Stand der Anlage */
+/* IMS IBN & Bericht 2.19 – Große Ansicht, Sammelmappe, Textbausteine, letzter Stand der Anlage */
 // ---------- Große Ansicht: PDF, Unterschrift, Auswertung ----------
 let fuId = 0;
 function closeFull() {

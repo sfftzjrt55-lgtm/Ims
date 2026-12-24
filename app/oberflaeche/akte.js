@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.18 – Anzeige, Anlagenakte und Weltkarte, Fotos markieren */
+/* IMS IBN & Bericht 2.19 – Anzeige, Anlagenakte und Weltkarte, Fotos markieren */
 // ---------- Anzeige: Farben und Größe ----------
 let akK = null;
 function anzeige() {

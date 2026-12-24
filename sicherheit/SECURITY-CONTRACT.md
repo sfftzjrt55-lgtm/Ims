@@ -11,4 +11,6 @@ Jede Änderung muss diese Regeln einhalten. Punkte mit ✔ prüft `tests/` autom
 7. **Nichts Vertrauliches** im Klartext in `localStorage`, Adresszeile, Repo, Konsole oder Fehlermeldungen. Meldungen an die Oberfläche: `fehlerText(e)`. ✔
 8. **Browser-Regel (CSP):** `default-src 'none'`, Skripte nur `'self'`, `blob:` (geprüfte Teile für Texterkennung und Diktat) und `'wasm-unsafe-eval'`. Kein `unsafe-eval`, kein `unsafe-inline` für Skripte, keine Platzhalter. ✔
 9. **Öffentliches Repo:** keine Firmenvorlagen, keine Kundendaten, keine Namen, keine Zugangsdaten. Testdaten sind erfunden. ✔
-10. **Veröffentlichen** nur mit `tools/live.sh` und nur nach dem Ja des Besitzers.
+10. **Schichten:** Keine Schicht greift nach oben, Regeln in `ARCHITEKTUR.md`. ✔
+11. **Neue Passwörter** laufen durch `IMSPasswort.pruefe`. Das alte Passwort wird vor jeder Änderung verlangt. ✔
+12. **Veröffentlichen** nur mit `tools/live.sh` und nur nach dem Ja des Besitzers.

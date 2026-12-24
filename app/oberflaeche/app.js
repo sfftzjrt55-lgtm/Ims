@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.18 – Abgleich, Fenster, Messwerte-Seite, Anleitung, Fehlerbericht, Start */
+/* IMS IBN & Bericht 2.19 – Abgleich, Fenster, Messwerte-Seite, Anleitung, Fehlerbericht, Start */
 // ---------- Abgleich zwischen Handy und Laptop (sync.js), nur wenn eingeschaltet ----------
 const SYN = { zuletzt: '', busyT: 0 };
 for (const x of ['input', 'keydown'])
@@ -692,7 +692,7 @@ addEventListener('unhandledrejection', e => {
 });
 $('bFehl').onclick = () => {
   const t = [
-    'IMS IBN & Bericht 2.18',
+    'IMS IBN & Bericht 2.19',
     navigator.userAgent,
     'Bildschirm ' + innerWidth + ' x ' + innerHeight,
     ...(FEHL.length ? FEHL.map(x => `${x.t} Seite ${x.v}: ${x.m} (${x.s})`) : ['Kein Fehler seit dem Öffnen der App.'])

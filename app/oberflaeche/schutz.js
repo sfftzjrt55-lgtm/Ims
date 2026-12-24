@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.18 – Gerät verloren: Schritt für Schritt Zugriffe sperren. Dazu die Schalter für Berichtssperre, Werksmodus und Fachwörter. */
+/* IMS IBN & Bericht 2.19 – Gerät verloren: Schritt für Schritt Zugriffe sperren. Dazu die Schalter für Berichtssperre, Werksmodus und Fachwörter. */
 const VL = () => W_.verl || (W_.verl = {});
 function verloren() {
   const an = !!(window.IMSSync && IMSSync.verbunden()),

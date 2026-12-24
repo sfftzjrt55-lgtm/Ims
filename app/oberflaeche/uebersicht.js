@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.18 – Übersicht, Startseite, Laptop-Menü und Schnellsuche */
+/* IMS IBN & Bericht 2.19 – Übersicht, Startseite, Laptop-Menü und Schnellsuche */
 // ---------- Übersicht und Schreibseite ----------
 const COL = ['#0a65ab', '#c26a00', '#6b4fbb', '#2e7d32', '#b3365b', '#50616b'],
   AN = window.IMSAna;

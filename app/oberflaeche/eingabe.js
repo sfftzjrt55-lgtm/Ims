@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.18 – Geführte Eingabe: Punkte, Tabellen, Checkliste, Sprache, Diktieren */
+/* IMS IBN & Bericht 2.19 – Geführte Eingabe: Punkte, Tabellen, Checkliste, Sprache, Diktieren */
 // ---------- Geführte Eingabe ----------
 const TYPE_Q = {
   text: 'Was soll hier stehen?',

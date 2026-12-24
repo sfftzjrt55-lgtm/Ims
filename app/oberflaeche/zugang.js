@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.18 – Sicherung, Face ID, Passwort, Einstellungen, Sperre im Hintergrund, Updates */
+/* IMS IBN & Bericht 2.19 – Sicherung, Face ID, Passwort, Einstellungen, Sperre im Hintergrund, Updates */
 // ---------- Sicherungskopie: die verschlüsselten Einträge unverändert in einer Datei ----------
 const MAG = 'IMSBAK1\n';
 function renderBakN() {

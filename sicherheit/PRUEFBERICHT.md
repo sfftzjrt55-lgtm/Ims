@@ -1,6 +1,6 @@
 # Prüfbericht Sicherheit, Version 2.18
 
-Stand 24.12.2026. Geprüft wurde der fertige Code von 2.18 im Vergleich zu 2.17.1. Zeilen beziehen sich auf 2.18.
+Stand 24.12.2026. Geprüft wurde der fertige Code von 2.18 im Vergleich zu 2.17.1. Dateien und Zeilen beziehen sich auf 2.18. Seit 2.19 liegen sie in `app/`.
 
 **Einordnung:** Entwickelt und geprüft hat dieselbe KI (Claude). Das ist kein unabhängiger Penetrationstest. Für das Gegenlesen durch einen Menschen gibt es `CHECKLISTE.md`.
 
@@ -36,3 +36,14 @@ Stand 24.12.2026. Geprüft wurde der fertige Code von 2.18 im Vergleich zu 2.17.
 4. Wer das GitHub-Konto übernimmt, kann eine veränderte App ausliefern. Dagegen helfen Zwei-Faktor-Anmeldung und ein geschützter Hauptzweig.
 5. Nach der Umstellung kann 2.17.1 die Daten nicht mehr lesen. Ein Zurück geht nur über eine Sicherung von vorher.
 6. Alte Sicherungsdateien enthalten die Namen aus Fund 3 weiterhin.
+
+## Nachprüfung 2.19
+
+| Nr. | Schwere | Fund in 2.18 | Was hätte passieren können | Lösung in 2.19 |
+|---|---|---|---|---|
+| 12 | Mittel | Passwort ändern ging ohne das jetzige Passwort | Wer das offene Gerät kurz in der Hand hat, sperrt den Besitzer aus | Jetziges Passwort nötig (`app/oberflaeche/zugang.js`) |
+| 13 | Mittel | Leicht zu erratende Passwörter wie „passwort1234“ wurden angenommen | Eine kopierte Sicherung lässt sich schnell durchprobieren | Prüfung in `app/kern/passwort.js` |
+| 14 | Niedrig | Beliebig viele Versuche am Gerät | Durchprobieren von Hand | Wartezeit nach fünf Fehlern |
+| 15 | Niedrig | Keine Löschfristen, keine Suche nach Personen, keine Datenschutzseite | Kundendaten bleiben unbegrenzt, Auskunft ist mühsam | `app/oberflaeche/datenschutz.js` |
+| 16 | Niedrig | Verbinden mit Dropbox ohne Bestätigung | Kundendaten liegen ohne Erlaubnis der Firma bei einem Dritten | Haken vor dem Verbinden |
+| 17 | Niedrig | Neue Lücken in Bibliotheken wären nur zufällig aufgefallen | Bekannte Lücke bleibt offen | Wöchentliche Prüfung und Prüfung vor jeder Veröffentlichung |

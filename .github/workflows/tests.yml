@@ -1,11 +1,28 @@
 name: Tests
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * 1' # jeden Montag: Gibt es neue bekannte Lücken in den Bibliotheken?
 permissions:
   contents: read
 jobs:
+  bibliotheken:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            sicherheit
+            tools
+      - run: sh tools/pruefe-bibliotheken.sh
   tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       # Fremde Schritte sind auf einen genauen Stand festgelegt, nicht auf eine veränderliche Marke
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -19,3 +36,4 @@ jobs:
       - run: for t in tests/*.test.js; do echo "== $t"; node "$t" || exit 1; done
       - run: python3 -m venv /tmp/v && /tmp/v/bin/pip install -q playwright==1.63.0 && /tmp/v/bin/playwright install --with-deps chromium
       - run: /tmp/v/bin/python tests/browser/sicherheit.py
+      - run: /tmp/v/bin/python tests/browser/datenschutz.py && /tmp/v/bin/python tests/browser/datenschutz.py en

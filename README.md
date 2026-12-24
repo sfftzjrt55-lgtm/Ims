@@ -2,6 +2,8 @@
 
 IMS IBN & Bericht – Offline-App zum Ausfüllen von IBN- und Serviceberichten: https://sfftzjrt55-lgtm.github.io/Ims/
 
+Aufbau des Codes: `ARCHITEKTUR.md`. Dateien stehen unten nur mit Namen, sie liegen in `app/<Schicht>/`.
+
 ## Aufträge, Modi und Vorlagen
 
 - Ein Auftrag enthält beliebig viele Dokumente (IBN, Service, Wartung, Bereitschaft), je Arbeitsnachweis eines. Speicher: `wsp` (Liste), `doc:<id>` (Stand), `dt:<id>` (Word-Datei), `meta` (geöffnetes Dokument). Alles AES-verschlüsselt.
@@ -47,7 +49,7 @@ Name, Personalnummer, Startort und Unterschrift trägt jeder Nutzer unter „Meh
 
 ## Sicherheit
 
-Regeln, Threat Model, Bibliotheken und Adressen stehen in `sicherheit/`. Verschlüsselt wird nur in `krypto.js`, Eingelesenes prüft `wache.js`, der Abgleich steht in `sync.js`. Diese drei Dateien haben keine Oberfläche.
+Regeln, Threat Model, Gesetze und Normen, Bibliotheken und Adressen stehen in `sicherheit/`. Lücken melden: `SECURITY.md`. Verschlüsselt wird nur in `krypto.js`, Eingelesenes prüft `wache.js`, der Abgleich steht in `sync.js`. Diese drei Dateien haben keine Oberfläche.
 
 Zum Gegenlesen: `sicherheit/CHECKLISTE.md`.
 

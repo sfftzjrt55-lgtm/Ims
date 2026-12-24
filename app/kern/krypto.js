@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.18 – Kryptokern: die einzige Stelle, an der die App verschlüsselt. Ohne Oberfläche, ohne Netz, ohne Speicher.
+/* IMS IBN & Bericht 2.19 – Kryptokern: die einzige Stelle, an der die App verschlüsselt. Ohne Oberfläche, ohne Netz, ohne Speicher.
    Nur Web Crypto. Formate und Lebenslauf der Schlüssel: sicherheit/THREAT-MODEL.md */
 window.IMSKrypto = (() => {
   'use strict';

@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.18 – Schritt zurück, Seite leeren, Kapitel weglassen, Zeitraum im Kalender, Wischen zwischen den Seiten. */
+/* IMS IBN & Bericht 2.19 – Schritt zurück, Seite leeren, Kapitel weglassen, Zeitraum im Kalender, Wischen zwischen den Seiten. */
 // ---------- Schritt zurück: jede Änderung wird als Unterschied zum Stand davor gemerkt (nur im Arbeitsspeicher, bis zur Sperre) ----------
 const SC = { basis: null, L: [], V: [], B: new Map(), dirty: false, aus: 0, halt: 0, klick: 0, view: 'fill', wr: false, t: 0, by: 0 },
   SC_MAX = 60,

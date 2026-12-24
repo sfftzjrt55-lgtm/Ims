@@ -1,0 +1,393 @@
+{
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.6",
+ "version": 1,
+ "metadata": {
+  "component": {
+   "type": "application",
+   "bom-ref": "app",
+   "name": "IMS IBN & Bericht",
+   "version": "2.19"
+  }
+ },
+ "components": [
+  {
+   "type": "library",
+   "bom-ref": "pdf.js",
+   "name": "pdf.js",
+   "version": "6.5.438",
+   "description": "PDF ansehen und lesen",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "purl": "pkg:npm/pdfjs-dist@6.5.438",
+   "properties": [
+    {
+     "name": "ims:datei:pdfjs/jbig2.wasm",
+     "value": "sha256:466f45c2a61a698152fb5400c27e56ff2ceb73dcb71fde3fc366a502308eaab0"
+    },
+    {
+     "name": "ims:datei:pdfjs/openjpeg.wasm",
+     "value": "sha256:7ea4b2b04613370ad4e9c1162da750cc88b4b176eac0d0c164b3caff23fc0a46"
+    },
+    {
+     "name": "ims:datei:pdfjs/pdf.min.mjs",
+     "value": "sha256:522ad2c83bc8a0010e7f0cc60d0892b77c8d2bf2c9702dc12288311d94270f42"
+    },
+    {
+     "name": "ims:datei:pdfjs/pdf.worker.min.mjs",
+     "value": "sha256:b4c8353ded0d88d2e2009574a29eb4e0c3ff7e942ecdf51ef5f71566a9667f31"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "pdf-lib",
+   "name": "pdf-lib",
+   "version": "1.17.1",
+   "description": "PDF erzeugen und ausfüllen. Wird nicht mehr weiterentwickelt, keine bekannten Lücken",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "purl": "pkg:npm/pdf-lib@1.17.1",
+   "properties": [
+    {
+     "name": "ims:datei:pdf-lib.min.js",
+     "value": "sha256:0f9a5cad07941f0826586c94e089d89b918c46e5c17cf2d5a3c6f666e3bc694f"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "JSZip",
+   "name": "JSZip",
+   "version": "3.10.2",
+   "description": "Word, Excel, ZIP",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "purl": "pkg:npm/jszip@3.10.2",
+   "properties": [
+    {
+     "name": "ims:datei:jszip.min.js",
+     "value": "sha256:7f839b2d4688b845c105ebf5d2f9803075f91ea0fe72bdaac176c3a04dd3d2c1"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "Tesseract.js",
+   "name": "Tesseract.js",
+   "version": "7.0.0",
+   "description": "Texterkennung",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "purl": "pkg:npm/tesseract.js@7.0.0",
+   "properties": [
+    {
+     "name": "ims:datei:ocr/deu.traineddata.gz",
+     "value": "sha256:306c4280d0cbed46fbff727486bd43b92730181bae80f56941a091f363bdf28b"
+    },
+    {
+     "name": "ims:datei:ocr/tesseract-core-simd-lstm.wasm.js",
+     "value": "sha256:c58b46a4c796c0b8afccf77591d5b875b6896b45d402bbce8caa6f5362447b38"
+    },
+    {
+     "name": "ims:datei:ocr/tesseract.min.js",
+     "value": "sha256:6795ee3bde03681e64fa4ddd747c4d9acb388bb9f5e35870fe71dd22feaa1ea1"
+    },
+    {
+     "name": "ims:datei:ocr/worker.min.js",
+     "value": "sha256:7c7f228bcbe29804432155cf4093367c12ef632703872e1394508a0c0200544d"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "transformers.js",
+   "name": "transformers.js",
+   "version": "4.3.2",
+   "description": "Diktat",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "purl": "pkg:npm/%40huggingface/transformers@4.3.2",
+   "properties": [
+    {
+     "name": "ims:datei:whisper/engine/transformers.min.js",
+     "value": "sha256:8b5a3171f8876bab2b1820a7d65eb87628e3d30bb5ea85b9dd398e76eb34decb"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "onnxruntime-web",
+   "name": "onnxruntime-web",
+   "version": "1.31.0-dev.20260914-8d85527a0",
+   "description": "Diktat",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "purl": "pkg:npm/onnxruntime-web@1.31.0-dev.20260914-8d85527a0",
+   "properties": [
+    {
+     "name": "ims:datei:whisper/engine/ort-wasm-simd-threaded.mjs",
+     "value": "sha256:c57ca56328877353a575e51bbca6f18450027d6c9bf2307a2cb2c41363b4de9f"
+    },
+    {
+     "name": "ims:datei:whisper/engine/ort-wasm-simd-threaded.wasm",
+     "value": "sha256:06ba057753da3847e4c24f02d91ab133455b0817c69a44993a9a53a2146df9e3"
+    }
+   ]
+  },
+  {
+   "type": "data",
+   "bom-ref": "Barlow",
+   "name": "Barlow",
+   "version": "1.4",
+   "description": "Schrift",
+   "licenses": [
+    {
+     "license": {
+      "id": "OFL-1.1"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "ims:datei:schrift/barlow-400.woff2",
+     "value": "sha256:b0a8ad37ac45f5fb22ced461576db72e44e295107aad7a9c8a7a4bad728fd03b"
+    },
+    {
+     "name": "ims:datei:schrift/barlow-500.woff2",
+     "value": "sha256:cd759df8ef9efc98fee14307b4eb5ba27f08b1f8f2f3ad2872432e25c89907a8"
+    },
+    {
+     "name": "ims:datei:schrift/barlow-600.woff2",
+     "value": "sha256:4b52ddd4836b592df0e4832b8286956883cdc651b015126bdd18f184b7f90cc3"
+    },
+    {
+     "name": "ims:datei:schrift/barlow-700.woff2",
+     "value": "sha256:2d797dd8b35dcb3413e1af9d7052b3f4f8c341a147cdcb01f4f06af80db53289"
+    },
+    {
+     "name": "ims:datei:schrift/barlow-ext-400.woff2",
+     "value": "sha256:122b24bc2a90b0abe189f5229768bf2e9ba641324fe2459b48850079625934f1"
+    },
+    {
+     "name": "ims:datei:schrift/barlow-ext-500.woff2",
+     "value": "sha256:3facdf66b60778c7e64693013be7799e6686b2488dad65525b4036e211ab03e0"
+    },
+    {
+     "name": "ims:datei:schrift/barlow-ext-600.woff2",
+     "value": "sha256:b7f099c421968b583734bc631e6706bff8fc23908112a219f5f0e37f59b03b32"
+    },
+    {
+     "name": "ims:datei:schrift/barlow-ext-700.woff2",
+     "value": "sha256:88c786d5fa8700a201615bc7b8ede09d209ec5d08cc3dd0a30ea1c4baff3476f"
+    }
+   ]
+  },
+  {
+   "type": "data",
+   "bom-ref": "Whisper base und small",
+   "name": "Whisper base und small",
+   "version": "1",
+   "description": "Sprachmodell für das Diktat",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "ims:datei:whisper/base/config.json",
+     "value": "sha256:f4d0608f7d918166da7edb3e188de5ef1bfe70d9802e785d271fd88111e9cf4b"
+    },
+    {
+     "name": "ims:datei:whisper/base/generation_config.json",
+     "value": "sha256:61070cf8de25b1e9256e8e102ded49d8d24a8369ed36ef84fdf21549e68125a0"
+    },
+    {
+     "name": "ims:datei:whisper/base/onnx/decoder_model_merged_quantized.onnx.p00",
+     "value": "sha256:062061a860f1e8e6a149c14f66fa22f5ad4a645ed0105285903c293eb77f79d2"
+    },
+    {
+     "name": "ims:datei:whisper/base/onnx/decoder_model_merged_quantized.onnx.p01",
+     "value": "sha256:bc9f8eaedc82dda9489369a0184db67373b30cead1225981a84ef7027db7e39a"
+    },
+    {
+     "name": "ims:datei:whisper/base/onnx/decoder_model_merged_quantized.onnx.p02",
+     "value": "sha256:40c0b11b0a567174acc9146573a57c95a020c56a8c98ca99222d5b149a62dc58"
+    },
+    {
+     "name": "ims:datei:whisper/base/onnx/encoder_model_quantized.onnx.p00",
+     "value": "sha256:8f526e1f4e48adc64c9befec59712d1b2fd334129c06848903f2490e6b621f8c"
+    },
+    {
+     "name": "ims:datei:whisper/base/onnx/encoder_model_quantized.onnx.p01",
+     "value": "sha256:36b163d755fb503f00fcf00e16e3523b5001d65d06f4be47f84173316c4c79b1"
+    },
+    {
+     "name": "ims:datei:whisper/base/preprocessor_config.json",
+     "value": "sha256:a6a76d28c93edb273669eb9e0b0636a2bddbb1272c3261e47b7ca6dfdbac1b8d"
+    },
+    {
+     "name": "ims:datei:whisper/base/tokenizer.json",
+     "value": "sha256:27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566"
+    },
+    {
+     "name": "ims:datei:whisper/base/tokenizer_config.json",
+     "value": "sha256:2e036e4dbacfdeb7242c7d4ec4149f4a16e86026048f94d1637e3a8ee9c6a573"
+    },
+    {
+     "name": "ims:datei:whisper/small/config.json",
+     "value": "sha256:457854d452f17661e197d74aee12b8e74fb75ba30ebfaa7426d0d61ea1e08a18"
+    },
+    {
+     "name": "ims:datei:whisper/small/generation_config.json",
+     "value": "sha256:f538b28220c6a6d6f1af1458d4141cacb4ef4963df3de98a19490440c412ddf0"
+    },
+    {
+     "name": "ims:datei:whisper/small/onnx/decoder_model_merged_quantized.onnx.p00",
+     "value": "sha256:cefd912b49fee15e9ce99460522f6100653e60bf4ee4cbc2b5987ae197c61cae"
+    },
+    {
+     "name": "ims:datei:whisper/small/onnx/decoder_model_merged_quantized.onnx.p01",
+     "value": "sha256:e07ce637684f235054b6af9cc3b3fc7df8a5de9d07cbfeb4ab5d11c7aa2075cb"
+    },
+    {
+     "name": "ims:datei:whisper/small/onnx/decoder_model_merged_quantized.onnx.p02",
+     "value": "sha256:5550c210a8c9ebcd8bb4f054a722badc195fa200485877c8782e5091d624acb0"
+    },
+    {
+     "name": "ims:datei:whisper/small/onnx/decoder_model_merged_quantized.onnx.p03",
+     "value": "sha256:9702722e4cf4667f744663ef31e75f93501874fd4b6fa45c1c7948735abc2907"
+    },
+    {
+     "name": "ims:datei:whisper/small/onnx/decoder_model_merged_quantized.onnx.p04",
+     "value": "sha256:3ef57517c51cff351aa272dae8e2955738bf696ea2fc886049b7e3059a1a9dee"
+    },
+    {
+     "name": "ims:datei:whisper/small/onnx/decoder_model_merged_quantized.onnx.p05",
+     "value": "sha256:4ab9e2ee41cebc1444878ee0ad7c3db8936a26f1be5fedee497e07afcb8f61a9"
+    },
+    {
+     "name": "ims:datei:whisper/small/onnx/decoder_model_merged_quantized.onnx.p06",
+     "value": "sha256:e5d24b6552e11f99c3a37201fd833fea9a9bb15c846c84856fb5d4d0f7c5b91e"
+    },
+    {
+     "name": "ims:datei:whisper/small/onnx/decoder_model_merged_quantized.onnx.p07",
+     "value": "sha256:3f4b7a858aaeb35c5e66ab579469e77fecdadc4f1bcb0ac7f0e846825c68505a"
+    },
+    {
+     "name": "ims:datei:whisper/small/onnx/encoder_model_quantized.onnx.p00",
+     "value": "sha256:bb120863b412ee78cf4875f7a9415bbb0d4f841278a0a0f620adc956dc66c838"
+    },
+    {
+     "name": "ims:datei:whisper/small/onnx/encoder_model_quantized.onnx.p01",
+     "value": "sha256:1354aee98b6e36a855ae5459fc9886b5412ba0a2b1e9201854a9d8aa2261afca"
+    },
+    {
+     "name": "ims:datei:whisper/small/onnx/encoder_model_quantized.onnx.p02",
+     "value": "sha256:4846494ff783e6394f08f4341535bdcfb596f9e51de0dc5beaeced5bf6343b17"
+    },
+    {
+     "name": "ims:datei:whisper/small/onnx/encoder_model_quantized.onnx.p03",
+     "value": "sha256:abad9f8191b770518b261063a0971bf79a1edc742062d4a9934ca5fa63085d36"
+    },
+    {
+     "name": "ims:datei:whisper/small/onnx/encoder_model_quantized.onnx.p04",
+     "value": "sha256:c5193431de195a54a051a2bf80b88eefcedc93b6dd966eebc460663a742858f1"
+    },
+    {
+     "name": "ims:datei:whisper/small/preprocessor_config.json",
+     "value": "sha256:a6a76d28c93edb273669eb9e0b0636a2bddbb1272c3261e47b7ca6dfdbac1b8d"
+    },
+    {
+     "name": "ims:datei:whisper/small/tokenizer.json",
+     "value": "sha256:27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566"
+    },
+    {
+     "name": "ims:datei:whisper/small/tokenizer_config.json",
+     "value": "sha256:2a4c4281cf9f51ac6ccc406fdc711a087afe6530f671fa7b80953edc498275ce"
+    }
+   ]
+  },
+  {
+   "type": "data",
+   "bom-ref": "Wortlisten Deutsch und Englisch",
+   "name": "Wortlisten Deutsch und Englisch",
+   "version": "1",
+   "description": "Autokorrektur",
+   "licenses": [
+    {
+     "license": {
+      "name": "siehe korrektur/LIZENZ-de.txt und LIZENZ-en.txt"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "ims:datei:korrektur/de.txt",
+     "value": "sha256:3a853c3a51e709ffe67a4f883d1d5fe10916f401967355f8d9fb87a36c2ece58"
+    },
+    {
+     "name": "ims:datei:korrektur/en.txt",
+     "value": "sha256:cc16c0d5e8949288d9abf5aefe9242283484f9b96bc5e388a58f4458acd95122"
+    }
+   ]
+  },
+  {
+   "type": "data",
+   "bom-ref": "Ortsverzeichnis und Weltkarte",
+   "name": "Ortsverzeichnis und Weltkarte",
+   "version": "1",
+   "description": "Weltkarte",
+   "licenses": [
+    {
+     "license": {
+      "name": "siehe karte/LIZENZ.txt"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "ims:datei:karte/orte.txt",
+     "value": "sha256:55a5e199a38efb0d9e0d2b0cd9e1248285cbf63d6310fa9ce1bd8b7c2637e8cb"
+    },
+    {
+     "name": "ims:datei:karte/welt.json",
+     "value": "sha256:04342cdc1e3016bcd7db1630de95684d67b79fe3c8c460321e87aef469502394"
+    }
+   ]
+  }
+ ]
+}

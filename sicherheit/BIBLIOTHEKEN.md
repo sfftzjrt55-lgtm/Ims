@@ -2,6 +2,8 @@
 
 Alle liegen im Repo und werden nie von fremden Servern geladen. `tests/regeln.test.js` vergleicht die Prüfsummen. Neue Pakete nur nach Freigabe.
 
+Maschinenlesbar: `stueckliste.cdx.json` (CycloneDX). Bekannte Lücken prüft `tools/pruefe-bibliotheken.sh`, bei GitHub jede Woche. Lizenztexte: `LIZENZEN.txt`.
+
 | Name | Version | Lizenz | Wofür | Herkunft |
 |---|---|---|---|---|
 | pdf.js | 6.5.438 | Apache-2.0 | PDF ansehen und lesen | npm pdfjs-dist, legacy/build und wasm |
@@ -9,8 +11,11 @@ Alle liegen im Repo und werden nie von fremden Servern geladen. `tests/regeln.te
 | JSZip | 3.10.2 | MIT | Word, Excel, ZIP | npm jszip |
 | Tesseract.js | 7.0.0 | Apache-2.0 | Texterkennung | npm tesseract.js, eine Zeile geändert (Sprachdaten aus dem Speicher) |
 | transformers.js | 4.3.2 | Apache-2.0 | Diktat | npm @huggingface/transformers |
-| onnxruntime-web | 1.31 | MIT | Diktat | npm onnxruntime-web |
+| onnxruntime-web | 1.31.0-dev.20260914-8d85527a0 | MIT | Diktat | npm onnxruntime-web |
 | Barlow | 1.4 | OFL-1.1 | Schrift | Google Fonts |
+| Whisper base und small | 1 | MIT | Sprachmodell für das Diktat | Hugging Face onnx-community, Modell von OpenAI |
+| Wortlisten Deutsch und Englisch | 1 | siehe korrektur/LIZENZ-de.txt und LIZENZ-en.txt | Autokorrektur | igerman98, SCOWL/Hunspell, wordfreq |
+| Ortsverzeichnis und Weltkarte | 1 | siehe karte/LIZENZ.txt | Weltkarte | GeoNames und Natural Earth |
 
 ## Prüfsummen (SHA-256)
 

@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.18 – Ablage in Ordner, Archiv, Vorbereitung aus der Planung */
+/* IMS IBN & Bericht 2.19 – Ablage in Ordner, Archiv, Vorbereitung aus der Planung */
 // ---------- Ablage: Aufträge als Ordner ansehen (überall) und am Laptop automatisch in einen echten Ordner speichern ----------
 // Der gewählte Ordner steht in einer eigenen kleinen Datenbank, was dort liegt in W_.abl (je Dokument) und W_.ablS (Jahres- und Monatsdateien).
 const OR = { h: null, ok: false, lauf: false, msg: '' },
