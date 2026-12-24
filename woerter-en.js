@@ -993,7 +993,7 @@ Abgebrochen. Du kannst auch das Passwort eingeben.	Cancelled. You can also enter
 Abgebrochen. Tippe noch einmal oder gib das Passwort ein.	Cancelled. Tap again or enter the password.
 Face ID passt nicht mehr zu deinem Passwort. Gib es ein und schalte Face ID unter „Mehr“ neu ein.	Face ID no longer matches your password. Enter the password and switch Face ID on again under “More”.
 Noch nicht bestätigt. Tippe noch einmal auf „Einschalten“.	Not confirmed yet. Tap “Switch on” once more.
-Es läuft schon eine Abfrage.	A request is already running.
+Fragt dein Handy nicht nach? Tippe noch einmal. Hilft das nicht, schließe die App ganz und öffne sie neu, oder gib das Passwort ein.	No prompt from your phone? Tap again. If that does not help, close the app completely and reopen it, or enter the password.
 Das hat nicht geklappt. Bitte gib das Passwort ein.	That did not work. Please enter the password.
 Entsperren mit Face ID ist aus.	Unlocking with Face ID is off.
 Face ID einschalten	Switch on Face ID

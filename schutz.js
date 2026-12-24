@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.17 – Gerät verloren: Schritt für Schritt Zugriffe sperren. Dazu die Schalter für Berichtssperre, Werksmodus und Fachwörter. */
+/* IMS IBN & Bericht 2.17.1 – Gerät verloren: Schritt für Schritt Zugriffe sperren. Dazu die Schalter für Berichtssperre, Werksmodus und Fachwörter. */
 const VL=()=>W_.verl||(W_.verl={});
 function verloren(){const an=!!(window.IMSSync&&IMSSync.verbunden()),v=VL(),S9=[
   ['orten','Gerät orten und sperren','Beim iPhone in „Wo ist?“ auf „Als verloren markieren“, beim Android-Handy unter „Mein Gerät finden“ auf „Sperren“. Ist es weg, dort auch „Gerät löschen“ wählen.',[['iPhone: Wo ist?','https://www.icloud.com/find'],['Android: Gerät finden','https://www.google.com/android/find']]],

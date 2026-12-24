@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.17 – Grundlagen: verschlüsselter Speicher, Zustand, Sperre */
+/* IMS IBN & Bericht 2.17.1 – Grundlagen: verschlüsselter Speicher, Zustand, Sperre */
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const xe=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
@@ -54,7 +54,7 @@ function sprSetz(l){if(!IMSSprache.setz(l))return false;location.reload();return
 $('sprW').onclick=e=>{const b=e.target.closest('[data-spr]');if(!b)return;if(b.dataset.spr===IMSSprache.l){if(!IMSSprache.setz(b.dataset.spr))$('sprH').textContent='';$('sprW').hidden=true;$('lockForm').classList.remove('waehl');$('sprB').hidden=false;$('pw1').focus()}else if(!sprSetz(b.dataset.spr))$('sprH').textContent='The language could not be saved on this device. Please allow website data in the browser.'};
 $('sprB').onclick=()=>{if(!sprSetz(IMSSprache.en?'de':'en'))$('lockErr').textContent='Die Sprache konnte auf diesem Gerät nicht gespeichert werden.'};
 $('lockForm').onsubmit=async ev=>{ev.preventDefault();const pw=$('pw1').value,err=$('lockErr');if(!window.crypto?.subtle)return;
-  $('lockBtn').disabled=true;err.textContent='Bitte warten …';
+  $('lockBtn').disabled=true;fidNr++;clearTimeout(fidHin);if(fidLauf){fidLauf.abort();fidLauf=null}err.textContent='Bitte warten …';
   try{await fenHol();const salt=await kget('salt');
     if(!salt){if(pw.length<8)throw new Error('Mindestens 8 Zeichen.');if(pw!==$('pw2').value)throw new Error('Passwörter stimmen nicht überein.');
       const s=crypto.getRandomValues(new Uint8Array(16));KEY=await derive(pw,s);await kput('salt',s);await putJ('meta',S)}

@@ -235,6 +235,8 @@ ul.lö{margin:6px 0 10px;padding-left:20px}
 html,body{overflow-x:clip}
 @media (max-width:899px),(max-height:559px){
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}body{min-height:0}
+/* Installiert auf dem iPhone meldet das System die Höhe zuerst ohne Statusleiste. Erst eine Seite in voller Bildschirmhöhe füllt auch den Streifen unten */
+@media (display-mode:standalone),(display-mode:fullscreen){html,body{height:100vh;overflow:visible}html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}}
 #held,#lapH{display:none!important}
 .appbar{position:fixed;left:0;right:0;top:0}
 .app{position:fixed;inset:0;display:flex;max-width:none!important;margin:0;padding:0!important;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}

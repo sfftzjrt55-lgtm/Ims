@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.17 – Ausgabe: Live-Dokument, Liste, Word, PDF, Ordner und ZIP */
+/* IMS IBN & Bericht 2.17.1 – Ausgabe: Live-Dokument, Liste, Word, PDF, Ordner und ZIP */
 // ---------- Live-Dokument ----------
 const rowsCache={},tplUrls={};let prevT=null,prevGen=0;
 function schedPrev(){if(SW)return;clearTimeout(prevT);prevT=setTimeout(renderPreview,350)}

@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.17 – Geführte Eingabe: Punkte, Tabellen, Checkliste, Sprache, Diktieren */
+/* IMS IBN & Bericht 2.17.1 – Geführte Eingabe: Punkte, Tabellen, Checkliste, Sprache, Diktieren */
 // ---------- Geführte Eingabe ----------
 const TYPE_Q={text:'Was soll hier stehen?',img:'Bitte füge die Bilder hinzu.',mess:'Bitte füge die Messwerte hinzu, als Datei oder Bild, oder sprich sie.',check:'Ja oder nein?',pick:'Bitte wählen.'};
 // ---------- Datum, Uhrzeit und Autokorrektur ----------
