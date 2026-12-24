@@ -62,6 +62,8 @@ function sprSetz(l){if(!IMSSprache.setz(l))return false;location.reload();return
 $('sprW').onclick=e=>{const b=e.target.closest('[data-spr]');if(!b)return;if(b.dataset.spr===IMSSprache.l){if(!IMSSprache.setz(b.dataset.spr))$('sprH').textContent='';$('sprW').hidden=true;$('lockForm').classList.remove('waehl');$('sprB').hidden=false;$('pw1').focus()}else if(!sprSetz(b.dataset.spr))$('sprH').textContent='The language could not be saved on this device. Please allow website data in the browser.'};
 $('sprB').onclick=()=>{if(!sprSetz(IMSSprache.en?'de':'en'))$('lockErr').textContent='Die Sprache konnte auf diesem Gerät nicht gespeichert werden.'};
 $('lockForm').onsubmit=async ev=>{ev.preventDefault();if(WA.fremd)return;const pw=$('pw1').value,err=$('lockErr');if(!window.crypto?.subtle)return;
+  // Auf langsamen Geräten: erst weiter, wenn alle Teile der App geladen sind
+  if(document.readyState!=='complete'){err.textContent='Bitte warten …';await new Promise(r=>addEventListener('load',r,{once:true}))}
   $('lockBtn').disabled=true;fidNr++;clearTimeout(fidHin);if(fidLauf){fidLauf.abort();fidLauf=null}err.textContent='Bitte warten …';
   try{await fenHol();const salt=await kget('salt');
     if(!salt){if(pw.length<PW_MIN)throw new IMSFehler('Mindestens '+PW_MIN+' Zeichen.');if(pw!==$('pw2').value)throw new IMSFehler('Passwörter stimmen nicht überein.');

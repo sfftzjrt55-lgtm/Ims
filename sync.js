@@ -103,8 +103,6 @@ async function runde(){if(!Y||!H.key())return;if(lauf){noch=true;return}lauf=tru
 // Letzten Zähler gelöschter Dateien behalten (die jüngsten 5000)
 function merk(n,s){if(!s||!s.c)return;const t=Y.tot||(Y.tot={});t[n]=s.c;const L=Object.keys(t);if(L.length>5000)for(const k of L.sort((a,b)=>t[a]-t[b]).slice(0,L.length-5000))delete t[k]}
 async function eine(ok){
-  // Einmalig: Daten im alten Dateiformat neu senden, damit auch für sie der Schutz vor älteren Fassungen gilt
-  if(!Y.f2&&Object.keys(Y.st).length){for(const n in Y.st)if(JS.test(Y.st[n].k)&&!Y.st[n].c&&!D.has(Y.st[n].k))D.set(Y.st[n].k,++dn);Y.f2=1;dSave()}
   await H.flush();ok();
   // 1. Was hat sich in Dropbox geändert?
   let j;try{j=Y.cur?await rpc('files/list_folder/continue',{cursor:Y.cur}):await rpc('files/list_folder',{path:'',limit:2000})}catch(e){if(e.c!=='reset')throw e;Y.cur='';Y.rem={};j=await rpc('files/list_folder',{path:'',limit:2000})}
@@ -148,6 +146,8 @@ async function eine(ok){
       const zn=zahl(n),e=await hoch(n,await pack(k,inh,mod[k]||Date.now(),zn),s?{'.tag':'update',update:s.r}:{'.tag':'add'}).catch(e=>{if(e.c==='konflikt'){wieder=true;return null}throw e});if(!e)return;ok();if(U.length>4)sag('lauf','Sende '+(++z)+' von '+U.length+' …');
       if(o)await H.tx([['syb:'+k,await H.enc('syb:'+k,te.encode(JSON.stringify(ohne(k,o))))]],[]);Y.st[n]={k,r:e.rev,h,c:zn};if(Y.tot)delete Y.tot[n];Y.rem[n]=e.rev;if(D.get(k)===nr)D.delete(k);if(z%10===9)await nach()},stufe===0?3:1);if(wieder){await nach();return'nochmal'}}
   if(loesch.length&&!offen.size){const br=await gebraucht();for(const[k,n,nr]of loesch){ok();if(br(k)){Y.st[n].r='';D.delete(k);wieder=true;continue}try{await rpc('files/delete_v2',{path:'/'+n,parent_rev:Y.st[n].r})}catch(e){if(e.c==='konflikt'){wieder=true;continue}if(e.c!=='weg')throw e}merk(n,Y.st[n]);delete Y.st[n];delete Y.rem[n];await H.tx([],['syb:'+k]);if(D.get(k)===nr)D.delete(k)}}
+  // Einmalig nach dem ersten vollständigen Abgleich: Daten im alten Dateiformat neu senden, damit auch für sie der Schutz vor älteren Fassungen gilt
+  if(!Y.f2&&!spaeter&&!wieder&&!offen.size){Y.f2=1;for(const n in Y.st)if(JS.test(Y.st[n].k)&&!Y.st[n].c&&!D.has(Y.st[n].k)){D.set(Y.st[n].k,++dn);wieder=true}}
   await nach();return spaeter?'spaeter':wieder?'nochmal':'ok'}
 // Wird ein Eintrag noch von einem Auftrag, Dokument oder Arbeitsnachweis gebraucht?
 async function gebraucht(){const w=await H.getJ('wsp')||{},W=JSON.stringify(w),Z=await H.getJ('zeit')||{list:[]},L=JSON.stringify(await H.getJ('lib')||{});let T=W;for(const k of await H.kkeys())if(typeof k==='string'&&k.startsWith('doc:'))T+=JSON.stringify(await H.getJ(k));

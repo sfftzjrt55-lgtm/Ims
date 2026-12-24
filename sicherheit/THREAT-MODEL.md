@@ -54,6 +54,7 @@ Einen lokalen Helfer oder Server gibt es nicht.
 | **R** | „Das habe ich nicht geändert“ | Änderungsverlauf in der App, Freigabe-Prüfwert je Dokument | Kein rechtsverbindlicher Nachweis |
 | **I** | A1 liest den Speicher | PBKDF2-SHA-256, 600.000 Runden, 16 Byte Salt; Sperre nach 15 min / 2 min im Hintergrund | Schwaches Passwort: ab 2.18 mindestens 12 Zeichen für neue |
 | **I** | A1 sieht die App-Vorschau | Abdeckung, sobald die App verlassen wird | Zeitpunkt des Bildes bestimmt das Betriebssystem |
+| **I** | A1 liest die Namen der Einträge | Nur zufällige Kennungen. Bis 2.17.1 standen Kunde und Nummern im Namen des Messverlaufs, wird beim Entsperren umbenannt | Alte Sicherungsdateien enthalten diese Namen weiter |
 | **I** | A2 liest Dropbox | Inhalt und Dateinamen verschlüsselt bzw. HMAC | Zahl, Größe und Zeitpunkt der Dateien sind sichtbar |
 | **I** | Fehlermeldungen verraten Technik | Nur eigene Texte, sonst kurze Nummer | – |
 | **I** | Karten-App erfährt den Kunden | Nur Koordinaten, erst nach Tippen | Koordinaten selbst |
@@ -91,7 +92,8 @@ Inhalt: `Länge (4) | Kopf {k: Name, t: Zeit, g: Gerät, c: Zähler} | Daten`. D
 Ein Salt steht nicht in der Datei: Der Schlüssel ist zufällig (256 Bit) und wird per HKDF getrennt.
 
 - **Zähler:** `c = max(letzter + 1, Uhrzeit in ms)`. Kommt für eine bekannte Datei ein nicht größerer Zähler mit anderem Inhalt, bricht der Abgleich ab, ohne etwas zu ändern. Auch gelöschte Dateien behalten ihren letzten Zähler.
-- **Version 1** (bis 2.17.1) wird nur angenommen, solange für diese Datei noch nie Version 2 gesehen wurde.
+- **Version 1** (bis 2.17.1) wird nur angenommen, solange für diese Datei noch nie Version 2 gesehen wurde. Nach dem ersten vollständigen Abgleich sendet die App alle Daten (Berichte, Zeiten, Listen) einmal neu im Format 2. Fotos und Vorlagen aus der Zeit davor bleiben in Version 1, bis sie sich ändern (Restrisiko: ältere Fassung desselben Fotos).
+- **Gemischte Versionen:** Ein Gerät mit 2.17.1 kann Version 2 nicht lesen. Es meldet einen Fehler, ändert und sendet nichts. Nach dem Update läuft der Abgleich weiter.
 - **Parallele Änderungen:** Dropbox nimmt eine Datei nur an, wenn sie auf der letzten Fassung beruht (`update` mit `rev`). Sonst wird neu geholt und dreiseitig zusammengeführt; bei echten Widersprüchen fragt die App.
 
 ### Tresor (`tresor.json`)
