@@ -307,7 +307,7 @@ html.gross .app,html.gross .tabbar,html.gross #dlgIn,html.gross #fuIn,html.gross
  body.schreib[data-view=fill] .view[data-view=list] .card+.card{display:none}}
 @media (min-width:1150px) and (min-height:560px){body.schreib[data-view=fill] .app{grid-template-columns:minmax(230px,270px) minmax(0,1fr) minmax(0,1.05fr)}body.schreib[data-view=fill] .view[data-view=doc]{display:block;position:sticky;top:70px}body.schreib[data-view=fill] #toDoc,body.schreib[data-view=fill] #docBack{display:none}}
 /* Übersicht und Schreibseite */
-body.schreib .view[data-view=fill]>section:not(#secStep){display:none!important}body:not(.schreib) .view[data-view=fill]>#secStep{display:none}
+body.schreib .view[data-view=fill]:not(.wik)>section:not(#secStep){display:none!important}body:not(.schreib) .view[data-view=fill]>#secStep{display:none}
 .appbar{border-bottom:4px solid var(--an,transparent)}#bCam{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;margin:0;flex:none}body.has .appbar img{display:none}.oc{display:block!important;border:1px solid var(--line)!important;border-radius:12px;padding:12px!important;margin-bottom:10px;font-size:16px!important;color:var(--ink)!important}.ob{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.ob button{min-width:0;min-height:44px;font-size:14px}.ob .send{grid-column:1/-1;font-size:16px}.oc>p{margin:8px 0 0}#heuteCard .hb button{background:light-dark(#0b2430,#1f5268);border-color:light-dark(#0b2430,#2f6d88);color:#fff;width:100%;min-height:54px;font-size:18px}#heuteCard .hz{color:var(--ink);font-size:16px}#heuteCard .hm{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}#bCam input,.lkb input{position:absolute;inset:0;opacity:0;font-size:0}
 .fh{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:-2px 0 10px}.fh button{white-space:nowrap;padding-left:10px;padding-right:10px}html.gross .fh button.sm{font-size:12px;padding-left:7px;padding-right:7px}#docSheet #toOv,#docSheet #toDoc{display:none}#secList .grp{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));grid-auto-columns:auto}#secList .grp button{font-size:12px}#stepChap:empty{display:none}#stepChap{margin:-4px 0 6px;font-size:14px}.nio{border-left:4px solid var(--bad);padding:8px 0 4px 12px;margin-top:8px}.nio .row{margin-top:8px}.nio .drop,.nio .row button{flex:1 1 80px;min-height:46px}.nio p{margin:0 0 6px}#nioT{min-height:72px}
 .grp{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-bottom:8px}.grp button{flex-direction:column;gap:0;min-height:44px;min-width:0;padding:4px 2px;font-size:14px}.grp small{font-size:12px;font-weight:500;color:inherit;opacity:.75}.grp .ok{border-color:var(--ok)}
@@ -386,6 +386,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
   <button id="bLock" class="iconbtn" aria-label="Sperren"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
 </div></header>
 
+<div id="held" class="held" aria-hidden="true"></div>
 <div class="app" role="main">
 <div id="lapH"><h1></h1><p></p></div>
 <div class="view" data-view="fill">
@@ -741,7 +742,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <div id="wegP" role="status" hidden><span></span><button>Rückgängig</button></div>
 <div id="okP" role="status"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span></span></div>
 <div id="full" hidden role="dialog" aria-modal="true" aria-labelledby="fuT"><div class="fuh"><b id="fuT"></b><button id="fuX" class="sm">Schließen</button></div><div id="fuIn"></div><div id="fuB" class="row"></div></div>
-<div id="wiP" hidden aria-hidden="true"><div></div></div>
+<div id="wiP" hidden aria-hidden="true"></div>
 <div id="vbK" hidden role="dialog" aria-modal="true" aria-label="Zeitraum auswählen"></div>
 <div id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT"><div id="dlgIn"></div></div>
 <div id="updBar" hidden role="dialog" aria-label="Update"><span>Eine neue Version der App ist bereit.</span><button class="pri" id="updGo">Jetzt aktualisieren</button></div>
@@ -758,7 +759,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <script src="karte.js" integrity="sha384-+QWTrvENXYx2VFGTPVjAYQdIZMoW15RGIQba6XuM8bc7bp/9q2gEuoXNsi1cohP9"></script>
 <script src="plan.js" integrity="sha384-fAB9cbYcTZl473K2g8eOZEq0x5sdma8QhMWivtK+6V9dmUVX9AdyQ5+BM4dmxr6D"></script>
 <script src="analyse.js" integrity="sha384-qbDYfjCD5SvZxIWeRv/ngM1NNA48vIzsRaeHNV1wDQ6Vs5b7y4RVMCcEXjpz9IlL"></script>
-<script src="pruefen.js" integrity="sha384-K9OVYogrefpsfPuq4CxieyykyWg0EE2YwV3lSNdeaF3rcSgC23me8xMxsB6hCAnj"></script>
+<script src="pruefen.js" integrity="sha384-oi6IUFO3kehWCMfUaflJ+JQ8G6tonpoUiH9gpYxQDbeHtx5g4KON8cl0GxHjDdrI"></script>
 <script src="mess.js" integrity="sha384-vjmz0ffZTX+TqtLk6zPLg+UaANES9vCYkfxnkie0mfplMx0a0ArHR4BRa864EpJS"></script>
 <script src="blech.js" integrity="sha384-MZ4k8fk6tEr7EXfs8+FgpBL9VT2oEyF9RkjXscF685Q/VVoEaEfAd/bkctaXl11S"></script>
 <script src="begriffe.js" integrity="sha384-JvHACz8hi5y1XaagaFJ9lH+Y4pCkn2BcAxTrOC8U+sPaRSPTW1A+dZVOg6vOaicu"></script>
@@ -767,15 +768,15 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <script src="messwerte.js" integrity="sha384-jdLcoNJyxIwkXYdLwFVEEO2BAYpLRqddV0quSuMAeW3zV3cwSOCGa+FmE9HDEZLR"></script>
 <script src="teile.js" integrity="sha384-2lQHJL9b4N7tZkZs1UUFI2F2N4WuWBYm96ESdATSguZkYFYuoXb6Lo1kmwyGHSKa"></script>
 <script src="sync.js" integrity="sha384-6SdFiN0oz061Gbmws4oKbrB4RuS7NPwSRfCeXCZn8nS4OsFDmf+NIY0NgrVGcinF"></script>
-<script src="kern.js" integrity="sha384-Ldh1cB4Sgcnf86WN+Isq6trobP9B0TM6yEZO7IMi1UUly3U1/hSb4JXGWaupOsTT"></script>
-<script src="word.js" integrity="sha384-rica0eZzOBA4w1FthUuezG/B5GmTJup1jMxAvhc9Q6WkrjGf72iHdavluwgsAlWH"></script>
-<script src="eingabe.js" integrity="sha384-YBywMSePVaehs2HJuOow4Kj9kjOcf3wAMshSV5j/eBZJoSnJSwUUKsv/Q19jqFfl"></script>
-<script src="ausgabe.js" integrity="sha384-S4LMQ6sKUNuE1+wVrAbro/zmGrKRsNAFfI5lqcam5axJw+g19wBHnhNg8gMnGXFE"></script>
-<script src="auftrag.js" integrity="sha384-jdR47fwtsYT8VpljKXjY+ISY0s2JlAtzJdj7Sz4BmXyTie3ZvOJ9mU5MX+Q3imYz"></script>
-<script src="mangel.js" integrity="sha384-uElgYKDv9EJvq6+E1hGNW5S9i9odpbMEE4P1/mkn6KjWL/tXzS2XDn8Q5vUzmxUS"></script>
-<script src="schritt.js" integrity="sha384-U4M40Rtk92CYtQcUKGKM6ncUFnXLoAgpjIhmPNG10l11EakTRVgxJDZ9k8bAhdxq"></script>
-<script src="wortdb.js" integrity="sha384-ZuPsDQ+ilfnS+b6eDPbzZ7snDex92D0g2RqqFoISK2/wd4BtuWlnGdtv7TNEs+Wb"></script>
-<script src="schutz.js" integrity="sha384-AW4m8pSO9GqUeNgiNGbVI8R9hiVl0lbJDK14GkEBBGIRekSrgsCtEA+TVzuEcdUV"></script>
-<script src="app.js" integrity="sha384-ENbsR3C5qMxFz11QHB+0Uyzhv85USWbZXnUVvOoawv94Y1i1Ps8/ZGcwtP0bFr5C"></script>
+<script src="kern.js" integrity="sha384-msZuDq7l8ouJeHOSCIxRVqZ0t9kzkICSHyes0XSkJiivZ4AmWUiUnF+nTxc0FXs2"></script>
+<script src="word.js" integrity="sha384-ySoR7P58o3BEiJs2Yx0ng1UIrsDZRunmCiFu7PqLbzEKK3FE0YTbuTnB9sXjN9rS"></script>
+<script src="eingabe.js" integrity="sha384-p9zjyyEH8VTEbuaJ1n4H2TxbuwiICgyEaTWXA++tC9jA7368LvbKd7ZHDYNPfEFe"></script>
+<script src="ausgabe.js" integrity="sha384-vlZb6TUkXQfnHIKRvJrzT00Tw+VJjyQSINcfXG1OJTLk0Kch3aUmXQF0zwjhtJi7"></script>
+<script src="auftrag.js" integrity="sha384-TA23BAyT9x8G6j//gRs5bFfJAQ/Fq7BxN4Un23uXKLmpGERtXIswevXEDpqgSXdO"></script>
+<script src="mangel.js" integrity="sha384-vgU2zNhk8ojUnXrttPPuuqDl4u1Xs2dxXBnwCCYKLVhhV48I8odxmMr+/uDww6Ci"></script>
+<script src="schritt.js" integrity="sha384-/JkV/br9yQZrA44DSyBW6azTlqdd7PJzVCBTOrQcaP449Auv7W4FVDGbNL92Dkc5"></script>
+<script src="wortdb.js" integrity="sha384-Amdqa3RCdahiPPImP36pmF14WegUU2+XXU3TOXA8QmgVitlLfFqfuu0xrC3TwH4v"></script>
+<script src="schutz.js" integrity="sha384-7DBFb7elvTasYJv5S4WNmud/SO5t9l+xYy0Pr4lBLICw9CHsDw4LQUpEASXmBud1"></script>
+<script src="app.js" integrity="sha384-zqZG7uh3b6W9xm0IiORfWEbAM0T98dGfpbXgb1PIDhbQl9/Vrft6QkyfT4OU8sOd"></script>
 </body>
 </html>

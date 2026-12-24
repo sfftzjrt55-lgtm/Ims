@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.16.1 – Wortdatenbank: eigene Fachwörter, Englisch dazu, Hörfehler. Lernt aus Korrekturen, liegt verschlüsselt auf dem Gerät. */
+/* IMS IBN & Bericht 2.16.2 – Wortdatenbank: eigene Fachwörter, Englisch dazu, Hörfehler. Lernt aus Korrekturen, liegt verschlüsselt auf dem Gerät. */
 // W_.wort: {klein: Schreibweise}, W_.regel: {falsch klein: [falsch, richtig, wie oft geholfen]}, W_.fach: [[Deutsch, Englisch]], W_.own: Wörter, die so bleiben
 const wdbK=t=>String(t||'').toLowerCase().replace(/\s+/g,' ').trim(),wdbMAX=5000;
 const wdbWorte=()=>W_?[...new Set([...Object.values(W_.wort||{}),...FW.liste(W_.fach).map(x=>x.a),...Object.values(W_.regel||{}).map(r=>r[1])])]:[];

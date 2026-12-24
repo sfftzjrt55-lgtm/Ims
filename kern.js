@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.16.1 – Grundlagen: verschlüsselter Speicher, Zustand, Sperre */
+/* IMS IBN & Bericht 2.16.2 – Grundlagen: verschlüsselter Speicher, Zustand, Sperre */
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const xe=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
