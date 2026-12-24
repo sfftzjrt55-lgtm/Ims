@@ -45,6 +45,12 @@ Name, Personalnummer, Startort und Unterschrift trägt jeder Nutzer unter „Meh
 
 - `anleitung/` (Deutsch) und `anleitung/en/` (Englisch) – Anleitung in der App („Mehr“ → „Anleitung“): `anleitung.html` mit Bildern und `Anleitung.pdf` zum Herunterladen. Sie entsteht aus der Präsentation zur App; alle Daten darin sind erfunden. Nach einer Änderung `tools/build-sri.py` ausführen.
 
+## Sicherheit
+
+Regeln, Threat Model, Bibliotheken und Adressen stehen in `sicherheit/`. Verschlüsselt wird nur in `krypto.js`, Eingelesenes prüft `wache.js`, der Abgleich steht in `sync.js`. Diese drei Dateien haben keine Oberfläche.
+
+Zum Gegenlesen: `sicherheit/CHECKLISTE.md`.
+
 ## Tests
 
-`for t in tests/*.test.js; do node "$t"; done` – nur künstliche Daten. GitHub führt sie bei jedem Push aus (`.github/workflows/tests.yml`).
+`for t in tests/*.test.js; do node "$t"; done` – nur künstliche Daten. Browser-Tests mit Angriffen: `python3 tests/browser/sicherheit.py`. GitHub führt sie bei jedem Push aus (`.github/workflows/tests.yml`).

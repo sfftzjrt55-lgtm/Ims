@@ -1,0 +1,50 @@
+# Zugangsdaten und Schlüssel
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.kdbx
+id_rsa*
+credentials*.json
+.claude/
+.netrc
+.npmrc
+# Firmenvorlagen, Sicherungen, Kunden- und Einsatzdateien gehören nie in dieses öffentliche Repo
+*.imsv
+*.imsb
+*.zip
+*.docx
+*.dotx
+*.docm
+*.xlsx
+*.xlsm
+*.xfdf
+*.csv
+*.pdf
+!anleitung/Anleitung.pdf
+!anleitung/en/Anleitung.pdf
+*.eml
+*.msg
+# Fotos nur als Teil der App
+*.jpg
+*.jpeg
+*.heic
+!bilder/*.jpg
+# Arbeitsreste
+node_modules/
+__pycache__/
+*.pyc
+*.log
+*.tmp
+*.bak
+*.orig
+*~
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+dist/
+build/
+tests/browser/ausgabe/
