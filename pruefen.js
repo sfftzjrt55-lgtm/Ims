@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.16.0 – Gegenprüfung der Messwerte: rechnet alles ein zweites Mal auf einem anderen Weg (exakte Ganzzahlen statt Kommazahlen), vergleicht mit den Abweichungen in der Datei des Messsystems und sucht Doppeltes. Benutzt absichtlich nichts aus mess.js. */
+/* IMS IBN & Bericht 2.16.1 – Gegenprüfung der Messwerte: rechnet alles ein zweites Mal auf einem anderen Weg (exakte Ganzzahlen statt Kommazahlen), vergleicht mit den Abweichungen in der Datei des Messsystems und sucht Doppeltes. Benutzt absichtlich nichts aus mess.js. */
 window.IMSPruef=(()=>{
 'use strict';
 // Text → exakte Zahl: [ganze Zahl, Nachkommastellen]

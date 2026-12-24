@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.16.0 – Schritt zurück, Seite leeren, Kapitel weglassen, Zeitraum im Kalender, Wischen zwischen den Seiten. */
+/* IMS IBN & Bericht 2.16.1 – Schritt zurück, Seite leeren, Kapitel weglassen, Zeitraum im Kalender, Wischen zwischen den Seiten. */
 // ---------- Schritt zurück: jede Änderung wird als Unterschied zum Stand davor gemerkt (nur im Arbeitsspeicher, bis zur Sperre) ----------
 const SC={basis:null,L:[],V:[],B:new Map(),dirty:false,aus:0,halt:0,klick:0,view:'fill',wr:false,t:0,by:0},SC_MAX=60,SC_MB=120e6;
 const scLeer=v=>v==null||v===''||(Array.isArray(v)?v.every(scLeer):typeof v==='object'?Object.values(v).every(scLeer):false),scKl=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
@@ -96,16 +96,33 @@ $('vbK').onclick=e=>{if(e.target===$('vbK'))return vbZu();const b=e.target.close
   if(b.dataset.ok&&s.v&&s.b){const[a,c]=s.q,v=s.v,w=s.b;vbZu();$(a).value=v;$(c).value=w;for(const i of[c,a])$(i).dispatchEvent(new Event('change',{bubbles:true}))}};
 $('vbK').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();vbZu()}});
 
-// ---------- Wischen zwischen den Seiten; im Bericht wechselt Wischen den Punkt (app.js) ----------
-{let g=null;const ruhig=matchMedia('(prefers-reduced-motion:reduce)'),NEIN='input,textarea,select,canvas,table,.scroll,.chips,.seg,.grp,.thumbs,.paper,.mwp,.kwrap,#plG,#secStep,#docSheet,.docs,[data-nw],.nowi';
+// ---------- Wischen: zwischen den Seiten, im Bericht zwischen den Punkten ----------
+// Eine neue Karte schiebt sich mit dem Finger über die alte Seite. Die alte bleibt stehen, so ruckelt nichts, auch wenn die neue erst aufgebaut wird
+{let g=null,zu=0;const ruhig=matchMedia('(prefers-reduced-motion:reduce)'),NEIN='input[type=range],canvas,.paper,.mwp,.kwrap,#plG,#docSheet,.nowi',P=$('wiP'),K=P.firstElementChild,SS=$('secStep');
 const seiten=()=>[...document.querySelectorAll('.tabbar [data-v]')].filter(b=>b.offsetParent!==null).map(b=>b.dataset.v),el=()=>document.querySelector('.view[data-view="'+document.body.dataset.view+'"]');
-// Ziel für die Richtung: 1 = nächste Seite, -1 = Seite davor. Unterseiten gehen beim Wischen nach rechts eine Ebene zurück
-const ziel=r=>{const v=document.body.dataset.view,L=seiten(),i=L.indexOf(v);if(v==='doc')return'';if(v==='list')return r<0?'fill':'';if(i<0)return r<0?'set':'';return L[i+r]||''};
-const quer=t=>{for(let n=t;n&&n!==document.body;n=n.parentElement)if(n.scrollWidth>n.clientWidth+4&&/auto|scroll/.test(getComputedStyle(n).overflowX))return true;return false};
-const los=(e,x,ms)=>{e.style.transition=ms?`transform ${ms}ms ease-out,opacity ${ms}ms ease-out`:'';e.style.transform=x?`translateX(${x}px)`:'';e.style.opacity=x?String(Math.max(.25,1-Math.abs(x)/innerWidth*.9)):''};
-const ende=e=>{if(e)for(const k of['transition','transform','opacity'])e.style[k]=''};
-addEventListener('touchstart',e=>{if(g){ende(g.e);g=null}if(!KEY||e.touches.length!==1||!$('dlg').hidden||!$('full').hidden||!$('vbK').hidden||docEdit||document.body.classList.contains('locked')||document.body.classList.contains('sucht'))return;const t=e.touches[0],n=e.target;if(!n.closest||!n.closest('.view')||n.closest(NEIN)||t.clientX<24||t.clientX>innerWidth-24||quer(n))return;g={x:t.clientX,y:t.clientY,t:Date.now(),an:false,e:el(),d:0}},{passive:true});
-addEventListener('touchmove',e=>{if(!g)return;if(e.touches.length!==1){ende(g.e);g=null;return}const t=e.touches[0],dx=t.clientX-g.x,dy=t.clientY-g.y;if(!g.an){if(Math.abs(dx)<12&&Math.abs(dy)<12)return;if(Math.abs(dx)<Math.abs(dy)*1.4){g=null;return}g.an=true}g.d=dx;if(!ruhig.matches)los(g.e,ziel(dx<0?1:-1)?dx:dx/5,0)},{passive:true});
-const aus=()=>{const q=g;g=null;if(!q||!q.an)return;const r=q.d<0?1:-1,v=ziel(r),schnell=Math.abs(q.d)/(Date.now()-q.t)>.45&&Math.abs(q.d)>45;if(!v||!(Math.abs(q.d)>Math.min(110,innerWidth*.26)||schnell)){if(ruhig.matches)return ende(q.e);los(q.e,0,140);setTimeout(()=>ende(q.e),150);return}
-  const f=document.activeElement;if(f&&/^(INPUT|TEXTAREA)$/.test(f.tagName))f.blur();const da=()=>{ende(q.e);if(v==='fill')setFocus(false);view(v);const n=el();if(!n||ruhig.matches)return;los(n,r*innerWidth*.35,0);void n.offsetWidth;los(n,0,170);setTimeout(()=>ende(n),180)};if(ruhig.matches)return da();los(q.e,-r*innerWidth*.6,110);setTimeout(da,110)};
-addEventListener('touchend',aus,{passive:true});addEventListener('touchcancel',()=>{if(g){ende(g.e);g=null}},{passive:true})}
+// 1 = nächste Seite, -1 = Seite davor. Unterseiten gehen beim Wischen nach rechts eine Ebene zurück
+const wiZiel=r=>{const v=document.body.dataset.view,L=seiten(),i=L.indexOf(v);if(v==='doc')return'';if(v==='list')return r<0?'fill':'';if(i<0)return r<0?'set':'';return L[i+r]||''};
+const wiQuer=t=>{for(let n=t;n&&n!==document.body;n=n.parentElement)if(n.scrollWidth>n.clientWidth+4&&/auto|scroll/.test(getComputedStyle(n).overflowX))return true;return false};
+const punkt=r=>r<0&&S.idx===0?'ov':$(r>0?'bNext':'bPrev').disabled?'':'p';
+const wiSetz=(n,x,o,ms)=>{n.style.transition=ms?`transform ${ms}ms cubic-bezier(.2,.8,.3,1),opacity ${ms}ms linear`:'none';n.style.transform=x==null?'':`translate3d(${x}px,0,0)`;n.style.opacity=o==null?'':o};
+const wiWeg=()=>{clearTimeout(zu);P.hidden=true;K.textContent='';P.style.opacity='';for(const n of[K,SS])for(const k of['transition','transform','opacity'])n.style[k]=''};
+// Karte mit dem letzten Stand der Zielseite. Leere Seiten zeigen Name und Zeichen
+const wiKarte=(v,r)=>{const b=document.querySelector('.tabbar [data-v="'+v+'"]'),z=document.querySelector('.app .view[data-view="'+v+'"]'),br=LAP.matches,q=el().getBoundingClientRect(),app=document.querySelector('.app');P.style.left=(br?q.left:0)+'px';P.style.width=(br?q.width:innerWidth)+'px';K.textContent='';K.className=r>0?'re':'li';if(!z)return;if(v==='rk'&&RK)try{RK.render()}catch(e){}
+  if(!br&&z.textContent.trim().length>20){const w=document.createElement('div'),c=z.cloneNode(true);w.className='app';w.style.paddingTop=Math.max(0,app.getBoundingClientRect().top+scrollY)+(parseFloat(getComputedStyle(app).paddingTop)||0)+'px';c.classList.add('wik');w.append(c);K.append(w);w.inert=true}
+  else K.innerHTML='<span>'+(b.querySelector('svg')||{outerHTML:''}).outerHTML+'<b>'+esc([...b.childNodes].filter(n=>n.nodeType===3).map(n=>n.data).join('').trim())+'</b></span>';P.hidden=false};
+const breit=()=>g.p?innerWidth:P.offsetWidth;
+document.addEventListener('touchstart',e=>{if(g&&e.touches.length>1){wiHalt();return}if(g)wiHalt();if(!KEY||!W_||e.touches.length!==1||!$('dlg').hidden||!$('full').hidden||!$('vbK').hidden||docEdit||document.body.classList.contains('locked')||document.body.classList.contains('sucht'))return;const t=e.touches[0],n=e.target;if(!n.closest)return;const leiste=!!n.closest('.tabbar,.appbar');if(!leiste&&!n.closest('.app')||t.clientX<18||t.clientX>innerWidth-18)return;
+  if(!leiste&&(n.closest(NEIN)||n===document.activeElement&&/^(INPUT|TEXTAREA)$/.test(n.tagName)||wiQuer(n)))return;wiWeg();g={x:t.clientX,y:t.clientY,an:false,p:!leiste&&!!n.closest('#secStep'),d:0,r:0,v:'',L:[[t.clientX,e.timeStamp]],n};n.addEventListener('touchmove',wiZieh,{passive:false});n.addEventListener('touchend',wiLos);n.addEventListener('touchcancel',wiHalt)},{passive:true});
+let zuletzt=null;const wiZieh=e=>{if(!g||e===zuletzt||e.touches.length!==1)return;zuletzt=e;const t=e.touches[0],dx=t.clientX-g.x,dy=t.clientY-g.y;if(!g.an){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;if(Math.abs(dx)<=Math.abs(dy)*1.1){g=null;return}g.an=true;g.x+=dx<0?-8:8}
+  if(e.cancelable)e.preventDefault();const d=t.clientX-g.x,r=d<0?1:-1;g.L.push([t.clientX,e.timeStamp]);if(g.L.length>6)g.L.shift();if(r!==g.r){g.r=r;g.v=g.p?punkt(r):wiZiel(r);if(!g.p){if(g.v)wiKarte(g.v,r);else P.hidden=true}}g.d=d;if(ruhig.matches){P.hidden=true;return}
+  if(g.p)wiSetz(SS,g.v?d:d/5,g.v?Math.max(.35,1-Math.abs(d)/innerWidth*.8):null);else if(g.v)wiSetz(K,r*breit()+d)};
+const wiFrei=q=>{if(!q)return;q.n.removeEventListener('touchmove',wiZieh);q.n.removeEventListener('touchend',wiLos);q.n.removeEventListener('touchcancel',wiHalt)};
+const wiZurueck=q=>{if(ruhig.matches)return wiWeg();if(q.p)wiSetz(SS,0,1,160);else if(q.v)wiSetz(K,q.r*P.offsetWidth,null,160);zu=setTimeout(wiWeg,170)};
+const wiLos=e=>{const q=g;g=null;wiFrei(q);if(!q||!q.an)return;const a=q.L[0],b=q.L[q.L.length-1],v=e.timeStamp-b[1]<90&&b[1]>a[1]?(b[0]-a[0])/(b[1]-a[1]):0,ab=Math.abs(q.d);
+  // Weiter bei gut einem Fünftel der Breite oder bei einem kurzen, schnellen Wisch in dieselbe Richtung; Zurückziehen bricht ab
+  if(!q.v||v*q.r>.25||!(ab>Math.min(90,innerWidth*.22)||ab>18&&-v*q.r>.3))return wiZurueck(q);const f=document.activeElement;if(f&&/^(INPUT|TEXTAREA)$/.test(f.tagName))f.blur();SC.view=document.body.dataset.view;if(SC.basis){SC.klick++;scNimm()}
+  if(q.p){const da=()=>{wiWeg();if(q.v==='ov')return $('toOv').click();$(q.r>0?'bNext':'bPrev').click();if(ruhig.matches||document.body.dataset.view!=='fill')return;wiSetz(SS,q.r*innerWidth*.45,.2);void SS.offsetWidth;wiSetz(SS,0,1,170);zu=setTimeout(wiWeg,180)};if(ruhig.matches)return da();wiSetz(SS,-q.r*innerWidth*.8,0,110);zu=setTimeout(da,110);return}
+  const da=()=>{if(q.v==='fill')setFocus(false);document.body.classList.add('wi');view(q.v);requestAnimationFrame(()=>requestAnimationFrame(()=>{if(g)return;P.style.opacity='0';zu=setTimeout(()=>{wiWeg();document.body.classList.remove('wi')},150)}))};
+  if(ruhig.matches){wiWeg();da();return}wiSetz(K,0,null,170);zu=setTimeout(da,175)};
+const wiHalt=()=>{const q=g;g=null;wiFrei(q);if(q&&q.an)wiZurueck(q)};
+document.addEventListener('touchmove',wiZieh,{passive:false});document.addEventListener('touchend',wiLos,{passive:true});document.addEventListener('touchcancel',wiHalt,{passive:true})}

@@ -741,6 +741,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <div id="wegP" role="status" hidden><span></span><button>Rückgängig</button></div>
 <div id="okP" role="status"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span></span></div>
 <div id="full" hidden role="dialog" aria-modal="true" aria-labelledby="fuT"><div class="fuh"><b id="fuT"></b><button id="fuX" class="sm">Schließen</button></div><div id="fuIn"></div><div id="fuB" class="row"></div></div>
+<div id="wiP" hidden aria-hidden="true"><div></div></div>
 <div id="vbK" hidden role="dialog" aria-modal="true" aria-label="Zeitraum auswählen"></div>
 <div id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT"><div id="dlgIn"></div></div>
 <div id="updBar" hidden role="dialog" aria-label="Update"><span>Eine neue Version der App ist bereit.</span><button class="pri" id="updGo">Jetzt aktualisieren</button></div>
@@ -757,7 +758,7 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <script src="karte.js" integrity="sha384-+QWTrvENXYx2VFGTPVjAYQdIZMoW15RGIQba6XuM8bc7bp/9q2gEuoXNsi1cohP9"></script>
 <script src="plan.js" integrity="sha384-fAB9cbYcTZl473K2g8eOZEq0x5sdma8QhMWivtK+6V9dmUVX9AdyQ5+BM4dmxr6D"></script>
 <script src="analyse.js" integrity="sha384-qbDYfjCD5SvZxIWeRv/ngM1NNA48vIzsRaeHNV1wDQ6Vs5b7y4RVMCcEXjpz9IlL"></script>
-<script src="pruefen.js" integrity="sha384-fHLBWr5gdKjluxhfizqgXxkzPdW+iSQytyQjNaBRPcMsmuZEt+jfZK42QJIR5QTd"></script>
+<script src="pruefen.js" integrity="sha384-K9OVYogrefpsfPuq4CxieyykyWg0EE2YwV3lSNdeaF3rcSgC23me8xMxsB6hCAnj"></script>
 <script src="mess.js" integrity="sha384-vjmz0ffZTX+TqtLk6zPLg+UaANES9vCYkfxnkie0mfplMx0a0ArHR4BRa864EpJS"></script>
 <script src="blech.js" integrity="sha384-MZ4k8fk6tEr7EXfs8+FgpBL9VT2oEyF9RkjXscF685Q/VVoEaEfAd/bkctaXl11S"></script>
 <script src="begriffe.js" integrity="sha384-JvHACz8hi5y1XaagaFJ9lH+Y4pCkn2BcAxTrOC8U+sPaRSPTW1A+dZVOg6vOaicu"></script>
@@ -766,15 +767,15 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <script src="messwerte.js" integrity="sha384-jdLcoNJyxIwkXYdLwFVEEO2BAYpLRqddV0quSuMAeW3zV3cwSOCGa+FmE9HDEZLR"></script>
 <script src="teile.js" integrity="sha384-2lQHJL9b4N7tZkZs1UUFI2F2N4WuWBYm96ESdATSguZkYFYuoXb6Lo1kmwyGHSKa"></script>
 <script src="sync.js" integrity="sha384-6SdFiN0oz061Gbmws4oKbrB4RuS7NPwSRfCeXCZn8nS4OsFDmf+NIY0NgrVGcinF"></script>
-<script src="kern.js" integrity="sha384-neA69GWT31ibdLCpmiq2wOH9RUDLkMU+TBmiJOAR7KDF2E8UWRzDeko2E+wBZza3"></script>
-<script src="word.js" integrity="sha384-Ug0aj93GoqO8OREizQPBoFMrdxkLpUzr9Jbj3wb87kgDxbemZlVuYKzo80jhFsXp"></script>
-<script src="eingabe.js" integrity="sha384-Lt0mrH4Au2GcyyE6leLgEUFyFwjOkb+Q0uU/kSduHrSWiVdbeS/1K1X80mdusS2N"></script>
-<script src="ausgabe.js" integrity="sha384-krrMImMT6ZYGwQWH9C9J/hRQHnBN6UUjlqQ2ZN9HqVmuqjGYiymKjz9Gt4bcITYw"></script>
-<script src="auftrag.js" integrity="sha384-ZLwPcTgBDM7AgZwEVqch17+y8bBNb/VQW1HbxVqHSmcjlqhWn0/l7tGK2tmVwekH"></script>
-<script src="mangel.js" integrity="sha384-zhn2MMcLuDAssgv2AprAgYfb3SCOfZxAZXBF3nCaU7Ccdp1INOKCDI3DZp0nclJu"></script>
-<script src="schritt.js" integrity="sha384-6oYs7lIjzCNkbEJXrjQ2oK8eChP1E+TXXBGwdVfpvdBZBJPxG8r4TURI7PMlwXd3"></script>
-<script src="wortdb.js" integrity="sha384-uYmJw3AIA+UObIxNQgvcVPT8xl3CbHyMHsUvZ0DZjca06Vs+KjYC03iOIYBql3oH"></script>
-<script src="schutz.js" integrity="sha384-mApkzwjmMDk8HUdr3ZTYFOqgA/170SUNgMFgwkvg4b0JpzqADj/3cHqyBJPeBTov"></script>
-<script src="app.js" integrity="sha384-os5KnSnq3MkppRC10ifZPXYUCBraCmPYAv9RJcWffoi59x7TQfsyi2yOpJmgCT3N"></script>
+<script src="kern.js" integrity="sha384-Ldh1cB4Sgcnf86WN+Isq6trobP9B0TM6yEZO7IMi1UUly3U1/hSb4JXGWaupOsTT"></script>
+<script src="word.js" integrity="sha384-rica0eZzOBA4w1FthUuezG/B5GmTJup1jMxAvhc9Q6WkrjGf72iHdavluwgsAlWH"></script>
+<script src="eingabe.js" integrity="sha384-YBywMSePVaehs2HJuOow4Kj9kjOcf3wAMshSV5j/eBZJoSnJSwUUKsv/Q19jqFfl"></script>
+<script src="ausgabe.js" integrity="sha384-S4LMQ6sKUNuE1+wVrAbro/zmGrKRsNAFfI5lqcam5axJw+g19wBHnhNg8gMnGXFE"></script>
+<script src="auftrag.js" integrity="sha384-jdR47fwtsYT8VpljKXjY+ISY0s2JlAtzJdj7Sz4BmXyTie3ZvOJ9mU5MX+Q3imYz"></script>
+<script src="mangel.js" integrity="sha384-uElgYKDv9EJvq6+E1hGNW5S9i9odpbMEE4P1/mkn6KjWL/tXzS2XDn8Q5vUzmxUS"></script>
+<script src="schritt.js" integrity="sha384-U4M40Rtk92CYtQcUKGKM6ncUFnXLoAgpjIhmPNG10l11EakTRVgxJDZ9k8bAhdxq"></script>
+<script src="wortdb.js" integrity="sha384-ZuPsDQ+ilfnS+b6eDPbzZ7snDex92D0g2RqqFoISK2/wd4BtuWlnGdtv7TNEs+Wb"></script>
+<script src="schutz.js" integrity="sha384-AW4m8pSO9GqUeNgiNGbVI8R9hiVl0lbJDK14GkEBBGIRekSrgsCtEA+TVzuEcdUV"></script>
+<script src="app.js" integrity="sha384-ENbsR3C5qMxFz11QHB+0Uyzhv85USWbZXnUVvOoawv94Y1i1Ps8/ZGcwtP0bFr5C"></script>
 </body>
 </html>
