@@ -168,6 +168,8 @@ window.IMSBegriffe = (() => {
     for (const [a, b] of own || []) if (a && b) m.set(nrm(a), { a, b, own: 1 });
     return [...m.values()].sort((x, y) => x.a.localeCompare(y.a, 'de'));
   }
+  // Über dieser Länge laufen die Fachwort-Funktionen nicht: ein Antwortfeld ist kurz, ein Riesentext würde die App bremsen
+  const GRENZE = 20000;
   const RX = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   // Welche Fachwörter stehen im Text? Auch mit Beugung (Detektoren, der Röntgenröhre) und als letzter Teil eines zusammengesetzten Wortes nicht
   const ENDE = '(?:e|en|er|ern|es|s|n|nen|se|sen)?';
@@ -175,6 +177,7 @@ window.IMSBegriffe = (() => {
     const zu = von === 'a' ? 'b' : 'a',
       o = [];
     let r = String(t || '');
+    if (r.length > GRENZE) return [];
     for (const x of liste(own).sort((p, q) => q[von].length - p[von].length)) {
       const re = new RegExp('(^|[^\\p{L}\\p{N}])(' + RX(x[von]) + (von === 'a' ? ENDE : '(?:s|es)?') + ')(?![\\p{L}\\p{N}])', 'giu');
       let n = 0;
@@ -189,6 +192,7 @@ window.IMSBegriffe = (() => {
   // Fremde Wörter im englischen Text durch die festen Begriffe ersetzen; liefert Text und Zahl der Ersetzungen
   function ersetze(t, own) {
     let n = 0;
+    if (String(t || '').length > GRENZE) return { t, n: 0 };
     for (const x of liste(own).sort((p, q) => q.a.length - p.a.length)) {
       if (nrm(x.a) === nrm(x.b)) continue;
       const re = new RegExp('(^|[^\\p{L}\\p{N}])(' + RX(x.a) + '(' + ENDE.slice(3, -2) + ')?)(?![\\p{L}\\p{N}])', 'giu');
@@ -196,7 +200,8 @@ window.IMSBegriffe = (() => {
         n++;
         const mz = e && /^(e|en|er|ern|n|nen|se|sen)$/.test(e),
           b = mz && !/s$/.test(x.b) ? (/[^aeiou]y$/.test(x.b) ? x.b.slice(0, -1) + 'ies' : x.b + 's') : x.b;
-        return a + (/(^|[.!?\n]\s*)$/.test(all.slice(0, at) + a) ? b[0].toUpperCase() + b.slice(1) : b);
+        const start = at === 0 || /[.!?\n]\s*$/.test(all.slice(Math.max(0, at - 80), at) + a);
+        return a + (start ? b[0].toUpperCase() + b.slice(1) : b);
       });
     }
     return { t, n };

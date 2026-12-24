@@ -692,7 +692,7 @@ addEventListener('unhandledrejection', e => {
 });
 $('bFehl').onclick = () => {
   const t = [
-    'IMS IBN & Bericht 2.19.1',
+    'IMS IBN & Bericht 2.19.2',
     navigator.userAgent,
     'Bildschirm ' + innerWidth + ' x ' + innerHeight,
     ...(FEHL.length ? FEHL.map(x => `${x.t} Seite ${x.v}: ${x.m} (${x.s})`) : ['Kein Fehler seit dem Öffnen der App.'])
