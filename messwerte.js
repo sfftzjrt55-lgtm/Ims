@@ -1,213 +1,2202 @@
 /* IMS IBN & Bericht – Seite „Messwerte“: Ergebnis, Auffälligkeiten, Diagramme, Messplan mit Blechen, Dateien, Toleranz, Vergleich, Tabelle. */
-window.IMSMessUI=(()=>{
-'use strict';
-const HF=window.IMSBegriffe.HILFE,MW=window.IMSMess,PR=window.IMSPruef,BL=window.IMSBlech,$=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),f=MW.f,sg=MW.sg,kom=x=>x==null||x===''?'':String(x).replace('.',','),zahl=v=>{const x=parseFloat(String(v).trim().replace(',','.'));return isFinite(x)?x:null},viel=(n,a,b)=>n+' '+(n===1?a:b);
-let H,X=null,Nr=0,tab='alle',dia='dicke',sort=null,filt='',msg='',bmsg='',offen=new Set(),mark=null,TL=[];
-const hq=(k,n)=>`<button class="hq" data-h="${k}" aria-label="Was bedeutet ${esc(n||HF[k][0])}?">?</button>`;
-const S=()=>H.S(),ZW={ibn:'IBN: ganze Messkurve',wart:'Wartung: Kalibrierprüfung'};
-const OPT=[['drift','Drift','Wandern die Werte während der Messung? Dafür die erste Dicke am Schluss noch einmal messen.'],['wdh','Wiederholbarkeit','Zeigt jeder Kanal bei gleicher Dicke immer dasselbe? Dafür eine Dicke mehrmals messen.'],['kanal','Kanäle untereinander','Fällt ein Kanal gegenüber den anderen heraus?'],['un','Messunsicherheit','Ist das Ergebnis sicher oder nur grenzwertig? Braucht die Genauigkeit der Bleche aus dem Zertifikat.'],['cg','Fähigkeit Cg und Cgk','Nachweis nach Verfahren 1 an einem Prüfkörper. Braucht mindestens 25 Wiederholungen.'],['test','Testvorschläge','Zeigt bei Auffälligkeiten, wie du die Ursache findest.']],AN={drift:1,wdh:1,kanal:1,un:0,cg:0,test:1};
-// ---------- Einstellungen je Dokument; ältere Stände werden übernommen ----------
-function M(){const s=S(),m=s.mw||(s.mw={});if(m.tol==null)m.tol=.1;if(!m.f)m.f={};if(!m.sy||!m.sy.length)m.sy=[{id:'a',n:m.sys||'',str:'Straße 1'}];if(!m.opt)m.opt={};if(!(m.ak>=0&&m.ak<m.sy.length))m.ak=0;delete m.sys;return m}
-const lesen=()=>{const s=S().mw||{},sy=s.sy&&s.sy.length?s.sy:[{id:'a',n:s.sys||'',str:'Straße 1'}];return{tol:.1,f:{},opt:{},ak:0,...s,sy}};
-const zweck=m=>m.zw||((S().job||{}).kind==='ibn'?'ibn':'wart'),opt=(m,k)=>m.opt[k]??AN[k],nrm=t=>String(t||'').toLowerCase().replace(/[^a-z0-9äöüß]/g,'')||'-',sName=(m,i)=>(m.sy[i].n||'').trim()||(m.sy.length>1?'Messsystem '+(i+1):'');
-// Messbereich der Anlage: am System eingetragen, sonst von dieser Anlage gemerkt
-const berei=(m,y)=>{if(y.bis>y.von)return[+y.von,+y.bis,''];const a=H.anlage(),g=a&&a.mb&&(a.mb[nrm(y.n)]||(m.sy.length===1?Object.values(a.mb)[0]:null));return g?[g[0],g[1],'von dieser Anlage gemerkt']:[null,null,'']};
-const konf=(m,y)=>{const[v,b]=berei(m,y);return{tol:+m.tol,art:m.art||'p',mi:+m.mi||0,mx:+m.mx||0,zw:zweck(m),von:v,bis:b,typ:y.typ||'',mv:y.mv,mb:y.mb,opt:{drift:opt(m,'drift'),wdh:opt(m,'wdh'),kanal:opt(m,'kanal')}}};
-async function dateien(){const L=[],s=S(),m=lesen();for(const p of s.points)for(const d of(s.ans[p.id]?.files||[]))if(d.kind==='data'){const rows=await H.getJ('f:'+d.id);if(!rows)continue;const T=MW.lese(rows,H.folge()),c={...MW.rate(T),...(m.f[d.id]||{})};L.push({id:d.id,pid:p.id,name:d.name,rows,T,c,aus:!!c.aus,sy:Math.max(0,m.sy.findIndex(y=>y.id===c.sy)),hand:!!c.hand})}return L}
-const planVon=y=>{const p=y.pl;return p&&p.m&&p.m.length?p.m.map(q=>({t:q.t/1000,b:q.b})):[]};
-// Alles rechnen: je System ein Ergebnis
-// Zwei Messreihen: Datei als „vorher“ markiert oder alle Zeilen vor der Uhrzeit des Abgleichs. E ist immer die gültige Reihe, B die davor
-const reihen=(Q,y)=>{const zw=!!(y.vn||y.ab);if(!zw)return[Q,[]];const t=(q,r)=>({...q,c:{...q.c,teil:[r,y.ab]}}),V=Q.filter(q=>q.c.ph==='v'),N=Q.filter(q=>q.c.ph!=='v');return y.ab?[N.map(q=>t(q,'n')),[...V,...N.map(q=>t(q,'v'))]]:[N,V]};
-// Von Hand Eingetipptes zählt nur, solange es keine Messdatei gibt. Danach dient es zum Vergleich
-async function rechnen(){const m=lesen(),Q=await dateien(),L=m.sy.map((y,i)=>{const da=Q.filter(q=>q.sy===i&&!q.aus),HA=da.filter(q=>q.hand),dt=da.some(q=>!q.hand);if(dt)for(const q of HA)q.ruht=true;const[N,V]=reihen(da.filter(q=>!q.ruht),y),plan=planVon(y),k={...konf(m,y),plan,satz:((satzVon(y)||{}).p)||[],ab:!!(y.vn||y.ab)},x={i,y,n:sName(m,i),str:y.str||'',E:MW.rechne(N,k),plan},B=V.length?MW.rechne(V,k):null;if(B&&B.M.length){if(x.E.M.length)x.B=B;else{x.E=B;x.nurV=true}}x.hand=!dt&&x.E.M.length>0;if(dt&&HA.length){const h=MW.rechne(HA,k);if(h.M.length)x.H=h}
-  // Gegenprüfung auf einem zweiten Rechenweg, für beide Messreihen
-  const pr=(A,e)=>e&&e.M.length?PR.pruefe(A,e,k):null,a=x.nurV?null:pr(N,x.E),b=pr(V,x.nurV?x.E:x.B);if(a||b){const z=[a,b].filter(Boolean),s=q=>z.flatMap(c=>c[q]);x.C={n:z.reduce((t,c)=>t+c.n,0),nD:z.reduce((t,c)=>t+c.nD,0),stumm:z.reduce((t,c)=>t+c.stumm,0),R:s('R'),D:s('D'),P:s('P')};if(x.hand)for(const q of x.E.M)if(q.p!=null&&Math.abs(q.p)>5)x.C.P.push(q.k+', Soll '+f(q.s,3)+' mm: '+f(q.i,4)+' mm weicht mehr als 5 % ab. Vertippt?');x.C.key=PRk(x.C);x.C.ok=!x.C.R.length&&!x.C.D.length&&!x.C.P.length}return x});return{m,Q,L}}
-const PRk=c=>{const t=JSON.stringify([c.R,c.D,c.P]);let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))|0;return(h>>>0).toString(36)};
-const alsQ=L=>L.filter(x=>!(x.c&&x.c.ph==='v')).map((x,i)=>{const T=MW.lese(x.rows,H.folge());return{id:i,name:x.name,T,c:{...MW.rate(T),...(x.c||{})}}});
-async function zeig(){if(!H.da()||document.body.dataset.view!=='mw')return;const n=++Nr,did=S().did,R=await rechnen();if(n!==Nr||!H.da()||did!==S().did)return;
-  try{const h=await H.alt();if(h&&h.mess&&h.mess.length)for(const x of R.L){const p=h.mess.filter(q=>q.sy!=null&&R.L.length>1?nrm(q.sy)===nrm(x.n):true);if(p.length){const A=MW.rechne(alsQ(p),konf(R.m,x.y));x.V=MW.vergl(x.E,A);x.Vd=h.d;x.VA=A}}}catch(e){}if(n!==Nr||!H.da())return;X=R;mark=null;merk();malen()}
-// Kurzstand für die Prüfliste im Abschluss
-function merk(){const m=S().mw,L=X.L.filter(x=>x.E.M.length);let u=null;if(L.length){const a=L.map(x=>MW.urteil(x.E)[0]),w=L.flatMap(x=>x.E.P.filter(p=>p.st==='warn').map(p=>(L.length>1?x.n+': ':'')+p.t))[0]||'nicht lesbare Werte',t=satz(X,S().lang==='en'),p=m&&m.txt===t&&S().points.some(p=>((S().ans[p.id]||{}).text||'').includes(t));u={u:a.includes('aus')?'aus':a.includes('prüf')?'prüf':'ok',t:w,b:!!p}}const mm=m||(u?M():null);if(mm&&JSON.stringify(mm.u||null)!==JSON.stringify(u)){if(u)mm.u=u;else delete mm.u;H.saveMeta()}}
-const akt=()=>X.L[Math.min(X.m.ak||0,X.L.length-1)];
-const IC={ok:'M5 12.5l4.5 4.5L19 7.5',aus:'M12 7v6M12 17v.01','prüf':'M12 7v6M12 17v.01',leer:'M7 15l4-5 3 3 5-7'},hak=u=>`<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[u]}"/></svg></i>`;
-function malen(){const{m,Q,L}=X,a=akt(),E=a.E,mp=S().points.some(p=>p.type==='mess'),v=L.length>1;document.querySelector('.view[data-view=mw]').classList.toggle('leer',!E.M.length);
-  {const k=L.map(x=>x.C&&!x.C.ok?x.C.key:'').join();if(k!==prfK){prfK=k;/\w/.test(k)?offen.add('prf'):offen.delete('prf')}}
-  const b=$('mwS');b.hidden=!v;b.innerHTML=v?L.map((x,i)=>{const u=MW.urteil(x.E)[0];return`<button data-sy="${i}" aria-pressed="${i===a.i}"><span>${esc(x.n)}</span><small class="u ${u}">${{ok:'in Ordnung',aus:'außerhalb','prüf':'prüfen',leer:'noch keine Daten'}[u]}</small></button>`}).join(''):'';
-  ergebnis(a,mp);auff(a);diagramm(a);messplan(a);laden(a,mp,Q);einst(m,a);abgleich(a);handZeig(a,mp);vergleich(a);tabelle(a);for(const d of document.querySelectorAll('.view[data-view=mw] details[data-o]'))d.open=offen.has(d.dataset.o)}
-// ---------- Dreifach geprüft: gleiche Zahl auf zwei Rechenwegen, gleiche Abweichung wie in der Datei, Datei vollständig ----------
-function pruefZeile(x){const c=x.C;if(!c)return'';const z=(st,t,s)=>`<li class="${st}"><b>${t}</b><small>${s}</small></li>`,L=(A,n)=>A.length?`<ul>${A.slice(0,12).map(t=>`<li>${esc(t)}</li>`).join('')}${A.length>12?`<li>und ${A.length-12} weitere</li>`:''}</ul>`:'';
-  return`<details class="prf ${c.ok?'ok':'no'}" data-o="prf"${c.ok?'':' open'}><summary>${hak(c.ok?'ok':'aus')}<span>${c.ok?'Mehrfach geprüft, alles stimmt überein':'Die Gegenprüfung hat etwas gefunden'}</span></summary><ul class="prl">${z(c.R.length?'no':'ok','Zweimal gerechnet',c.R.length?'Die beiden Rechenwege stimmen nicht überein.':c.n+' Werte auf zwei verschiedenen Rechenwegen, beide gleich.')}${L(c.R)}${x.hand?z('','Mit der Messdatei verglichen','Noch nicht möglich, die Werte sind von Hand eingetragen.'):z(c.D.length?'no':c.nD?'ok':'','Mit der Messdatei verglichen',c.D.length?'Diese Zeilen passen nicht zu der Abweichung, die in der Datei steht.':c.nD?c.nD+' Abweichungen stimmen mit denen des Messsystems überein.':c.stumm?'Die Abweichungen in der Datei beziehen sich auf andere Werte und werden nicht verglichen.':'In der Datei stehen keine eigenen Abweichungen.')}${L(c.D)}${z(c.P.length?'no':'ok',x.hand?'Eingaben geprüft':'Dateien geprüft',c.P.length?'Bitte ansehen:':x.hand?'Kein Wert weicht auffällig weit ab.':'Nichts doppelt, alles aus einem Einsatz.')}${L(c.P)}</ul>${!c.ok&&!c.R.length?(X.m.gp===c.key?'<p class="mut">Du hast das geprüft und freigegeben.</p>':'<p>Das Ergebnis kommt erst in den Bericht, wenn du das geprüft hast.</p><button class="sm" data-gp="1">Geprüft, Werte sind richtig</button>'):''}</details>`}
-const offenC=()=>X.L.filter(x=>x.C&&!x.C.ok&&(x.C.R.length||X.m.gp!==x.C.key));
-// Vor jeder Ausgabe: Originaldatei noch einmal lesen und mit dem gespeicherten Stand vergleichen
-async function dateiEcht(){const o=[];for(const q of X.Q){if(q.aus||q.hand||!/\.(csv|txt|tsv)$/i.test(q.name))continue;const b=await H.getB('o:'+q.id).catch(()=>null);if(b&&JSON.stringify(H.parseCsv(H.decodeText(b)))!==JSON.stringify(q.rows))o.push(q.name)}return o}
-async function freiC(){const bad=await dateiEcht();if(bad.length){await H.ask('Bitte die Messdatei neu laden',`<p>Der gespeicherte Stand passt nicht mehr zur Originaldatei: ${esc(bad.join(', '))}.</p>`,[['x','Verstanden','pri']]);return false}
-  const L=offenC();if(L.length){await H.ask('Bitte zuerst prüfen',`<p>${L[0].C.R.length?'Die beiden Rechenwege kommen nicht auf dasselbe Ergebnis. Lade die Messdateien neu. Bleibt der Hinweis, benutze das Ergebnis nicht.':'Die Gegenprüfung hat Unterschiede gefunden. Sie stehen oben unter „Gegenprüfung“.'}</p><ul>${[...L[0].C.R,...L[0].C.D,...L[0].C.P].slice(0,6).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`,[['x','Ansehen','pri']]);offen.add('prf');malen();const d=document.querySelector('[data-o=prf]');if(d)d.scrollIntoView({behavior:'smooth',block:'center'});return false}
-  if(X.L.some(x=>x.hand)&&await H.ask('Nur von Hand eingetragen',`<p>Für das Endergebnis sind die Messdateien der Anlage sicherer. Sie enthalten jede Messung ohne Tippfehler.</p><p class="mut">Im Bericht steht sonst dabei, dass die Werte von Hand eingetragen und vorläufig sind.</p>`,[['x','Erst Messdateien laden','pri'],['ok','Vorläufig übernehmen']])!=='ok')return false;return true}
-// ---------- Messwerte von Hand: live an der Anlage tippen ----------
-let hS=null,hT=0,prfK='';const hName='Von Hand eingetragen',hLeer=n=>['',...Array(n).fill(''),'',''],hKopf=n=>['Soll [mm]',...Array.from({length:n},(_,i)=>'Kanal '+(i+1)),'Datum','Uhrzeit'];
-function handZeig(a,mp){const b=$('mwH');if(b.contains(document.activeElement)&&/^(INPUT)$/.test(document.activeElement.tagName)&&hS&&hS.sy===a.y.id&&hS.did===S().did){handVgl(a);return}const q=X.Q.find(q=>q.hand&&q.sy===a.i&&!q.aus);b.hidden=!mp;if(!mp){b.innerHTML='';hS=null;return}
-  if(q){const n=Math.max(1,q.rows[0].length-3),R=q.rows.slice(1).map(r=>[...r]);hS={id:q.id,sy:a.y.id,did:S().did,n,R:R.length?R:[hLeer(n)]}}else if(!(hS&&hS.neu&&hS.sy===a.y.id&&hS.did===S().did))hS=null;
-  if(!hS){b.innerHTML=`<h2>Von Hand eintippen</h2><p class="mut">Zum schnellen Prüfen direkt an der Anlage. Für das Endergebnis bitte immer die Messdateien laden.</p><button data-hn="1">Messwerte eintippen</button>`;return}
-  const s=hS;b.innerHTML=`<h2>Von Hand eintippen</h2><p class="note">${a.H?'Es sind Messdateien geladen. Sie zählen für das Ergebnis, deine Werte hier dienen zum Vergleich.':'Vorläufig. Für das Endergebnis bitte die Messdateien der Anlage laden.'}</p><div class="hnk"><label for="mwHk">Kanäle</label><button class="sm" data-hk="-1" aria-label="Ein Kanal weniger"${s.n<2?' disabled':''}>−</button><input id="mwHk" inputmode="numeric" value="${s.n}" autocomplete="off"><button class="sm" data-hk="1" aria-label="Ein Kanal mehr">＋</button>${a.plan.length?'<button class="sm ghost" data-hp="1">Dicken aus dem Messplan</button>':''}</div>
-  <div class="hnl nowi">${s.R.map((r,i)=>`<div class="hnr" data-i="${i}"><div class="hns"><label>Soll in mm<input data-c="0" inputmode="decimal" autocomplete="off" value="${esc(r[0])}"></label><button class="x" data-hx="${i}" aria-label="Zeile ${i+1} löschen">✕</button></div><div class="hng">${Array.from({length:s.n},(_,k)=>`<label>${s.n>1?'Kanal '+(k+1):'Messwert in mm'}<input data-c="${k+1}" inputmode="decimal" autocomplete="off" value="${esc(r[k+1]||'')}"><small></small></label>`).join('')}</div></div>`).join('')}</div>
-  <div class="row"><button data-hz="neu">＋ Dicke</button><button class="ghost" data-hz="noch">Letzte Dicke noch einmal messen</button></div><div class="row"><button class="ghost sm" data-hw="1">Alle eingetippten Werte löschen</button></div><div class="msg" id="mwHm" role="status"></div><div id="mwHv"></div>`;for(const r of b.querySelectorAll('.hnr'))handAbw(r);handVgl(a)}
-function handVgl(a){const b=$('mwHv');if(!b)return;if(!a.H){b.innerHTML='';return}const V=MW.vergl(a.E,a.H);if(!V||!V.D.length){b.innerHTML='<p class="mut">Keine eingetippte Dicke kommt in den Messdateien vor.</p>';return}const w=V.D.reduce((p,q)=>Math.abs(q.df)>Math.abs(p.df)?q:p),gut=V.D.every(q=>!q.l||Math.abs(q.df*q.s*10)<=q.l);b.innerHTML=`<h3>Vergleich mit den Messdateien</h3><p class="${gut?'mut':'note'}">${gut?'Deine Werte passen zu den Messdateien.':'Deine Werte weichen von den Messdateien ab. Bitte die markierten Dicken prüfen.'} Größter Unterschied ${sg(w.df,3)} % bei ${f(w.s,3)} mm.</p><div class="scroll mwx" tabindex="0" role="region" aria-label="Von Hand und Datei"><table><thead><tr><th>Soll mm</th><th>Von Hand %</th><th>Datei %</th><th>Unterschied</th></tr></thead><tbody>${V.D.map(q=>`<tr><td>${f(q.s,3)}</td><td>${sg(q.a,3)}</td><td>${sg(q.n,3)}</td><td class="w${q.l&&Math.abs(q.df*q.s*10)>q.l?' bad':''}">${sg(q.df,3)}</td></tr>`).join('')}</tbody></table></div>`}
-// Abweichung direkt unter dem Feld; mehr als 5 % ist fast immer vertippt
-function handAbw(r){const I=[...r.querySelectorAll('input')],s=zahl(I[0].value),k=konf(X.m,X.m.sy[X.m.ak]||X.m.sy[0]);I[0].classList.toggle('bad',!!I[0].value.trim()&&!(s>0&&handOk(I[0].value)));for(const i of I.slice(1)){const v=zahl(i.value),m=i.nextElementSibling,leer=!i.value.trim();i.classList.toggle('bad',!leer&&!(v>0&&handOk(i.value)));if(leer||!(v>0)||!(s>0)){m.textContent='';m.className='';continue}const p=(v-s)/s*100,g=MW.grenz(s,k),raus=g&&Math.abs((v-s)*1000)>g+1e-6;m.textContent=Math.abs(p)>5?'vertippt?':sg(p,3)+' %';m.className=Math.abs(p)>5||raus?'rot':'gut'}}
-const handOk=t=>/^\s*\d{1,3}(?:[.,]\d{1,6})?\s*$/.test(t);
-async function handSpeich(gleich){const s=hS;if(!s||s.did!==S().did)return;clearTimeout(hT);const m=M(),p=S().points.find(p=>p.type==='mess');if(!p)return;const jetzt=new Date(),dt=String(jetzt.getDate()).padStart(2,'0')+'.'+String(jetzt.getMonth()+1).padStart(2,'0')+'.'+jetzt.getFullYear(),um=jetzt.toTimeString().slice(0,8);for(const r of s.R)if(r[0].trim()&&r.slice(1,-2).some(x=>x.trim())&&!r[r.length-1]){r[r.length-2]=dt;r[r.length-1]=um}
-  const G=s.R.filter(r=>handOk(r[0])&&r.slice(1,-2).some(x=>handOk(x))).map(r=>r.map((c,i)=>i&&i<r.length-2&&!handOk(c)?'':c.trim())),F=H.A(p.id).files;
-  if(!G.length){if(s.id){const j=F.findIndex(x=>x.id===s.id);if(j>=0)F.splice(j,1);delete m.f[s.id];const id=s.id;s.id=null;s.neu=true;await H.queue(()=>H.kdel('f:'+id));H.cacheWeg(id);H.saveMeta();await zeig()}return}
-  const rows=[hKopf(s.n),...G];if(!s.id){s.id=H.uid();s.neu=false;F.push({id:s.id,kind:'data',name:hName,hand:1,v:0})}const d=F.find(x=>x.id===s.id);if(!d)return;d.nrows=rows.length;d.v=(d.v||0)+1;d.preview=rows.slice(0,3).map(r=>r.slice(0,6));m.f[s.id]={sy:s.sy,hand:1,s:0,k:Array.from({length:s.n},(_,i)=>i+1),eS:'mm',eI:'mm'};const id=s.id;await H.queue(()=>H.putJ('f:'+id,rows));H.cacheWeg(id);if(!H.da())return;H.saveMeta();if(gleich)H.renderAll();await zeig()}
-function handTipp(e){const i=e.target,r=i.closest('.hnr');if(!r||!hS)return;hS.R[+r.dataset.i][+i.dataset.c]=i.value;handAbw(r);clearTimeout(hT);hT=setTimeout(handSpeich,700)}
-function handK(n){const s=hS;n=Math.round(n);if(!s||!(n>=1&&n<=64)||n===s.n)return;s.R=s.R.map(r=>{const a=r.slice(1,-2);while(a.length<n)a.push('');return[r[0],...a.slice(0,n),...r.slice(-2)]});s.n=n}
-const handMal=()=>{const f=document.activeElement;if(f&&$('mwH').contains(f))f.blur();if(!hS.id)handZeig(akt(),true);else{const q=X.Q.find(q=>q.id===hS.id);if(q){const R=hS.R,n=hS.n;handZeig0(R,n)}}};
-function handZeig0(R,n){const q=X.Q.find(q=>q.id===hS.id),alt=q.rows;q.rows=[hKopf(n),...R];handZeig(akt(),true);q.rows=alt}
-async function handKlick(D){const y=M().sy[M().ak];if(D.hn){const pl=planVon(y),n=Math.max(1,Math.min(64,akt().V&&akt().V.length||(akt().E.KN.length||1)));hS={neu:true,sy:y.id,did:S().did,n,R:pl.length?pl.map(q=>[kom(+q.t.toFixed(4)),...hLeer(n).slice(1)]):[hLeer(n)]};handZeig(akt(),true);const i=$('mwH').querySelector(pl.length?'[data-c="1"]':'[data-c="0"]');if(i)i.focus();return}
-  if(!hS)return;clearTimeout(hT);const s=hS;if(D.hk){handK(s.n+ +D.hk);handMal();return handSpeich()}if(D.hx!=null){const alt=s.R.map(r=>[...r]),voll=s.R[+D.hx].slice(0,-2).some(x=>x.trim());s.R.splice(+D.hx,1);if(!s.R.length)s.R.push(hLeer(s.n));handMal();await handSpeich();if(voll)H.weg('Zeile gelöscht',async()=>{if(!hS)return;hS.R=alt;handMal();await handSpeich()});return}
-  if(D.hz){s.R.push([D.hz==='noch'?(s.R.filter(r=>r[0].trim()).pop()||[''])[0]:'',...hLeer(s.n).slice(1)]);handMal();const r=$('mwH').querySelectorAll('.hnr'),i=r[r.length-1].querySelector(D.hz==='noch'?'[data-c="1"]':'[data-c="0"]');if(i)i.focus();return}
-  if(D.hp){const da=new Set(s.R.map(r=>zahl(r[0])));s.R=s.R.filter(r=>r.slice(0,-2).some(x=>x.trim()));for(const q of planVon(y)){const t=+q.t.toFixed(4);if(!da.has(t))s.R.push([kom(t),...hLeer(s.n).slice(1)])}if(!s.R.length)s.R.push(hLeer(s.n));handMal();return}
-  if(D.hw){if(await H.ask('Eingetippte Werte löschen?','<p>Geladene Messdateien bleiben.</p>',[['x','Behalten','pri'],['ok','Löschen']])!=='ok')return;const q=X.Q.filter(q=>q.id===s.id);hS=null;if(q.length){const zr=await dateiWeg(q);await zeig();H.weg('Eingetippte Werte gelöscht',zr)}else handZeig(akt(),true)}}
-function ergebnis({E,n,i,B,nurV,C,hand},mp){const u=MW.urteil(E),kf=(t,w,s,c,k)=>`<div class="${c||''}"><small>${t}${k?hq(k):''}</small><b>${w}</b><span>${s}</span></div>`,w=E.P.find(p=>p.st==='warn'),zd=E.Z.filter(z=>z.p!=null).reduce((p,z)=>!p||Math.abs(z.p)>Math.abs(p.p)?z:p,null),mehr=X.L.filter(x=>x.E.M.length).length>1;
-  $('mwE').innerHTML=`<div class="mwu ${u[0]}">${hak(u[0])}<div><h2>${esc(u[1])}</h2><p class="mut">${E.M.length?`${n?esc(n)+': ':''}${viel(E.KN.length,'Kanal','Kanäle')}, ${viel(E.SW.length,'Dicke','Dicken')} von ${f(E.SW[0],3)} bis ${f(E.SW[E.SW.length-1],3)} mm, Toleranz ${esc(MW.tolTxt(E.o))}${nurV?'. Stand vor dem Abgleich':B?'. Stand nach dem Abgleich':''}${hand?'. Vorläufig, von Hand eingetragen':''}`:mp?'Plane zuerst die Messung oder lade gleich die Messdateien der Anlage.':S().did?'Dieses Dokument hat keinen Punkt für Messwerte. Öffne einen IBN-, Service- oder Wartungsauftrag.':'Beginne zuerst einen Auftrag. Die Messwerte gehören zu seinem Bericht.'}</p></div></div>${!E.M.length&&mp?`<ol class="mws3">${[['1','Messplan','Welche Dicken, welche Bleche'],['2','Auflegen und messen','Stapel für Stapel abhaken'],['3','Dateien laden','Ergebnis und Tests sofort']].map(([n,t,s],i)=>`<li${i===(X.L.some(x=>x.plan.length)?1:0)?' class="da"':''}><button data-sch="${n}"><i>${n}</i><span><b>${t}</b><small>${s}</small></span></button></li>`).join('')}</ol>`:''}
-  ${pruefZeile({C,hand})}${E.W.length?`<details class="mww" data-o="w"><summary>${E.W.length===1?'1 Wert ist nicht lesbar und fehlt in der Auswertung':E.W.length+' Werte sind nicht lesbar und fehlen in der Auswertung'}</summary><ul>${E.W.slice(0,30).map(x=>`<li>${esc(x.q)}, Zeile ${x.z}: ${esc(x.g)}<br><small class="mut">${esc(x.t.slice(0,90))}</small></li>`).join('')}</ul></details>`:''}${E.F.map(x=>`<p class="note">${esc(x)}. Bitte unter „Messdateien“ prüfen.</p>`).join('')}
-  ${E.M.length?`<div class="mwk">${E.KN.length>1&&zd?kf(E.multi?'Mittendicke':'Dicke',sg(zd.p,3)+' %',(E.multi?'Kanal '+E.mv+' bis '+E.mb+', ':'über alle Kammern, ')+'bei '+f(zd.s,3)+' mm',E.Z.some(z=>z.aus)?'rot':'',E.multi?'mitte':'soll'):''}${kf('Größte Abweichung',E.w.p==null?sg(E.w.d,2)+' µm':sg(E.w.p,3)+' %',esc(E.w.k)+', Soll '+f(E.w.s,3)+' mm',E.w.aus?'rot':'','abw')}${kf('Linearitätsfehler',E.lw?f(E.lw.l.nlp,3)+' %':'–',E.lw?esc(E.lw.k):'braucht drei Dicken','','lin')}${kf('Größte Streuung',E.sd?f(E.sd.v,3)+' %':'–',E.sd?esc(E.sd.g.k)+', Soll '+f(E.sd.g.s,3)+' mm':'braucht Wiederholungen','','streu')}${E.KN.length>1&&zd?'':kf('Außerhalb',E.aus+' von '+E.M.length,E.aus?'Messungen':'keine Messung',E.aus?'rot':'','tol')}</div>
-  <div class="mwz"><button class="pri" data-m="txt">${mehr?'Alle Ergebnisse':'Ergebnis'} in den Bericht</button><button data-m="pdf">PDF für den Kunden</button><button data-m="xl">Tabelle in Excel</button></div><details class="mwm" data-o="mehr"><summary>Weitere Ausgaben und Hilfe</summary><div class="mwz2"><button data-m="int">Komplette Auswertung, nur intern</button><button data-m="acc">Accuracy-Tabelle füllen (.xlsm)</button><button data-h="alle">Fachbegriffe kurz erklärt</button></div></details>`:''}<div class="msg" id="mwM" role="status"></div>`}
-function auff({E,y}){const b=$('mwA'),L=E.P;b.hidden=!E.M.length;if(b.hidden)return;const t=opt(X.m,'test'),w=L.filter(p=>p.st==='warn').length;b.innerHTML=L.length?`<h2>${w?viel(w,'Punkt bitte prüfen','Punkte bitte prüfen'):'Hinweis'}</h2>${L.map((p,i)=>`<details class="tst ${p.st}" data-o="t${p.id}"><summary><span><b>${esc(p.t)}</b><small>${esc(p.w)}</small></span></summary>${t?`<p><b>${p.ja?'Test:':'So geht es weiter:'}</b> ${esc(p.te)}</p>${p.ja?`<ul><li>${esc(p.ja)}</li><li>${esc(p.nein)}</li></ul>`:''}`:''}</details>`).join('')}${E.naht&&!y.vn&&!y.ab&&L.some(p=>/^(drift|kdrift|streu|versatz|null|kanal|ukanal|block)$/.test(p.id))?`<div class="note abn"><p>Du hast alle Dicken zweimal gemessen. Hast du dazwischen abgeglichen?</p><button class="sm" data-ab="${E.naht}">Ja, um ${uhr(E.naht)} Uhr trennen</button></div>`:''}${L.some(p=>p.ja)?'<p class="mut">Vorschläge aus dem Muster der Messwerte. Arbeiten an Strahler und Detektoren nur nach den Strahlenschutzregeln der Anlage.</p>':''}`:'<h2>Nichts Auffälliges</h2><p class="mut">Die App hat nach Drift, Versatz, Krümmung, Ausreißern, fehlenden Dicken und auffälligen Kanälen gesucht.</p>'}
-const uhr=t=>new Date(t).toISOString().slice(11,16);
-const DN={dicke:['Über der Dicke','Jeder Punkt ist eine Messung. Die Linie verbindet die Mittelwerte, die grüne Fläche ist die Toleranz.','Abweichung vom Sollwert in %'],kanal:['Je Kanal','Jede Linie ist eine Dicke: hell ist dünn, dunkel ist dick.','Abweichung je Kanal in %'],farbe:['Farbtafel','Eine Spalte je Kanal, eine Zeile je Dicke. Je kräftiger die Farbe, desto näher an der Grenze.','Alle Kanäle und Dicken auf einen Blick'],folge:['Reihenfolge','Abstand jeder Messung zum Mittelwert derselben Dicke. Steigt oder fällt die Linie, wandern die Werte.','Verlauf während der Messung in %'],linear:['Linearität','Abstand der Mittelwerte zur Ausgleichsgeraden.','Abstand zur Geraden in µm']};
-const mass=()=>H.LAP.matches?[760,330]:innerWidth>700?[700,320]:[358,280];
-function diagramm({E,V,B}){const b=$('mwD');b.hidden=!E.M.length;if(b.hidden){b.innerHTML='';return}const[w,h]=mass(),C=B?MW.vergl(E,B):null,v=dia!=='dicke'?null:C&&C.D.length>1?C:V&&V.D.length>1&&offen.has('vor')?V:null,da=Object.keys(DN).filter(k=>MW.bild(k,E,w,h));if(!da.includes(dia))dia=da[0]||'dicke';const sys=X.L.filter(x=>x.E.Z.length),O=dia==='sys'?null:MW.bild(dia,E,w,h,false,v,mark);
-  b.innerHTML=`<h2>${DN[dia][2]}${{farbe:hq('farb'),linear:hq('lin'),folge:hq('drift')}[dia]||''}</h2>${da.length>1?`<div class="seg mws" role="group" aria-label="Diagramm">${da.map(k=>`<button data-g="${k}" aria-pressed="${k===dia}">${DN[k][0]}</button>`).join('')}</div>`:''}<p class="mwl">${MW.legende(dia,E).map(([c,t])=>`<span><i class="${c==='au'?'au':''}" style="background:${c==='au'?'none':`var(--mw-${c})`}"></i>${esc(t)}</span>`).join('')}${v?'<span><i style="background:var(--mw-alt)"></i>'+(C&&v===C?'vor dem Abgleich':'vorher')+'</span>':''}</p><div class="mwp">${MW.svg(O,w,h,DN[dia][2])}<div class="mwt" hidden></div></div>${mark?`<p class="mwh"><span><b>Markiert:</b> ${esc(mark.t.split('\n').join(', '))}</span><button class="sm" data-mx="1">Aufheben</button></p>`:''}<p class="mut">${DN[dia][1]}</p>${sys.length>1?`<h2 style="margin-top:22px">Alle Systeme im Vergleich</h2><p class="mwl">${sys.map((x,i)=>`<span><i style="background:var(--mw-s${i%6})"></i>${esc(x.n)}</span>`).join('')}</p><div class="mwp">${MW.svg(MW.bildSys(sys,w,h),w,h,'Dicke aller Systeme')}<div class="mwt" hidden></div></div>${MW.strassen(sys).map(g=>g.Z.length?`<h3>Systeme zueinander, ${esc(g.str)}</h3><div class="scroll mwx" tabindex="0" role="region" aria-label="Vergleich der Systeme"><table><thead><tr><th>Soll mm</th>${g.g.map(x=>`<th>${esc(x.n)} %</th>`).join('')}<th>Unterschied %</th></tr></thead><tbody>${g.Z.map(z=>`<tr><td>${f(z.s,3)}</td>${z.p.map(p=>`<td>${sg(p,3)}</td>`).join('')}<td class="w">${f(z.sp,3)}</td></tr>`).join('')}</tbody></table></div>`:`<p class="mut">In ${esc(g.str)} haben die Systeme keine gemeinsame Dicke. Ein Vergleich ist so nicht möglich.</p>`).join('')}`:''}`}
-// ---------- Messplan ----------
-const saetze=()=>H.W().bleche||[],satzVon=y=>saetze().find(s=>s.id===(y.pl&&y.pl.satz))||(saetze().length===1?saetze()[0]:null);
+window.IMSMessUI = (() => {
+  'use strict';
+  const HF = window.IMSBegriffe.HILFE,
+    MW = window.IMSMess,
+    PR = window.IMSPruef,
+    BL = window.IMSBlech,
+    $ = i => document.getElementById(i),
+    esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]),
+    f = MW.f,
+    sg = MW.sg,
+    kom = x => (x == null || x === '' ? '' : String(x).replace('.', ',')),
+    zahl = v => {
+      const x = parseFloat(String(v).trim().replace(',', '.'));
+      return isFinite(x) ? x : null;
+    },
+    viel = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+  let H,
+    X = null,
+    Nr = 0,
+    tab = 'alle',
+    dia = 'dicke',
+    sort = null,
+    filt = '',
+    msg = '',
+    bmsg = '',
+    offen = new Set(),
+    mark = null,
+    TL = [];
+  const hq = (k, n) => `<button class="hq" data-h="${k}" aria-label="Was bedeutet ${esc(n || HF[k][0])}?">?</button>`;
+  const S = () => H.S(),
+    ZW = { ibn: 'IBN: ganze Messkurve', wart: 'Wartung: Kalibrierprüfung' };
+  const OPT = [
+      ['drift', 'Drift', 'Wandern die Werte während der Messung? Dafür die erste Dicke am Schluss noch einmal messen.'],
+      ['wdh', 'Wiederholbarkeit', 'Zeigt jeder Kanal bei gleicher Dicke immer dasselbe? Dafür eine Dicke mehrmals messen.'],
+      ['kanal', 'Kanäle untereinander', 'Fällt ein Kanal gegenüber den anderen heraus?'],
+      ['un', 'Messunsicherheit', 'Ist das Ergebnis sicher oder nur grenzwertig? Braucht die Genauigkeit der Bleche aus dem Zertifikat.'],
+      ['cg', 'Fähigkeit Cg und Cgk', 'Nachweis nach Verfahren 1 an einem Prüfkörper. Braucht mindestens 25 Wiederholungen.'],
+      ['test', 'Testvorschläge', 'Zeigt bei Auffälligkeiten, wie du die Ursache findest.']
+    ],
+    AN = { drift: 1, wdh: 1, kanal: 1, un: 0, cg: 0, test: 1 };
+  // ---------- Einstellungen je Dokument; ältere Stände werden übernommen ----------
+  function M() {
+    const s = S(),
+      m = s.mw || (s.mw = {});
+    if (m.tol == null) m.tol = 0.1;
+    if (!m.f) m.f = {};
+    if (!m.sy || !m.sy.length) m.sy = [{ id: 'a', n: m.sys || '', str: 'Straße 1' }];
+    if (!m.opt) m.opt = {};
+    if (!(m.ak >= 0 && m.ak < m.sy.length)) m.ak = 0;
+    delete m.sys;
+    return m;
+  }
+  const lesen = () => {
+    const s = S().mw || {},
+      sy = s.sy && s.sy.length ? s.sy : [{ id: 'a', n: s.sys || '', str: 'Straße 1' }];
+    return { tol: 0.1, f: {}, opt: {}, ak: 0, ...s, sy };
+  };
+  const zweck = m => m.zw || ((S().job || {}).kind === 'ibn' ? 'ibn' : 'wart'),
+    opt = (m, k) => m.opt[k] ?? AN[k],
+    nrm = t =>
+      String(t || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9äöüß]/g, '') || '-',
+    sName = (m, i) => (m.sy[i].n || '').trim() || (m.sy.length > 1 ? 'Messsystem ' + (i + 1) : '');
+  // Messbereich der Anlage: am System eingetragen, sonst von dieser Anlage gemerkt
+  const berei = (m, y) => {
+    if (y.bis > y.von) return [+y.von, +y.bis, ''];
+    const a = H.anlage(),
+      g = a && a.mb && (a.mb[nrm(y.n)] || (m.sy.length === 1 ? Object.values(a.mb)[0] : null));
+    return g ? [g[0], g[1], 'von dieser Anlage gemerkt'] : [null, null, ''];
+  };
+  const konf = (m, y) => {
+    const [v, b] = berei(m, y);
+    return {
+      tol: +m.tol,
+      art: m.art || 'p',
+      mi: +m.mi || 0,
+      mx: +m.mx || 0,
+      zw: zweck(m),
+      von: v,
+      bis: b,
+      typ: y.typ || '',
+      mv: y.mv,
+      mb: y.mb,
+      opt: { drift: opt(m, 'drift'), wdh: opt(m, 'wdh'), kanal: opt(m, 'kanal') }
+    };
+  };
+  async function dateien() {
+    const L = [],
+      s = S(),
+      m = lesen();
+    for (const p of s.points)
+      for (const d of s.ans[p.id]?.files || [])
+        if (d.kind === 'data') {
+          const rows = await H.getJ('f:' + d.id);
+          if (!rows) continue;
+          const T = MW.lese(rows, H.folge()),
+            c = { ...MW.rate(T), ...(m.f[d.id] || {}) };
+          L.push({
+            id: d.id,
+            pid: p.id,
+            name: d.name,
+            rows,
+            T,
+            c,
+            aus: !!c.aus,
+            sy: Math.max(
+              0,
+              m.sy.findIndex(y => y.id === c.sy)
+            ),
+            hand: !!c.hand
+          });
+        }
+    return L;
+  }
+  const planVon = y => {
+    const p = y.pl;
+    return p && p.m && p.m.length ? p.m.map(q => ({ t: q.t / 1000, b: q.b })) : [];
+  };
+  // Alles rechnen: je System ein Ergebnis
+  // Zwei Messreihen: Datei als „vorher“ markiert oder alle Zeilen vor der Uhrzeit des Abgleichs. E ist immer die gültige Reihe, B die davor
+  const reihen = (Q, y) => {
+    const zw = !!(y.vn || y.ab);
+    if (!zw) return [Q, []];
+    const t = (q, r) => ({ ...q, c: { ...q.c, teil: [r, y.ab] } }),
+      V = Q.filter(q => q.c.ph === 'v'),
+      N = Q.filter(q => q.c.ph !== 'v');
+    return y.ab ? [N.map(q => t(q, 'n')), [...V, ...N.map(q => t(q, 'v'))]] : [N, V];
+  };
+  // Von Hand Eingetipptes zählt nur, solange es keine Messdatei gibt. Danach dient es zum Vergleich
+  async function rechnen() {
+    const m = lesen(),
+      Q = await dateien(),
+      L = m.sy.map((y, i) => {
+        const da = Q.filter(q => q.sy === i && !q.aus),
+          HA = da.filter(q => q.hand),
+          dt = da.some(q => !q.hand);
+        if (dt) for (const q of HA) q.ruht = true;
+        const [N, V] = reihen(
+            da.filter(q => !q.ruht),
+            y
+          ),
+          plan = planVon(y),
+          k = { ...konf(m, y), plan, satz: (satzVon(y) || {}).p || [], ab: !!(y.vn || y.ab) },
+          x = { i, y, n: sName(m, i), str: y.str || '', E: MW.rechne(N, k), plan },
+          B = V.length ? MW.rechne(V, k) : null;
+        if (B && B.M.length) {
+          if (x.E.M.length) x.B = B;
+          else {
+            x.E = B;
+            x.nurV = true;
+          }
+        }
+        x.hand = !dt && x.E.M.length > 0;
+        if (dt && HA.length) {
+          const h = MW.rechne(HA, k);
+          if (h.M.length) x.H = h;
+        }
+        // Gegenprüfung auf einem zweiten Rechenweg, für beide Messreihen
+        const pr = (A, e) => (e && e.M.length ? PR.pruefe(A, e, k) : null),
+          a = x.nurV ? null : pr(N, x.E),
+          b = pr(V, x.nurV ? x.E : x.B);
+        if (a || b) {
+          const z = [a, b].filter(Boolean),
+            s = q => z.flatMap(c => c[q]);
+          x.C = {
+            n: z.reduce((t, c) => t + c.n, 0),
+            nD: z.reduce((t, c) => t + c.nD, 0),
+            stumm: z.reduce((t, c) => t + c.stumm, 0),
+            R: s('R'),
+            D: s('D'),
+            P: s('P')
+          };
+          if (x.hand)
+            for (const q of x.E.M)
+              if (q.p != null && Math.abs(q.p) > 5)
+                x.C.P.push(q.k + ', Soll ' + f(q.s, 3) + ' mm: ' + f(q.i, 4) + ' mm weicht mehr als 5 % ab. Vertippt?');
+          x.C.key = PRk(x.C);
+          x.C.ok = !x.C.R.length && !x.C.D.length && !x.C.P.length;
+        }
+        return x;
+      });
+    return { m, Q, L };
+  }
+  const PRk = c => {
+    const t = JSON.stringify([c.R, c.D, c.P]);
+    let h = 5381;
+    for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(36);
+  };
+  const alsQ = L =>
+    L.filter(x => !(x.c && x.c.ph === 'v')).map((x, i) => {
+      const T = MW.lese(x.rows, H.folge());
+      return { id: i, name: x.name, T, c: { ...MW.rate(T), ...(x.c || {}) } };
+    });
+  async function zeig() {
+    if (!H.da() || document.body.dataset.view !== 'mw') return;
+    const n = ++Nr,
+      did = S().did,
+      R = await rechnen();
+    if (n !== Nr || !H.da() || did !== S().did) return;
+    try {
+      const h = await H.alt();
+      if (h && h.mess && h.mess.length)
+        for (const x of R.L) {
+          const p = h.mess.filter(q => (q.sy != null && R.L.length > 1 ? nrm(q.sy) === nrm(x.n) : true));
+          if (p.length) {
+            const A = MW.rechne(alsQ(p), konf(R.m, x.y));
+            x.V = MW.vergl(x.E, A);
+            x.Vd = h.d;
+            x.VA = A;
+          }
+        }
+    } catch (e) {}
+    if (n !== Nr || !H.da()) return;
+    X = R;
+    mark = null;
+    merk();
+    malen();
+  }
+  // Kurzstand für die Prüfliste im Abschluss
+  function merk() {
+    const m = S().mw,
+      L = X.L.filter(x => x.E.M.length);
+    let u = null;
+    if (L.length) {
+      const a = L.map(x => MW.urteil(x.E)[0]),
+        w = L.flatMap(x => x.E.P.filter(p => p.st === 'warn').map(p => (L.length > 1 ? x.n + ': ' : '') + p.t))[0] || 'nicht lesbare Werte',
+        t = satz(X, S().lang === 'en'),
+        p = m && m.txt === t && S().points.some(p => ((S().ans[p.id] || {}).text || '').includes(t));
+      u = { u: a.includes('aus') ? 'aus' : a.includes('prüf') ? 'prüf' : 'ok', t: w, b: !!p };
+    }
+    const mm = m || (u ? M() : null);
+    if (mm && JSON.stringify(mm.u || null) !== JSON.stringify(u)) {
+      if (u) mm.u = u;
+      else delete mm.u;
+      H.saveMeta();
+    }
+  }
+  const akt = () => X.L[Math.min(X.m.ak || 0, X.L.length - 1)];
+  const IC = { ok: 'M5 12.5l4.5 4.5L19 7.5', aus: 'M12 7v6M12 17v.01', prüf: 'M12 7v6M12 17v.01', leer: 'M7 15l4-5 3 3 5-7' },
+    hak = u => `<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[u]}"/></svg></i>`;
+  function malen() {
+    const { m, Q, L } = X,
+      a = akt(),
+      E = a.E,
+      mp = S().points.some(p => p.type === 'mess'),
+      v = L.length > 1;
+    document.querySelector('.view[data-view=mw]').classList.toggle('leer', !E.M.length);
+    {
+      const k = L.map(x => (x.C && !x.C.ok ? x.C.key : '')).join();
+      if (k !== prfK) {
+        prfK = k;
+        /\w/.test(k) ? offen.add('prf') : offen.delete('prf');
+      }
+    }
+    const b = $('mwS');
+    b.hidden = !v;
+    b.innerHTML = v
+      ? L.map((x, i) => {
+          const u = MW.urteil(x.E)[0];
+          return `<button data-sy="${i}" aria-pressed="${i === a.i}"><span>${esc(x.n)}</span><small class="u ${u}">${{ ok: 'in Ordnung', aus: 'außerhalb', prüf: 'prüfen', leer: 'noch keine Daten' }[u]}</small></button>`;
+        }).join('')
+      : '';
+    ergebnis(a, mp);
+    auff(a);
+    diagramm(a);
+    messplan(a);
+    laden(a, mp, Q);
+    einst(m, a);
+    abgleich(a);
+    handZeig(a, mp);
+    vergleich(a);
+    tabelle(a);
+    for (const d of document.querySelectorAll('.view[data-view=mw] details[data-o]')) d.open = offen.has(d.dataset.o);
+  }
+  // ---------- Dreifach geprüft: gleiche Zahl auf zwei Rechenwegen, gleiche Abweichung wie in der Datei, Datei vollständig ----------
+  function pruefZeile(x) {
+    const c = x.C;
+    if (!c) return '';
+    const z = (st, t, s) => `<li class="${st}"><b>${t}</b><small>${s}</small></li>`,
+      L = (A, n) =>
+        A.length
+          ? `<ul>${A.slice(0, 12)
+              .map(t => `<li>${esc(t)}</li>`)
+              .join('')}${A.length > 12 ? `<li>und ${A.length - 12} weitere</li>` : ''}</ul>`
+          : '';
+    return `<details class="prf ${c.ok ? 'ok' : 'no'}" data-o="prf"${c.ok ? '' : ' open'}><summary>${hak(c.ok ? 'ok' : 'aus')}<span>${c.ok ? 'Mehrfach geprüft, alles stimmt überein' : 'Die Gegenprüfung hat etwas gefunden'}</span></summary><ul class="prl">${z(c.R.length ? 'no' : 'ok', 'Zweimal gerechnet', c.R.length ? 'Die beiden Rechenwege stimmen nicht überein.' : c.n + ' Werte auf zwei verschiedenen Rechenwegen, beide gleich.')}${L(c.R)}${x.hand ? z('', 'Mit der Messdatei verglichen', 'Noch nicht möglich, die Werte sind von Hand eingetragen.') : z(c.D.length ? 'no' : c.nD ? 'ok' : '', 'Mit der Messdatei verglichen', c.D.length ? 'Diese Zeilen passen nicht zu der Abweichung, die in der Datei steht.' : c.nD ? c.nD + ' Abweichungen stimmen mit denen des Messsystems überein.' : c.stumm ? 'Die Abweichungen in der Datei beziehen sich auf andere Werte und werden nicht verglichen.' : 'In der Datei stehen keine eigenen Abweichungen.')}${L(c.D)}${z(c.P.length ? 'no' : 'ok', x.hand ? 'Eingaben geprüft' : 'Dateien geprüft', c.P.length ? 'Bitte ansehen:' : x.hand ? 'Kein Wert weicht auffällig weit ab.' : 'Nichts doppelt, alles aus einem Einsatz.')}${L(c.P)}</ul>${!c.ok && !c.R.length ? (X.m.gp === c.key ? '<p class="mut">Du hast das geprüft und freigegeben.</p>' : '<p>Das Ergebnis kommt erst in den Bericht, wenn du das geprüft hast.</p><button class="sm" data-gp="1">Geprüft, Werte sind richtig</button>') : ''}</details>`;
+  }
+  const offenC = () => X.L.filter(x => x.C && !x.C.ok && (x.C.R.length || X.m.gp !== x.C.key));
+  // Vor jeder Ausgabe: Originaldatei noch einmal lesen und mit dem gespeicherten Stand vergleichen
+  async function dateiEcht() {
+    const o = [];
+    for (const q of X.Q) {
+      if (q.aus || q.hand || !/\.(csv|txt|tsv)$/i.test(q.name)) continue;
+      const b = await H.getB('o:' + q.id).catch(() => null);
+      if (b && JSON.stringify(H.parseCsv(H.decodeText(b))) !== JSON.stringify(q.rows)) o.push(q.name);
+    }
+    return o;
+  }
+  async function freiC() {
+    const bad = await dateiEcht();
+    if (bad.length) {
+      await H.ask(
+        'Bitte die Messdatei neu laden',
+        `<p>Der gespeicherte Stand passt nicht mehr zur Originaldatei: ${esc(bad.join(', '))}.</p>`,
+        [['x', 'Verstanden', 'pri']]
+      );
+      return false;
+    }
+    const L = offenC();
+    if (L.length) {
+      await H.ask(
+        'Bitte zuerst prüfen',
+        `<p>${L[0].C.R.length ? 'Die beiden Rechenwege kommen nicht auf dasselbe Ergebnis. Lade die Messdateien neu. Bleibt der Hinweis, benutze das Ergebnis nicht.' : 'Die Gegenprüfung hat Unterschiede gefunden. Sie stehen oben unter „Gegenprüfung“.'}</p><ul>${[
+          ...L[0].C.R,
+          ...L[0].C.D,
+          ...L[0].C.P
+        ]
+          .slice(0, 6)
+          .map(t => `<li>${esc(t)}</li>`)
+          .join('')}</ul>`,
+        [['x', 'Ansehen', 'pri']]
+      );
+      offen.add('prf');
+      malen();
+      const d = document.querySelector('[data-o=prf]');
+      if (d) d.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return false;
+    }
+    if (
+      X.L.some(x => x.hand) &&
+      (await H.ask(
+        'Nur von Hand eingetragen',
+        `<p>Für das Endergebnis sind die Messdateien der Anlage sicherer. Sie enthalten jede Messung ohne Tippfehler.</p><p class="mut">Im Bericht steht sonst dabei, dass die Werte von Hand eingetragen und vorläufig sind.</p>`,
+        [
+          ['x', 'Erst Messdateien laden', 'pri'],
+          ['ok', 'Vorläufig übernehmen']
+        ]
+      )) !== 'ok'
+    )
+      return false;
+    return true;
+  }
+  // ---------- Messwerte von Hand: live an der Anlage tippen ----------
+  let hS = null,
+    hT = 0,
+    prfK = '';
+  const hName = 'Von Hand eingetragen',
+    hLeer = n => ['', ...Array(n).fill(''), '', ''],
+    hKopf = n => ['Soll [mm]', ...Array.from({ length: n }, (_, i) => 'Kanal ' + (i + 1)), 'Datum', 'Uhrzeit'];
+  function handZeig(a, mp) {
+    const b = $('mwH');
+    if (
+      b.contains(document.activeElement) &&
+      /^(INPUT)$/.test(document.activeElement.tagName) &&
+      hS &&
+      hS.sy === a.y.id &&
+      hS.did === S().did
+    ) {
+      handVgl(a);
+      return;
+    }
+    const q = X.Q.find(q => q.hand && q.sy === a.i && !q.aus);
+    b.hidden = !mp;
+    if (!mp) {
+      b.innerHTML = '';
+      hS = null;
+      return;
+    }
+    if (q) {
+      const n = Math.max(1, q.rows[0].length - 3),
+        R = q.rows.slice(1).map(r => [...r]);
+      hS = { id: q.id, sy: a.y.id, did: S().did, n, R: R.length ? R : [hLeer(n)] };
+    } else if (!(hS && hS.neu && hS.sy === a.y.id && hS.did === S().did)) hS = null;
+    if (!hS) {
+      b.innerHTML = `<h2>Von Hand eintippen</h2><p class="mut">Zum schnellen Prüfen direkt an der Anlage. Für das Endergebnis bitte immer die Messdateien laden.</p><button data-hn="1">Messwerte eintippen</button>`;
+      return;
+    }
+    const s = hS;
+    b.innerHTML = `<h2>Von Hand eintippen</h2><p class="note">${a.H ? 'Es sind Messdateien geladen. Sie zählen für das Ergebnis, deine Werte hier dienen zum Vergleich.' : 'Vorläufig. Für das Endergebnis bitte die Messdateien der Anlage laden.'}</p><div class="hnk"><label for="mwHk">Kanäle</label><button class="sm" data-hk="-1" aria-label="Ein Kanal weniger"${s.n < 2 ? ' disabled' : ''}>−</button><input id="mwHk" inputmode="numeric" value="${s.n}" autocomplete="off"><button class="sm" data-hk="1" aria-label="Ein Kanal mehr">＋</button>${a.plan.length ? '<button class="sm ghost" data-hp="1">Dicken aus dem Messplan</button>' : ''}</div>
+  <div class="hnl nowi">${s.R.map((r, i) => `<div class="hnr" data-i="${i}"><div class="hns"><label>Soll in mm<input data-c="0" inputmode="decimal" autocomplete="off" value="${esc(r[0])}"></label><button class="x" data-hx="${i}" aria-label="Zeile ${i + 1} löschen">✕</button></div><div class="hng">${Array.from({ length: s.n }, (_, k) => `<label>${s.n > 1 ? 'Kanal ' + (k + 1) : 'Messwert in mm'}<input data-c="${k + 1}" inputmode="decimal" autocomplete="off" value="${esc(r[k + 1] || '')}"><small></small></label>`).join('')}</div></div>`).join('')}</div>
+  <div class="row"><button data-hz="neu">＋ Dicke</button><button class="ghost" data-hz="noch">Letzte Dicke noch einmal messen</button></div><div class="row"><button class="ghost sm" data-hw="1">Alle eingetippten Werte löschen</button></div><div class="msg" id="mwHm" role="status"></div><div id="mwHv"></div>`;
+    for (const r of b.querySelectorAll('.hnr')) handAbw(r);
+    handVgl(a);
+  }
+  function handVgl(a) {
+    const b = $('mwHv');
+    if (!b) return;
+    if (!a.H) {
+      b.innerHTML = '';
+      return;
+    }
+    const V = MW.vergl(a.E, a.H);
+    if (!V || !V.D.length) {
+      b.innerHTML = '<p class="mut">Keine eingetippte Dicke kommt in den Messdateien vor.</p>';
+      return;
+    }
+    const w = V.D.reduce((p, q) => (Math.abs(q.df) > Math.abs(p.df) ? q : p)),
+      gut = V.D.every(q => !q.l || Math.abs(q.df * q.s * 10) <= q.l);
+    b.innerHTML = `<h3>Vergleich mit den Messdateien</h3><p class="${gut ? 'mut' : 'note'}">${gut ? 'Deine Werte passen zu den Messdateien.' : 'Deine Werte weichen von den Messdateien ab. Bitte die markierten Dicken prüfen.'} Größter Unterschied ${sg(w.df, 3)} % bei ${f(w.s, 3)} mm.</p><div class="scroll mwx" tabindex="0" role="region" aria-label="Von Hand und Datei"><table><thead><tr><th>Soll mm</th><th>Von Hand %</th><th>Datei %</th><th>Unterschied</th></tr></thead><tbody>${V.D.map(q => `<tr><td>${f(q.s, 3)}</td><td>${sg(q.a, 3)}</td><td>${sg(q.n, 3)}</td><td class="w${q.l && Math.abs(q.df * q.s * 10) > q.l ? ' bad' : ''}">${sg(q.df, 3)}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  // Abweichung direkt unter dem Feld; mehr als 5 % ist fast immer vertippt
+  function handAbw(r) {
+    const I = [...r.querySelectorAll('input')],
+      s = zahl(I[0].value),
+      k = konf(X.m, X.m.sy[X.m.ak] || X.m.sy[0]);
+    I[0].classList.toggle('bad', !!I[0].value.trim() && !(s > 0 && handOk(I[0].value)));
+    for (const i of I.slice(1)) {
+      const v = zahl(i.value),
+        m = i.nextElementSibling,
+        leer = !i.value.trim();
+      i.classList.toggle('bad', !leer && !(v > 0 && handOk(i.value)));
+      if (leer || !(v > 0) || !(s > 0)) {
+        m.textContent = '';
+        m.className = '';
+        continue;
+      }
+      const p = ((v - s) / s) * 100,
+        g = MW.grenz(s, k),
+        raus = g && Math.abs((v - s) * 1000) > g + 1e-6;
+      m.textContent = Math.abs(p) > 5 ? 'vertippt?' : sg(p, 3) + ' %';
+      m.className = Math.abs(p) > 5 || raus ? 'rot' : 'gut';
+    }
+  }
+  const handOk = t => /^\s*\d{1,3}(?:[.,]\d{1,6})?\s*$/.test(t);
+  async function handSpeich(gleich) {
+    const s = hS;
+    if (!s || s.did !== S().did) return;
+    clearTimeout(hT);
+    const m = M(),
+      p = S().points.find(p => p.type === 'mess');
+    if (!p) return;
+    const jetzt = new Date(),
+      dt = String(jetzt.getDate()).padStart(2, '0') + '.' + String(jetzt.getMonth() + 1).padStart(2, '0') + '.' + jetzt.getFullYear(),
+      um = jetzt.toTimeString().slice(0, 8);
+    for (const r of s.R)
+      if (r[0].trim() && r.slice(1, -2).some(x => x.trim()) && !r[r.length - 1]) {
+        r[r.length - 2] = dt;
+        r[r.length - 1] = um;
+      }
+    const G = s.R.filter(r => handOk(r[0]) && r.slice(1, -2).some(x => handOk(x))).map(r =>
+        r.map((c, i) => (i && i < r.length - 2 && !handOk(c) ? '' : c.trim()))
+      ),
+      F = H.A(p.id).files;
+    if (!G.length) {
+      if (s.id) {
+        const j = F.findIndex(x => x.id === s.id);
+        if (j >= 0) F.splice(j, 1);
+        delete m.f[s.id];
+        const id = s.id;
+        s.id = null;
+        s.neu = true;
+        await H.queue(() => H.kdel('f:' + id));
+        H.cacheWeg(id);
+        H.saveMeta();
+        await zeig();
+      }
+      return;
+    }
+    const rows = [hKopf(s.n), ...G];
+    if (!s.id) {
+      s.id = H.uid();
+      s.neu = false;
+      F.push({ id: s.id, kind: 'data', name: hName, hand: 1, v: 0 });
+    }
+    const d = F.find(x => x.id === s.id);
+    if (!d) return;
+    d.nrows = rows.length;
+    d.v = (d.v || 0) + 1;
+    d.preview = rows.slice(0, 3).map(r => r.slice(0, 6));
+    m.f[s.id] = { sy: s.sy, hand: 1, s: 0, k: Array.from({ length: s.n }, (_, i) => i + 1), eS: 'mm', eI: 'mm' };
+    const id = s.id;
+    await H.queue(() => H.putJ('f:' + id, rows));
+    H.cacheWeg(id);
+    if (!H.da()) return;
+    H.saveMeta();
+    if (gleich) H.renderAll();
+    await zeig();
+  }
+  function handTipp(e) {
+    const i = e.target,
+      r = i.closest('.hnr');
+    if (!r || !hS) return;
+    hS.R[+r.dataset.i][+i.dataset.c] = i.value;
+    handAbw(r);
+    clearTimeout(hT);
+    hT = setTimeout(handSpeich, 700);
+  }
+  function handK(n) {
+    const s = hS;
+    n = Math.round(n);
+    if (!s || !(n >= 1 && n <= 64) || n === s.n) return;
+    s.R = s.R.map(r => {
+      const a = r.slice(1, -2);
+      while (a.length < n) a.push('');
+      return [r[0], ...a.slice(0, n), ...r.slice(-2)];
+    });
+    s.n = n;
+  }
+  const handMal = () => {
+    const f = document.activeElement;
+    if (f && $('mwH').contains(f)) f.blur();
+    if (!hS.id) handZeig(akt(), true);
+    else {
+      const q = X.Q.find(q => q.id === hS.id);
+      if (q) {
+        const R = hS.R,
+          n = hS.n;
+        handZeig0(R, n);
+      }
+    }
+  };
+  function handZeig0(R, n) {
+    const q = X.Q.find(q => q.id === hS.id),
+      alt = q.rows;
+    q.rows = [hKopf(n), ...R];
+    handZeig(akt(), true);
+    q.rows = alt;
+  }
+  async function handKlick(D) {
+    const y = M().sy[M().ak];
+    if (D.hn) {
+      const pl = planVon(y),
+        n = Math.max(1, Math.min(64, (akt().V && akt().V.length) || akt().E.KN.length || 1));
+      hS = { neu: true, sy: y.id, did: S().did, n, R: pl.length ? pl.map(q => [kom(+q.t.toFixed(4)), ...hLeer(n).slice(1)]) : [hLeer(n)] };
+      handZeig(akt(), true);
+      const i = $('mwH').querySelector(pl.length ? '[data-c="1"]' : '[data-c="0"]');
+      if (i) i.focus();
+      return;
+    }
+    if (!hS) return;
+    clearTimeout(hT);
+    const s = hS;
+    if (D.hk) {
+      handK(s.n + +D.hk);
+      handMal();
+      return handSpeich();
+    }
+    if (D.hx != null) {
+      const alt = s.R.map(r => [...r]),
+        voll = s.R[+D.hx].slice(0, -2).some(x => x.trim());
+      s.R.splice(+D.hx, 1);
+      if (!s.R.length) s.R.push(hLeer(s.n));
+      handMal();
+      await handSpeich();
+      if (voll)
+        H.weg('Zeile gelöscht', async () => {
+          if (!hS) return;
+          hS.R = alt;
+          handMal();
+          await handSpeich();
+        });
+      return;
+    }
+    if (D.hz) {
+      s.R.push([D.hz === 'noch' ? (s.R.filter(r => r[0].trim()).pop() || [''])[0] : '', ...hLeer(s.n).slice(1)]);
+      handMal();
+      const r = $('mwH').querySelectorAll('.hnr'),
+        i = r[r.length - 1].querySelector(D.hz === 'noch' ? '[data-c="1"]' : '[data-c="0"]');
+      if (i) i.focus();
+      return;
+    }
+    if (D.hp) {
+      const da = new Set(s.R.map(r => zahl(r[0])));
+      s.R = s.R.filter(r => r.slice(0, -2).some(x => x.trim()));
+      for (const q of planVon(y)) {
+        const t = +q.t.toFixed(4);
+        if (!da.has(t)) s.R.push([kom(t), ...hLeer(s.n).slice(1)]);
+      }
+      if (!s.R.length) s.R.push(hLeer(s.n));
+      handMal();
+      return;
+    }
+    if (D.hw) {
+      if (
+        (await H.ask('Eingetippte Werte löschen?', '<p>Geladene Messdateien bleiben.</p>', [
+          ['x', 'Behalten', 'pri'],
+          ['ok', 'Löschen']
+        ])) !== 'ok'
+      )
+        return;
+      const q = X.Q.filter(q => q.id === s.id);
+      hS = null;
+      if (q.length) {
+        const zr = await dateiWeg(q);
+        await zeig();
+        H.weg('Eingetippte Werte gelöscht', zr);
+      } else handZeig(akt(), true);
+    }
+  }
+  function ergebnis({ E, n, i, B, nurV, C, hand }, mp) {
+    const u = MW.urteil(E),
+      kf = (t, w, s, c, k) => `<div class="${c || ''}"><small>${t}${k ? hq(k) : ''}</small><b>${w}</b><span>${s}</span></div>`,
+      w = E.P.find(p => p.st === 'warn'),
+      zd = E.Z.filter(z => z.p != null).reduce((p, z) => (!p || Math.abs(z.p) > Math.abs(p.p) ? z : p), null),
+      mehr = X.L.filter(x => x.E.M.length).length > 1;
+    $('mwE').innerHTML =
+      `<div class="mwu ${u[0]}">${hak(u[0])}<div><h2>${esc(u[1])}</h2><p class="mut">${E.M.length ? `${n ? esc(n) + ': ' : ''}${viel(E.KN.length, 'Kanal', 'Kanäle')}, ${viel(E.SW.length, 'Dicke', 'Dicken')} von ${f(E.SW[0], 3)} bis ${f(E.SW[E.SW.length - 1], 3)} mm, Toleranz ${esc(MW.tolTxt(E.o))}${nurV ? '. Stand vor dem Abgleich' : B ? '. Stand nach dem Abgleich' : ''}${hand ? '. Vorläufig, von Hand eingetragen' : ''}` : mp ? 'Plane zuerst die Messung oder lade gleich die Messdateien der Anlage.' : S().did ? 'Dieses Dokument hat keinen Punkt für Messwerte. Öffne einen IBN-, Service- oder Wartungsauftrag.' : 'Beginne zuerst einen Auftrag. Die Messwerte gehören zu seinem Bericht.'}</p></div></div>${
+        !E.M.length && mp
+          ? `<ol class="mws3">${[
+              ['1', 'Messplan', 'Welche Dicken, welche Bleche'],
+              ['2', 'Auflegen und messen', 'Stapel für Stapel abhaken'],
+              ['3', 'Dateien laden', 'Ergebnis und Tests sofort']
+            ]
+              .map(
+                ([n, t, s], i) =>
+                  `<li${i === (X.L.some(x => x.plan.length) ? 1 : 0) ? ' class="da"' : ''}><button data-sch="${n}"><i>${n}</i><span><b>${t}</b><small>${s}</small></span></button></li>`
+              )
+              .join('')}</ol>`
+          : ''
+      }
+  ${pruefZeile({ C, hand })}${
+    E.W.length
+      ? `<details class="mww" data-o="w"><summary>${E.W.length === 1 ? '1 Wert ist nicht lesbar und fehlt in der Auswertung' : E.W.length + ' Werte sind nicht lesbar und fehlen in der Auswertung'}</summary><ul>${E.W.slice(
+          0,
+          30
+        )
+          .map(x => `<li>${esc(x.q)}, Zeile ${x.z}: ${esc(x.g)}<br><small class="mut">${esc(x.t.slice(0, 90))}</small></li>`)
+          .join('')}</ul></details>`
+      : ''
+  }${E.F.map(x => `<p class="note">${esc(x)}. Bitte unter „Messdateien“ prüfen.</p>`).join('')}
+  ${
+    E.M.length
+      ? `<div class="mwk">${E.KN.length > 1 && zd ? kf(E.multi ? 'Mittendicke' : 'Dicke', sg(zd.p, 3) + ' %', (E.multi ? 'Kanal ' + E.mv + ' bis ' + E.mb + ', ' : 'über alle Kammern, ') + 'bei ' + f(zd.s, 3) + ' mm', E.Z.some(z => z.aus) ? 'rot' : '', E.multi ? 'mitte' : 'soll') : ''}${kf('Größte Abweichung', E.w.p == null ? sg(E.w.d, 2) + ' µm' : sg(E.w.p, 3) + ' %', esc(E.w.k) + ', Soll ' + f(E.w.s, 3) + ' mm', E.w.aus ? 'rot' : '', 'abw')}${kf('Linearitätsfehler', E.lw ? f(E.lw.l.nlp, 3) + ' %' : '–', E.lw ? esc(E.lw.k) : 'braucht drei Dicken', '', 'lin')}${kf('Größte Streuung', E.sd ? f(E.sd.v, 3) + ' %' : '–', E.sd ? esc(E.sd.g.k) + ', Soll ' + f(E.sd.g.s, 3) + ' mm' : 'braucht Wiederholungen', '', 'streu')}${E.KN.length > 1 && zd ? '' : kf('Außerhalb', E.aus + ' von ' + E.M.length, E.aus ? 'Messungen' : 'keine Messung', E.aus ? 'rot' : '', 'tol')}</div>
+  <div class="mwz"><button class="pri" data-m="txt">${mehr ? 'Alle Ergebnisse' : 'Ergebnis'} in den Bericht</button><button data-m="pdf">PDF für den Kunden</button><button data-m="xl">Tabelle in Excel</button></div><details class="mwm" data-o="mehr"><summary>Weitere Ausgaben und Hilfe</summary><div class="mwz2"><button data-m="int">Komplette Auswertung, nur intern</button><button data-m="acc">Accuracy-Tabelle füllen (.xlsm)</button><button data-h="alle">Fachbegriffe kurz erklärt</button></div></details>`
+      : ''
+  }<div class="msg" id="mwM" role="status"></div>`;
+  }
+  function auff({ E, y }) {
+    const b = $('mwA'),
+      L = E.P;
+    b.hidden = !E.M.length;
+    if (b.hidden) return;
+    const t = opt(X.m, 'test'),
+      w = L.filter(p => p.st === 'warn').length;
+    b.innerHTML = L.length
+      ? `<h2>${w ? viel(w, 'Punkt bitte prüfen', 'Punkte bitte prüfen') : 'Hinweis'}</h2>${L.map((p, i) => `<details class="tst ${p.st}" data-o="t${p.id}"><summary><span><b>${esc(p.t)}</b><small>${esc(p.w)}</small></span></summary>${t ? `<p><b>${p.ja ? 'Test:' : 'So geht es weiter:'}</b> ${esc(p.te)}</p>${p.ja ? `<ul><li>${esc(p.ja)}</li><li>${esc(p.nein)}</li></ul>` : ''}` : ''}</details>`).join('')}${E.naht && !y.vn && !y.ab && L.some(p => /^(drift|kdrift|streu|versatz|null|kanal|ukanal|block)$/.test(p.id)) ? `<div class="note abn"><p>Du hast alle Dicken zweimal gemessen. Hast du dazwischen abgeglichen?</p><button class="sm" data-ab="${E.naht}">Ja, um ${uhr(E.naht)} Uhr trennen</button></div>` : ''}${L.some(p => p.ja) ? '<p class="mut">Vorschläge aus dem Muster der Messwerte. Arbeiten an Strahler und Detektoren nur nach den Strahlenschutzregeln der Anlage.</p>' : ''}`
+      : '<h2>Nichts Auffälliges</h2><p class="mut">Die App hat nach Drift, Versatz, Krümmung, Ausreißern, fehlenden Dicken und auffälligen Kanälen gesucht.</p>';
+  }
+  const uhr = t => new Date(t).toISOString().slice(11, 16);
+  const DN = {
+    dicke: [
+      'Über der Dicke',
+      'Jeder Punkt ist eine Messung. Die Linie verbindet die Mittelwerte, die grüne Fläche ist die Toleranz.',
+      'Abweichung vom Sollwert in %'
+    ],
+    kanal: ['Je Kanal', 'Jede Linie ist eine Dicke: hell ist dünn, dunkel ist dick.', 'Abweichung je Kanal in %'],
+    farbe: [
+      'Farbtafel',
+      'Eine Spalte je Kanal, eine Zeile je Dicke. Je kräftiger die Farbe, desto näher an der Grenze.',
+      'Alle Kanäle und Dicken auf einen Blick'
+    ],
+    folge: [
+      'Reihenfolge',
+      'Abstand jeder Messung zum Mittelwert derselben Dicke. Steigt oder fällt die Linie, wandern die Werte.',
+      'Verlauf während der Messung in %'
+    ],
+    linear: ['Linearität', 'Abstand der Mittelwerte zur Ausgleichsgeraden.', 'Abstand zur Geraden in µm']
+  };
+  const mass = () => (H.LAP.matches ? [760, 330] : innerWidth > 700 ? [700, 320] : [358, 280]);
+  function diagramm({ E, V, B }) {
+    const b = $('mwD');
+    b.hidden = !E.M.length;
+    if (b.hidden) {
+      b.innerHTML = '';
+      return;
+    }
+    const [w, h] = mass(),
+      C = B ? MW.vergl(E, B) : null,
+      v = dia !== 'dicke' ? null : C && C.D.length > 1 ? C : V && V.D.length > 1 && offen.has('vor') ? V : null,
+      da = Object.keys(DN).filter(k => MW.bild(k, E, w, h));
+    if (!da.includes(dia)) dia = da[0] || 'dicke';
+    const sys = X.L.filter(x => x.E.Z.length),
+      O = dia === 'sys' ? null : MW.bild(dia, E, w, h, false, v, mark);
+    b.innerHTML = `<h2>${DN[dia][2]}${{ farbe: hq('farb'), linear: hq('lin'), folge: hq('drift') }[dia] || ''}</h2>${da.length > 1 ? `<div class="seg mws" role="group" aria-label="Diagramm">${da.map(k => `<button data-g="${k}" aria-pressed="${k === dia}">${DN[k][0]}</button>`).join('')}</div>` : ''}<p class="mwl">${MW.legende(
+      dia,
+      E
+    )
+      .map(
+        ([c, t]) =>
+          `<span><i class="${c === 'au' ? 'au' : ''}" style="background:${c === 'au' ? 'none' : `var(--mw-${c})`}"></i>${esc(t)}</span>`
+      )
+      .join(
+        ''
+      )}${v ? '<span><i style="background:var(--mw-alt)"></i>' + (C && v === C ? 'vor dem Abgleich' : 'vorher') + '</span>' : ''}</p><div class="mwp">${MW.svg(O, w, h, DN[dia][2])}<div class="mwt" hidden></div></div>${mark ? `<p class="mwh"><span><b>Markiert:</b> ${esc(mark.t.split('\n').join(', '))}</span><button class="sm" data-mx="1">Aufheben</button></p>` : ''}<p class="mut">${DN[dia][1]}</p>${
+      sys.length > 1
+        ? `<h2 style="margin-top:22px">Alle Systeme im Vergleich</h2><p class="mwl">${sys.map((x, i) => `<span><i style="background:var(--mw-s${i % 6})"></i>${esc(x.n)}</span>`).join('')}</p><div class="mwp">${MW.svg(MW.bildSys(sys, w, h), w, h, 'Dicke aller Systeme')}<div class="mwt" hidden></div></div>${MW.strassen(
+            sys
+          )
+            .map(g =>
+              g.Z.length
+                ? `<h3>Systeme zueinander, ${esc(g.str)}</h3><div class="scroll mwx" tabindex="0" role="region" aria-label="Vergleich der Systeme"><table><thead><tr><th>Soll mm</th>${g.g.map(x => `<th>${esc(x.n)} %</th>`).join('')}<th>Unterschied %</th></tr></thead><tbody>${g.Z.map(z => `<tr><td>${f(z.s, 3)}</td>${z.p.map(p => `<td>${sg(p, 3)}</td>`).join('')}<td class="w">${f(z.sp, 3)}</td></tr>`).join('')}</tbody></table></div>`
+                : `<p class="mut">In ${esc(g.str)} haben die Systeme keine gemeinsame Dicke. Ein Vergleich ist so nicht möglich.</p>`
+            )
+            .join('')}`
+        : ''
+    }`;
+  }
+  // ---------- Messplan ----------
+  const saetze = () => H.W().bleche || [],
+    satzVon = y => saetze().find(s => s.id === (y.pl && y.pl.satz)) || (saetze().length === 1 ? saetze()[0] : null);
 
-function messplan({y,E}){const m=X.m,z=zweck(m),[v,b,q]=berei(m,y),s=satzVon(y),p=y.pl&&y.pl.m&&y.pl.m.length?y.pl:null,modus=y.mod||'b',n=y.anz||(v?MW.autoN(b/v,z):z==='ibn'?10:4),D=p?p.m.filter(x=>x.ok).length:0;
-  $('mwP').innerHTML=`<details data-o="plan" class="gr"><summary><h2>Messplan</h2><small>${p?viel(p.m.length,'Dicke','Dicken')+' geplant'+(D?', '+D+' gemessen':''):ZW[z]}</small></summary>
-  <div class="seg" role="group" aria-label="Wofür wird gemessen?">${Object.entries(ZW).map(([k,t])=>`<button data-zw="${k}" aria-pressed="${z===k}">${t.replace(': ','<small>')}</small></button>`).join('')}</div><p class="mut">${z==='ibn'?'Die Dicken decken den ganzen Messbereich der Anlage ab, damit die Linearität der kompletten Kurve geprüft ist.':'Wenige Dicken reichen: dünn, mittel und dick. Geprüft wird nur, ob die Kalibrierung noch stimmt.'}</p>
-  <div class="rf"><div><label for="mwVo">Messbereich von (mm)</label><input id="mwVo" inputmode="decimal" autocomplete="off" value="${esc(kom(v))}" placeholder="0,1"></div><div><label for="mwBi">bis (mm)</label><input id="mwBi" inputmode="decimal" autocomplete="off" value="${esc(kom(b))}" placeholder="6"></div></div>${q?`<p class="mut">Messbereich ${q}.</p>`:''}
-  <div class="rf" style="margin-top:12px"><div><label for="mwSa">Blechsatz</label><select id="mwSa">${saetze().length?`${s?'':'<option value="">bitte wählen</option>'}${saetze().map(x=>`<option value="${esc(x.id)}"${s===x?' selected':''}>${esc(x.n)} (${viel(x.p.length,'Blech','Bleche')})</option>`).join('')}`:'<option value="">noch keiner geladen</option>'}</select></div><div style="align-self:end"><label class="btnl">Blechliste laden<input type="file" id="mwBl" accept=".csv,.txt,.xlsx,.xlsm"></label></div><div style="align-self:end"><label class="btnl">Blechliste fotografieren<input type="file" id="mwFo" accept="image/*"></label></div></div>
-  ${s?`<p class="mut">${f(Math.min(...s.p.map(x=>x[1])),2)} bis ${f(Math.max(...s.p.map(x=>x[1])),2)} µm, alle zusammen ${f(s.p.reduce((a,x)=>a+x[1],0)/1000,3)} mm. <button class="lnk" data-bx="${esc(s.id)}">Satz entfernen</button></p>
-  <div class="seg" role="group" aria-label="Wie soll geplant werden?" style="margin-top:12px"><button data-mo="b" aria-pressed="${modus==='b'}">App wählt die Dicken</button><button data-mo="d" aria-pressed="${modus==='d'}">Ich gebe Dicken vor</button></div>
-  ${modus==='b'?`<div class="rf" style="margin-top:12px"><div><label for="mwAn">Anzahl Dicken</label><input id="mwAn" inputmode="numeric" value="${n}"></div><div style="align-self:end"><button class="pri" data-pl="b" style="width:100%">${p?'Neu planen':'Messplan erstellen'}</button></div></div>`:`<label for="mwWu" style="margin-top:12px">Dicken mit Einheit</label><input id="mwWu" autocomplete="off" value="${esc(y.wu||'')}" placeholder="50 my, 1 mm, 1,5 mm"><button class="pri" data-pl="d" style="margin-top:10px;width:100%">Passende Bleche suchen</button>`}`:'<p class="mut">Mit der Blechliste sucht die App die passenden Stapel. Spalten: Blechnummer und Dicke.</p>'}
+  function messplan({ y, E }) {
+    const m = X.m,
+      z = zweck(m),
+      [v, b, q] = berei(m, y),
+      s = satzVon(y),
+      p = y.pl && y.pl.m && y.pl.m.length ? y.pl : null,
+      modus = y.mod || 'b',
+      n = y.anz || (v ? MW.autoN(b / v, z) : z === 'ibn' ? 10 : 4),
+      D = p ? p.m.filter(x => x.ok).length : 0;
+    $('mwP').innerHTML =
+      `<details data-o="plan" class="gr"><summary><h2>Messplan</h2><small>${p ? viel(p.m.length, 'Dicke', 'Dicken') + ' geplant' + (D ? ', ' + D + ' gemessen' : '') : ZW[z]}</small></summary>
+  <div class="seg" role="group" aria-label="Wofür wird gemessen?">${Object.entries(ZW)
+    .map(([k, t]) => `<button data-zw="${k}" aria-pressed="${z === k}">${t.replace(': ', '<small>')}</small></button>`)
+    .join(
+      ''
+    )}</div><p class="mut">${z === 'ibn' ? 'Die Dicken decken den ganzen Messbereich der Anlage ab, damit die Linearität der kompletten Kurve geprüft ist.' : 'Wenige Dicken reichen: dünn, mittel und dick. Geprüft wird nur, ob die Kalibrierung noch stimmt.'}</p>
+  <div class="rf"><div><label for="mwVo">Messbereich von (mm)</label><input id="mwVo" inputmode="decimal" autocomplete="off" value="${esc(kom(v))}" placeholder="0,1"></div><div><label for="mwBi">bis (mm)</label><input id="mwBi" inputmode="decimal" autocomplete="off" value="${esc(kom(b))}" placeholder="6"></div></div>${q ? `<p class="mut">Messbereich ${q}.</p>` : ''}
+  <div class="rf" style="margin-top:12px"><div><label for="mwSa">Blechsatz</label><select id="mwSa">${
+    saetze().length
+      ? `${s ? '' : '<option value="">bitte wählen</option>'}${saetze()
+          .map(
+            x => `<option value="${esc(x.id)}"${s === x ? ' selected' : ''}>${esc(x.n)} (${viel(x.p.length, 'Blech', 'Bleche')})</option>`
+          )
+          .join('')}`
+      : '<option value="">noch keiner geladen</option>'
+  }</select></div><div style="align-self:end"><label class="btnl">Blechliste laden<input type="file" id="mwBl" accept=".csv,.txt,.xlsx,.xlsm"></label></div><div style="align-self:end"><label class="btnl">Blechliste fotografieren<input type="file" id="mwFo" accept="image/*"></label></div></div>
+  ${
+    s
+      ? `<p class="mut">${f(Math.min(...s.p.map(x => x[1])), 2)} bis ${f(Math.max(...s.p.map(x => x[1])), 2)} µm, alle zusammen ${f(s.p.reduce((a, x) => a + x[1], 0) / 1000, 3)} mm. <button class="lnk" data-bx="${esc(s.id)}">Satz entfernen</button></p>
+  <div class="seg" role="group" aria-label="Wie soll geplant werden?" style="margin-top:12px"><button data-mo="b" aria-pressed="${modus === 'b'}">App wählt die Dicken</button><button data-mo="d" aria-pressed="${modus === 'd'}">Ich gebe Dicken vor</button></div>
+  ${modus === 'b' ? `<div class="rf" style="margin-top:12px"><div><label for="mwAn">Anzahl Dicken</label><input id="mwAn" inputmode="numeric" value="${n}"></div><div style="align-self:end"><button class="pri" data-pl="b" style="width:100%">${p ? 'Neu planen' : 'Messplan erstellen'}</button></div></div>` : `<label for="mwWu" style="margin-top:12px">Dicken mit Einheit</label><input id="mwWu" autocomplete="off" value="${esc(y.wu || '')}" placeholder="50 my, 1 mm, 1,5 mm"><button class="pri" data-pl="d" style="margin-top:10px;width:100%">Passende Bleche suchen</button>`}`
+      : '<p class="mut">Mit der Blechliste sucht die App die passenden Stapel. Spalten: Blechnummer und Dicke.</p>'
+  }
   <div class="msg" id="mwPm" role="status">${esc(bmsg)}</div>
-  ${p?`<ol class="mpl">${p.m.map((x,i)=>`<li class="${x.ok?'ok':''}"><b>${f(x.t/1000,3)} mm</b>${x.w?`<small>Wunsch ${f(x.w/1000,3)} mm, ${sg((x.t-x.w)/x.w*100,1)} %</small>`:''}<span>${viel(x.b.length,'Blech','Bleche')}: ${esc(BL.kurz(x.b))}</span></li>`).join('')}</ol><div class="row mwb"><button class="pri" data-pl="live">${D?'Stapelplan fortsetzen':'Stapelplan öffnen'}</button><button data-pl="csv">Bleche als CSV</button><button data-pl="xl">Bleche als Excel</button></div>`:''}</details>`}
-function laden({i,y,n},mp,Q){const m=X.m,L=X.L.length,o=(sel,A)=>A.map(([v,t])=>`<option value="${v}"${String(v)===String(sel)?' selected':''}>${esc(t)}</option>`).join(''),eh=[['','bitte wählen'],['mm','mm'],['µm','µm (my)']],D=Q.map((q,k)=>[q,k]).filter(([q])=>q.sy===i&&!q.hand),ims=D.length>2&&D.every(([q])=>q.T.ims),vn=!!(y.vn||y.ab),vo=D.filter(([q])=>q.c.ph==='v').length,zt=X.L[i].E.mitT||X.L[i].B&&X.L[i].B.mitT,ta=y.ab?new Date(y.ab).toISOString():'';
-  const eins=([q,k])=>{const c=q.c,N=q.T.cols.filter(x=>x.num);return`<div class="mwf${q.aus?' zu':''}"><div class="mh"><b>${esc(q.name)}</b><label class="chk"><input type="checkbox" data-a="${k}"${q.aus?'':' checked'}><span>auswerten</span></label></div>${q.aus?'':`${q.T.ims?`<p class="mut">Datei aus dem Messsystem${q.T.geraten?', Kopfzeile fehlt, bekannte Spaltenfolge benutzt':''}. Gemessen wird mit ${esc(c.k.map(x=>q.T.cols[x].name).join(', '))}.</p>`:''}<details data-o="z${q.id}"${q.T.ims||c.s>=0&&c.k.length&&c.eS?'':' open'}><summary>Spalten zuordnen</summary><div class="rf"><div><label for="s${k}">Sollwert steht in</label><select id="s${k}" data-s="${k}">${o(c.s,[[-1,'bitte wählen'],...N.map(x=>[x.i,x.name])])}</select></div><div><label for="u${k}">Einheit Soll</label><select id="u${k}" data-e="${k},eS">${o(c.eS,eh)}</select></div></div><div class="mwc" role="group" aria-label="Messkanäle"><span class="lb">Messkanäle</span><div>${N.filter(x=>x.i!==c.s).map(x=>`<button class="sm" data-k="${k},${x.i}" aria-pressed="${c.k.includes(x.i)}">${esc(x.name)}</button>`).join('')||'<span class="mut">keine weiteren Zahlenspalten</span>'}</div></div><div class="rf"><div><label for="v${k}">Einheit der Kanäle</label><select id="v${k}" data-e="${k},eI">${o(c.eI,eh)}</select></div></div></details>`}${vn&&!y.ab?`<div class="seg" role="group" aria-label="Messreihe"><button data-ph="${k},v" aria-pressed="${c.ph==='v'}">vor dem Abgleich</button><button data-ph="${k},n" aria-pressed="${c.ph!=='v'}">nach dem Abgleich</button></div>`:''}${L>1?`<div class="rf"><div><label for="y${k}">Messsystem</label><select id="y${k}" data-y="${k}">${o(q.sy,m.sy.map((_,j)=>[j,sName(m,j)]))}</select></div></div>`:''}</div>`};
-  const chk=`<label class="chk"><input type="checkbox" id="mwVn"${vn?' checked':''}><span>Vor und nach dem Abgleich gemessen<span class="mut">Zwei Messreihen getrennt auswerten und vergleichen.</span></span></label>`;
-  $('mwQ').innerHTML=`<h2>Messdateien${L>1?' von '+esc(n):''}</h2>${mp&&vn?chk:''}${mp&&vn&&!y.ab?`<div class="vnl">${[['v','Vorher','Messdateien vor dem Abgleich',vo],['n','Nachher','Messdateien nach dem Abgleich',D.length-vo]].map(([p,t,s,z])=>`<label class="drop${z?'':' main'}">${t} laden<small>${z?viel(z,'Datei','Dateien')+' geladen':s}</small><input type="file" data-mu="${p}" multiple accept=".csv,.txt,.tsv,.xlsx,.xlsm,text/csv,text/plain"></label>`).join('')}</div>`:mp?`<label class="drop${Q.length?'':' main'}">${D.length?'Weitere Messdateien laden':'Messdateien laden (CSV, TXT, Excel)'}<small>Eine Datei je Kanal oder alle Kanäle in einer Datei</small><input type="file" id="mwU" multiple accept=".csv,.txt,.tsv,.xlsx,.xlsm,text/csv,text/plain"></label>`:''}<div class="msg" id="mwUm" role="status">${esc(msg)}</div>${mp&&!vn?chk:''}${mp?`${vn&&!vo&&(zt||y.ab)?`<div class="rf"><div><label for="mwAd">Abgleich am</label><input id="mwAd" type="date" value="${ta.slice(0,10)}"></div><div><label for="mwAu">um</label><input id="mwAu" type="time" value="${ta.slice(11,16)}"></div></div><p class="mut">Nur ausfüllen, wenn beide Reihen in denselben Dateien stehen.</p>`:''}`:''}${ims?`<details data-o="fl" class="mwfl"><summary>${D.length} Dateien geladen, je Kanal eine</summary>${D.map(eins).join('')}</details>`:D.map(eins).join('')}${D.length>1?`<button class="ghost sm" data-lw="1">Alle ${D.length} Dateien${L>1?' dieses Systems':''} entfernen</button>`:''}`}
-function einst(m,{y,E,i}){const v=X.L.length>1,cb=(k,t,d)=>`<label class="chk"><input type="checkbox" data-op="${k}"${opt(m,k)?' checked':''}><span>${t}<span class="mut">${d}</span></span></label>`,b=m.art==='b';let ex='';
-  if(opt(m,'un')){const U=E.M.length&&m.bl>0?MW.unsicher(E,+m.bl):null;ex+=`<label for="mwBg">Bleche genau auf ± % (Zertifikat)</label><input id="mwBg" inputmode="decimal" value="${esc(kom(m.bl))}" placeholder="0,03">${U?`<div class="scroll mwx" tabindex="0" role="region" aria-label="Messunsicherheit"><table><thead><tr><th>Soll mm</th><th>Abw. µm</th><th>Unsicherheit µm</th><th>Toleranz µm</th><th class="t">Urteil</th></tr></thead><tbody>${U.map(u=>`<tr class="${u.e==='sicher außerhalb'?'aus':''}"><td>${f(u.s,3)}</td><td>${sg(u.d,2)}</td><td>±${f(u.U,2)}</td><td>${u.l?'±'+f(u.l,2):'–'}</td><td class="t">${u.e}</td></tr>`).join('')}</tbody></table></div><p class="mut">Unsicherheit mit ±2 Sigma (etwa 95 %), ${E.KN.length>1?'für '+(E.multi?'die Mittendicke':'die Dicke über alle Kammern')+', ':''}aus Streuung, Blechen und Anzeige.${U.some(u=>u.ohne)?' Ohne Wiederholungen fehlt der Anteil der Streuung.':''}</p>`:''}`}
-  if(opt(m,'cg')){const c=E.M.length&&m.T>0?MW.cg(E,+m.T):null;ex+=`<label for="mwT0" style="margin-top:12px">Toleranz des Produkts, ganze Breite in µm</label><input id="mwT0" inputmode="decimal" value="${esc(kom(m.T))}" placeholder="zum Beispiel 20">${c?c.zuwenig?`<p class="note">Höchstens ${c.g.n} Wiederholungen bei ${f(c.g.s,3)} mm. Für Cg und Cgk braucht es mindestens 25, üblich sind 50.</p>`:`<div class="mwk"><div class="${c.cg<1.33?'rot':''}"><small>Cg</small><b>${f(c.cg,2)}</b><span>Ziel mindestens 1,33</span></div><div class="${c.cgk<1.33?'rot':''}"><small>Cgk</small><b>${f(c.cgk,2)}</b><span>${esc(c.g.k)}, ${f(c.g.s,3)} mm, ${c.g.n} Messungen</span></div></div>`:''}`}
-  $('mwO').innerHTML=`<details data-o="ein" class="gr"><summary><h2>Toleranz und Messsystem</h2><small>${esc(MW.tolTxt(E.o))}</small></summary>
+  ${p ? `<ol class="mpl">${p.m.map((x, i) => `<li class="${x.ok ? 'ok' : ''}"><b>${f(x.t / 1000, 3)} mm</b>${x.w ? `<small>Wunsch ${f(x.w / 1000, 3)} mm, ${sg(((x.t - x.w) / x.w) * 100, 1)} %</small>` : ''}<span>${viel(x.b.length, 'Blech', 'Bleche')}: ${esc(BL.kurz(x.b))}</span></li>`).join('')}</ol><div class="row mwb"><button class="pri" data-pl="live">${D ? 'Stapelplan fortsetzen' : 'Stapelplan öffnen'}</button><button data-pl="csv">Bleche als CSV</button><button data-pl="xl">Bleche als Excel</button></div>` : ''}</details>`;
+  }
+  function laden({ i, y, n }, mp, Q) {
+    const m = X.m,
+      L = X.L.length,
+      o = (sel, A) => A.map(([v, t]) => `<option value="${v}"${String(v) === String(sel) ? ' selected' : ''}>${esc(t)}</option>`).join(''),
+      eh = [
+        ['', 'bitte wählen'],
+        ['mm', 'mm'],
+        ['µm', 'µm (my)']
+      ],
+      D = Q.map((q, k) => [q, k]).filter(([q]) => q.sy === i && !q.hand),
+      ims = D.length > 2 && D.every(([q]) => q.T.ims),
+      vn = !!(y.vn || y.ab),
+      vo = D.filter(([q]) => q.c.ph === 'v').length,
+      zt = X.L[i].E.mitT || (X.L[i].B && X.L[i].B.mitT),
+      ta = y.ab ? new Date(y.ab).toISOString() : '';
+    const eins = ([q, k]) => {
+      const c = q.c,
+        N = q.T.cols.filter(x => x.num);
+      return `<div class="mwf${q.aus ? ' zu' : ''}"><div class="mh"><b>${esc(q.name)}</b><label class="chk"><input type="checkbox" data-a="${k}"${q.aus ? '' : ' checked'}><span>auswerten</span></label></div>${
+        q.aus
+          ? ''
+          : `${q.T.ims ? `<p class="mut">Datei aus dem Messsystem${q.T.geraten ? ', Kopfzeile fehlt, bekannte Spaltenfolge benutzt' : ''}. Gemessen wird mit ${esc(c.k.map(x => q.T.cols[x].name).join(', '))}.</p>` : ''}<details data-o="z${q.id}"${q.T.ims || (c.s >= 0 && c.k.length && c.eS) ? '' : ' open'}><summary>Spalten zuordnen</summary><div class="rf"><div><label for="s${k}">Sollwert steht in</label><select id="s${k}" data-s="${k}">${o(c.s, [[-1, 'bitte wählen'], ...N.map(x => [x.i, x.name])])}</select></div><div><label for="u${k}">Einheit Soll</label><select id="u${k}" data-e="${k},eS">${o(c.eS, eh)}</select></div></div><div class="mwc" role="group" aria-label="Messkanäle"><span class="lb">Messkanäle</span><div>${
+              N.filter(x => x.i !== c.s)
+                .map(x => `<button class="sm" data-k="${k},${x.i}" aria-pressed="${c.k.includes(x.i)}">${esc(x.name)}</button>`)
+                .join('') || '<span class="mut">keine weiteren Zahlenspalten</span>'
+            }</div></div><div class="rf"><div><label for="v${k}">Einheit der Kanäle</label><select id="v${k}" data-e="${k},eI">${o(c.eI, eh)}</select></div></div></details>`
+      }${vn && !y.ab ? `<div class="seg" role="group" aria-label="Messreihe"><button data-ph="${k},v" aria-pressed="${c.ph === 'v'}">vor dem Abgleich</button><button data-ph="${k},n" aria-pressed="${c.ph !== 'v'}">nach dem Abgleich</button></div>` : ''}${
+        L > 1
+          ? `<div class="rf"><div><label for="y${k}">Messsystem</label><select id="y${k}" data-y="${k}">${o(
+              q.sy,
+              m.sy.map((_, j) => [j, sName(m, j)])
+            )}</select></div></div>`
+          : ''
+      }</div>`;
+    };
+    const chk = `<label class="chk"><input type="checkbox" id="mwVn"${vn ? ' checked' : ''}><span>Vor und nach dem Abgleich gemessen<span class="mut">Zwei Messreihen getrennt auswerten und vergleichen.</span></span></label>`;
+    $('mwQ').innerHTML = `<h2>Messdateien${L > 1 ? ' von ' + esc(n) : ''}</h2>${mp && vn ? chk : ''}${
+      mp && vn && !y.ab
+        ? `<div class="vnl">${[
+            ['v', 'Vorher', 'Messdateien vor dem Abgleich', vo],
+            ['n', 'Nachher', 'Messdateien nach dem Abgleich', D.length - vo]
+          ]
+            .map(
+              ([p, t, s, z]) =>
+                `<label class="drop${z ? '' : ' main'}">${t} laden<small>${z ? viel(z, 'Datei', 'Dateien') + ' geladen' : s}</small><input type="file" data-mu="${p}" multiple accept=".csv,.txt,.tsv,.xlsx,.xlsm,text/csv,text/plain"></label>`
+            )
+            .join('')}</div>`
+        : mp
+          ? `<label class="drop${Q.length ? '' : ' main'}">${D.length ? 'Weitere Messdateien laden' : 'Messdateien laden (CSV, TXT, Excel)'}<small>Eine Datei je Kanal oder alle Kanäle in einer Datei</small><input type="file" id="mwU" multiple accept=".csv,.txt,.tsv,.xlsx,.xlsm,text/csv,text/plain"></label>`
+          : ''
+    }<div class="msg" id="mwUm" role="status">${esc(msg)}</div>${mp && !vn ? chk : ''}${mp ? `${vn && !vo && (zt || y.ab) ? `<div class="rf"><div><label for="mwAd">Abgleich am</label><input id="mwAd" type="date" value="${ta.slice(0, 10)}"></div><div><label for="mwAu">um</label><input id="mwAu" type="time" value="${ta.slice(11, 16)}"></div></div><p class="mut">Nur ausfüllen, wenn beide Reihen in denselben Dateien stehen.</p>` : ''}` : ''}${ims ? `<details data-o="fl" class="mwfl"><summary>${D.length} Dateien geladen, je Kanal eine</summary>${D.map(eins).join('')}</details>` : D.map(eins).join('')}${D.length > 1 ? `<button class="ghost sm" data-lw="1">Alle ${D.length} Dateien${L > 1 ? ' dieses Systems' : ''} entfernen</button>` : ''}`;
+  }
+  function einst(m, { y, E, i }) {
+    const v = X.L.length > 1,
+      cb = (k, t, d) =>
+        `<label class="chk"><input type="checkbox" data-op="${k}"${opt(m, k) ? ' checked' : ''}><span>${t}<span class="mut">${d}</span></span></label>`,
+      b = m.art === 'b';
+    let ex = '';
+    if (opt(m, 'un')) {
+      const U = E.M.length && m.bl > 0 ? MW.unsicher(E, +m.bl) : null;
+      ex += `<label for="mwBg">Bleche genau auf ± % (Zertifikat)</label><input id="mwBg" inputmode="decimal" value="${esc(kom(m.bl))}" placeholder="0,03">${U ? `<div class="scroll mwx" tabindex="0" role="region" aria-label="Messunsicherheit"><table><thead><tr><th>Soll mm</th><th>Abw. µm</th><th>Unsicherheit µm</th><th>Toleranz µm</th><th class="t">Urteil</th></tr></thead><tbody>${U.map(u => `<tr class="${u.e === 'sicher außerhalb' ? 'aus' : ''}"><td>${f(u.s, 3)}</td><td>${sg(u.d, 2)}</td><td>±${f(u.U, 2)}</td><td>${u.l ? '±' + f(u.l, 2) : '–'}</td><td class="t">${u.e}</td></tr>`).join('')}</tbody></table></div><p class="mut">Unsicherheit mit ±2 Sigma (etwa 95 %), ${E.KN.length > 1 ? 'für ' + (E.multi ? 'die Mittendicke' : 'die Dicke über alle Kammern') + ', ' : ''}aus Streuung, Blechen und Anzeige.${U.some(u => u.ohne) ? ' Ohne Wiederholungen fehlt der Anteil der Streuung.' : ''}</p>` : ''}`;
+    }
+    if (opt(m, 'cg')) {
+      const c = E.M.length && m.T > 0 ? MW.cg(E, +m.T) : null;
+      ex += `<label for="mwT0" style="margin-top:12px">Toleranz des Produkts, ganze Breite in µm</label><input id="mwT0" inputmode="decimal" value="${esc(kom(m.T))}" placeholder="zum Beispiel 20">${c ? (c.zuwenig ? `<p class="note">Höchstens ${c.g.n} Wiederholungen bei ${f(c.g.s, 3)} mm. Für Cg und Cgk braucht es mindestens 25, üblich sind 50.</p>` : `<div class="mwk"><div class="${c.cg < 1.33 ? 'rot' : ''}"><small>Cg</small><b>${f(c.cg, 2)}</b><span>Ziel mindestens 1,33</span></div><div class="${c.cgk < 1.33 ? 'rot' : ''}"><small>Cgk</small><b>${f(c.cgk, 2)}</b><span>${esc(c.g.k)}, ${f(c.g.s, 3)} mm, ${c.g.n} Messungen</span></div></div>`) : ''}`;
+    }
+    $('mwO').innerHTML =
+      `<details data-o="ein" class="gr"><summary><h2>Toleranz und Messsystem</h2><small>${esc(MW.tolTxt(E.o))}</small></summary>
   <div class="seg" role="group" aria-label="Art der Toleranz"><button data-ta="p" aria-pressed="${!b}">Nur Prozent</button><button data-ta="b" aria-pressed="${b}">Prozent mit Grenzen in µm</button></div>
-  <div class="rf" style="margin-top:12px"><div><label for="mwTo">Toleranz ± %</label><input id="mwTo" inputmode="decimal" value="${esc(kom(m.tol))}"></div>${b?`<div><label for="mwMi">nicht besser als ± µm</label><input id="mwMi" inputmode="decimal" value="${esc(kom(m.mi))}" placeholder="leer = keine"></div><div><label for="mwMx">nicht schlechter als ± µm</label><input id="mwMx" inputmode="decimal" value="${esc(kom(m.mx))}" placeholder="leer = keine"></div>`:''}</div>
-  ${b?`<p class="mut">${(()=>{const D=[...new Set([E.o.von,.1,1,E.o.bis||5].filter(s=>s>0))].sort((p,q)=>p-q);return'So wird bewertet: '+D.map(s=>f(s,s%1?2:0)+' mm mit ±'+f(MW.grenz(s,E.o),2)+' µm').join(', ')+'.'})()}</p>`:''}
-  <h3>Messsystem</h3>${m.sy.map((s,j)=>`<div class="rf"><div><label for="mwN${j}">Name${v?' '+(j+1):''}</label><input id="mwN${j}" data-sn="${j}" value="${esc(s.n||'')}" placeholder="zum Beispiel RM0${j+1}" autocomplete="off"></div>${v?`<div><label for="mwR${j}">Straße</label><input id="mwR${j}" data-sr="${j}" value="${esc(s.str||'')}" autocomplete="off"></div><div class="wegk"><button class="sm" data-sx="${j}" aria-label="${esc(sName(m,j))} entfernen">Entfernen</button></div>`:''}</div>`).join('')}<button class="ghost" data-sp="1">Weiteres Messsystem</button>
-  ${E.KN.length>1||y.typ?`<h3>Art${v?' von '+esc(sName(m,i)):''}</h3><div class="seg" role="group" aria-label="Art des Messsystems"><button data-ty="multi" aria-pressed="${E.multi}">Multikanaler</button><button data-ty="dicke" aria-pressed="${!E.multi}">Dickenmesser</button></div>${E.multi?`<div class="rf" style="margin-top:12px"><div><label for="mwMv">Mitte von Kanal</label><input id="mwMv" inputmode="numeric" value="${E.mv}"></div><div><label for="mwMb">bis Kanal</label><input id="mwMb" inputmode="numeric" value="${E.mb}"></div></div>`:'<p class="mut">Die Dicke ist der Mittelwert aller Kammern.</p>'}`:''}
-  <h3>Prüfungen</h3>${OPT.map(x=>cb(...x)).join('')}${ex}</details>`}
-function abgleich({E,B}){const b=$('mwB');b.hidden=!B;if(!B){b.innerHTML='';return}const d=MW.abgl(E,B),k=(t,w,n,a)=>`<div class="${n?'rot':'gut'}"><small>${t}</small><b>${w.p==null?sg(w.d,2)+' µm':sg(w.p,3)+' %'}</b><span>${n} von ${a} außerhalb</span></div>`,r=(q,p)=>q.l&&Math.abs(p*q.s*10)>q.l+1e-6?' class="bad"':'';
-  b.innerHTML=`<h2>Vor und nach dem Abgleich</h2><div class="mwk vn">${k('Vorher',d.a,d.aa,d.an)}${k('Nachher',d.n,d.na,d.nn)}</div>${d.V.D.length?`<div class="scroll mwx" tabindex="0" role="region" aria-label="Vor und nach dem Abgleich"><table><thead><tr><th>Soll mm</th><th>Vorher %</th><th>Nachher %</th><th>Änderung</th></tr></thead><tbody>${d.V.D.map(q=>`<tr><td>${f(q.s,3)}</td><td${r(q,q.a)}>${sg(q.a,3)}</td><td${r(q,q.n)}>${sg(q.n,3)}</td><td class="w">${sg(q.df,3)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">Keine Dicke kommt in beiden Messreihen vor. Miss nach dem Abgleich dieselben Dicken noch einmal.</p>'}<p class="mut">Für das Urteil zählt die Messung nach dem Abgleich.</p>`}
-function vergleich({V,Vd,VA,E}){const b=$('mwV');b.hidden=!V||!E.M.length;if(b.hidden){b.innerHTML='';return}const li=(t,L,c)=>L.length?`<p class="${c||''}"><b>${t}:</b> ${esc(L.length>8?L.slice(0,8).join(', ')+' und '+(L.length-8)+' weitere':L.join(', '))}</p>`:'';
-  b.innerHTML=`<details data-o="vor" class="gr"><summary><h2>Vergleich mit dem letzten Besuch</h2><small>${Vd?esc(Vd)+', ':''}${V.neu.length?viel(V.neu.length,'Kanal neu außerhalb','Kanäle neu außerhalb'):V.D.length?'keine neuen Ausfälle':'keine gemeinsame Dicke'}</small></summary>${V.D.length?`<div class="scroll mwx" tabindex="0" role="region" aria-label="Vergleich"><table><thead><tr><th>Soll mm</th><th>vorher %</th><th>jetzt %</th><th>Änderung</th></tr></thead><tbody>${V.D.map(d=>`<tr><td>${f(d.s,3)}</td><td>${sg(d.a,3)}</td><td>${sg(d.n,3)}</td><td class="w">${sg(d.df,3)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">Keine Solldicke kommt in beiden Messungen vor.</p>'}${V.la&&V.ln?`<p>Linearitätsfehler: vorher ${f(V.la.l.nlp,3)} %, jetzt ${f(V.ln.l.nlp,3)} %.</p>`:''}${li('Neu außerhalb',V.neu,'bad')}${li('Wieder in der Toleranz',V.gut)}${li('Weiter außerhalb',V.beide)}</details>`}
-// ---------- Tabelle: sortieren, filtern ----------
-const SP={alle:[['s','Soll mm'],['kn','Kanal',1],['b','Bleche'],['n','Nr.'],['i','Ist mm'],['d','Abw. µm'],['p','Abw. %'],['l','Tol. µm'],['aus','Status']],mit:[['s','Soll mm'],['kn','Kanal',1],['n','Anzahl'],['m','Mittelwert mm'],['d','Abw. µm'],['p','Abw. %'],['sd','Streuung µm'],['mx','Größte Einzelabw. %']],kan:[['kn','Kanal',1],['aus','Außerhalb'],['lo','Kleinste Abw. %'],['hi','Größte Abw. %'],['mi','Versatz %'],['alt','BS alt'],['neu','BS neu'],['rest','Danach ± %'],['z','Fazit']]};
-function tabelle({E}){const b=$('mwT');b.hidden=!E.M.length;if(b.hidden){b.innerHTML='';return}const hatB=E.M.some(m=>m.b),t=tab==='aus'?'alle':tab,K=SP[t].filter(k=>k[0]!=='b'||hatB);let L=t==='kan'?E.KA:t==='mit'?E.G:tab==='aus'?E.M.filter(m=>m.aus):E.M;if(filt&&t!=='kan'){const[a,v]=filt.split('|');L=L.filter(m=>a==='k'?m.k===v:String(+m.s.toFixed(7))===v)}
-  if(sort){const[k,r]=sort;if(K.some(q=>q[0]===k)){const g=x=>k==='kn'?E.N.get(x.k):typeof x[k]==='boolean'?+x[k]:x[k];L=[...L].sort((p,q)=>{const a=g(p),c=g(q);return(a==null?1:c==null?-1:typeof a==='string'?a.localeCompare(c):a-c)*r})}}
-  const mx=Math.max(...E.G.map(g=>Math.abs(g.p||0)),E.tol||0)||1,z=(v,c)=>`<td class="${c||''}">${v}</td>`,bal=(p,c)=>p==null?z('–',c):`<td class="${c||''} bal"><i class="${p<0?'n':''}" style="--w:${Math.min(50,Math.abs(p)/mx*50).toFixed(1)}%"></i><span>${sg(p,3)}</span></td>`;
-  b.innerHTML=`<div class="mh"><h2>Messwerttabelle</h2>${H.LAP.matches&&E.Z.length?'<small class="mut">Zeile anklicken: Punkt im Diagramm hervorheben</small>':''}</div><div class="seg" role="group" aria-label="Tabelle">${[['alle','Einzelmessungen'],['mit','Je Dicke'],...(E.KN.length>1?[['kan','Je Kanal']]:[]),...(E.aus?[['aus','Nur außerhalb']]:[])].map(([k,n])=>`<button data-f="${k}" aria-pressed="${tab===k}">${n}</button>`).join('')}</div>${t==='kan'?`<p class="mut">BS neu ist ein Vorschlag: Er bringt die größte Abweichung nach oben und unten auf denselben Betrag. ${hq('bs')}</p>`:`<label for="mwFi" class="flt">Anzeigen</label><select id="mwFi"><option value="">alles</option>${E.KN.length>1?`<optgroup label="Kanal">${E.KN.map(k=>`<option value="k|${esc(k)}"${filt==='k|'+k?' selected':''}>${esc(k)}</option>`).join('')}</optgroup>`:''}<optgroup label="Dicke">${E.SW.map(s=>`<option value="s|${s}"${filt==='s|'+s?' selected':''}>${f(s,3)} mm</option>`).join('')}</optgroup></select>`}
-  <div class="scroll mwx" tabindex="0" role="region" aria-label="Messwerttabelle"><table><thead><tr>${K.map(([k,n])=>`<th class="${/^(b|aus|z|kn)$/.test(k)?'t':''}" aria-sort="${sort&&sort[0]===k?sort[1]>0?'ascending':'descending':'none'}"><button data-so="${k}">${n}<i>${sort&&sort[0]===k?sort[1]>0?'▲':'▼':''}</i></button></th>`).join('')}</tr></thead><tbody>${(TL=L.slice(0,600)).map((x,j)=>`<tr data-mk="${j}" class="${x.aus?'aus':''}${mark&&mark.x===x?' mk':''}">${t==='kan'?z(esc(x.k),'t')+z(x.aus+' von '+x.n,'t')+z(sg(x.lo,3))+z(sg(x.hi,3))+z(sg(x.mi,3))+z(f(x.alt,5))+z(f(x.neu,5))+z(f(x.rest,3))+z(x.z,'t s'):t==='mit'?z(MW.mm(x.s))+z(esc(x.k),'t')+z(x.n)+z(MW.mm(x.m))+z(sg(x.d,2))+bal(x.p,'w')+z(f(x.sd,2))+z(sg(x.mx,3)):z(MW.mm(x.s))+z(esc(x.k),'t')+(hatB?z(esc(x.b),'t'):'')+z(x.n)+z(MW.mm(x.i))+z(sg(x.d,2))+bal(x.p,'w')+z(x.l==null?'–':f(x.l,2))+z(x.l==null?'nicht bewertet':x.aus?'✕ außerhalb':x.out?'! Ausreißer':'✓ in Ordnung','t s')}</tr>`).join('')}</tbody></table></div>${L.length>600?`<p class="mut">Hier stehen die ersten 600 von ${L.length} Zeilen. In der Excel-Datei stehen alle.</p>`:''}`}
-// ---------- Ausgaben ----------
-const kopfEn={Kunde:'Customer',Anlage:'Plant',Projekt:'Project',Auftrag:'Order',Anlagentyp:'Type',Datum:'Date'};
-const dName=(x,art)=>{const k=H.kopf().x;return H.safeName([TX(art),k.projekt,k.anlage,x&&x.n].filter(Boolean).join(' '))};
-const mappe=x=>H.mappe(MW.xl(x.E,{kopf:x.hand?[...H.kopf().kopf,['Hinweis','Von Hand eingetragen, vorläufig']]:H.kopf().kopf,sys:x.n,plan:x.plan,roh:X.Q.filter(q=>q.sy===x.i&&!q.aus&&!q.ruht),vor:x.B}));
-async function fuerOrdner(){const v=X,R=await rechnen();X=R;try{const o=[];for(const x of R.L)if(x.E.M.length)o.push({name:dName(x,'Messwerttabelle')+'.xlsx',data:await mappe(x)});return o}finally{X=v||R}}
-const vTit=t=>t+(X.L.some(q=>q.hand)?S().lang==="en"?" (preliminary, entered by hand)":" (vorläufig, von Hand eingetragen)":"");
-const vorl=en=>en?' Values entered by hand, preliminary.':' Werte von Hand eingetragen, vorläufig.';
-const satz=(R,en)=>{const L=R.L.filter(x=>x.E.M.length),v=L.length>1;return[...L.map(x=>{const t=MW.text(x.E,v?x.n:x.y.n,en)+(x.hand?vorl(en):'');return x.nurV?(en?'Before adjustment: ':'Vor dem Abgleich: ')+t:x.B?t+' '+MW.abglText(x.E,x.B,en):t}),...(v?MW.strassen(L).filter(g=>g.Z.length).map(g=>{const z=g.Z.reduce((a,q)=>q.sp>a.sp?q:a),N=(x,n)=>en?x.toFixed(n):f(x,n);return en?`Systems compared, ${g.str}: largest difference ${N(z.sp,3)} % at ${N(z.s,3)} mm.`:`Systeme zueinander, ${g.str}: größter Unterschied ${N(z.sp,3)} % bei ${N(z.s,3)} mm.`}):[])].join('\n')};
-// Für den Word-Bericht: statt vieler Rohdaten je System eine kurze Tabelle und Diagramme. null = Rohdaten einfügen
-let berM=null;async function fuerBericht(pid){const s=S(),F=(s.ans[pid]?.files||[]).filter(d=>d.kind==='data');if(!F.length)return null;const{u,txt,...r}=s.mw||{},key=JSON.stringify([s.did,pid,F.map(d=>d.id+(d.v||'')),r,s.lang,(s.job||{}).kind]);if(berM&&berM.key===key)return berM.o;
-  const R=await rechnen(),en=s.lang==='en',T=(a,b)=>en?b:a,Q=R.Q.filter(q=>q.pid===pid&&!q.aus&&!q.ruht),N=(x,n)=>x==null?'':en?x.toFixed(n):f(x,n),G=(x,n)=>x==null?'':(x=+x.toFixed(n),(x>0?'+':x<0?'-':'')+N(Math.abs(x),n));let o=null;if(Q.length&&(Q.length>3||Q.some(q=>q.T.ims||q.T.cols.length>8))){const L=R.L.filter(x=>x.E.M.length);if(L.length&&L.every(x=>x.E.Z.length)){o=[];
-    for(const x of L){const E=x.E,v=E.KN.length>1,n=x.n||x.y.n;o.push({t:(n?n+': ':'')+(v?E.multi?T('Mittendicke, Kanal ','Centre thickness, channels ')+E.mv+T(' bis ',' to ')+E.mb:T('Dicke über alle Kammern','Thickness over all chambers'):T('Mittelwerte je Dicke','Mean per thickness')),rows:[[T('Soll (mm)','Nominal (mm)'),T('Mittel (mm)','Mean (mm)'),T('Abweichung (µm)','Deviation (µm)'),T('Abweichung (%)','Deviation (%)'),T('Toleranz (µm)','Tolerance (µm)'),v?T('Kanäle außerhalb','Channels outside'):T('Messungen','Readings')],...E.Z.map(z=>[N(z.s,4),N(z.m,4),G(z.d,2),G(z.p,3),z.l?'±'+N(z.l,2):'',v?z.ka+T(' von ',' of ')+z.kn:String(E.G.find(g=>g.s===z.s).n)])]});
-      const C=x.B?MW.vergl(E,x.B):null;if(C&&C.D.length)o.push({t:(n?n+': ':'')+T('Vor und nach dem Abgleich','Before and after adjustment'),rows:[[T('Soll (mm)','Nominal (mm)'),T('Vorher (%)','Before (%)'),T('Nachher (%)','After (%)'),T('Änderung (%)','Change (%)'),T('Toleranz (µm)','Tolerance (µm)')],...C.D.map(q=>[N(q.s,4),G(q.a,3),G(q.n,3),G(q.df,3),q.l?'±'+N(q.l,2):''])]});
-      for(const[a,t]of[['dicke',T('Abweichung vom Sollwert in %','Deviation from nominal in %')],...(v?[['kanal',T('Abweichung je Kanal in %','Deviation per channel in %')]]:[])]){const v2=a==='dicke'&&C&&C.D.length>1?C:null,O=MW.bild(a,E,640,260,en,v2);if(O)o.push({t,bild:await MW.raster(O,640,260,[...MW.legende(a,E,en),...(v2?[['alt',T('vor dem Abgleich','before adjustment')]]:[])],t)})}}
-    o.push({t0:T('Alle Einzelmessungen stehen in der Messwerttabelle und in den Originaldateien.','All single readings are in the measurement table and in the original files.')})}}
-  berM={key,o};return o}
-async function aus(b){if(/^(pdf|txt|acc)$/.test(b.dataset.m)&&!await freiC())return;if(b.dataset.m==='pdf')return kundePdf();if(b.dataset.m==='acc')return accWahl();const D=b.dataset.m,m=$('mwM'),en=S().lang==='en',x=akt();b.disabled=true;try{if(D==='xl'){m.textContent='Datei wird erstellt …';H.download(dName(x,'Messwerttabelle')+'.xlsx',await mappe(x));m.textContent='';H.haken('Tabelle erstellt')}
-  else if(D==='pdf'||D==='int'){m.textContent='PDF wird erstellt …';let lo='';try{lo=localStorage.getItem('ims-logo')||''}catch(e){}const k=H.kopf(),kunde=D==='pdf',e2=en&&kunde,y=await MW.pdf(X.L.filter(q=>q.E.M.length),{titel:vTit(k.titel),kopf:e2?k.kopf.map(([a,q])=>[kopfEn[a]||a,q]):k.kopf,en:e2,kunde,heute:H.heute()},H.pdfSafe,lo);m.textContent='';await H.zeigePdf(kunde?'Messergebnisse für den Kunden':'Komplette Auswertung, nur intern',y,dName(X.L.length>1?null:x,kunde?'Messergebnisse':'Auswertung komplett')+'.pdf')}
-  else{const p=S().points.find(p=>p.type==='mess'&&X.Q.some(q=>q.pid===p.id));if(!p)return;const a=H.A(p.id),t=satz(X,en),q=M(),v=(a.text||'').trim();a.text=q.txt&&v.includes(q.txt)?v.replace(q.txt,t):[v,t].filter(Boolean).join('\n');q.txt=t;merk();H.saveMeta();H.renderAll();m.textContent='Steht jetzt unter „'+p.label+'“.';H.haken('Im Bericht')}}catch(e){m.textContent='Fehler: '+fehlerText(e)}b.disabled=false}
-// ---------- Hilfe zu Fachbegriffen, Zeile im Diagramm zeigen ----------
-function hilfe(k){const eins=q=>`<h3>${esc(HF[q][0])}</h3><p>${esc(HF[q][1])}</p><p class="mut">Beispiel: ${esc(HF[q][2])}</p>`,alle=k==='alle';H.full(alle?'Fachbegriffe':HF[k][0],(alle?Object.keys(HF):[k]).map(eins).join(''),[...(alle?[]:[['Alle Begriffe','',()=>hilfe('alle')]]),['Verstanden','pri',()=>H.closeFull()]])}
-function hervor(x){const a=akt();if(!x||mark&&mark.x===x)mark=null;else{const kan=x.lo!==undefined&&x.i===undefined&&x.m===undefined,s=kan?null:x.s,t=x.k+(s==null?'':'\nSoll '+MW.mm(s)+' mm')+(x.i!=null?'\nIst '+MW.mm(x.i)+' mm':x.m!=null?'\nMittel '+MW.mm(x.m)+' mm':'')+(x.p!=null?'\n'+sg(x.p,3)+' %':kan?'\nVersatz '+sg(x.mi,3)+' %':'');mark={x,s:s==null?null:+s.toFixed(7),p:kan?null:x.p,kn:a.E.N.get(x.k),k:x.k,t};if(kan&&dia!=='farbe')dia='kanal';else if(!kan&&!/^(dicke|kanal|farbe)$/.test(dia))dia='dicke'}
-  diagramm(a);for(const r of document.querySelectorAll('#mwT tr[data-mk]'))r.classList.toggle('mk',!!mark&&TL[+r.dataset.mk]===mark.x);const d=$('mwD').getBoundingClientRect();if(mark&&(d.bottom<220||d.top>innerHeight-120))$('mwD').scrollIntoView({behavior:'smooth',block:'start'})}
-// ---------- PDF für den Kunden: Prüfer, Blechsatz, Temperatur und Unterschriften ----------
-const isoDe=d=>/^\d{4}-\d\d-\d\d$/.test(d||'')?d.split('-').reverse().join('.'):'';
-function kundePdf(){const m=M(),x=akt(),s=satzVon(x.y),me=H.mich(),kd=m.kd||{},q=s||kd,en=S().lang==='en',t0=satz(X,en),alt=kd.sk&&kd.sk.t===t0?kd.sk:null;let pad=null;
-  const alter=v=>{const d=/^\d{4}-\d\d-\d\d$/.test(v)?(Date.now()-new Date(v))/864e5:0;return d>366?'Die Kalibrierung ist älter als ein Jahr. Prüfe, ob das Zertifikat noch gilt.':d<-1?'Das Datum liegt in der Zukunft.':''};
-  H.full('PDF für den Kunden',`<p class="mut">Diese Angaben stehen im PDF. Leere Felder lässt die App weg.</p><div class="rf"><div><label for="kpP">Prüfer</label><input id="kpP" value="${esc(kd.pr??me.voll)}" autocomplete="off"></div><div><label for="kpT">Temperatur in °C</label><input id="kpT" inputmode="decimal" value="${esc(kd.temp||'')}" placeholder="zum Beispiel 21" autocomplete="off"></div><div><label for="kpS">Blechsatz</label><input id="kpS" value="${esc(s?s.n:kd.satz||'')}"${s?' readonly':''} autocomplete="off"></div><div><label for="kpK">Blechsatz kalibriert am</label><input id="kpK" type="date" value="${esc(q.kal||'')}"></div><div><label for="kpZ">Zertifikat Nr.</label><input id="kpZ" value="${esc(q.zert||'')}" autocomplete="off"></div><div><label for="kpO">Ort</label><input id="kpO" value="${esc(kd.ort??((H.kopf().x||{}).ort||''))}" autocomplete="off"></div></div><p class="mut" id="kpW">${alter(q.kal||'')}</p>
-  <label class="chk"><input type="checkbox" id="kpF"${kd.feld===0?'':' checked'}><span>Unterschriftsfelder am Ende<span class="mut">Eine Zeile für den Prüfer, eine für den Kunden. Zum Ausdrucken oder gleich hier unterschreiben.</span></span></label>
-  <div id="kpU"${kd.feld===0?' hidden':''}>${me.sig&&me.sig.s&&me.sig.s.length?`<label class="chk"><input type="checkbox" id="kpI"${kd.ich?' checked':''}><span>Meine gespeicherte Unterschrift einsetzen</span></label>`:''}<label for="kpN">Name des Kunden (optional)</label><input id="kpN" value="${esc(kd.kn||'')}" autocapitalize="words" autocomplete="off">${alt?`<p class="note">Der Kunde hat dieses Ergebnis schon unterschrieben. Neu unterschreiben ersetzt die alte Unterschrift.</p>`:''}<label for="kpC" style="margin-top:10px">Kunde unterschreibt hier (optional)</label><canvas id="kpC" class="pad" width="640" height="240" role="img" aria-label="Unterschrift des Kunden"></canvas><button class="ghost sm" id="kpX">Unterschrift löschen</button></div><p class="msg" id="kpM" role="status"></p>`,
-  [['Abbrechen','',()=>H.closeFull()],['PDF erstellen','pri',async ev=>{const g=i=>$(i).value.trim(),n=m.kd={pr:g('kpP'),temp:g('kpT'),ort:g('kpO'),kn:g('kpN'),feld:$('kpF').checked?1:0,ich:$('kpI')&&$('kpI').checked?1:0,satz:g('kpS'),kal:g('kpK'),zert:g('kpZ')};if(s){s.kal=n.kal;s.zert=n.zert;H.saveW()}if(pad.s.reduce((a,l)=>a+l.length,0)>=12)n.sk={w:pad.w,h:pad.h,s:pad.s,t:t0};else if(alt&&!pad.weg)n.sk=alt;H.saveMeta();const b=ev.target;b.disabled=true;$('kpM').textContent='PDF wird erstellt …';
-    try{let lo='';try{lo=localStorage.getItem('ims-logo')||''}catch(e){}const k=H.kopf(),tz=zahl(n.temp),y=await MW.pdf(X.L.filter(q=>q.E.M.length),{titel:vTit(k.titel),kopf:en?k.kopf.map(([a,q])=>[kopfEn[a]||a,q]):k.kopf,en,kunde:true,heute:H.heute(),kd:{pr:n.pr,satz:n.satz,kal:isoDe(n.kal),zert:n.zert,temp:n.temp?(tz!=null&&/^[\d.,+-]+$/.test(n.temp)?(en?String(tz):kom(tz))+' °C':n.temp):'',ort:n.ort,feld:n.feld,kn:n.kn,sk:n.feld?n.sk:null,sp:n.feld&&n.ich?me.sig:null}},H.pdfSafe,lo);await H.zeigePdf('Messergebnisse für den Kunden',y,dName(X.L.length>1?null:x,'Messergebnisse')+'.pdf')}catch(e){const q=$('kpM');if(q)q.textContent='Fehler: '+fehlerText(e);b.disabled=false}}]]);
-  pad=H.sigPad($('kpC'));$('kpX').onclick=()=>{pad.leer();pad.weg=1};$('kpF').onchange=()=>$('kpU').hidden=!$('kpF').checked;$('kpK').onchange=()=>$('kpW').textContent=alter($('kpK').value)}
-// ---------- Alte Accuracy-Tabelle füllen ----------
-async function accWahl(){const da=H.W().acct,v=da?await H.ask('Accuracy-Tabelle füllen',`<p class="mut">Die App trägt Blechsatz, Stapel und Mittelwerte je Kanal in deine Tabelle ein. Zuletzt benutzt: ${esc(da.n)}</p>`,[['alt','Diese Tabelle füllen','pri'],['neu','Andere Tabelle wählen'],['x','Abbrechen']]):await H.ask('Accuracy-Tabelle füllen','<p class="mut">Wähle deine Accuracy-Tabelle (.xlsm). Die App trägt Blechsatz, Stapel und Mittelwerte je Kanal ein. Format, Makro und Diagramme bleiben. Die leere Tabelle merkt sie sich verschlüsselt für das nächste Mal.</p>',[['neu','Tabelle wählen','pri'],['x','Abbrechen']]);
-  if(v==='alt'){const b=await H.getB('acct').catch(()=>null);if(b)return acc(b,da.n)}else if(v!=='neu')return;const i=document.createElement('input');i.type='file';i.accept='.xlsm,.xlsx';i.onchange=async()=>{const d=i.files[0];if(!d)return;const b=new Uint8Array(await d.arrayBuffer());if(await acc(b,d.name)){await H.queue(()=>H.putB('acct',b));H.W().acct={n:d.name};H.saveW()}};i.click()}
-async function acc(b,name){const m=$('mwM'),x=akt(),E=x.E;m.textContent='Tabelle wird gefüllt …';try{const k=H.kopf().x,s=satzVon(x.y),pl=x.plan,SW=E.SW.filter(q=>q>0),mitB=SW.map(q=>{const p=pl.find(p=>Math.abs(p.t-q)<=q*.005);return{t:+(q*1000).toFixed(4),b:p?p.b:[]}}),G=new Map(E.G.map(g=>[g.k+'|'+g.s,g])),n=E.KN.length>1?Math.max(...E.KN.map(q=>E.N.get(q))):1,ab=E.KN.length>1&&Math.min(...E.KN.map(q=>E.N.get(q)))<1?0:1,ch=[];
-    for(let i=ab;i<=n;i++){const kn=E.KN.length>1?E.KN.find(q=>E.N.get(q)===i):E.KN[0],q=kn&&X.Q.find(q=>q.sy===x.i&&!q.aus&&E.KN.length===1);ch.push({n:kn?(E.KN.length>1?kn:(q?q.name:kn)):'',v:SW.map(w=>{const g=kn&&G.get(kn+'|'+w);return g?+(g.m*1000).toFixed(4):null})})}
-    const d=new Date(),o=await window.IMSAcc.fuelle(b,{auftrag:[k.projekt,k.anlage].filter(Boolean).join('/')||k.einsatz,kunde:k.firma,stelle:x.n,wer:(M().kd||{}).pr||H.mich().voll,satz:s?s.n:'',datum:[d.getFullYear(),d.getMonth()+1,d.getDate()],bleche:s?s.p:[],m:mitB,ch}),en=/\.(xls[mx])$/i.exec(name);
-    H.download(dName(x,'Accuracy')+'.'+(en?en[1].toLowerCase():'xlsm'),o);m.textContent=mitB.some(q=>!q.b.length)?'Gefüllt. Für Dicken ohne Messplan steht nur der Sollwert in der Tabelle, keine Bleche.':'Gefüllt. Excel rechnet beim Öffnen alles neu.';return true}catch(e){m.textContent=fehlerText(e)+'.';return false}}
-// ---------- Dateien laden ----------
-async function einlesen(fs,ph){const m=M(),p=S().points.find(p=>p.type==='mess');if(!fs.length||!p)return;let sy=m.sy[m.ak].id;if(m.sy.length>1){const v=await H.ask(`Zu welchem Messsystem ${fs.length===1?'gehört diese Datei':'gehören diese '+fs.length+' Dateien'}?`,`<p class="mut">${esc(fs[0].name)}${fs.length>1?' bis '+esc(fs[fs.length-1].name):''}</p>`,[...m.sy.map((y,i)=>[y.id,sName(m,i),y.id===sy?'pri':'']),['x','Abbrechen']]);if(!v||v==='x')return;sy=v;m.ak=m.sy.findIndex(y=>y.id===v)}
-  let er='',n=0;const doppelt=new Set(X?X.Q.map(q=>q.name+'|'+JSON.stringify(q.rows)):[]),um=$('mwUm');for(const[i,d]of fs.entries())try{um.textContent='Lese Datei '+(i+1)+' von '+fs.length+' …';if(/\.xls$/i.test(d.name))throw new IMSFehler('altes Excel-Format, bitte als .xlsx oder .csv speichern');const ab=await d.arrayBuffer(),rows=/\.xls[xm]$/i.test(d.name)?await H.parseXlsx(ab,B=>blatt(d.name,B)):H.parseCsv(H.decodeText(ab));if(!rows)continue;const T=MW.lese(rows,H.folge());if(!T.cols.length)throw new IMSFehler('keine Zahlen gefunden');if(doppelt.has(d.name+'|'+JSON.stringify(rows))){er+=d.name+' ist schon geladen. ';continue}if(T.ims&&!T.geraten&&T.H.length>8)H.folgeSetz(T.H);const id=H.uid();await H.queue(()=>H.putJ('f:'+id,rows));await H.queue(()=>H.putB('o:'+id,new Uint8Array(ab)));if(!H.da())return;H.A(p.id).files.push({id,kind:'data',name:d.name,nrows:rows.length,preview:rows.slice(0,3).map(r=>r.slice(0,6))});M().f[id]={sy,...(ph==='v'?{ph}:{})};n++}catch(e){er+=d.name+': '+fehlerText(e)+'. '}
-  msg=er;if(n)for(const k of['plan','ein'])offen.delete(k);H.saveMeta();H.renderAll();await zeig();msg='';if(n)H.haken(n===1?'Datei geladen':n+' Dateien geladen')}
-async function blatt(name,B){const v=await H.ask('Welches Blatt enthält die Messwerte?',`<p class="mut">${esc(name)}</p>`,[...B.slice(0,8).map((n,i)=>[String(i),n,i?'':'pri']),['x','Datei auslassen']]);return v==null||v==='x'?-1:+v}
-// Blechliste vom Foto: Vorschlag zum Prüfen, erst danach wird ein Blechsatz daraus
-async function blechFoto(d){const LS=window.IMSLesen;if(!await LS.bereit()&&await H.ask('Texterkennung laden?',`<p>Zum Auslesen braucht die App einmalig etwa ${LS.MB} MB. Danach geht es auch ohne Internet. Deine Fotos bleiben auf dem Gerät.</p>`,[['ok','Laden','pri'],['x','Abbrechen']])!=='ok')return;let zu=false;H.full('Blechliste auslesen','<p id="blS" role="status">Einen Moment …</p><div class="warten"></div>',[['Abbrechen','',()=>H.closeFull()]],()=>zu=true);const sag=t=>{const s=$('blS');if(s)s.textContent=t};let L,j;try{j=await H.toJpeg(d);const t=await LS.lies(j.bytes,sag,'6');L=LS.bleche(t.t)}catch(e){if(!zu)H.full('Blechliste auslesen',`<p>${esc(fehlerText(e))}.</p>`,[['Schließen','pri',()=>H.closeFull()]]);return}if(zu)return;
-  const url=URL.createObjectURL(new Blob([j.bytes],{type:'image/jpeg'})),mm=L.filter(x=>x[2]==='mm').length>L.length/2;H.full('Bitte prüfen',`<p class="${L.length?'mut':'note'}">${L.length?viel(L.length,'Blech','Bleche')+' erkannt. Vergleiche jede Zeile mit dem Foto. 0 und O oder 1 und I werden leicht verwechselt.':'Auf dem Foto war keine Blechliste lesbar. Du kannst die Zeilen selbst eintragen: Nummer; Dicke.'}</p><label for="bfN">Name des Blechsatzes</label><input id="bfN" autocomplete="off" placeholder="zum Beispiel DS-Al 5"><div class="seg" role="group" aria-label="Einheit der Dicken" id="bfE" style="margin-top:12px"><button data-u="µm" aria-pressed="${!mm}">Dicken in µm</button><button data-u="mm" aria-pressed="${mm}">Dicken in mm</button></div><label for="bfT" style="margin-top:12px">Blechnummer; Dicke</label><textarea id="bfT" rows="${Math.min(18,Math.max(6,L.length+1))}" spellcheck="false" autocapitalize="off" autocorrect="off" class="mono">${esc(L.map(x=>x[0]+'; '+x[1]).join('\n'))}</textarea><p class="msg" id="bfM" role="status"></p><img class="belb" alt="Foto der Blechliste" src="${url}">`,
-  [['Verwerfen','',()=>H.closeFull()],['Blechsatz anlegen','pri',()=>{const u=$('bfE').querySelector('[aria-pressed=true]').dataset.u,m=$('bfM'),n=$('bfN').value.trim(),R=[],no=[];$('bfT').value.split('\n').forEach((l,i)=>{if(!l.trim())return;const q=l.split(';'),t=BL.num((q[1]||'').trim());if(q.length<2||!q[0].trim()||!(t>0))no.push(i+1);else R.push([q[0].trim(),Math.round(t*(u==='mm'?1000:1)*1000)/1000])});if(no.length||!R.length){m.textContent=no.length?'Zeile '+no.slice(0,6).join(', ')+' ist unvollständig. Erwartet wird: Nummer; Dicke.':'Bitte mindestens ein Blech eintragen.';return}if(!n){m.textContent='Bitte einen Namen eintragen.';$('bfN').focus();return}const dop=R.map(x=>x[0]).filter((x,i,a)=>a.indexOf(x)!==i);if(dop.length){m.textContent='Doppelte Blechnummer: '+[...new Set(dop)].slice(0,4).join(', ')+'.';return}H.closeFull();satzNeu({n,p:R,dop:[]})}]],()=>URL.revokeObjectURL(url));
-  $('bfE').onclick=e=>{const b=e.target.closest('[data-u]');if(b)for(const q of $('bfE').children)q.setAttribute('aria-pressed',q===b)}}
-async function satzNeu(q){const W=H.W(),alt=saetze().find(s=>s.n===q.n),id=alt?alt.id:'b'+H.uid().slice(0,8);W.bleche=[...saetze().filter(s=>s!==alt),{...(alt?{kal:alt.kal,zert:alt.zert}:{}),id,n:q.n,p:q.p}].sort((a,b)=>a.n.localeCompare(b.n));H.saveW();const y=M().sy[M().ak];y.pl={satz:id,m:[]};H.saveMeta();bmsg='Blechsatz „'+q.n+'“ mit '+viel(q.p.length,'Blech','Blechen')+' geladen.'+(q.dop.length?' Doppelte Nummern ausgelassen: '+q.dop.slice(0,5).join(', ')+'.':'');offen.add('plan');await zeig();H.haken('Blechliste geladen')}
-async function blechLaden(d){try{const ab=await d.arrayBuffer(),R=/\.xls[xm]$/i.test(d.name)?await H.parseXlsx(ab,B=>blatt(d.name,B)):H.parseCsv(H.decodeText(ab));if(!R)return;await satzNeu(BL.lese(R,d.name))}catch(e){$('mwPm').textContent=d.name+': '+fehlerText(e)+'.'}}
-function planen(art){const m=M(),y=m.sy[m.ak],s=satzVon(y);bmsg='';if(!s)return;if(art==='b'){const[v,b]=berei(m,y);if(!(b>v&&v>0)){bmsg='Trag zuerst den Messbereich der Anlage ein.';return malen()}const n=Math.max(2,Math.min(18,Math.round(zahl($('mwAn').value)||MW.autoN(b/v,zweck(m))))),r=BL.bereich(s.p,v*1000,b*1000,n);if(r.L.length<2){bmsg='Mit diesem Blechsatz lässt sich der Messbereich nicht prüfen. Er reicht von '+f(r.mn/1000,3)+' bis '+f(r.mx/1000,3)+' mm.';return malen()}
-    y.pl={satz:s.id,m:r.L.map(q=>({t:q.t,b:q.b}))};const u=r.L[0].t/1000,o=r.L[r.L.length-1].t/1000,F=[];if(u>v*1.1&&u-v>(b-v)*.005)F.push('unten von '+f(v,3)+' bis '+f(u,3)+' mm');if(o<b*.97)F.push('oben von '+f(o,3)+' bis '+f(b,3)+' mm');bmsg=F.length?'Der Blechsatz deckt den Messbereich nicht ganz ab. Es fehlt '+F.join(' und ')+'.':'Der Messbereich ist von unten bis oben abgedeckt.'+(r.L.length<n?' Mehr als '+r.L.length+' gut verteilte Dicken gibt der Satz nicht her.':'')}
-  else{const t=$('mwWu').value,D=[...new Set(BL.dicken(t,y.eh||''))];y.wu=t;if(!D.length){bmsg='Bitte Dicken eingeben, zum Beispiel 50 my, 1 mm, 1,5 mm.';H.saveMeta();return malen()}if(D.some(isNaN)){H.ask('Welche Einheit haben Zahlen ohne Angabe?',`<p class="mut">${esc(t)}</p>`,[['µm','µm (my)'],['mm','mm'],['x','Abbrechen']]).then(v=>{if(v==='mm'||v==='µm'){y.eh=v;$('mwWu').value=t;planen('d');delete y.eh}});return}
-    const no=[],P=[],mx=s.p.reduce((a,x)=>a+x[1],0),mn=Math.min(...s.p.map(x=>x[1]));for(const w of D){const r=w<=mx*1.2&&w>=mn*.45?BL.wunsch(s.p,w):null;if(!r){no.push(w);continue}if(P.some(q=>q.b.join()===r.b.join()))continue;P.push({t:r.t,b:r.b,w})}if(no.length)bmsg='Nicht möglich: '+no.map(w=>f(w/1000,3)+' mm').join(', ')+'. Der Satz reicht von '+f(mn/1000,3)+' bis '+f(mx/1000,3)+' mm. Stimmt die Einheit?';if(P.length)y.pl={satz:s.id,m:P.sort((a,b)=>a.t-b.t)}}
-  H.saveMeta();zeig()}
-// ---------- Stapelplan: Schritt für Schritt auflegen und abhaken ----------
-function live(){const m=M(),y=m.sy[m.ak],p=y.pl,s=satzVon(y);if(!p||!p.m.length)return;const d=new Map((s?s.p:[]).map(x=>[x[0],x[1]])),L=[...p.m.map((q,i)=>({q,i,k:'ok'})),...(opt(m,'drift')?[{q:p.m[0],i:0,k:'dr',t:'Drift: die erste Dicke noch einmal messen'}]:[])];let c=L.findIndex(x=>!x.q[x.k]);if(c<0)c=0;
-  const mal=()=>{const n=L.filter(x=>x.q[x.k]).length,x=L[c],vor=c?new Set(L[c-1].q.b):new Set(),jetzt=new Set(x.q.b),weg=[...vor].filter(b=>!jetzt.has(b)),B=[...x.q.b].sort((a,b)=>(d.get(a)||0)-(d.get(b)||0)),fertig=n===L.length;
-    $('fuIn').innerHTML=`<div class="lpl"><div class="lb" role="progressbar" aria-valuemin="0" aria-valuemax="${L.length}" aria-valuenow="${n}" aria-label="Fortschritt"><i style="width:${n/L.length*100}%"></i></div>${fertig?'<div class="now"><h2>Alle Dicken sind gemessen</h2><p>Lade jetzt die Messdateien. Die Stapelung steht später in der Messwerttabelle.</p></div>':`<div class="now" aria-live="polite"><small>${x.t||'Messung '+(c+1)+' von '+p.m.length}</small><b>${f(x.q.t/1000,3)} mm</b>${weg.length?`<p class="ab">Wegnehmen: ${esc(BL.kurz(weg))}</p>`:''}<div class="pl">${B.map(k=>`<div class="${c&&!vor.has(k)?'n':''}"><span>${esc(k)}${c&&!vor.has(k)?'<em>dazulegen</em>':''}</span><span>${d.has(k)?f(d.get(k),2)+' µm':''}</span></div>`).join('')}</div><p class="mut">${viel(B.length,'Blech','Bleche')}, das dickste liegt unten.</p></div>`}<h3>Alle Messungen</h3><div class="ls">${L.map((q,j)=>`<button data-j="${j}" class="${q.q[q.k]?'ok':''}"${j===c&&!fertig?' aria-current="step"':''}><i>${q.q[q.k]?'✓':j+1}</i><span>${q.k==='dr'?'Drift, ':''}${f(q.q.t/1000,3)} mm</span><small>${esc(BL.kurz(q.q.b))}</small></button>`).join('')}</div></div>`;
-    $('fuB').innerHTML=fertig?'<button data-l="neu">Haken löschen</button><button class="pri" data-l="ende">Fertig, zu den Dateien</button>':`<button data-l="z"${c?'':' disabled'}>Zurück</button><button class="pri" data-l="ok">Gemessen, weiter</button>`};
-  H.full('Stapelplan','',[],()=>{$('fuIn').onclick=$('fuB').onclick=null;zeig()});mal();$('fuIn').onclick=e=>{const b=e.target.closest('[data-j]');if(b){c=+b.dataset.j;const x=L[c];if(L.every(q=>q.q[q.k]))delete x.q[x.k];H.saveMeta();mal();$('fuIn').scrollTop=0}};
-  $('fuB').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;const a=b.dataset.l;if(a==='ok'){L[c].q[L[c].k]=1;let j=L.findIndex((x,i)=>i>c&&!x.q[x.k]);if(j<0)j=L.findIndex(x=>!x.q[x.k]);if(j>=0)c=j}else if(a==='z')c--;else if(a==='neu'){for(const x of L)delete x.q[x.k];c=0}else{H.saveMeta();H.closeFull();setTimeout(()=>$('mwQ').scrollIntoView({behavior:'smooth',block:'start'}),200);return}H.saveMeta();mal();$('fuIn').scrollTop=0}}
-// ---------- Ereignisse ----------
-const setz=(q,o)=>{const m=M();m.f[q.id]={...(m.f[q.id]||{}),...o};H.saveMeta();return zeig()},speich=()=>{H.saveMeta();return zeig()};
-async function klick(e){const b=e.target.closest('button');if(!b){const r=e.target.closest('tr[data-mk]');if(r&&X&&H.LAP.matches&&!String(getSelection()||''))hervor(TL[+r.dataset.mk]);return}if(!X)return;if(b.dataset.h)return hilfe(b.dataset.h);if(b.dataset.gp){const c=offenC()[0];if(c&&c.C)M().gp=c.C.key;return speich()}{const d=b.dataset;if(d.hn||d.hk||d.hx!=null||d.hz||d.hp||d.hw)return handKlick(d)}if(b.dataset.mx)return hervor(null);if(b.dataset.sch){const n=b.dataset.sch;if(n==='3'){const u=$('mwU');return u&&u.click()}const y=akt().y;if(n==='2'&&y.pl&&y.pl.m&&y.pl.m.length)return live();const d=document.querySelector('[data-o=plan]');d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'});return}const D=b.dataset,m=M(),y=m.sy[m.ak];if(D.sy!=null){m.ak=+D.sy;filt='';mark=null;return speich()}if(D.m)return aus(b);if(D.g){dia=D.g;return diagramm(akt())}if(D.f){tab=D.f;return tabelle(akt())}if(D.so){sort=sort&&sort[0]===D.so?sort[1]>0?[D.so,-1]:null:[D.so,1];return tabelle(akt())}
-  if(D.ab){y.vn=1;y.ab=+D.ab;return speich()}if(D.ph){const[i,p]=D.ph.split(',');return setz(X.Q[i],{ph:p==='v'?'v':undefined})}if(D.zw){m.zw=D.zw;delete y.anz;return speich()}if(D.mo){y.mod=D.mo;return speich()}if(D.ta){m.art=D.ta;return speich()}if(D.ty){y.typ=D.ty;return speich()}if(D.k){const[i,k]=D.k.split(',').map(Number),q=X.Q[i];return setz(q,{k:q.c.k.includes(k)?q.c.k.filter(x=>x!==k):[...q.c.k,k].sort((a,b)=>a-b),kc:-1})}
-  if(D.sp){m.sy.push({id:'s'+H.uid().slice(0,6),n:'',str:y.str||'Straße 1',von:y.von,bis:y.bis});m.ak=m.sy.length-1;await speich();$('mwN'+m.ak).focus();return}
-  if(D.sx!=null){const j=+D.sx,n=X.Q.filter(q=>q.sy===j).length;if(n&&await H.ask(sName(m,j)+' entfernen?',`<p>${viel(n,'Messdatei wird','Messdateien werden')} mit entfernt.</p>`,[['x','Behalten','pri'],['ok','Entfernen']])!=='ok')return;const rück=await dateiWeg(X.Q.filter(q=>q.sy===j));{const alt=JSON.parse(JSON.stringify(m.sy)),fA=JSON.parse(JSON.stringify(m.f));m.sy.splice(j,1);m.ak=0;await speich();H.weg('Messsystem entfernt',async()=>{M().sy=alt;Object.assign(M().f,fA);await rück()});return}}
-  if(D.lw){const L=X.Q.filter(q=>q.sy===m.ak&&!q.hand);if(await H.ask('Messdateien entfernen?',`<p>${viel(L.length,'Datei wird','Dateien werden')} aus dem Bericht entfernt.</p>`,[['x','Behalten','pri'],['ok','Entfernen']])!=='ok')return;const zr=await dateiWeg(L);await speich();H.weg('Messdateien entfernt',zr);return}
-  if(D.bx){if(await H.ask('Blechsatz entfernen?','<p>Der Messplan mit diesem Satz bleibt im Bericht erhalten.</p>',[['x','Behalten','pri'],['ok','Entfernen']])!=='ok')return;const W=H.W(),alt=saetze();W.bleche=alt.filter(s=>s.id!==D.bx);H.saveW();await zeig();H.weg('Blechsatz entfernt',()=>{W.bleche=alt;H.saveW();zeig()});return}
-  if(D.pl==='b'||D.pl==='d')return planen(D.pl);if(D.pl==='live')return live();if(D.pl==='csv'||D.pl==='xl'){const s=satzVon(y);if(!s)return;const u=new Set(y.pl.m.flatMap(q=>q.b)),L=s.p.filter(x=>u.has(x[0])),n=dName(akt(),'Bleche '+s.n);if(D.pl==='csv')H.download(n+'.csv',new Blob([BL.csv(L)],{type:'text/csv'}));else H.download(n+'.xlsx',await H.mappe([['Bleche',{R:L.map(([i,t])=>[i,{v:+t.toFixed(2),s:'m2'}]),W:[[1,1,22],[2,2,14]]}]]));H.haken('Blechliste erstellt')}}
-// Liefert eine Funktion, die alles zurückholt
-async function dateiWeg(L){const s=S(),did=s.did,ids=new Set(L.map(q=>q.id)),AF=[],F={},B=[];for(const p of s.points){const a=s.ans[p.id];if(a&&a.files&&a.files.some(x=>ids.has(x.id))){AF.push([p.id,[...a.files]]);a.files=a.files.filter(x=>!ids.has(x.id))}}for(const i of ids){F[i]=M().f[i];delete M().f[i];const r=await H.getJ('f:'+i).catch(()=>null),o=await H.getB('o:'+i).catch(()=>null);B.push([i,r,o]);for(const k of['f:','o:'])await H.queue(()=>H.kdel(k+i))}H.saveMeta();H.renderAll();
-  return async()=>{if(S().did!==did)return;for(const[i,r,o]of B){if(r)await H.queue(()=>H.putJ('f:'+i,r));if(o)await H.queue(()=>H.putB('o:'+i,o))}for(const[p,q]of AF)H.A(p).files=q;for(const i in F)if(F[i])M().f[i]=F[i];H.saveMeta();H.renderAll();await zeig()}}
-async function aendern(e){const x=e.target,D=x.dataset;if(x.closest('#mwH')){if(x.id==='mwHk'){handK(zahl(x.value));handMal();return handSpeich()}clearTimeout(hT);return handSpeich()}const m=M(),y=m.sy[m.ak];if(x.id==='mwU'){const fs=[...x.files];x.value='';return einlesen(fs)}if(D.mu){const fs=[...x.files];x.value='';return einlesen(fs,D.mu)}if(x.id==='mwVn'){if(x.checked)y.vn=1;else{const nv=X.Q.filter(q=>q.sy===m.ak&&q.c.ph==='v');if(nv.length&&await H.ask('Messreihen zusammenlegen?',`<p>${viel(nv.length,'Datei von','Dateien von')} vor dem Abgleich zählt dann mit zum Ergebnis.</p>`,[['x','Getrennt lassen','pri'],['ok','Zusammenlegen']])!=='ok'){x.checked=true;return}for(const q of nv)delete M().f[q.id].ph;delete y.vn;delete y.ab}return speich()}if(x.id==='mwAd'||x.id==='mwAu'){const E=akt().B||akt().E,d=$('mwAd').value||(E.t0?new Date(E.t0).toISOString().slice(0,10):''),u=$('mwAu').value;if(d&&u)y.ab=Date.parse(d+'T'+u+':00Z');else if(!u)delete y.ab;else return;return speich()}if(x.id==='mwBl'){const d=x.files[0];x.value='';return d&&blechLaden(d)}if(x.id==='mwFo'){const d=x.files[0];x.value='';return d&&blechFoto(d)}if(x.id==='mwFi'){filt=x.value;return tabelle(akt())}
-  if(D.op){m.opt[D.op]=x.checked?1:0;return speich()}if(D.a!=null)return setz(X.Q[D.a],{aus:!x.checked});if(D.s!=null){const q=X.Q[D.s];return setz(q,{s:+x.value,k:q.c.k.filter(k=>k!==+x.value)})}if(D.e){const[i,k]=D.e.split(',');return setz(X.Q[i],{[k]:x.value})}if(D.y!=null)return setz(X.Q[D.y],{sy:m.sy[+x.value].id});
-  if(D.sn!=null){m.sy[D.sn].n=x.value.trim();return speich()}if(D.sr!=null){m.sy[D.sr].str=x.value.trim();return speich()}if(x.id==='mwSa'){y.pl={satz:x.value,m:[]};return speich()}if(x.id==='mwWu'){y.wu=x.value;H.saveMeta();return}
-  const v=zahl(x.value),falsch=t=>{x.classList.add('bad');x.setAttribute('aria-invalid','true');const g=x.closest('.card').querySelector('.msg')||$('mwM');g.textContent=t};
-  if(x.id==='mwTo'){if(!(v>0&&v<=100))return falsch('Die Toleranz muss eine Zahl über 0 sein.');m.tol=v;return speich()}
-  if(x.id==='mwMi'||x.id==='mwMx'){const k=x.id==='mwMi'?'mi':'mx';if(x.value.trim()&&!(v>0))return falsch('Bitte eine Zahl in µm eintragen oder das Feld leer lassen.');const n={mi:m.mi,mx:m.mx,[k]:x.value.trim()?v:''};if(n.mi>0&&n.mx>0&&n.mi>n.mx)return falsch('„Nicht besser als“ muss kleiner sein als „nicht schlechter als“.');m[k]=n[k];return speich()}
-  if(x.id==='mwVo'||x.id==='mwBi'){const a=zahl($('mwVo').value),b=zahl($('mwBi').value);if(!(v>0))return falsch('Bitte eine Dicke in mm eintragen.');if(a>0&&b>0){if(a>=b)return falsch('„Von“ muss kleiner sein als „bis“. Beide Werte in mm.');y.von=a;y.bis=b;delete y.anz;const g=H.anlage();if(g){(g.mb=g.mb||{})[nrm(y.n)]=[a,b];H.saveW()}bmsg='';return speich()}return}
-  if(x.id==='mwAn'){if(!(v>=2&&v<=18))return falsch('Bitte 2 bis 18 Dicken.');y.anz=Math.round(v);H.saveMeta();return}if(x.id==='mwBg'){m.bl=v>0?v:'';return speich()}if(x.id==='mwT0'){m.T=v>0?v:'';return speich()}
-  if(x.id==='mwMv'||x.id==='mwMb'){const a=Math.round(zahl($('mwMv').value)),b=Math.round(zahl($('mwMb').value)),n=akt().E.n;if(!(a>=1&&b>=a&&b<=n))return falsch('Bitte Kanäle von 1 bis '+n+' eintragen.');y.mv=a;y.mb=b;return speich()}}
-function tip(e){const c=e.target.closest&&e.target.closest('.pk'),q=e.target.closest&&e.target.closest('.mwp');for(const t of document.querySelectorAll('#mwD .mwt'))if(!q||t.parentNode!==q||!c)t.hidden=true;if(!c||!q)return;const t=q.querySelector('.mwt');t.hidden=false;t.innerText=c.dataset.t;const r=q.getBoundingClientRect(),k=c.getBoundingClientRect(),x=k.left-r.left+k.width/2;t.style.left=Math.max(80,Math.min(r.width-80,x))+'px';t.style.top=(k.top-r.top)+'px'}
-function attach(h){H=h;const v=document.querySelector('.view[data-view=mw]');v.addEventListener('click',klick);v.addEventListener('change',aendern);$('mwH').addEventListener('input',handTipp);v.addEventListener('toggle',e=>{const o=e.target.dataset&&e.target.dataset.o;if(!o)return;e.target.open?offen.add(o):offen.delete(o);if(o==='vor'&&X&&dia==='dicke')diagramm(akt())},true);$('mwD').addEventListener('pointerover',tip);$('mwD').addEventListener('click',tip);let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>X&&H.da()&&document.body.dataset.view==='mw'&&diagramm(akt()),200)})}
-// Kurzfassung für Anlagenakte und Archiv
-async function kurz(){const R=await rechnen();return R.L.filter(x=>x.E.M.length).map(x=>{const E=x.E,z=E.Z.filter(q=>q.p!=null).reduce((a,q)=>!a||Math.abs(q.p)>Math.abs(a.p)?q:a,null);return{v:2,n:x.n,nl:E.lw?+E.lw.l.nlp.toFixed(4):null,mx:E.w&&E.w.p!=null?+E.w.p.toFixed(4):null,mi:z?+z.p.toFixed(4):null,aus:E.aus,k:E.M.length,w:E.warn,u:MW.urteil(E)[0],c:E.KN.length>1&&E.n<=1024?Object.fromEntries(E.KA.map(k=>[k.kn,+k.mi.toFixed(4)])):undefined}})}
-const lock=()=>{X=null;hS=null;clearTimeout(hT);mark=null;TL=[];berM=null;Nr++;msg=bmsg='';filt='';for(const i of['mwS','mwE','mwA','mwD','mwP','mwQ','mwO','mwB','mwV','mwT','mwH'])$(i).innerHTML=''};
-// Ergebnis auch dann kennen, wenn die Seite nie offen war
-async function stand(){try{const did=S().did,m=S().mw,v=JSON.stringify(m&&m.u||null),R=await rechnen();if(!H.da()||did!==S().did)return false;const a=X;X=R;merk();if(a)X=R;return JSON.stringify((S().mw||{}).u||null)!==v}catch(e){return false}}
-return{attach,zeig,stand,ruht:id=>{const m=lesen(),c=m.f[id]||{};return!!c.hand&&S().points.some(p=>((S().ans[p.id]||{}).files||[]).some(d=>d.kind==='data'&&d.id!==id&&!d.hand&&!(m.f[d.id]||{}).aus&&((m.f[d.id]||{}).sy||m.sy[0].id)===(c.sy||m.sy[0].id)))},fuerBericht,fuerOrdner,kurz,lock,sysVon:id=>{const m=lesen(),i=m.sy.findIndex(y=>y.id===(m.f[id]||{}).sy);return sName(m,Math.max(0,i))},vorher:id=>(lesen().f[id]||{}).ph==='v',spalten:id=>{const m=lesen(),{s,k,eS,eI,kc,ph,sy,hand}=m.f[id]||{},y=m.sy.find(y=>y.id===sy)||m.sy[0],vn=y.vn||y.ab,o={s,k,eS,eI,kc,hand,ph:vn?ph:undefined,teil:y.ab&&ph!=='v'?['n',y.ab]:undefined};for(const q in o)if(o[q]===undefined)delete o[q];return o}}
+  <div class="rf" style="margin-top:12px"><div><label for="mwTo">Toleranz ± %</label><input id="mwTo" inputmode="decimal" value="${esc(kom(m.tol))}"></div>${b ? `<div><label for="mwMi">nicht besser als ± µm</label><input id="mwMi" inputmode="decimal" value="${esc(kom(m.mi))}" placeholder="leer = keine"></div><div><label for="mwMx">nicht schlechter als ± µm</label><input id="mwMx" inputmode="decimal" value="${esc(kom(m.mx))}" placeholder="leer = keine"></div>` : ''}</div>
+  ${
+    b
+      ? `<p class="mut">${(() => {
+          const D = [...new Set([E.o.von, 0.1, 1, E.o.bis || 5].filter(s => s > 0))].sort((p, q) => p - q);
+          return 'So wird bewertet: ' + D.map(s => f(s, s % 1 ? 2 : 0) + ' mm mit ±' + f(MW.grenz(s, E.o), 2) + ' µm').join(', ') + '.';
+        })()}</p>`
+      : ''
+  }
+  <h3>Messsystem</h3>${m.sy.map((s, j) => `<div class="rf"><div><label for="mwN${j}">Name${v ? ' ' + (j + 1) : ''}</label><input id="mwN${j}" data-sn="${j}" value="${esc(s.n || '')}" placeholder="zum Beispiel RM0${j + 1}" autocomplete="off"></div>${v ? `<div><label for="mwR${j}">Straße</label><input id="mwR${j}" data-sr="${j}" value="${esc(s.str || '')}" autocomplete="off"></div><div class="wegk"><button class="sm" data-sx="${j}" aria-label="${esc(sName(m, j))} entfernen">Entfernen</button></div>` : ''}</div>`).join('')}<button class="ghost" data-sp="1">Weiteres Messsystem</button>
+  ${E.KN.length > 1 || y.typ ? `<h3>Art${v ? ' von ' + esc(sName(m, i)) : ''}</h3><div class="seg" role="group" aria-label="Art des Messsystems"><button data-ty="multi" aria-pressed="${E.multi}">Multikanaler</button><button data-ty="dicke" aria-pressed="${!E.multi}">Dickenmesser</button></div>${E.multi ? `<div class="rf" style="margin-top:12px"><div><label for="mwMv">Mitte von Kanal</label><input id="mwMv" inputmode="numeric" value="${E.mv}"></div><div><label for="mwMb">bis Kanal</label><input id="mwMb" inputmode="numeric" value="${E.mb}"></div></div>` : '<p class="mut">Die Dicke ist der Mittelwert aller Kammern.</p>'}` : ''}
+  <h3>Prüfungen</h3>${OPT.map(x => cb(...x)).join('')}${ex}</details>`;
+  }
+  function abgleich({ E, B }) {
+    const b = $('mwB');
+    b.hidden = !B;
+    if (!B) {
+      b.innerHTML = '';
+      return;
+    }
+    const d = MW.abgl(E, B),
+      k = (t, w, n, a) =>
+        `<div class="${n ? 'rot' : 'gut'}"><small>${t}</small><b>${w.p == null ? sg(w.d, 2) + ' µm' : sg(w.p, 3) + ' %'}</b><span>${n} von ${a} außerhalb</span></div>`,
+      r = (q, p) => (q.l && Math.abs(p * q.s * 10) > q.l + 1e-6 ? ' class="bad"' : '');
+    b.innerHTML = `<h2>Vor und nach dem Abgleich</h2><div class="mwk vn">${k('Vorher', d.a, d.aa, d.an)}${k('Nachher', d.n, d.na, d.nn)}</div>${d.V.D.length ? `<div class="scroll mwx" tabindex="0" role="region" aria-label="Vor und nach dem Abgleich"><table><thead><tr><th>Soll mm</th><th>Vorher %</th><th>Nachher %</th><th>Änderung</th></tr></thead><tbody>${d.V.D.map(q => `<tr><td>${f(q.s, 3)}</td><td${r(q, q.a)}>${sg(q.a, 3)}</td><td${r(q, q.n)}>${sg(q.n, 3)}</td><td class="w">${sg(q.df, 3)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mut">Keine Dicke kommt in beiden Messreihen vor. Miss nach dem Abgleich dieselben Dicken noch einmal.</p>'}<p class="mut">Für das Urteil zählt die Messung nach dem Abgleich.</p>`;
+  }
+  function vergleich({ V, Vd, VA, E }) {
+    const b = $('mwV');
+    b.hidden = !V || !E.M.length;
+    if (b.hidden) {
+      b.innerHTML = '';
+      return;
+    }
+    const li = (t, L, c) =>
+      L.length
+        ? `<p class="${c || ''}"><b>${t}:</b> ${esc(L.length > 8 ? L.slice(0, 8).join(', ') + ' und ' + (L.length - 8) + ' weitere' : L.join(', '))}</p>`
+        : '';
+    b.innerHTML = `<details data-o="vor" class="gr"><summary><h2>Vergleich mit dem letzten Besuch</h2><small>${Vd ? esc(Vd) + ', ' : ''}${V.neu.length ? viel(V.neu.length, 'Kanal neu außerhalb', 'Kanäle neu außerhalb') : V.D.length ? 'keine neuen Ausfälle' : 'keine gemeinsame Dicke'}</small></summary>${V.D.length ? `<div class="scroll mwx" tabindex="0" role="region" aria-label="Vergleich"><table><thead><tr><th>Soll mm</th><th>vorher %</th><th>jetzt %</th><th>Änderung</th></tr></thead><tbody>${V.D.map(d => `<tr><td>${f(d.s, 3)}</td><td>${sg(d.a, 3)}</td><td>${sg(d.n, 3)}</td><td class="w">${sg(d.df, 3)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mut">Keine Solldicke kommt in beiden Messungen vor.</p>'}${V.la && V.ln ? `<p>Linearitätsfehler: vorher ${f(V.la.l.nlp, 3)} %, jetzt ${f(V.ln.l.nlp, 3)} %.</p>` : ''}${li('Neu außerhalb', V.neu, 'bad')}${li('Wieder in der Toleranz', V.gut)}${li('Weiter außerhalb', V.beide)}</details>`;
+  }
+  // ---------- Tabelle: sortieren, filtern ----------
+  const SP = {
+    alle: [
+      ['s', 'Soll mm'],
+      ['kn', 'Kanal', 1],
+      ['b', 'Bleche'],
+      ['n', 'Nr.'],
+      ['i', 'Ist mm'],
+      ['d', 'Abw. µm'],
+      ['p', 'Abw. %'],
+      ['l', 'Tol. µm'],
+      ['aus', 'Status']
+    ],
+    mit: [
+      ['s', 'Soll mm'],
+      ['kn', 'Kanal', 1],
+      ['n', 'Anzahl'],
+      ['m', 'Mittelwert mm'],
+      ['d', 'Abw. µm'],
+      ['p', 'Abw. %'],
+      ['sd', 'Streuung µm'],
+      ['mx', 'Größte Einzelabw. %']
+    ],
+    kan: [
+      ['kn', 'Kanal', 1],
+      ['aus', 'Außerhalb'],
+      ['lo', 'Kleinste Abw. %'],
+      ['hi', 'Größte Abw. %'],
+      ['mi', 'Versatz %'],
+      ['alt', 'BS alt'],
+      ['neu', 'BS neu'],
+      ['rest', 'Danach ± %'],
+      ['z', 'Fazit']
+    ]
+  };
+  function tabelle({ E }) {
+    const b = $('mwT');
+    b.hidden = !E.M.length;
+    if (b.hidden) {
+      b.innerHTML = '';
+      return;
+    }
+    const hatB = E.M.some(m => m.b),
+      t = tab === 'aus' ? 'alle' : tab,
+      K = SP[t].filter(k => k[0] !== 'b' || hatB);
+    let L = t === 'kan' ? E.KA : t === 'mit' ? E.G : tab === 'aus' ? E.M.filter(m => m.aus) : E.M;
+    if (filt && t !== 'kan') {
+      const [a, v] = filt.split('|');
+      L = L.filter(m => (a === 'k' ? m.k === v : String(+m.s.toFixed(7)) === v));
+    }
+    if (sort) {
+      const [k, r] = sort;
+      if (K.some(q => q[0] === k)) {
+        const g = x => (k === 'kn' ? E.N.get(x.k) : typeof x[k] === 'boolean' ? +x[k] : x[k]);
+        L = [...L].sort((p, q) => {
+          const a = g(p),
+            c = g(q);
+          return (a == null ? 1 : c == null ? -1 : typeof a === 'string' ? a.localeCompare(c) : a - c) * r;
+        });
+      }
+    }
+    const mx = Math.max(...E.G.map(g => Math.abs(g.p || 0)), E.tol || 0) || 1,
+      z = (v, c) => `<td class="${c || ''}">${v}</td>`,
+      bal = (p, c) =>
+        p == null
+          ? z('–', c)
+          : `<td class="${c || ''} bal"><i class="${p < 0 ? 'n' : ''}" style="--w:${Math.min(50, (Math.abs(p) / mx) * 50).toFixed(1)}%"></i><span>${sg(p, 3)}</span></td>`;
+    b.innerHTML = `<div class="mh"><h2>Messwerttabelle</h2>${H.LAP.matches && E.Z.length ? '<small class="mut">Zeile anklicken: Punkt im Diagramm hervorheben</small>' : ''}</div><div class="seg" role="group" aria-label="Tabelle">${[['alle', 'Einzelmessungen'], ['mit', 'Je Dicke'], ...(E.KN.length > 1 ? [['kan', 'Je Kanal']] : []), ...(E.aus ? [['aus', 'Nur außerhalb']] : [])].map(([k, n]) => `<button data-f="${k}" aria-pressed="${tab === k}">${n}</button>`).join('')}</div>${t === 'kan' ? `<p class="mut">BS neu ist ein Vorschlag: Er bringt die größte Abweichung nach oben und unten auf denselben Betrag. ${hq('bs')}</p>` : `<label for="mwFi" class="flt">Anzeigen</label><select id="mwFi"><option value="">alles</option>${E.KN.length > 1 ? `<optgroup label="Kanal">${E.KN.map(k => `<option value="k|${esc(k)}"${filt === 'k|' + k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</optgroup>` : ''}<optgroup label="Dicke">${E.SW.map(s => `<option value="s|${s}"${filt === 's|' + s ? ' selected' : ''}>${f(s, 3)} mm</option>`).join('')}</optgroup></select>`}
+  <div class="scroll mwx" tabindex="0" role="region" aria-label="Messwerttabelle"><table><thead><tr>${K.map(([k, n]) => `<th class="${/^(b|aus|z|kn)$/.test(k) ? 't' : ''}" aria-sort="${sort && sort[0] === k ? (sort[1] > 0 ? 'ascending' : 'descending') : 'none'}"><button data-so="${k}">${n}<i>${sort && sort[0] === k ? (sort[1] > 0 ? '▲' : '▼') : ''}</i></button></th>`).join('')}</tr></thead><tbody>${(TL = L.slice(0, 600)).map((x, j) => `<tr data-mk="${j}" class="${x.aus ? 'aus' : ''}${mark && mark.x === x ? ' mk' : ''}">${t === 'kan' ? z(esc(x.k), 't') + z(x.aus + ' von ' + x.n, 't') + z(sg(x.lo, 3)) + z(sg(x.hi, 3)) + z(sg(x.mi, 3)) + z(f(x.alt, 5)) + z(f(x.neu, 5)) + z(f(x.rest, 3)) + z(x.z, 't s') : t === 'mit' ? z(MW.mm(x.s)) + z(esc(x.k), 't') + z(x.n) + z(MW.mm(x.m)) + z(sg(x.d, 2)) + bal(x.p, 'w') + z(f(x.sd, 2)) + z(sg(x.mx, 3)) : z(MW.mm(x.s)) + z(esc(x.k), 't') + (hatB ? z(esc(x.b), 't') : '') + z(x.n) + z(MW.mm(x.i)) + z(sg(x.d, 2)) + bal(x.p, 'w') + z(x.l == null ? '–' : f(x.l, 2)) + z(x.l == null ? 'nicht bewertet' : x.aus ? '✕ außerhalb' : x.out ? '! Ausreißer' : '✓ in Ordnung', 't s')}</tr>`).join('')}</tbody></table></div>${L.length > 600 ? `<p class="mut">Hier stehen die ersten 600 von ${L.length} Zeilen. In der Excel-Datei stehen alle.</p>` : ''}`;
+  }
+  // ---------- Ausgaben ----------
+  const kopfEn = { Kunde: 'Customer', Anlage: 'Plant', Projekt: 'Project', Auftrag: 'Order', Anlagentyp: 'Type', Datum: 'Date' };
+  const dName = (x, art) => {
+    const k = H.kopf().x;
+    return H.safeName([TX(art), k.projekt, k.anlage, x && x.n].filter(Boolean).join(' '));
+  };
+  const mappe = x =>
+    H.mappe(
+      MW.xl(x.E, {
+        kopf: x.hand ? [...H.kopf().kopf, ['Hinweis', 'Von Hand eingetragen, vorläufig']] : H.kopf().kopf,
+        sys: x.n,
+        plan: x.plan,
+        roh: X.Q.filter(q => q.sy === x.i && !q.aus && !q.ruht),
+        vor: x.B
+      })
+    );
+  async function fuerOrdner() {
+    const v = X,
+      R = await rechnen();
+    X = R;
+    try {
+      const o = [];
+      for (const x of R.L) if (x.E.M.length) o.push({ name: dName(x, 'Messwerttabelle') + '.xlsx', data: await mappe(x) });
+      return o;
+    } finally {
+      X = v || R;
+    }
+  }
+  const vTit = t =>
+    t + (X.L.some(q => q.hand) ? (S().lang === 'en' ? ' (preliminary, entered by hand)' : ' (vorläufig, von Hand eingetragen)') : '');
+  const vorl = en => (en ? ' Values entered by hand, preliminary.' : ' Werte von Hand eingetragen, vorläufig.');
+  const satz = (R, en) => {
+    const L = R.L.filter(x => x.E.M.length),
+      v = L.length > 1;
+    return [
+      ...L.map(x => {
+        const t = MW.text(x.E, v ? x.n : x.y.n, en) + (x.hand ? vorl(en) : '');
+        return x.nurV ? (en ? 'Before adjustment: ' : 'Vor dem Abgleich: ') + t : x.B ? t + ' ' + MW.abglText(x.E, x.B, en) : t;
+      }),
+      ...(v
+        ? MW.strassen(L)
+            .filter(g => g.Z.length)
+            .map(g => {
+              const z = g.Z.reduce((a, q) => (q.sp > a.sp ? q : a)),
+                N = (x, n) => (en ? x.toFixed(n) : f(x, n));
+              return en
+                ? `Systems compared, ${g.str}: largest difference ${N(z.sp, 3)} % at ${N(z.s, 3)} mm.`
+                : `Systeme zueinander, ${g.str}: größter Unterschied ${N(z.sp, 3)} % bei ${N(z.s, 3)} mm.`;
+            })
+        : [])
+    ].join('\n');
+  };
+  // Für den Word-Bericht: statt vieler Rohdaten je System eine kurze Tabelle und Diagramme. null = Rohdaten einfügen
+  let berM = null;
+  async function fuerBericht(pid) {
+    const s = S(),
+      F = (s.ans[pid]?.files || []).filter(d => d.kind === 'data');
+    if (!F.length) return null;
+    const { u, txt, ...r } = s.mw || {},
+      key = JSON.stringify([s.did, pid, F.map(d => d.id + (d.v || '')), r, s.lang, (s.job || {}).kind]);
+    if (berM && berM.key === key) return berM.o;
+    const R = await rechnen(),
+      en = s.lang === 'en',
+      T = (a, b) => (en ? b : a),
+      Q = R.Q.filter(q => q.pid === pid && !q.aus && !q.ruht),
+      N = (x, n) => (x == null ? '' : en ? x.toFixed(n) : f(x, n)),
+      G = (x, n) => (x == null ? '' : ((x = +x.toFixed(n)), (x > 0 ? '+' : x < 0 ? '-' : '') + N(Math.abs(x), n)));
+    let o = null;
+    if (Q.length && (Q.length > 3 || Q.some(q => q.T.ims || q.T.cols.length > 8))) {
+      const L = R.L.filter(x => x.E.M.length);
+      if (L.length && L.every(x => x.E.Z.length)) {
+        o = [];
+        for (const x of L) {
+          const E = x.E,
+            v = E.KN.length > 1,
+            n = x.n || x.y.n;
+          o.push({
+            t:
+              (n ? n + ': ' : '') +
+              (v
+                ? E.multi
+                  ? T('Mittendicke, Kanal ', 'Centre thickness, channels ') + E.mv + T(' bis ', ' to ') + E.mb
+                  : T('Dicke über alle Kammern', 'Thickness over all chambers')
+                : T('Mittelwerte je Dicke', 'Mean per thickness')),
+            rows: [
+              [
+                T('Soll (mm)', 'Nominal (mm)'),
+                T('Mittel (mm)', 'Mean (mm)'),
+                T('Abweichung (µm)', 'Deviation (µm)'),
+                T('Abweichung (%)', 'Deviation (%)'),
+                T('Toleranz (µm)', 'Tolerance (µm)'),
+                v ? T('Kanäle außerhalb', 'Channels outside') : T('Messungen', 'Readings')
+              ],
+              ...E.Z.map(z => [
+                N(z.s, 4),
+                N(z.m, 4),
+                G(z.d, 2),
+                G(z.p, 3),
+                z.l ? '±' + N(z.l, 2) : '',
+                v ? z.ka + T(' von ', ' of ') + z.kn : String(E.G.find(g => g.s === z.s).n)
+              ])
+            ]
+          });
+          const C = x.B ? MW.vergl(E, x.B) : null;
+          if (C && C.D.length)
+            o.push({
+              t: (n ? n + ': ' : '') + T('Vor und nach dem Abgleich', 'Before and after adjustment'),
+              rows: [
+                [
+                  T('Soll (mm)', 'Nominal (mm)'),
+                  T('Vorher (%)', 'Before (%)'),
+                  T('Nachher (%)', 'After (%)'),
+                  T('Änderung (%)', 'Change (%)'),
+                  T('Toleranz (µm)', 'Tolerance (µm)')
+                ],
+                ...C.D.map(q => [N(q.s, 4), G(q.a, 3), G(q.n, 3), G(q.df, 3), q.l ? '±' + N(q.l, 2) : ''])
+              ]
+            });
+          for (const [a, t] of [
+            ['dicke', T('Abweichung vom Sollwert in %', 'Deviation from nominal in %')],
+            ...(v ? [['kanal', T('Abweichung je Kanal in %', 'Deviation per channel in %')]] : [])
+          ]) {
+            const v2 = a === 'dicke' && C && C.D.length > 1 ? C : null,
+              O = MW.bild(a, E, 640, 260, en, v2);
+            if (O)
+              o.push({
+                t,
+                bild: await MW.raster(
+                  O,
+                  640,
+                  260,
+                  [...MW.legende(a, E, en), ...(v2 ? [['alt', T('vor dem Abgleich', 'before adjustment')]] : [])],
+                  t
+                )
+              });
+          }
+        }
+        o.push({
+          t0: T(
+            'Alle Einzelmessungen stehen in der Messwerttabelle und in den Originaldateien.',
+            'All single readings are in the measurement table and in the original files.'
+          )
+        });
+      }
+    }
+    berM = { key, o };
+    return o;
+  }
+  async function aus(b) {
+    if (/^(pdf|txt|acc)$/.test(b.dataset.m) && !(await freiC())) return;
+    if (b.dataset.m === 'pdf') return kundePdf();
+    if (b.dataset.m === 'acc') return accWahl();
+    const D = b.dataset.m,
+      m = $('mwM'),
+      en = S().lang === 'en',
+      x = akt();
+    b.disabled = true;
+    try {
+      if (D === 'xl') {
+        m.textContent = 'Datei wird erstellt …';
+        H.download(dName(x, 'Messwerttabelle') + '.xlsx', await mappe(x));
+        m.textContent = '';
+        H.haken('Tabelle erstellt');
+      } else if (D === 'pdf' || D === 'int') {
+        m.textContent = 'PDF wird erstellt …';
+        let lo = '';
+        try {
+          lo = localStorage.getItem('ims-logo') || '';
+        } catch (e) {}
+        const k = H.kopf(),
+          kunde = D === 'pdf',
+          e2 = en && kunde,
+          y = await MW.pdf(
+            X.L.filter(q => q.E.M.length),
+            { titel: vTit(k.titel), kopf: e2 ? k.kopf.map(([a, q]) => [kopfEn[a] || a, q]) : k.kopf, en: e2, kunde, heute: H.heute() },
+            H.pdfSafe,
+            lo
+          );
+        m.textContent = '';
+        await H.zeigePdf(
+          kunde ? 'Messergebnisse für den Kunden' : 'Komplette Auswertung, nur intern',
+          y,
+          dName(X.L.length > 1 ? null : x, kunde ? 'Messergebnisse' : 'Auswertung komplett') + '.pdf'
+        );
+      } else {
+        const p = S().points.find(p => p.type === 'mess' && X.Q.some(q => q.pid === p.id));
+        if (!p) return;
+        const a = H.A(p.id),
+          t = satz(X, en),
+          q = M(),
+          v = (a.text || '').trim();
+        a.text = q.txt && v.includes(q.txt) ? v.replace(q.txt, t) : [v, t].filter(Boolean).join('\n');
+        q.txt = t;
+        merk();
+        H.saveMeta();
+        H.renderAll();
+        m.textContent = 'Steht jetzt unter „' + p.label + '“.';
+        H.haken('Im Bericht');
+      }
+    } catch (e) {
+      m.textContent = 'Fehler: ' + fehlerText(e);
+    }
+    b.disabled = false;
+  }
+  // ---------- Hilfe zu Fachbegriffen, Zeile im Diagramm zeigen ----------
+  function hilfe(k) {
+    const eins = q => `<h3>${esc(HF[q][0])}</h3><p>${esc(HF[q][1])}</p><p class="mut">Beispiel: ${esc(HF[q][2])}</p>`,
+      alle = k === 'alle';
+    H.full(alle ? 'Fachbegriffe' : HF[k][0], (alle ? Object.keys(HF) : [k]).map(eins).join(''), [
+      ...(alle ? [] : [['Alle Begriffe', '', () => hilfe('alle')]]),
+      ['Verstanden', 'pri', () => H.closeFull()]
+    ]);
+  }
+  function hervor(x) {
+    const a = akt();
+    if (!x || (mark && mark.x === x)) mark = null;
+    else {
+      const kan = x.lo !== undefined && x.i === undefined && x.m === undefined,
+        s = kan ? null : x.s,
+        t =
+          x.k +
+          (s == null ? '' : '\nSoll ' + MW.mm(s) + ' mm') +
+          (x.i != null ? '\nIst ' + MW.mm(x.i) + ' mm' : x.m != null ? '\nMittel ' + MW.mm(x.m) + ' mm' : '') +
+          (x.p != null ? '\n' + sg(x.p, 3) + ' %' : kan ? '\nVersatz ' + sg(x.mi, 3) + ' %' : '');
+      mark = { x, s: s == null ? null : +s.toFixed(7), p: kan ? null : x.p, kn: a.E.N.get(x.k), k: x.k, t };
+      if (kan && dia !== 'farbe') dia = 'kanal';
+      else if (!kan && !/^(dicke|kanal|farbe)$/.test(dia)) dia = 'dicke';
+    }
+    diagramm(a);
+    for (const r of document.querySelectorAll('#mwT tr[data-mk]')) r.classList.toggle('mk', !!mark && TL[+r.dataset.mk] === mark.x);
+    const d = $('mwD').getBoundingClientRect();
+    if (mark && (d.bottom < 220 || d.top > innerHeight - 120)) $('mwD').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  // ---------- PDF für den Kunden: Prüfer, Blechsatz, Temperatur und Unterschriften ----------
+  const isoDe = d => (/^\d{4}-\d\d-\d\d$/.test(d || '') ? d.split('-').reverse().join('.') : '');
+  function kundePdf() {
+    const m = M(),
+      x = akt(),
+      s = satzVon(x.y),
+      me = H.mich(),
+      kd = m.kd || {},
+      q = s || kd,
+      en = S().lang === 'en',
+      t0 = satz(X, en),
+      alt = kd.sk && kd.sk.t === t0 ? kd.sk : null;
+    let pad = null;
+    const alter = v => {
+      const d = /^\d{4}-\d\d-\d\d$/.test(v) ? (Date.now() - new Date(v)) / 864e5 : 0;
+      return d > 366
+        ? 'Die Kalibrierung ist älter als ein Jahr. Prüfe, ob das Zertifikat noch gilt.'
+        : d < -1
+          ? 'Das Datum liegt in der Zukunft.'
+          : '';
+    };
+    H.full(
+      'PDF für den Kunden',
+      `<p class="mut">Diese Angaben stehen im PDF. Leere Felder lässt die App weg.</p><div class="rf"><div><label for="kpP">Prüfer</label><input id="kpP" value="${esc(kd.pr ?? me.voll)}" autocomplete="off"></div><div><label for="kpT">Temperatur in °C</label><input id="kpT" inputmode="decimal" value="${esc(kd.temp || '')}" placeholder="zum Beispiel 21" autocomplete="off"></div><div><label for="kpS">Blechsatz</label><input id="kpS" value="${esc(s ? s.n : kd.satz || '')}"${s ? ' readonly' : ''} autocomplete="off"></div><div><label for="kpK">Blechsatz kalibriert am</label><input id="kpK" type="date" value="${esc(q.kal || '')}"></div><div><label for="kpZ">Zertifikat Nr.</label><input id="kpZ" value="${esc(q.zert || '')}" autocomplete="off"></div><div><label for="kpO">Ort</label><input id="kpO" value="${esc(kd.ort ?? ((H.kopf().x || {}).ort || ''))}" autocomplete="off"></div></div><p class="mut" id="kpW">${alter(q.kal || '')}</p>
+  <label class="chk"><input type="checkbox" id="kpF"${kd.feld === 0 ? '' : ' checked'}><span>Unterschriftsfelder am Ende<span class="mut">Eine Zeile für den Prüfer, eine für den Kunden. Zum Ausdrucken oder gleich hier unterschreiben.</span></span></label>
+  <div id="kpU"${kd.feld === 0 ? ' hidden' : ''}>${me.sig && me.sig.s && me.sig.s.length ? `<label class="chk"><input type="checkbox" id="kpI"${kd.ich ? ' checked' : ''}><span>Meine gespeicherte Unterschrift einsetzen</span></label>` : ''}<label for="kpN">Name des Kunden (optional)</label><input id="kpN" value="${esc(kd.kn || '')}" autocapitalize="words" autocomplete="off">${alt ? `<p class="note">Der Kunde hat dieses Ergebnis schon unterschrieben. Neu unterschreiben ersetzt die alte Unterschrift.</p>` : ''}<label for="kpC" style="margin-top:10px">Kunde unterschreibt hier (optional)</label><canvas id="kpC" class="pad" width="640" height="240" role="img" aria-label="Unterschrift des Kunden"></canvas><button class="ghost sm" id="kpX">Unterschrift löschen</button></div><p class="msg" id="kpM" role="status"></p>`,
+      [
+        ['Abbrechen', '', () => H.closeFull()],
+        [
+          'PDF erstellen',
+          'pri',
+          async ev => {
+            const g = i => $(i).value.trim(),
+              n = (m.kd = {
+                pr: g('kpP'),
+                temp: g('kpT'),
+                ort: g('kpO'),
+                kn: g('kpN'),
+                feld: $('kpF').checked ? 1 : 0,
+                ich: $('kpI') && $('kpI').checked ? 1 : 0,
+                satz: g('kpS'),
+                kal: g('kpK'),
+                zert: g('kpZ')
+              });
+            if (s) {
+              s.kal = n.kal;
+              s.zert = n.zert;
+              H.saveW();
+            }
+            if (pad.s.reduce((a, l) => a + l.length, 0) >= 12) n.sk = { w: pad.w, h: pad.h, s: pad.s, t: t0 };
+            else if (alt && !pad.weg) n.sk = alt;
+            H.saveMeta();
+            const b = ev.target;
+            b.disabled = true;
+            $('kpM').textContent = 'PDF wird erstellt …';
+            try {
+              let lo = '';
+              try {
+                lo = localStorage.getItem('ims-logo') || '';
+              } catch (e) {}
+              const k = H.kopf(),
+                tz = zahl(n.temp),
+                y = await MW.pdf(
+                  X.L.filter(q => q.E.M.length),
+                  {
+                    titel: vTit(k.titel),
+                    kopf: en ? k.kopf.map(([a, q]) => [kopfEn[a] || a, q]) : k.kopf,
+                    en,
+                    kunde: true,
+                    heute: H.heute(),
+                    kd: {
+                      pr: n.pr,
+                      satz: n.satz,
+                      kal: isoDe(n.kal),
+                      zert: n.zert,
+                      temp: n.temp ? (tz != null && /^[\d.,+-]+$/.test(n.temp) ? (en ? String(tz) : kom(tz)) + ' °C' : n.temp) : '',
+                      ort: n.ort,
+                      feld: n.feld,
+                      kn: n.kn,
+                      sk: n.feld ? n.sk : null,
+                      sp: n.feld && n.ich ? me.sig : null
+                    }
+                  },
+                  H.pdfSafe,
+                  lo
+                );
+              await H.zeigePdf('Messergebnisse für den Kunden', y, dName(X.L.length > 1 ? null : x, 'Messergebnisse') + '.pdf');
+            } catch (e) {
+              const q = $('kpM');
+              if (q) q.textContent = 'Fehler: ' + fehlerText(e);
+              b.disabled = false;
+            }
+          }
+        ]
+      ]
+    );
+    pad = H.sigPad($('kpC'));
+    $('kpX').onclick = () => {
+      pad.leer();
+      pad.weg = 1;
+    };
+    $('kpF').onchange = () => ($('kpU').hidden = !$('kpF').checked);
+    $('kpK').onchange = () => ($('kpW').textContent = alter($('kpK').value));
+  }
+  // ---------- Alte Accuracy-Tabelle füllen ----------
+  async function accWahl() {
+    const da = H.W().acct,
+      v = da
+        ? await H.ask(
+            'Accuracy-Tabelle füllen',
+            `<p class="mut">Die App trägt Blechsatz, Stapel und Mittelwerte je Kanal in deine Tabelle ein. Zuletzt benutzt: ${esc(da.n)}</p>`,
+            [
+              ['alt', 'Diese Tabelle füllen', 'pri'],
+              ['neu', 'Andere Tabelle wählen'],
+              ['x', 'Abbrechen']
+            ]
+          )
+        : await H.ask(
+            'Accuracy-Tabelle füllen',
+            '<p class="mut">Wähle deine Accuracy-Tabelle (.xlsm). Die App trägt Blechsatz, Stapel und Mittelwerte je Kanal ein. Format, Makro und Diagramme bleiben. Die leere Tabelle merkt sie sich verschlüsselt für das nächste Mal.</p>',
+            [
+              ['neu', 'Tabelle wählen', 'pri'],
+              ['x', 'Abbrechen']
+            ]
+          );
+    if (v === 'alt') {
+      const b = await H.getB('acct').catch(() => null);
+      if (b) return acc(b, da.n);
+    } else if (v !== 'neu') return;
+    const i = document.createElement('input');
+    i.type = 'file';
+    i.accept = '.xlsm,.xlsx';
+    i.onchange = async () => {
+      const d = i.files[0];
+      if (!d) return;
+      const b = new Uint8Array(await d.arrayBuffer());
+      if (await acc(b, d.name)) {
+        await H.queue(() => H.putB('acct', b));
+        H.W().acct = { n: d.name };
+        H.saveW();
+      }
+    };
+    i.click();
+  }
+  async function acc(b, name) {
+    const m = $('mwM'),
+      x = akt(),
+      E = x.E;
+    m.textContent = 'Tabelle wird gefüllt …';
+    try {
+      const k = H.kopf().x,
+        s = satzVon(x.y),
+        pl = x.plan,
+        SW = E.SW.filter(q => q > 0),
+        mitB = SW.map(q => {
+          const p = pl.find(p => Math.abs(p.t - q) <= q * 0.005);
+          return { t: +(q * 1000).toFixed(4), b: p ? p.b : [] };
+        }),
+        G = new Map(E.G.map(g => [g.k + '|' + g.s, g])),
+        n = E.KN.length > 1 ? Math.max(...E.KN.map(q => E.N.get(q))) : 1,
+        ab = E.KN.length > 1 && Math.min(...E.KN.map(q => E.N.get(q))) < 1 ? 0 : 1,
+        ch = [];
+      for (let i = ab; i <= n; i++) {
+        const kn = E.KN.length > 1 ? E.KN.find(q => E.N.get(q) === i) : E.KN[0],
+          q = kn && X.Q.find(q => q.sy === x.i && !q.aus && E.KN.length === 1);
+        ch.push({
+          n: kn ? (E.KN.length > 1 ? kn : q ? q.name : kn) : '',
+          v: SW.map(w => {
+            const g = kn && G.get(kn + '|' + w);
+            return g ? +(g.m * 1000).toFixed(4) : null;
+          })
+        });
+      }
+      const d = new Date(),
+        o = await window.IMSAcc.fuelle(b, {
+          auftrag: [k.projekt, k.anlage].filter(Boolean).join('/') || k.einsatz,
+          kunde: k.firma,
+          stelle: x.n,
+          wer: (M().kd || {}).pr || H.mich().voll,
+          satz: s ? s.n : '',
+          datum: [d.getFullYear(), d.getMonth() + 1, d.getDate()],
+          bleche: s ? s.p : [],
+          m: mitB,
+          ch
+        }),
+        en = /\.(xls[mx])$/i.exec(name);
+      H.download(dName(x, 'Accuracy') + '.' + (en ? en[1].toLowerCase() : 'xlsm'), o);
+      m.textContent = mitB.some(q => !q.b.length)
+        ? 'Gefüllt. Für Dicken ohne Messplan steht nur der Sollwert in der Tabelle, keine Bleche.'
+        : 'Gefüllt. Excel rechnet beim Öffnen alles neu.';
+      return true;
+    } catch (e) {
+      m.textContent = fehlerText(e) + '.';
+      return false;
+    }
+  }
+  // ---------- Dateien laden ----------
+  async function einlesen(fs, ph) {
+    const m = M(),
+      p = S().points.find(p => p.type === 'mess');
+    if (!fs.length || !p) return;
+    let sy = m.sy[m.ak].id;
+    if (m.sy.length > 1) {
+      const v = await H.ask(
+        `Zu welchem Messsystem ${fs.length === 1 ? 'gehört diese Datei' : 'gehören diese ' + fs.length + ' Dateien'}?`,
+        `<p class="mut">${esc(fs[0].name)}${fs.length > 1 ? ' bis ' + esc(fs[fs.length - 1].name) : ''}</p>`,
+        [...m.sy.map((y, i) => [y.id, sName(m, i), y.id === sy ? 'pri' : '']), ['x', 'Abbrechen']]
+      );
+      if (!v || v === 'x') return;
+      sy = v;
+      m.ak = m.sy.findIndex(y => y.id === v);
+    }
+    let er = '',
+      n = 0;
+    const doppelt = new Set(X ? X.Q.map(q => q.name + '|' + JSON.stringify(q.rows)) : []),
+      um = $('mwUm');
+    for (const [i, d] of fs.entries())
+      try {
+        um.textContent = 'Lese Datei ' + (i + 1) + ' von ' + fs.length + ' …';
+        if (/\.xls$/i.test(d.name)) throw new IMSFehler('altes Excel-Format, bitte als .xlsx oder .csv speichern');
+        const ab = await d.arrayBuffer(),
+          rows = /\.xls[xm]$/i.test(d.name) ? await H.parseXlsx(ab, B => blatt(d.name, B)) : H.parseCsv(H.decodeText(ab));
+        if (!rows) continue;
+        const T = MW.lese(rows, H.folge());
+        if (!T.cols.length) throw new IMSFehler('keine Zahlen gefunden');
+        if (doppelt.has(d.name + '|' + JSON.stringify(rows))) {
+          er += d.name + ' ist schon geladen. ';
+          continue;
+        }
+        if (T.ims && !T.geraten && T.H.length > 8) H.folgeSetz(T.H);
+        const id = H.uid();
+        await H.queue(() => H.putJ('f:' + id, rows));
+        await H.queue(() => H.putB('o:' + id, new Uint8Array(ab)));
+        if (!H.da()) return;
+        H.A(p.id).files.push({ id, kind: 'data', name: d.name, nrows: rows.length, preview: rows.slice(0, 3).map(r => r.slice(0, 6)) });
+        M().f[id] = { sy, ...(ph === 'v' ? { ph } : {}) };
+        n++;
+      } catch (e) {
+        er += d.name + ': ' + fehlerText(e) + '. ';
+      }
+    msg = er;
+    if (n) for (const k of ['plan', 'ein']) offen.delete(k);
+    H.saveMeta();
+    H.renderAll();
+    await zeig();
+    msg = '';
+    if (n) H.haken(n === 1 ? 'Datei geladen' : n + ' Dateien geladen');
+  }
+  async function blatt(name, B) {
+    const v = await H.ask('Welches Blatt enthält die Messwerte?', `<p class="mut">${esc(name)}</p>`, [
+      ...B.slice(0, 8).map((n, i) => [String(i), n, i ? '' : 'pri']),
+      ['x', 'Datei auslassen']
+    ]);
+    return v == null || v === 'x' ? -1 : +v;
+  }
+  // Blechliste vom Foto: Vorschlag zum Prüfen, erst danach wird ein Blechsatz daraus
+  async function blechFoto(d) {
+    const LS = window.IMSLesen;
+    if (
+      !(await LS.bereit()) &&
+      (await H.ask(
+        'Texterkennung laden?',
+        `<p>Zum Auslesen braucht die App einmalig etwa ${LS.MB} MB. Danach geht es auch ohne Internet. Deine Fotos bleiben auf dem Gerät.</p>`,
+        [
+          ['ok', 'Laden', 'pri'],
+          ['x', 'Abbrechen']
+        ]
+      )) !== 'ok'
+    )
+      return;
+    let zu = false;
+    H.full(
+      'Blechliste auslesen',
+      '<p id="blS" role="status">Einen Moment …</p><div class="warten"></div>',
+      [['Abbrechen', '', () => H.closeFull()]],
+      () => (zu = true)
+    );
+    const sag = t => {
+      const s = $('blS');
+      if (s) s.textContent = t;
+    };
+    let L, j;
+    try {
+      j = await H.toJpeg(d);
+      const t = await LS.lies(j.bytes, sag, '6');
+      L = LS.bleche(t.t);
+    } catch (e) {
+      if (!zu) H.full('Blechliste auslesen', `<p>${esc(fehlerText(e))}.</p>`, [['Schließen', 'pri', () => H.closeFull()]]);
+      return;
+    }
+    if (zu) return;
+    const url = URL.createObjectURL(new Blob([j.bytes], { type: 'image/jpeg' })),
+      mm = L.filter(x => x[2] === 'mm').length > L.length / 2;
+    H.full(
+      'Bitte prüfen',
+      `<p class="${L.length ? 'mut' : 'note'}">${L.length ? viel(L.length, 'Blech', 'Bleche') + ' erkannt. Vergleiche jede Zeile mit dem Foto. 0 und O oder 1 und I werden leicht verwechselt.' : 'Auf dem Foto war keine Blechliste lesbar. Du kannst die Zeilen selbst eintragen: Nummer; Dicke.'}</p><label for="bfN">Name des Blechsatzes</label><input id="bfN" autocomplete="off" placeholder="zum Beispiel DS-Al 5"><div class="seg" role="group" aria-label="Einheit der Dicken" id="bfE" style="margin-top:12px"><button data-u="µm" aria-pressed="${!mm}">Dicken in µm</button><button data-u="mm" aria-pressed="${mm}">Dicken in mm</button></div><label for="bfT" style="margin-top:12px">Blechnummer; Dicke</label><textarea id="bfT" rows="${Math.min(18, Math.max(6, L.length + 1))}" spellcheck="false" autocapitalize="off" autocorrect="off" class="mono">${esc(L.map(x => x[0] + '; ' + x[1]).join('\n'))}</textarea><p class="msg" id="bfM" role="status"></p><img class="belb" alt="Foto der Blechliste" src="${url}">`,
+      [
+        ['Verwerfen', '', () => H.closeFull()],
+        [
+          'Blechsatz anlegen',
+          'pri',
+          () => {
+            const u = $('bfE').querySelector('[aria-pressed=true]').dataset.u,
+              m = $('bfM'),
+              n = $('bfN').value.trim(),
+              R = [],
+              no = [];
+            $('bfT')
+              .value.split('\n')
+              .forEach((l, i) => {
+                if (!l.trim()) return;
+                const q = l.split(';'),
+                  t = BL.num((q[1] || '').trim());
+                if (q.length < 2 || !q[0].trim() || !(t > 0)) no.push(i + 1);
+                else R.push([q[0].trim(), Math.round(t * (u === 'mm' ? 1000 : 1) * 1000) / 1000]);
+              });
+            if (no.length || !R.length) {
+              m.textContent = no.length
+                ? 'Zeile ' + no.slice(0, 6).join(', ') + ' ist unvollständig. Erwartet wird: Nummer; Dicke.'
+                : 'Bitte mindestens ein Blech eintragen.';
+              return;
+            }
+            if (!n) {
+              m.textContent = 'Bitte einen Namen eintragen.';
+              $('bfN').focus();
+              return;
+            }
+            const dop = R.map(x => x[0]).filter((x, i, a) => a.indexOf(x) !== i);
+            if (dop.length) {
+              m.textContent = 'Doppelte Blechnummer: ' + [...new Set(dop)].slice(0, 4).join(', ') + '.';
+              return;
+            }
+            H.closeFull();
+            satzNeu({ n, p: R, dop: [] });
+          }
+        ]
+      ],
+      () => URL.revokeObjectURL(url)
+    );
+    $('bfE').onclick = e => {
+      const b = e.target.closest('[data-u]');
+      if (b) for (const q of $('bfE').children) q.setAttribute('aria-pressed', q === b);
+    };
+  }
+  async function satzNeu(q) {
+    const W = H.W(),
+      alt = saetze().find(s => s.n === q.n),
+      id = alt ? alt.id : 'b' + H.uid().slice(0, 8);
+    W.bleche = [...saetze().filter(s => s !== alt), { ...(alt ? { kal: alt.kal, zert: alt.zert } : {}), id, n: q.n, p: q.p }].sort((a, b) =>
+      a.n.localeCompare(b.n)
+    );
+    H.saveW();
+    const y = M().sy[M().ak];
+    y.pl = { satz: id, m: [] };
+    H.saveMeta();
+    bmsg =
+      'Blechsatz „' +
+      q.n +
+      '“ mit ' +
+      viel(q.p.length, 'Blech', 'Blechen') +
+      ' geladen.' +
+      (q.dop.length ? ' Doppelte Nummern ausgelassen: ' + q.dop.slice(0, 5).join(', ') + '.' : '');
+    offen.add('plan');
+    await zeig();
+    H.haken('Blechliste geladen');
+  }
+  async function blechLaden(d) {
+    try {
+      const ab = await d.arrayBuffer(),
+        R = /\.xls[xm]$/i.test(d.name) ? await H.parseXlsx(ab, B => blatt(d.name, B)) : H.parseCsv(H.decodeText(ab));
+      if (!R) return;
+      await satzNeu(BL.lese(R, d.name));
+    } catch (e) {
+      $('mwPm').textContent = d.name + ': ' + fehlerText(e) + '.';
+    }
+  }
+  function planen(art) {
+    const m = M(),
+      y = m.sy[m.ak],
+      s = satzVon(y);
+    bmsg = '';
+    if (!s) return;
+    if (art === 'b') {
+      const [v, b] = berei(m, y);
+      if (!(b > v && v > 0)) {
+        bmsg = 'Trag zuerst den Messbereich der Anlage ein.';
+        return malen();
+      }
+      const n = Math.max(2, Math.min(18, Math.round(zahl($('mwAn').value) || MW.autoN(b / v, zweck(m))))),
+        r = BL.bereich(s.p, v * 1000, b * 1000, n);
+      if (r.L.length < 2) {
+        bmsg =
+          'Mit diesem Blechsatz lässt sich der Messbereich nicht prüfen. Er reicht von ' +
+          f(r.mn / 1000, 3) +
+          ' bis ' +
+          f(r.mx / 1000, 3) +
+          ' mm.';
+        return malen();
+      }
+      y.pl = { satz: s.id, m: r.L.map(q => ({ t: q.t, b: q.b })) };
+      const u = r.L[0].t / 1000,
+        o = r.L[r.L.length - 1].t / 1000,
+        F = [];
+      if (u > v * 1.1 && u - v > (b - v) * 0.005) F.push('unten von ' + f(v, 3) + ' bis ' + f(u, 3) + ' mm');
+      if (o < b * 0.97) F.push('oben von ' + f(o, 3) + ' bis ' + f(b, 3) + ' mm');
+      bmsg = F.length
+        ? 'Der Blechsatz deckt den Messbereich nicht ganz ab. Es fehlt ' + F.join(' und ') + '.'
+        : 'Der Messbereich ist von unten bis oben abgedeckt.' +
+          (r.L.length < n ? ' Mehr als ' + r.L.length + ' gut verteilte Dicken gibt der Satz nicht her.' : '');
+    } else {
+      const t = $('mwWu').value,
+        D = [...new Set(BL.dicken(t, y.eh || ''))];
+      y.wu = t;
+      if (!D.length) {
+        bmsg = 'Bitte Dicken eingeben, zum Beispiel 50 my, 1 mm, 1,5 mm.';
+        H.saveMeta();
+        return malen();
+      }
+      if (D.some(isNaN)) {
+        H.ask('Welche Einheit haben Zahlen ohne Angabe?', `<p class="mut">${esc(t)}</p>`, [
+          ['µm', 'µm (my)'],
+          ['mm', 'mm'],
+          ['x', 'Abbrechen']
+        ]).then(v => {
+          if (v === 'mm' || v === 'µm') {
+            y.eh = v;
+            $('mwWu').value = t;
+            planen('d');
+            delete y.eh;
+          }
+        });
+        return;
+      }
+      const no = [],
+        P = [],
+        mx = s.p.reduce((a, x) => a + x[1], 0),
+        mn = Math.min(...s.p.map(x => x[1]));
+      for (const w of D) {
+        const r = w <= mx * 1.2 && w >= mn * 0.45 ? BL.wunsch(s.p, w) : null;
+        if (!r) {
+          no.push(w);
+          continue;
+        }
+        if (P.some(q => q.b.join() === r.b.join())) continue;
+        P.push({ t: r.t, b: r.b, w });
+      }
+      if (no.length)
+        bmsg =
+          'Nicht möglich: ' +
+          no.map(w => f(w / 1000, 3) + ' mm').join(', ') +
+          '. Der Satz reicht von ' +
+          f(mn / 1000, 3) +
+          ' bis ' +
+          f(mx / 1000, 3) +
+          ' mm. Stimmt die Einheit?';
+      if (P.length) y.pl = { satz: s.id, m: P.sort((a, b) => a.t - b.t) };
+    }
+    H.saveMeta();
+    zeig();
+  }
+  // ---------- Stapelplan: Schritt für Schritt auflegen und abhaken ----------
+  function live() {
+    const m = M(),
+      y = m.sy[m.ak],
+      p = y.pl,
+      s = satzVon(y);
+    if (!p || !p.m.length) return;
+    const d = new Map((s ? s.p : []).map(x => [x[0], x[1]])),
+      L = [
+        ...p.m.map((q, i) => ({ q, i, k: 'ok' })),
+        ...(opt(m, 'drift') ? [{ q: p.m[0], i: 0, k: 'dr', t: 'Drift: die erste Dicke noch einmal messen' }] : [])
+      ];
+    let c = L.findIndex(x => !x.q[x.k]);
+    if (c < 0) c = 0;
+    const mal = () => {
+      const n = L.filter(x => x.q[x.k]).length,
+        x = L[c],
+        vor = c ? new Set(L[c - 1].q.b) : new Set(),
+        jetzt = new Set(x.q.b),
+        weg = [...vor].filter(b => !jetzt.has(b)),
+        B = [...x.q.b].sort((a, b) => (d.get(a) || 0) - (d.get(b) || 0)),
+        fertig = n === L.length;
+      $('fuIn').innerHTML =
+        `<div class="lpl"><div class="lb" role="progressbar" aria-valuemin="0" aria-valuemax="${L.length}" aria-valuenow="${n}" aria-label="Fortschritt"><i style="width:${(n / L.length) * 100}%"></i></div>${fertig ? '<div class="now"><h2>Alle Dicken sind gemessen</h2><p>Lade jetzt die Messdateien. Die Stapelung steht später in der Messwerttabelle.</p></div>' : `<div class="now" aria-live="polite"><small>${x.t || 'Messung ' + (c + 1) + ' von ' + p.m.length}</small><b>${f(x.q.t / 1000, 3)} mm</b>${weg.length ? `<p class="ab">Wegnehmen: ${esc(BL.kurz(weg))}</p>` : ''}<div class="pl">${B.map(k => `<div class="${c && !vor.has(k) ? 'n' : ''}"><span>${esc(k)}${c && !vor.has(k) ? '<em>dazulegen</em>' : ''}</span><span>${d.has(k) ? f(d.get(k), 2) + ' µm' : ''}</span></div>`).join('')}</div><p class="mut">${viel(B.length, 'Blech', 'Bleche')}, das dickste liegt unten.</p></div>`}<h3>Alle Messungen</h3><div class="ls">${L.map((q, j) => `<button data-j="${j}" class="${q.q[q.k] ? 'ok' : ''}"${j === c && !fertig ? ' aria-current="step"' : ''}><i>${q.q[q.k] ? '✓' : j + 1}</i><span>${q.k === 'dr' ? 'Drift, ' : ''}${f(q.q.t / 1000, 3)} mm</span><small>${esc(BL.kurz(q.q.b))}</small></button>`).join('')}</div></div>`;
+      $('fuB').innerHTML = fertig
+        ? '<button data-l="neu">Haken löschen</button><button class="pri" data-l="ende">Fertig, zu den Dateien</button>'
+        : `<button data-l="z"${c ? '' : ' disabled'}>Zurück</button><button class="pri" data-l="ok">Gemessen, weiter</button>`;
+    };
+    H.full('Stapelplan', '', [], () => {
+      $('fuIn').onclick = $('fuB').onclick = null;
+      zeig();
+    });
+    mal();
+    $('fuIn').onclick = e => {
+      const b = e.target.closest('[data-j]');
+      if (b) {
+        c = +b.dataset.j;
+        const x = L[c];
+        if (L.every(q => q.q[q.k])) delete x.q[x.k];
+        H.saveMeta();
+        mal();
+        $('fuIn').scrollTop = 0;
+      }
+    };
+    $('fuB').onclick = e => {
+      const b = e.target.closest('[data-l]');
+      if (!b) return;
+      const a = b.dataset.l;
+      if (a === 'ok') {
+        L[c].q[L[c].k] = 1;
+        let j = L.findIndex((x, i) => i > c && !x.q[x.k]);
+        if (j < 0) j = L.findIndex(x => !x.q[x.k]);
+        if (j >= 0) c = j;
+      } else if (a === 'z') c--;
+      else if (a === 'neu') {
+        for (const x of L) delete x.q[x.k];
+        c = 0;
+      } else {
+        H.saveMeta();
+        H.closeFull();
+        setTimeout(() => $('mwQ').scrollIntoView({ behavior: 'smooth', block: 'start' }), 200);
+        return;
+      }
+      H.saveMeta();
+      mal();
+      $('fuIn').scrollTop = 0;
+    };
+  }
+  // ---------- Ereignisse ----------
+  const setz = (q, o) => {
+      const m = M();
+      m.f[q.id] = { ...(m.f[q.id] || {}), ...o };
+      H.saveMeta();
+      return zeig();
+    },
+    speich = () => {
+      H.saveMeta();
+      return zeig();
+    };
+  async function klick(e) {
+    const b = e.target.closest('button');
+    if (!b) {
+      const r = e.target.closest('tr[data-mk]');
+      if (r && X && H.LAP.matches && !String(getSelection() || '')) hervor(TL[+r.dataset.mk]);
+      return;
+    }
+    if (!X) return;
+    if (b.dataset.h) return hilfe(b.dataset.h);
+    if (b.dataset.gp) {
+      const c = offenC()[0];
+      if (c && c.C) M().gp = c.C.key;
+      return speich();
+    }
+    {
+      const d = b.dataset;
+      if (d.hn || d.hk || d.hx != null || d.hz || d.hp || d.hw) return handKlick(d);
+    }
+    if (b.dataset.mx) return hervor(null);
+    if (b.dataset.sch) {
+      const n = b.dataset.sch;
+      if (n === '3') {
+        const u = $('mwU');
+        return u && u.click();
+      }
+      const y = akt().y;
+      if (n === '2' && y.pl && y.pl.m && y.pl.m.length) return live();
+      const d = document.querySelector('[data-o=plan]');
+      d.open = true;
+      d.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    const D = b.dataset,
+      m = M(),
+      y = m.sy[m.ak];
+    if (D.sy != null) {
+      m.ak = +D.sy;
+      filt = '';
+      mark = null;
+      return speich();
+    }
+    if (D.m) return aus(b);
+    if (D.g) {
+      dia = D.g;
+      return diagramm(akt());
+    }
+    if (D.f) {
+      tab = D.f;
+      return tabelle(akt());
+    }
+    if (D.so) {
+      sort = sort && sort[0] === D.so ? (sort[1] > 0 ? [D.so, -1] : null) : [D.so, 1];
+      return tabelle(akt());
+    }
+    if (D.ab) {
+      y.vn = 1;
+      y.ab = +D.ab;
+      return speich();
+    }
+    if (D.ph) {
+      const [i, p] = D.ph.split(',');
+      return setz(X.Q[i], { ph: p === 'v' ? 'v' : undefined });
+    }
+    if (D.zw) {
+      m.zw = D.zw;
+      delete y.anz;
+      return speich();
+    }
+    if (D.mo) {
+      y.mod = D.mo;
+      return speich();
+    }
+    if (D.ta) {
+      m.art = D.ta;
+      return speich();
+    }
+    if (D.ty) {
+      y.typ = D.ty;
+      return speich();
+    }
+    if (D.k) {
+      const [i, k] = D.k.split(',').map(Number),
+        q = X.Q[i];
+      return setz(q, { k: q.c.k.includes(k) ? q.c.k.filter(x => x !== k) : [...q.c.k, k].sort((a, b) => a - b), kc: -1 });
+    }
+    if (D.sp) {
+      m.sy.push({ id: 's' + H.uid().slice(0, 6), n: '', str: y.str || 'Straße 1', von: y.von, bis: y.bis });
+      m.ak = m.sy.length - 1;
+      await speich();
+      $('mwN' + m.ak).focus();
+      return;
+    }
+    if (D.sx != null) {
+      const j = +D.sx,
+        n = X.Q.filter(q => q.sy === j).length;
+      if (
+        n &&
+        (await H.ask(sName(m, j) + ' entfernen?', `<p>${viel(n, 'Messdatei wird', 'Messdateien werden')} mit entfernt.</p>`, [
+          ['x', 'Behalten', 'pri'],
+          ['ok', 'Entfernen']
+        ])) !== 'ok'
+      )
+        return;
+      const rück = await dateiWeg(X.Q.filter(q => q.sy === j));
+      {
+        const alt = JSON.parse(JSON.stringify(m.sy)),
+          fA = JSON.parse(JSON.stringify(m.f));
+        m.sy.splice(j, 1);
+        m.ak = 0;
+        await speich();
+        H.weg('Messsystem entfernt', async () => {
+          M().sy = alt;
+          Object.assign(M().f, fA);
+          await rück();
+        });
+        return;
+      }
+    }
+    if (D.lw) {
+      const L = X.Q.filter(q => q.sy === m.ak && !q.hand);
+      if (
+        (await H.ask('Messdateien entfernen?', `<p>${viel(L.length, 'Datei wird', 'Dateien werden')} aus dem Bericht entfernt.</p>`, [
+          ['x', 'Behalten', 'pri'],
+          ['ok', 'Entfernen']
+        ])) !== 'ok'
+      )
+        return;
+      const zr = await dateiWeg(L);
+      await speich();
+      H.weg('Messdateien entfernt', zr);
+      return;
+    }
+    if (D.bx) {
+      if (
+        (await H.ask('Blechsatz entfernen?', '<p>Der Messplan mit diesem Satz bleibt im Bericht erhalten.</p>', [
+          ['x', 'Behalten', 'pri'],
+          ['ok', 'Entfernen']
+        ])) !== 'ok'
+      )
+        return;
+      const W = H.W(),
+        alt = saetze();
+      W.bleche = alt.filter(s => s.id !== D.bx);
+      H.saveW();
+      await zeig();
+      H.weg('Blechsatz entfernt', () => {
+        W.bleche = alt;
+        H.saveW();
+        zeig();
+      });
+      return;
+    }
+    if (D.pl === 'b' || D.pl === 'd') return planen(D.pl);
+    if (D.pl === 'live') return live();
+    if (D.pl === 'csv' || D.pl === 'xl') {
+      const s = satzVon(y);
+      if (!s) return;
+      const u = new Set(y.pl.m.flatMap(q => q.b)),
+        L = s.p.filter(x => u.has(x[0])),
+        n = dName(akt(), 'Bleche ' + s.n);
+      if (D.pl === 'csv') H.download(n + '.csv', new Blob([BL.csv(L)], { type: 'text/csv' }));
+      else
+        H.download(
+          n + '.xlsx',
+          await H.mappe([
+            [
+              'Bleche',
+              {
+                R: L.map(([i, t]) => [i, { v: +t.toFixed(2), s: 'm2' }]),
+                W: [
+                  [1, 1, 22],
+                  [2, 2, 14]
+                ]
+              }
+            ]
+          ])
+        );
+      H.haken('Blechliste erstellt');
+    }
+  }
+  // Liefert eine Funktion, die alles zurückholt
+  async function dateiWeg(L) {
+    const s = S(),
+      did = s.did,
+      ids = new Set(L.map(q => q.id)),
+      AF = [],
+      F = {},
+      B = [];
+    for (const p of s.points) {
+      const a = s.ans[p.id];
+      if (a && a.files && a.files.some(x => ids.has(x.id))) {
+        AF.push([p.id, [...a.files]]);
+        a.files = a.files.filter(x => !ids.has(x.id));
+      }
+    }
+    for (const i of ids) {
+      F[i] = M().f[i];
+      delete M().f[i];
+      const r = await H.getJ('f:' + i).catch(() => null),
+        o = await H.getB('o:' + i).catch(() => null);
+      B.push([i, r, o]);
+      for (const k of ['f:', 'o:']) await H.queue(() => H.kdel(k + i));
+    }
+    H.saveMeta();
+    H.renderAll();
+    return async () => {
+      if (S().did !== did) return;
+      for (const [i, r, o] of B) {
+        if (r) await H.queue(() => H.putJ('f:' + i, r));
+        if (o) await H.queue(() => H.putB('o:' + i, o));
+      }
+      for (const [p, q] of AF) H.A(p).files = q;
+      for (const i in F) if (F[i]) M().f[i] = F[i];
+      H.saveMeta();
+      H.renderAll();
+      await zeig();
+    };
+  }
+  async function aendern(e) {
+    const x = e.target,
+      D = x.dataset;
+    if (x.closest('#mwH')) {
+      if (x.id === 'mwHk') {
+        handK(zahl(x.value));
+        handMal();
+        return handSpeich();
+      }
+      clearTimeout(hT);
+      return handSpeich();
+    }
+    const m = M(),
+      y = m.sy[m.ak];
+    if (x.id === 'mwU') {
+      const fs = [...x.files];
+      x.value = '';
+      return einlesen(fs);
+    }
+    if (D.mu) {
+      const fs = [...x.files];
+      x.value = '';
+      return einlesen(fs, D.mu);
+    }
+    if (x.id === 'mwVn') {
+      if (x.checked) y.vn = 1;
+      else {
+        const nv = X.Q.filter(q => q.sy === m.ak && q.c.ph === 'v');
+        if (
+          nv.length &&
+          (await H.ask(
+            'Messreihen zusammenlegen?',
+            `<p>${viel(nv.length, 'Datei von', 'Dateien von')} vor dem Abgleich zählt dann mit zum Ergebnis.</p>`,
+            [
+              ['x', 'Getrennt lassen', 'pri'],
+              ['ok', 'Zusammenlegen']
+            ]
+          )) !== 'ok'
+        ) {
+          x.checked = true;
+          return;
+        }
+        for (const q of nv) delete M().f[q.id].ph;
+        delete y.vn;
+        delete y.ab;
+      }
+      return speich();
+    }
+    if (x.id === 'mwAd' || x.id === 'mwAu') {
+      const E = akt().B || akt().E,
+        d = $('mwAd').value || (E.t0 ? new Date(E.t0).toISOString().slice(0, 10) : ''),
+        u = $('mwAu').value;
+      if (d && u) y.ab = Date.parse(d + 'T' + u + ':00Z');
+      else if (!u) delete y.ab;
+      else return;
+      return speich();
+    }
+    if (x.id === 'mwBl') {
+      const d = x.files[0];
+      x.value = '';
+      return d && blechLaden(d);
+    }
+    if (x.id === 'mwFo') {
+      const d = x.files[0];
+      x.value = '';
+      return d && blechFoto(d);
+    }
+    if (x.id === 'mwFi') {
+      filt = x.value;
+      return tabelle(akt());
+    }
+    if (D.op) {
+      m.opt[D.op] = x.checked ? 1 : 0;
+      return speich();
+    }
+    if (D.a != null) return setz(X.Q[D.a], { aus: !x.checked });
+    if (D.s != null) {
+      const q = X.Q[D.s];
+      return setz(q, { s: +x.value, k: q.c.k.filter(k => k !== +x.value) });
+    }
+    if (D.e) {
+      const [i, k] = D.e.split(',');
+      return setz(X.Q[i], { [k]: x.value });
+    }
+    if (D.y != null) return setz(X.Q[D.y], { sy: m.sy[+x.value].id });
+    if (D.sn != null) {
+      m.sy[D.sn].n = x.value.trim();
+      return speich();
+    }
+    if (D.sr != null) {
+      m.sy[D.sr].str = x.value.trim();
+      return speich();
+    }
+    if (x.id === 'mwSa') {
+      y.pl = { satz: x.value, m: [] };
+      return speich();
+    }
+    if (x.id === 'mwWu') {
+      y.wu = x.value;
+      H.saveMeta();
+      return;
+    }
+    const v = zahl(x.value),
+      falsch = t => {
+        x.classList.add('bad');
+        x.setAttribute('aria-invalid', 'true');
+        const g = x.closest('.card').querySelector('.msg') || $('mwM');
+        g.textContent = t;
+      };
+    if (x.id === 'mwTo') {
+      if (!(v > 0 && v <= 100)) return falsch('Die Toleranz muss eine Zahl über 0 sein.');
+      m.tol = v;
+      return speich();
+    }
+    if (x.id === 'mwMi' || x.id === 'mwMx') {
+      const k = x.id === 'mwMi' ? 'mi' : 'mx';
+      if (x.value.trim() && !(v > 0)) return falsch('Bitte eine Zahl in µm eintragen oder das Feld leer lassen.');
+      const n = { mi: m.mi, mx: m.mx, [k]: x.value.trim() ? v : '' };
+      if (n.mi > 0 && n.mx > 0 && n.mi > n.mx) return falsch('„Nicht besser als“ muss kleiner sein als „nicht schlechter als“.');
+      m[k] = n[k];
+      return speich();
+    }
+    if (x.id === 'mwVo' || x.id === 'mwBi') {
+      const a = zahl($('mwVo').value),
+        b = zahl($('mwBi').value);
+      if (!(v > 0)) return falsch('Bitte eine Dicke in mm eintragen.');
+      if (a > 0 && b > 0) {
+        if (a >= b) return falsch('„Von“ muss kleiner sein als „bis“. Beide Werte in mm.');
+        y.von = a;
+        y.bis = b;
+        delete y.anz;
+        const g = H.anlage();
+        if (g) {
+          (g.mb = g.mb || {})[nrm(y.n)] = [a, b];
+          H.saveW();
+        }
+        bmsg = '';
+        return speich();
+      }
+      return;
+    }
+    if (x.id === 'mwAn') {
+      if (!(v >= 2 && v <= 18)) return falsch('Bitte 2 bis 18 Dicken.');
+      y.anz = Math.round(v);
+      H.saveMeta();
+      return;
+    }
+    if (x.id === 'mwBg') {
+      m.bl = v > 0 ? v : '';
+      return speich();
+    }
+    if (x.id === 'mwT0') {
+      m.T = v > 0 ? v : '';
+      return speich();
+    }
+    if (x.id === 'mwMv' || x.id === 'mwMb') {
+      const a = Math.round(zahl($('mwMv').value)),
+        b = Math.round(zahl($('mwMb').value)),
+        n = akt().E.n;
+      if (!(a >= 1 && b >= a && b <= n)) return falsch('Bitte Kanäle von 1 bis ' + n + ' eintragen.');
+      y.mv = a;
+      y.mb = b;
+      return speich();
+    }
+  }
+  function tip(e) {
+    const c = e.target.closest && e.target.closest('.pk'),
+      q = e.target.closest && e.target.closest('.mwp');
+    for (const t of document.querySelectorAll('#mwD .mwt')) if (!q || t.parentNode !== q || !c) t.hidden = true;
+    if (!c || !q) return;
+    const t = q.querySelector('.mwt');
+    t.hidden = false;
+    t.innerText = c.dataset.t;
+    const r = q.getBoundingClientRect(),
+      k = c.getBoundingClientRect(),
+      x = k.left - r.left + k.width / 2;
+    t.style.left = Math.max(80, Math.min(r.width - 80, x)) + 'px';
+    t.style.top = k.top - r.top + 'px';
+  }
+  function attach(h) {
+    H = h;
+    const v = document.querySelector('.view[data-view=mw]');
+    v.addEventListener('click', klick);
+    v.addEventListener('change', aendern);
+    $('mwH').addEventListener('input', handTipp);
+    v.addEventListener(
+      'toggle',
+      e => {
+        const o = e.target.dataset && e.target.dataset.o;
+        if (!o) return;
+        e.target.open ? offen.add(o) : offen.delete(o);
+        if (o === 'vor' && X && dia === 'dicke') diagramm(akt());
+      },
+      true
+    );
+    $('mwD').addEventListener('pointerover', tip);
+    $('mwD').addEventListener('click', tip);
+    let rt;
+    addEventListener('resize', () => {
+      clearTimeout(rt);
+      rt = setTimeout(() => X && H.da() && document.body.dataset.view === 'mw' && diagramm(akt()), 200);
+    });
+  }
+  // Kurzfassung für Anlagenakte und Archiv
+  async function kurz() {
+    const R = await rechnen();
+    return R.L.filter(x => x.E.M.length).map(x => {
+      const E = x.E,
+        z = E.Z.filter(q => q.p != null).reduce((a, q) => (!a || Math.abs(q.p) > Math.abs(a.p) ? q : a), null);
+      return {
+        v: 2,
+        n: x.n,
+        nl: E.lw ? +E.lw.l.nlp.toFixed(4) : null,
+        mx: E.w && E.w.p != null ? +E.w.p.toFixed(4) : null,
+        mi: z ? +z.p.toFixed(4) : null,
+        aus: E.aus,
+        k: E.M.length,
+        w: E.warn,
+        u: MW.urteil(E)[0],
+        c: E.KN.length > 1 && E.n <= 1024 ? Object.fromEntries(E.KA.map(k => [k.kn, +k.mi.toFixed(4)])) : undefined
+      };
+    });
+  }
+  const lock = () => {
+    X = null;
+    hS = null;
+    clearTimeout(hT);
+    mark = null;
+    TL = [];
+    berM = null;
+    Nr++;
+    msg = bmsg = '';
+    filt = '';
+    for (const i of ['mwS', 'mwE', 'mwA', 'mwD', 'mwP', 'mwQ', 'mwO', 'mwB', 'mwV', 'mwT', 'mwH']) $(i).innerHTML = '';
+  };
+  // Ergebnis auch dann kennen, wenn die Seite nie offen war
+  async function stand() {
+    try {
+      const did = S().did,
+        m = S().mw,
+        v = JSON.stringify((m && m.u) || null),
+        R = await rechnen();
+      if (!H.da() || did !== S().did) return false;
+      const a = X;
+      X = R;
+      merk();
+      if (a) X = R;
+      return JSON.stringify((S().mw || {}).u || null) !== v;
+    } catch (e) {
+      return false;
+    }
+  }
+  return {
+    attach,
+    zeig,
+    stand,
+    ruht: id => {
+      const m = lesen(),
+        c = m.f[id] || {};
+      return (
+        !!c.hand &&
+        S().points.some(p =>
+          ((S().ans[p.id] || {}).files || []).some(
+            d =>
+              d.kind === 'data' &&
+              d.id !== id &&
+              !d.hand &&
+              !(m.f[d.id] || {}).aus &&
+              ((m.f[d.id] || {}).sy || m.sy[0].id) === (c.sy || m.sy[0].id)
+          )
+        )
+      );
+    },
+    fuerBericht,
+    fuerOrdner,
+    kurz,
+    lock,
+    sysVon: id => {
+      const m = lesen(),
+        i = m.sy.findIndex(y => y.id === (m.f[id] || {}).sy);
+      return sName(m, Math.max(0, i));
+    },
+    vorher: id => (lesen().f[id] || {}).ph === 'v',
+    spalten: id => {
+      const m = lesen(),
+        { s, k, eS, eI, kc, ph, sy, hand } = m.f[id] || {},
+        y = m.sy.find(y => y.id === sy) || m.sy[0],
+        vn = y.vn || y.ab,
+        o = { s, k, eS, eI, kc, hand, ph: vn ? ph : undefined, teil: y.ab && ph !== 'v' ? ['n', y.ab] : undefined };
+      for (const q in o) if (o[q] === undefined) delete o[q];
+      return o;
+    }
+  };
 })();

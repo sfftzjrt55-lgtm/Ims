@@ -6,28 +6,28 @@ ix = os.path.join(ROOT, 'index.html')
 # Prüfsummen der Wortlisten in korrektur.js
 kf = os.path.join(ROOT, 'korrektur.js'); k = open(kf, encoding='utf-8').read()
 sm = {l: 'sha384-' + base64.b64encode(hashlib.sha384(rd(f'korrektur/{l}.txt')).digest()).decode() for l in ('de', 'en')}
-open(kf, 'w', encoding='utf-8').write(re.sub(r"const SUM=\{[^}]*\};", "const SUM={de:'%s',en:'%s'};" % (sm['de'], sm['en']), k))
+open(kf, 'w', encoding='utf-8').write(re.sub(r"const SUM\s*=\s*\{[^}]*\}", "const SUM = {de:'%s',en:'%s'}" % (sm['de'], sm['en']), k))
 # Prüfsummen der PDF-Anzeige in analyse.js
 af = os.path.join(ROOT, 'analyse.js'); a = open(af, encoding='utf-8').read()
 pj = ['sha384-' + base64.b64encode(hashlib.sha384(rd('pdfjs/' + f)).digest()).decode() for f in ('pdf.min.mjs', 'pdf.worker.min.mjs', 'openjpeg.wasm', 'jbig2.wasm')]
-open(af, 'w', encoding='utf-8').write(re.sub(r"const SUM=\{[^}]*\};", "const SUM={lib:'%s',worker:'%s',jpx:'%s',jbig2:'%s'};" % tuple(pj), a))
+open(af, 'w', encoding='utf-8').write(re.sub(r"const SUM\s*=\s*\{[^}]*\}", "const SUM = {lib:'%s',worker:'%s',jpx:'%s',jbig2:'%s'}" % tuple(pj), a))
 # Prüfsummen der Kartendaten in karte.js
 gf = os.path.join(ROOT, 'karte.js'); g = open(gf, encoding='utf-8').read()
 gj = ['sha384-' + base64.b64encode(hashlib.sha384(rd('karte/' + f)).digest()).decode() for f in ('welt.json', 'orte.txt')]
-open(gf, 'w', encoding='utf-8').write(re.sub(r"const SUM=\{[^}]*\};", "const SUM={welt:'%s',orte:'%s'};" % tuple(gj), g))
+open(gf, 'w', encoding='utf-8').write(re.sub(r"const SUM\s*=\s*\{[^}]*\}", "const SUM = {welt:'%s',orte:'%s'}" % tuple(gj), g))
 # Prüfsummen der Texterkennung in lesen.js
 lf = os.path.join(ROOT, 'lesen.js'); l = open(lf, encoding='utf-8').read()
 lj = ['sha384-' + base64.b64encode(hashlib.sha384(rd('ocr/' + f)).digest()).decode() for f in ('tesseract.min.js', 'worker.min.js', 'tesseract-core-simd-lstm.wasm.js', 'deu.traineddata.gz')]
-open(lf, 'w', encoding='utf-8').write(re.sub(r"const SUM=\{[^}]*\};", "const SUM={lib:'%s',worker:'%s',core:'%s',deu:'%s'};" % tuple(lj), l))
+open(lf, 'w', encoding='utf-8').write(re.sub(r"const SUM\s*=\s*\{[^}]*\}", "const SUM = {lib:'%s',worker:'%s',core:'%s',deu:'%s'}" % tuple(lj), l))
 # Anleitung (Deutsch und Englisch): Prüfsummen der Seiten in app.js, Liste und Kennung der Dateien in sw.js
 AD = os.path.join(ROOT, 'anleitung'); al = sorted(f for f in os.listdir(AD) if os.path.isfile(os.path.join(AD, f))); ae = sorted(os.listdir(os.path.join(AD, 'en')))
 pf = os.path.join(ROOT, 'app.js'); q = open(pf, encoding='utf-8').read()
 aj = ['sha384-' + base64.b64encode(hashlib.sha384(rd('anleitung/' + f)).digest()).decode() for f in ('anleitung.html', 'en/anleitung.html')]
-open(pf, 'w', encoding='utf-8').write(re.sub(r"const AN_SUM=\{[^}]*\}", "const AN_SUM={de:'%s',en:'%s'}" % tuple(aj), q))
+open(pf, 'w', encoding='utf-8').write(re.sub(r"const AN_SUM\s*=\s*\{[^}]*\}", "const AN_SUM = {de:'%s',en:'%s'}" % tuple(aj), q))
 av = hashlib.sha256(b''.join(f.encode() + rd('anleitung/' + f) for f in al + ['en/' + f for f in ae])).hexdigest()[:10]
 # Prüfsumme der PDF-Bibliothek in wache.js
 wf = os.path.join(ROOT, 'wache.js'); wt = open(wf, encoding='utf-8').read()
-open(wf, 'w', encoding='utf-8').write(re.sub(r"const PDFLIB_SUM='[^']*'", "const PDFLIB_SUM='sha384-%s'" % base64.b64encode(hashlib.sha384(rd('pdf-lib.min.js')).digest()).decode(), wt))
+open(wf, 'w', encoding='utf-8').write(re.sub(r"const PDFLIB_SUM\s*=\s*'[^']*'", "const PDFLIB_SUM = 'sha384-%s'" % base64.b64encode(hashlib.sha384(rd('pdf-lib.min.js')).digest()).decode(), wt))
 h = open(ix, encoding='utf-8').read()
 JS = re.findall(r'<script src="([^"]+)" integrity="', h)  # Reihenfolge und Liste stehen nur in index.html
 for f in JS:
