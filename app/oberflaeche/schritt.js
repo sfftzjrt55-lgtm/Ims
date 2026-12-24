@@ -46,6 +46,8 @@ function scDiff(a, b, ig, p = [], o = []) {
   return o;
 }
 function scSetz(r, p, v) {
+  // Diese Namen würden nicht das Feld, sondern alle Objekte der App ändern
+  if (p.some(k => k === '__proto__' || k === 'prototype' || k === 'constructor')) return;
   let o = r;
   for (let i = 0; i < p.length - 1; i++) {
     if (o[p[i]] == null || typeof o[p[i]] !== 'object') o[p[i]] = {};

@@ -12,7 +12,7 @@ V="$(grep -o 'ims-ibn-[^-]*-[0-9a-f]*' sw.js)"; python3 tools/build-sri.py >/dev
 git merge-base --is-ancestor origin/main "$Z" || { echo "STOPP: main enthält etwas, das in $Z fehlt."; exit 1; }
 [ "$(git show origin/main:sw.js | grep -o 'ims-ibn-[^-]*-[0-9a-f]*')" != "$V" ] || { echo "STOPP: Versionskennung ist gleich geblieben, die Geräte würden nichts laden."; exit 1; }
 for t in tests/*.test.js; do echo "== $t"; node "$t" || { echo "STOPP: $t ist fehlgeschlagen. Nichts wurde hochgeladen."; exit 1; }; done
-if python3 -c 'import playwright' 2>/dev/null; then echo "== Browser"; { python3 tests/browser/sicherheit.py && python3 tests/browser/datenschutz.py && python3 tests/browser/datenschutz.py en; } || { echo "STOPP: Browser-Tests fehlgeschlagen. Nichts wurde hochgeladen."; exit 1; }; else echo "Browser-Tests laufen nur bei GitHub (playwright fehlt hier)."; fi
+if python3 -c 'import playwright' 2>/dev/null; then echo "== Browser"; { python3 tests/browser/sicherheit.py && python3 tests/browser/datenschutz.py && python3 tests/browser/datenschutz.py en && python3 tests/browser/felder.py && python3 tests/browser/rundgang.py; } || { echo "STOPP: Browser-Tests fehlgeschlagen. Nichts wurde hochgeladen."; exit 1; }; else echo "Browser-Tests laufen nur bei GitHub (playwright fehlt hier)."; fi
 echo "== Bibliotheken"; sh tools/pruefe-bibliotheken.sh || { echo "STOPP: Bekannte Lücke in einer Bibliothek oder keine Antwort. Nichts wurde hochgeladen."; exit 1; }
 [ "$2" = "nur-pruefen" ] && { echo "Alle Prüfungen bestanden. Nichts hochgeladen."; exit 0; }
 git push -q origin "$Z"; H="$(git rev-parse HEAD)"; echo "Warte auf die Tests bei GitHub …"; i=0

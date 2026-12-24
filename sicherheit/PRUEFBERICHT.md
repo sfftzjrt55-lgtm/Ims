@@ -47,3 +47,17 @@ Stand 24.12.2026. Geprüft wurde der fertige Code von 2.18 im Vergleich zu 2.17.
 | 15 | Niedrig | Keine Löschfristen, keine Suche nach Personen, keine Datenschutzseite | Kundendaten bleiben unbegrenzt, Auskunft ist mühsam | `app/oberflaeche/datenschutz.js` |
 | 16 | Niedrig | Verbinden mit Dropbox ohne Bestätigung | Kundendaten liegen ohne Erlaubnis der Firma bei einem Dritten | Haken vor dem Verbinden |
 | 17 | Niedrig | Neue Lücken in Bibliotheken wären nur zufällig aufgefallen | Bekannte Lücke bleibt offen | Wöchentliche Prüfung und Prüfung vor jeder Veröffentlichung |
+
+## Prüfung mit fremden Werkzeugen, 2.19.1
+
+| Werkzeug | Umfang | Ergebnis |
+|---|---|---|
+| semgrep 1.190.0, offizielle Regeln (Stand 14.12.2026) | 835 Regeln, 81 Dateien | 1123 Hinweise. Nicht zutreffend oder schon abgesichert, bis auf Fund 18 im selben Bereich (HTML-Bau) |
+| Regeln von gitleaks (Stand 23.10.2026) | 222 Regeln, ganze Git-Geschichte, 839 Textfassungen | 4 Hinweise, alle falscher Alarm. Das Programm selbst war hier nicht installierbar, die Regeln liefen in einem eigenen kleinen Programm |
+| npm audit | 6 Bibliotheken | keine bekannte Lücke |
+| osv-scanner | – | nicht möglich, Adresse gesperrt |
+
+| Nr. | Schwere | Fund in 2.19 | Was hätte passieren können | Lösung in 2.19.1 |
+|---|---|---|---|---|
+| 18 | Niedrig | Die Art des Auftrags kam im Archiv unentschärft in die Seite (3 Stellen) | Eine manipulierte Sicherung verändert die Anzeige. Code lief nicht, die zweite Schutzschicht griff | Entschärft und auf bekannte Arten begrenzt (`app/oberflaeche/archiv.js`), neuer Test `tests/browser/felder.py` |
+| 19 | Hinweis | „Schritt zurück“ prüfte Feldnamen nicht selbst | Nicht ausnutzbar, die Namen werden schon beim Lesen abgelehnt | Zusätzliche Sperre (`app/oberflaeche/schritt.js`) |

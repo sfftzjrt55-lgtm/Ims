@@ -525,7 +525,7 @@ function renderLib() {
   $('libList').innerHTML = Object.keys(LN)
     .map(k => {
       const it = LIB.items[k];
-      return `<li class="${it ? 'on' : ''}"><b>${LN[k]}</b><span>${esc(it ? it.name : /^bericht/.test(k) ? 'fehlt, Vorlagenpaket laden' : 'fehlt, Vorlagenpaket laden')}</span></li>`;
+      return `<li class="${it ? 'on' : ''}"><b>${LN[k]}</b><span>${esc(it ? it.name : 'fehlt, Vorlagenpaket laden')}</span></li>`;
     })
     .join('');
 }

@@ -7,7 +7,7 @@
    "type": "application",
    "bom-ref": "app",
    "name": "IMS IBN & Bericht",
-   "version": "2.19"
+   "version": "2.19.1"
   }
  },
  "components": [

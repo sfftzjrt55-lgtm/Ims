@@ -665,7 +665,7 @@ window.IMSPlan = (() => {
       frei = Math.max(200, (box.clientWidth || 700) - lb - 2),
       dw =
         zoom === 'm'
-          ? Math.max(H.LAP.matches ? 30 : 30, Math.min(40, frei / 31))
+          ? Math.max(30, Math.min(40, frei / 31))
           : zoom === 'q'
             ? 15
             : Math.max(frei / N, H.LAP.matches ? 2 : 1.9),

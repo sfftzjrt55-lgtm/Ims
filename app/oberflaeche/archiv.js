@@ -725,7 +725,7 @@ function arListe() {
         land: l && !l.in ? ZT.landName(l.n) || 'Ausland' : '',
         von: v,
         bis: b,
-        art: D[0].kind || 'service',
+        art: KN[D[0].kind] ? D[0].kind : 'service',
         arten: [...new Set(D.map(d => KN[d.kind] || 'Bericht'))]
       });
     }
@@ -833,7 +833,7 @@ function arBand(L, y) {
       (_, i) => L.filter(x => x.von && x.von.slice(0, 7) <= y + '-' + pad(i + 1) && x.bis.slice(0, 7) >= y + '-' + pad(i + 1)).length
     ),
     hp = h.slice(0, 4) === y ? (((Date.parse(h + 'T12:00Z') - A) / 864e5 + 0.5) / N) * 100 : -1;
-  return `<div class="arb"><div class="arm">${ARM.map((n, i) => `<button data-mo="${i + 1}" style="width:${mw[i]}%"${zl[i] ? '' : ' disabled'}><b>${n.slice(0, 3)}</b><small>${zl[i] || ''}</small></button>`).join('')}</div><div class="arl" style="--r:${Math.max(1, R.length)}"><div class="arg">${mw.map(w => `<i style="width:${w}%"></i>`).join('')}</div>${hp >= 0 ? `<u style="left:${hp}%"></u>` : ''}${P.map(({ x, l, w, r, s }, i) => `<button class="k-${x.art} ${s}" data-k="${esc(x.key)}" style="left:${l}%;width:${w}%;--z:${r};--d:${Math.min(i * 18, 500)}ms" title="${esc(x.n + (x.o ? ', ' + x.o : '') + ': ' + arVB(x))}" aria-label="${esc(x.n + ', ' + arVB(x))}"><i></i><span>${esc(x.n)}</span></button>`).join('')}</div></div>`;
+  return `<div class="arb"><div class="arm">${ARM.map((n, i) => `<button data-mo="${i + 1}" style="width:${mw[i]}%"${zl[i] ? '' : ' disabled'}><b>${n.slice(0, 3)}</b><small>${zl[i] || ''}</small></button>`).join('')}</div><div class="arl" style="--r:${Math.max(1, R.length)}"><div class="arg">${mw.map(w => `<i style="width:${w}%"></i>`).join('')}</div>${hp >= 0 ? `<u style="left:${hp}%"></u>` : ''}${P.map(({ x, l, w, r, s }, i) => `<button class="k-${esc(x.art)} ${s}" data-k="${esc(x.key)}" style="left:${l}%;width:${w}%;--z:${r};--d:${Math.min(i * 18, 500)}ms" title="${esc(x.n + (x.o ? ', ' + x.o : '') + ': ' + arVB(x))}" aria-label="${esc(x.n + ', ' + arVB(x))}"><i></i><span>${esc(x.n)}</span></button>`).join('')}</div></div>`;
 }
 const ARI = {
     pdf: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
@@ -889,7 +889,7 @@ function renderArchiv() {
             ]
               .map(x => {
                 const s = [x.o, x.land].filter(Boolean).join(', ');
-                return `<button class="arK k-${x.art}" data-k="${esc(x.key)}"><span class="arV" data-c="${esc(x.key)}">${arZ(x.art)}<b>${x.von ? `${+x.von.slice(8)}.${+x.von.slice(5, 7)}.${x.bis !== x.von ? `<i>bis</i>${+x.bis.slice(8)}.${+x.bis.slice(5, 7)}.` : ''}` : '–'}</b></span><span class="arN"><b>${esc(x.n)}</b><small>${esc([s, x.anl && 'Anlage ' + x.anl].filter(Boolean).join(' · ') || '\u00a0')}</small><em>${esc((x.arten.length ? x.arten.join(', ') : ARF[x.art]) + (x.von ? ' · ' + (k => (k === 1 ? '1 Tag' : k + ' Tage'))(arT(x.von, x.bis)) : ''))}</em></span></button>`;
+                return `<button class="arK k-${esc(x.art)}" data-k="${esc(x.key)}"><span class="arV" data-c="${esc(x.key)}">${arZ(x.art)}<b>${x.von ? `${+x.von.slice(8)}.${+x.von.slice(5, 7)}.${x.bis !== x.von ? `<i>bis</i>${+x.bis.slice(8)}.${+x.bis.slice(5, 7)}.` : ''}` : '–'}</b></span><span class="arN"><b>${esc(x.n)}</b><small>${esc([s, x.anl && 'Anlage ' + x.anl].filter(Boolean).join(' · ') || '\u00a0')}</small><em>${esc((x.arten.length ? x.arten.join(', ') : ARF[x.art]) + (x.von ? ' · ' + (k => (k === 1 ? '1 Tag' : k + ' Tage'))(arT(x.von, x.bis)) : ''))}</em></span></button>`;
               })
               .join('')}</div></section>`
         )
@@ -1069,7 +1069,7 @@ async function arAuf(key) {
   if (!$('arD').firstChild || AR.k !== key) return;
   const c = AR.cov[key];
   $('arD').firstChild.innerHTML =
-    `<div class="arH k-${x.art}"${c ? ` style="background-image:linear-gradient(180deg,rgba(3,20,34,.25),rgba(3,20,34,.86)),url(${c})"` : ''}><button id="arZu" aria-label="Schließen">✕</button><p>${esc(arVB(x))}${x.von ? ', ' + (n => (n === 1 ? '1 Tag' : n + ' Tage'))(arT(x.von, x.bis)) : ''}</p><h2>${esc(x.n)}</h2><p>${esc([[x.o, x.land].filter(Boolean).join(', '), x.anl && 'Anlage ' + x.anl, x.typ, x.nr].filter(Boolean).join(' · '))}</p></div>
+    `<div class="arH k-${esc(x.art)}"${c ? ` style="background-image:linear-gradient(180deg,rgba(3,20,34,.25),rgba(3,20,34,.86)),url(${c})"` : ''}><button id="arZu" aria-label="Schließen">✕</button><p>${esc(arVB(x))}${x.von ? ', ' + (n => (n === 1 ? '1 Tag' : n + ' Tage'))(arT(x.von, x.bis)) : ''}</p><h2>${esc(x.n)}</h2><p>${esc([[x.o, x.land].filter(Boolean).join(', '), x.anl && 'Anlage ' + x.anl, x.typ, x.nr].filter(Boolean).join(' · '))}</p></div>
   <div class="arI">${mgl}<h3>Welches Dokument möchtest du sehen?</h3>${H.length ? `<div class="arW">${H.join('')}</div>` : ''}${mess ? `<h4>Messwerte und Tabellen</h4><div class="arW">${mess}</div>` : ''}${nB ? `<h4>Bilder (${nB})</h4><div class="abg">${bild}</div>` : ''}${ext ? `<h4>Weitere Unterlagen</h4><div class="arW">${ext}</div>` : ''}
   ${!H.length && !mess && !nB && !ext ? `<p class="note">Zu diesem Einsatz sind nur ${x.e ? 'die Zeiten' : 'Ort und Datum'} gespeichert. Der Auftrag selbst wurde gelöscht. Du kannst alte Unterlagen hinzufügen.</p>` : fehlt.length ? `<p class="mut">Nicht vorhanden: ${[...new Set(fehlt)].map(esc).join(', ')}.</p>` : ''}
   <div class="arE">${x.D.length ? '<button data-h="auf">Auftrag öffnen</button><button data-h="zip">Alles als ZIP</button>' : ''}<label class="drop">Unterlagen hinzufügen<input type="file" id="arU" multiple></label>${x.x ? '<button data-h="edit" class="ghost">Eintrag ändern</button>' : ''}</div><div class="msg" id="arMsg" role="status"></div></div>`;
