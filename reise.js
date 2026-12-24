@@ -205,7 +205,7 @@ async function xlsx(t,g){const tpl=await H.lib('rk');if(!tpl)throw new IMSFehler
 
 // ---------- PDF-Kopie auf der Originalseite ----------
 async function pdf(t,g){const L=await pdfLib(),b=await H.lib('rk_pdf');if(!b)throw new IMSFehler('Das Vorlagenpaket ist unvollständig.');const s=sheetVals(t,g),{v}=s,d=await L.PDFDocument.load(b),pg=d.getPages()[0],F=await d.embedFont(L.StandardFonts.Helvetica),HG=pg.getHeight();d.setTitle(nameOf(s.a.E));
-  const X=c=>26.6+18.82*(c-3),K=L.rgb(0,0,0);
+  const K=L.rgb(0,0,0);
   const put=(tx,x0,x1,top,o={})=>{tx=H.pdfSafe(String(tx??''));if(!tx)return;let z=o.z||7.2;while(z>4&&F.widthOfTextAtSize(tx,z)>x1-x0-3)z-=.2;const w=F.widthOfTextAtSize(tx,z),x=o.a==='r'?x1-w-1.5:o.a==='c'?(x0+x1-w)/2:x0+1.5;pg.drawText(tx,{x,y:HG-top-(o.h||9.2)/2-z*.35,size:z,font:F,color:K})};
   const combo=(tx,x0,x1,top,h)=>{pg.drawRectangle({x:x0,y:HG-top-h,width:x1-x0,height:h,color:L.rgb(.878,.878,.878),borderColor:K,borderWidth:.5});put(tx,x0+2,x1,top,{h,z:h>10?9:7.2})};
   combo(v('region'),101.8,195.9,59.5,12.5);put(s.p.name,83,177,91.8,{h:10.8,z:8.5});put(s.p.vorname,271.2,365.3,91.8,{h:10.8,z:8.5});put(s.p.nr,478.2,553.5,91.8,{h:10.8,z:8.5});put(v('grund'),120.6,290,105.8,{h:10.8,z:8.5});put(v('kunde'),346.4,553.5,105.8,{h:10.8,z:8.5});

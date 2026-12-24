@@ -12,7 +12,6 @@ Festlegen & starten	Set & start
 Entsperren	Unlock
 Dieser Browser bietet hier keine Verschlüsselung oder keinen Speicher. Bitte in Chrome, Edge, Firefox oder Safari öffnen.	This browser offers no encryption or no storage here. Please open the app in Chrome, Edge, Firefox or Safari.
 Bitte warten …	Please wait …
-Mindestens 8 Zeichen.	At least 8 characters.
 Passwörter stimmen nicht überein.	The passwords do not match.
 Falsches Passwort.	Wrong password.
 Die Arbeitszeiten konnten nicht gelesen werden. Der Bericht funktioniert weiter, gespeicherte Zeiten wurden nicht verändert.	The working times could not be read. The report still works and saved times were not changed.
@@ -393,7 +392,6 @@ Inbetriebnahme	Commissioning
 Serviceauftrag	Service order
 Checkliste	Checklist
 Rufbereitschaft	On-call standby
-Wie viele Anlagen hat der Einsatz?	How many systems does the job cover?
 Mehrere Anlagen	Several systems
 Eine Anlage: Was steht an?	One system: what is planned?
 ohne Arbeitsnachweis	without timesheet
@@ -431,8 +429,6 @@ Wieder öffnen	Reopen
 Diesen Auftrag löschen	Delete this order
 Dokument	Document
 Noch nicht als Auftragsordner gespeichert.	Not saved as an order folder yet.
-Dazu ist der Arbeitsnachweis	For this, the timesheet
-geladen. Soll er auch weg?	is loaded. Should it be removed too?
 Ins Archiv legen statt löschen	Move to archive instead of deleting
 Nichts löschen	Delete nothing
 Alle Anlagen geprüft und freigegeben	All systems checked and released
@@ -648,7 +644,6 @@ Letzter Besuch{0} gegen heute.	Last visit{0} compared with today.
 seit {0}{1} überfällig	overdue for {0}{1}
 fällig in {0} Tagen	due in {0} days
 {0} Wörter ersetzt	{0} words replaced
-„{0}“ ist gespeichert.	“{0}” is saved.
 ein Mangel ist	one defect is
 „Arbeiten abgeschlossen: Nein“, aber es ist kein offener Punkt eingetragen	“Work completed: No”, but no open item is entered
 Passt das zusammen?	Does this fit together?
@@ -716,11 +711,9 @@ Alle ersetzen	Replace all
 Deutsche Fachwörter im englischen Bericht	German technical terms in the English report
 1 Wort ersetzt	1 word replaced
 {1} löschen	Delete {1}
-Fachwörter Deutsch – Englisch	Technical terms German – English
 Diese Übersetzungen gelten immer gleich. In englischen Berichten erkennt die App das deutsche Wort und bietet das englische an. Eigene Einträge gehen vor.	These translations are always the same. In English reports the app recognises the German word and offers the English one. Your own entries take priority.
 Eintragen	Enter
 Suchen	Search
-Bitte beide Wörter eintragen.	Please enter both words.
 Eintrag gelöscht	Entry deleted
 Als erledigt markiert	Marked as done
 {0} von {1} erledigt	{0} of {1} done
@@ -1002,6 +995,53 @@ Passwort	Password
 Einschalten	Switch on
 Dein Handy unterstützt das für diese Verschlüsselung nicht. Es bleibt beim Passwort.	Your phone does not support this for this encryption. The password stays in use.
 Entsperren mit Face ID ist an.	Unlocking with Face ID is on.
+Mindestens 12 Zeichen.	At least 12 characters.
+(mindestens 12 Zeichen)	(at least 12 characters)
+Abgleich-Passwort (mindestens 12 Zeichen)	Sync password (at least 12 characters)
+Lege ein Passwort fest (mindestens 12 Zeichen, zum Beispiel drei Wörter). Damit wird alles auf diesem Gerät verschlüsselt. Ein vergessenes Passwort lässt sich nicht wiederherstellen.	Choose a password (at least 12 characters, for example three words). It encrypts everything on this device. A forgotten password cannot be recovered.
+Der Speicher des Geräts ist voll	The device storage is full
+Das wurde nicht erlaubt oder abgebrochen	That was not allowed or was cancelled
+Abgebrochen	Cancelled
+Die Datei lässt sich nicht lesen	The file cannot be read
+Die Datei wurde nicht gefunden	The file was not found
+Der Speicher ist gerade nicht erreichbar. Schließe die App und öffne sie neu	The storage is not available right now. Close the app and open it again
+Unerwarteter Fehler {0}	Unexpected error {0}
+Speichern fehlgeschlagen: {0}	Saving failed: {0}
+Zu viele Daten auf einmal. Es wurde nichts übernommen	Too much data at once. Nothing was imported
+Die Daten sind ungewöhnlich verschachtelt und wurden nicht übernommen	The data is nested in an unusual way and was not imported
+Die Daten sind beschädigt und wurden nicht übernommen	The data is damaged and was not imported
+Die Daten enthalten unerlaubte Felder und wurden nicht übernommen	The data contains forbidden fields and was not imported
+Ein gespeicherter Eintrag hat einen unerwarteten Aufbau und wurde nicht benutzt	A stored entry has an unexpected structure and was not used
+Die Datei ist zu groß (mehr als {0} MB)	The file is too large (more than {0} MB)
+Das ist keine gültige Word-, Excel- oder ZIP-Datei	This is not a valid Word, Excel or ZIP file
+Die Datei enthält ungewöhnlich viele Daten und wurde nicht geöffnet	The file contains an unusual amount of data and was not opened
+Die Datei enthält unerlaubte Dateinamen und wurde nicht geöffnet	The file contains forbidden file names and was not opened
+Die Datei ist zu groß	The file is too large
+Die Datei enthält unerlaubte Teile und wurde nicht geöffnet	The file contains forbidden parts and was not opened
+Datei zu groß	File too large
+„{0}“ ist größer als {1} MB und wurde nicht geladen.	“{0}” is larger than {1} MB and was not loaded.
+Dieser Browser bietet hier keine Verschlüsselung	This browser does not offer encryption here
+Das Passwort fehlt.	The password is missing.
+Die Daten sind beschädigt. Es wurde nichts verändert.	The data is damaged. Nothing was changed.
+Die Daten wurden verändert und nicht angenommen.	The data was changed and was not accepted.
+Die Daten sind beschädigt oder das Passwort ist falsch. Es wurde nichts verändert.	The data is damaged or the password is wrong. Nothing was changed.
+Die Daten haben eine unbekannte oder veraltete Version. Es wurde nichts verändert.	The data has an unknown or outdated version. Nothing was changed.
+Eine Datei in Dropbox stammt von einer neueren App-Version. Bitte aktualisiere die App auf diesem Gerät.	A file in Dropbox comes from a newer app version. Please update the app on this device.
+Eine Datei in Dropbox hat eine veraltete Version und wurde nicht angenommen.	A file in Dropbox has an outdated version and was not accepted.
+Der Abgleich-Ordner in Dropbox ist beschädigt. Es wurde nichts verändert.	The sync folder in Dropbox is damaged. Nothing was changed.
+Der Abgleich-Ordner stammt von einer neueren App-Version. Bitte aktualisiere die App.	The sync folder comes from a newer app version. Please update the app.
+Eine Datei in Dropbox ist ungewöhnlich groß und wurde nicht geladen. Es wurde nichts verändert.	A file in Dropbox is unusually large and was not loaded. Nothing was changed.
+Eine Datei in Dropbox passt nicht zur App. Es wurde nichts verändert.	A file in Dropbox does not belong to the app. Nothing was changed.
+In Dropbox liegt eine ältere Fassung als zuletzt. Der Abgleich hat angehalten, hier wurde nichts verändert. Hast du in Dropbox selbst etwas wiederhergestellt? Dann trenne den Abgleich und verbinde neu.	Dropbox contains an older version than before. Syncing has stopped, nothing was changed here. Did you restore something in Dropbox yourself? Then disconnect syncing and connect again.
+Getrennt, aber noch nicht widerrufen	Disconnected, but not yet revoked
+Auf diesem Gerät ist der Abgleich aus und der Zugang gelöscht. Dropbox konnte ich das aber nicht mitteilen, wahrscheinlich fehlt Internet.	Syncing is off on this device and the access is deleted. Dropbox could not be told, probably because there is no internet.
+So entfernst du den Zugang selbst: dropbox.com öffnen, „Einstellungen“, „Verbundene Apps“, dort die App entfernen.	To remove the access yourself: open dropbox.com, “Settings”, “Connected apps”, and remove the app there.
+Der Speicher wurde verändert. Es wurde nichts übernommen. Lade deine Sicherung.	The storage was changed. Nothing was used. Load your backup.
+Die Sicherung ist unvollständig. Es wurde nichts verändert.	The backup is incomplete. Nothing was changed.
+Diese App läuft aus Sicherheitsgründen nicht innerhalb einer anderen Seite. Öffne sie direkt.	For security reasons this app does not run inside another page. Open it directly.
+Die PDF ist mit einem Passwort geschützt	The PDF is protected by a password
+Die PDF ist beschädigt und lässt sich nicht öffnen	The PDF is damaged and cannot be opened
+Die PDF-Funktion konnte nicht geladen werden. Öffne die App einmal mit Internet neu	The PDF feature could not be loaded. Open the app once more with internet
 Neues Passwort	New password
 Wiederholen	Repeat
 Verschlüssle neu …	Re-encrypting …
@@ -1012,8 +1052,6 @@ Löschen, Weltkarte behalten	Delete, keep world map
 Alles löschen, auch Weltkarte und Passwort	Delete everything, including world map and password
 1 Anlage bleibt	1 system stays
 Alles gelöscht.	Everything deleted.
-eigenes Wort	own word
-eigene Wörter	own words
 Gesperrt, weil die App im Hintergrund war.	Locked because the app was in the background.
 Frühere Fassungen	Earlier versions
 Ordner für die Ablage wählen	Choose folder for filing
@@ -1217,7 +1255,6 @@ Was auf diesem Gerät schon steht, bleibt erhalten und wird dazugelegt.	What is 
 Damit werden deine Daten verschlüsselt, bevor sie in Dropbox landen. Du brauchst es nur, wenn du ein weiteres Gerät verbindest.	It encrypts your data before it reaches Dropbox. You only need it when you connect another device.
 Schreib es dir auf. Niemand kann es wiederherstellen.	Write it down. Nobody can recover it.
 Abgleich starten	Start sync
-Mindestens 10 Zeichen.	At least 10 characters.
 Die Passwörter stimmen nicht überein.	The passwords do not match.
 Auf diesem Gerät bleibt alles erhalten.	Everything on this device is kept.
 Du kannst auch die verschlüsselten Daten in Dropbox löschen. Dann endet der Abgleich auf allen Geräten.	You can also delete the encrypted data in Dropbox. Then sync ends on all devices.
@@ -1471,8 +1508,6 @@ Fahrzeit fehlt noch, jetzt oder später eintragen	Driving time still missing, en
 Fahrzeit zum Kunden (einfach)	Driving time to the customer (one way)
 Anreise starten	Start outbound trip
 Abreise starten	Start return trip
-Arbeitstag starten	Start working day
-Angekommen, Arbeitstag starten	Arrived, start working day
 Anreise beenden	End outbound trip
 Abreise beenden	End return trip
 Jetzt zurück	Back now
@@ -2181,8 +2216,6 @@ keine Messung	no measurement
 Alle Ergebnisse	All results
 {5} in den Bericht	{5} into the report
 PDF für den Kunden	PDF for the customer
-Messwerttabelle (Excel)	Measurement table (Excel)
-Komplette Auswertung (intern)	Complete evaluation (internal)
 Accuracy-Tabelle füllen (.xlsm)	Fill accuracy table (.xlsm)
 Fachbegriffe kurz erklärt	Technical terms briefly explained
 Punkt bitte prüfen	item to check
@@ -2770,7 +2803,6 @@ Antrieb:	Drive:
 . Gleicher Nachweis wie Auftrag {0}, gemeinsame Zeiten	. Same timesheet as order {0}, shared times
 Uhr läuft seit {0} h: Ende nachtragen ({1})	Clock running for {0} h: add the end ({1})
 {0} Fotos: wohin damit?	{0} photos: where should they go?
-1 Foto: wohin damit?	1 photo: where should it go?
 . Arbeiten abgeschlossen: {0}	. Work completed: {0}
 fertig	finished
 neu	new
@@ -2816,7 +2848,6 @@ heute	today
 morgen	tomorrow
 unbekannt	unknown
 gerade eben	just now
-(mindestens 10 Zeichen)	(at least 10 characters)
 . Offen: {0}	. Open: {0}
 Saudi-Arabien	Saudi Arabia
 gestempelt	clocked

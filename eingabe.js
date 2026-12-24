@@ -202,7 +202,7 @@ $('bNext').onclick=()=>next();$('bPrev').onclick=()=>prev();
 async function toJpeg(file){const bmp=await createImageBitmap(file);const sc=Math.min(1,2000/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bmp,0,0,c.width,c.height);bmp.close?.();
   const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));return{bytes:new Uint8Array(await blob.arrayBuffer()),w:c.width,h:c.height}}
 function decodeText(buf){let t=new TextDecoder('utf-8').decode(buf);if(t.includes('\uFFFD'))try{t=new TextDecoder('windows-1252').decode(buf)}catch(e){}return t.replace(/^\uFEFF/,'')}
-function parseCsv(t){const lines=t.split(/\r?\n/).filter(l=>l.trim()!=='');if(!lines.length)return[];const h=lines[0];const v=lines.slice(0,8),d=[';','\t'].find(q=>v.some(l=>l.split(q).length>1))||',';
+function parseCsv(t){const lines=t.split(/\r?\n/).filter(l=>l.trim()!=='');if(!lines.length)return[];const v=lines.slice(0,8),d=[';','\t'].find(q=>v.some(l=>l.split(q).length>1))||',';
   const sp=l=>{if(v.every(q=>q.split(d).length<2))return[l];const out=[];let c='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(ch==='"'){if(q&&l[i+1]==='"'){c+='"';i++}else q=!q}else if(ch===d&&!q){out.push(c);c=''}else c+=ch}out.push(c);return out.map(s=>s.trim())};
   return lines.map(sp)}
 async function parseXlsx(buf,frag){const z=await IMSWache.zip(buf);const P=s=>IMSWache.xml(s,'application/xml');const gt=(d,n)=>[...d.getElementsByTagName(n)];

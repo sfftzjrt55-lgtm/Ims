@@ -7,7 +7,7 @@
 // App-Schlüssel der Dropbox-App (öffentlich, kein Geheimnis: Anmeldung läuft mit PKCE ohne App-Secret)
 const APP='wak91imkzd4ta21';
 const API='https://api.dropboxapi.com/',CON='https://content.dropboxapi.com/2/files/',SEITE=location.origin+location.pathname.replace(/index\.html$/,'');
-const K=IMSKrypto,WA=IMSWache,te=new TextEncoder(),td=new TextDecoder(),{hex,b64,ub64,url64}=K,rnd=K.zufall;
+const K=IMSKrypto,WA=IMSWache,te=new TextEncoder(),{hex,b64,ub64,url64}=K,rnd=K.zufall;
 // Genau die Rechte, die der Abgleich braucht: eigene Dateien im App-Ordner und die Adresse des Kontos für die Anzeige
 const RECHTE='account_info.read files.metadata.read files.content.read files.content.write',DATEI_MAX=250*1048576;
 

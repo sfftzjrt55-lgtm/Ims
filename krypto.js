@@ -3,7 +3,7 @@
 window.IMSKrypto=(()=>{
 'use strict';
 const RUNDEN=600000,RUNDEN_MAX=2000000,VER=2,MAG='IMSP';
-const te=new TextEncoder(),td=new TextDecoder(),su=()=>{const s=globalThis.crypto&&crypto.subtle;if(!s)throw new IMSFehler('Dieser Browser bietet hier keine Verschlüsselung','K-FEHLT');return s};
+const te=new TextEncoder(),su=()=>{const s=globalThis.crypto&&crypto.subtle;if(!s)throw new IMSFehler('Dieser Browser bietet hier keine Verschlüsselung','K-FEHLT');return s};
 const zufall=n=>crypto.getRandomValues(new Uint8Array(n));
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''),b64=b=>{let s='';for(const x of new Uint8Array(b))s+=String.fromCharCode(x);return btoa(s)},ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),url64=b=>b64(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 // Kurze Kennung für Einträge (Buchstaben und Ziffern, gleichverteilt)
