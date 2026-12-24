@@ -24,7 +24,7 @@ const fresh = () => ({
   points: [],
   ans: {},
   idx: 0,
-  set: { speak: true, rec: false, norm: true, korr: true, wh: false, whSmall: false, th: 'auto', gross: false },
+  set: { speak: true, rec: false, norm: true, korr: true, wh: false, whSmall: false, th: 'auto', gross: false, leer: 15, deckel: 60 },
   lang: IMSSprache.l,
   chaps: [],
   del: [],

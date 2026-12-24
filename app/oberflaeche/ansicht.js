@@ -480,7 +480,8 @@ async function openAlt(msg) {
       x.st = x.st === v ? '' : v;
       altSave();
       drawAlt();
-    } else if (D.ueb) altUeb();
+    } else if (D.vgl) vglSpeichern();
+    else if (D.ueb) altUeb();
     else if (D.neu) {
       o.grp = [];
       o.mess = [];
@@ -541,13 +542,14 @@ async function openAlt(msg) {
     drawAlt(m || undefined);
   };
 }
-async function altFile(f, wo) {
+async function altFile(f, wo, anon) {
   const o = altD,
     b = new Uint8Array(await f.arrayBuffer());
   if (/\.(csv|txt|tsv|xlsx)$/i.test(f.name)) {
     const rows = /\.xlsx$/i.test(f.name) ? await parseXlsx(b.buffer) : parseCsv(decodeText(b));
     if (!AN.spalten(rows).cols.length) throw new IMSFehler('keine Zahlen gefunden');
-    o[wo === 'neu' ? 'neu' : 'mess'].push({ name: f.name, rows });
+    const ziel = wo === 'neu' ? 'neu' : 'mess';
+    o[ziel].push({ name: anon ? (wo === 'neu' ? 'Neue Messwerte ' : 'Alte Messwerte ') + (o[ziel].length + 1) : f.name, rows });
     const L = wo === 'neu' ? await neuList() : o.mess;
     o.sel[wo === 'neu' ? 'nf' : 'af'] = L.length - 1;
     for (const k of wo === 'neu' ? ['ns', 'ni'] : ['as', 'ai']) delete o.sel[k];
@@ -560,9 +562,9 @@ async function altFile(f, wo) {
     s = pdf ? await AN.pdfSecs(b, V.titel) : await AN.docxSecs(b),
     r = AN.auswerten(s, V.fix);
   if (!s.some(q => q.h)) throw new IMSFehler('Das ist kein Bericht und keine Checkliste von IMS.');
-  o.name = f.name.replace(/\.[^.]+$/, '');
-  o.d = r.kopf.datum || '';
-  o.kopf = r.kopf;
+  o.name = anon ? '' : f.name.replace(/\.[^.]+$/, '');
+  o.d = anon ? '' : r.kopf.datum || '';
+  o.kopf = anon ? {} : r.kopf;
   o.fertig = r.fertig;
   o.leerCheck = !!r.leerCheck;
   o.pdf = pdf;
@@ -571,7 +573,7 @@ async function altFile(f, wo) {
   o.grp = AN.stichpunkte(r).map(g => ({ ...g, p: g.p.map(x => ({ ...x, an: SELG.test(g.art) })) }));
   o.mess = [
     ...o.mess.filter(m => !m.doc),
-    ...r.tabs.filter(t => AN.spalten(t).cols.length).map((t, i) => ({ name: 'Tabelle ' + (i + 1) + ' aus ' + o.name, rows: t, doc: 1 }))
+    ...r.tabs.filter(t => AN.spalten(t).cols.length).map((t, i) => ({ name: anon || !o.name ? 'Tabelle ' + (i + 1) : 'Tabelle ' + (i + 1) + ' aus ' + o.name, rows: t, doc: 1 }))
   ];
 }
 const neuList = async () => [...(await messRows()), ...altD.neu];
@@ -737,13 +739,57 @@ async function drawVgl() {
           ? `<p class="mut" style="margin:0">${esc(L[0].name)}</p>`
           : ''
     }<div class="rf" style="margin-top:6px">${col(T, ka, a, true)}${col(T, kb, b)}</div><label class="drop" style="margin-top:6px">${L.length ? 'Andere Datei laden' : 'Messwerte laden (CSV, TXT, Excel)'}<input type="file" data-f="${wo}" accept=".csv,.txt,.tsv,.xlsx"></label>`;
-  V.innerHTML = `<h2>Messwerte vergleichen</h2>${teil('Vorher', o.mess, 'af', Ta, as, ai, 'as', 'ai', 'alt')}${teil('Jetzt', N, 'nf', Tn, ns, ni, 'ns', 'ni', 'neu')}<div class="rf" style="margin-top:10px"><div><label for="alE">Einheit</label><input id="alE" value="${esc(o.einheit)}" maxlength="8"></div><div><label for="alT">Toleranz ± % (optional)</label><input id="alT" inputmode="decimal" value="${esc(o.tol)}"></div></div>${r ? '<div style="margin-top:12px">' + r + '</div><p class="note">Prüfe kurz, ob die richtigen Spalten gewählt sind.</p>' : err ? `<p class="msg">${esc(err)}</p>` : ''}`;
+  V.innerHTML = `<h2>Messwerte vergleichen</h2>${teil('Vorher', o.mess, 'af', Ta, as, ai, 'as', 'ai', 'alt')}${teil('Jetzt', N, 'nf', Tn, ns, ni, 'ns', 'ni', 'neu')}<div class="rf" style="margin-top:10px"><div><label for="alE">Einheit</label><input id="alE" value="${esc(o.einheit)}" maxlength="8"></div><div><label for="alT">Toleranz ± % (optional)</label><input id="alT" inputmode="decimal" value="${esc(o.tol)}"></div></div>${r ? '<div style="margin-top:12px">' + r + '</div><p class="note">Prüfe kurz, ob die richtigen Spalten gewählt sind.</p><button class="pri sm" data-vgl="1" style="width:100%;margin-top:8px">Vergleich in die Ablage speichern</button><div class="msg" id="alVM" role="status"></div>' : err ? `<p class="msg">${esc(err)}</p>` : ''}`;
   if (f === 'alE' || f === 'alT') {
     const x = $(f);
     x.focus();
     try {
       x.setSelectionRange(99, 99);
     } catch (e) {}
+  }
+}
+// Alt/Neu-Vergleich als eigene App-Auswertungsdatei in die Ablage schreiben: Unterordner „Vergleich alte-neue Messungen“ im Messwerte-Ordner des Auftrags.
+// Beschriftung (Anlagennummer, Einsatz, Projekt, Datum) kommt aus dem aktuellen Auftrag, nicht aus der geladenen Datei. Die Datei enthält den vollständigen Vergleich.
+async function vglSpeichern() {
+  const o = altD,
+    msg = x => {
+      const m = $('alVM') || $('alM');
+      if (m) m.textContent = x;
+    };
+  if (!altV) return msg('Lade und vergleiche zuerst die Messwerte.');
+  if (!ordAn()) return msg('Verbinde zuerst unter „Archiv“ einen Ordner für die Ablage. Dann wird der Vergleich dort im Messwerte-Ordner gespeichert.');
+  const t = trip(),
+    d = t && t.docs.find(x => x.id === S.did);
+  if (!t || !d) return msg('Öffne zuerst das Dokument.');
+  if (!(await ordRecht())) return msg('Der Browser hat den Zugriff auf den Ordner nicht erlaubt.');
+  const x = S.eid && ZT.ein(S.eid) ? ZT.src(ZT.ein(S.eid)) : {};
+  msg('Speichere …');
+  try {
+    const b = await AN.kurzbericht(
+      {
+        titel: [KN[S.job.kind], x.firma, x.anlage && 'Anlage ' + x.anlage].filter(Boolean).join(', ') || 'Messwerte',
+        kopf: [
+          ['Einsatz', x.einsatz],
+          ['Projekt', x.projekt],
+          ['Anlage', x.anlage],
+          ['Heute', deT()]
+        ].filter(r => r[1]),
+        altDatum: '',
+        gruppen: [],
+        v: altV,
+        mess: 'Vergleich der alten und der neuen Messwerte.',
+        notiz: o.notiz.trim(),
+        heute: deT()
+      },
+      pdfSafe
+    );
+    const pfad = [...abPfad(t, d), dirs().mess, 'Vergleich alte-neue Messungen'],
+      name = safeName('Vergleich ' + [x.anlage, today()].filter(Boolean).join(' ')) + '.pdf';
+    await ordSchreib(pfad, name, b);
+    if (!KEY) return;
+    msg('Gespeichert in „' + OR.h.name + ' › … › ' + dirs().mess + ' › Vergleich alte-neue Messungen“.');
+  } catch (e) {
+    msg('Nicht gespeichert: ' + fehlerText(e));
   }
 }
 async function altPdf() {

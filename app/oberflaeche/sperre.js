@@ -10,6 +10,7 @@ async function showLock(msg) {
     return;
   }
   KEY = null;
+  herzStop();
   scWeg();
   vbZu();
   fenFrei();
@@ -235,7 +236,7 @@ $('lockForm').onsubmit = async ev => {
     document.body.classList.remove('locked');
     renderAll();
     neuZeig();
-    poke();
+    herzStart();
     if (window.IMSWhisper) whRefresh();
     setTimeout(loadKorr, 1200);
     setTimeout(() => KEY && logoAus(), 2500);
@@ -245,6 +246,7 @@ $('lockForm').onsubmit = async ev => {
       setTimeout(vorFrage, 300);
     }, 1800);
     ordLaden();
+    holLaden();
     synStart();
     if (ALTF) setTimeout(umstellen, 3000);
   } catch (e) {
@@ -253,13 +255,53 @@ $('lockForm').onsubmit = async ev => {
   fidOk = false;
   $('lockBtn').disabled = false;
 };
+// Automatisch sperren: Leerlauf (einstellbar), ein fester Deckel nach der Anmeldung und sofort bei Ruhezustand oder Zeitsprung.
+// Ein Herzschlag prüft die Zeit regelmäßig – so greift der Deckel auch bei ununterbrochener Arbeit und ein verschlafener Laptop sperrt beim Aufwachen.
+let lastAct = 0,
+  unlockAt = 0,
+  lastTick = 0,
+  herz = null;
+const sperrMin = () => {
+    const m = +(S.set && S.set.leer);
+    return m >= 1 ? Math.min(m, 180) : 15;
+  },
+  deckelMin = () => {
+    const m = +(S.set && S.set.deckel);
+    return m === 0 ? 0 : m >= 15 ? Math.min(m, 600) : 60;
+  };
+function herzStart() {
+  unlockAt = lastAct = lastTick = Date.now();
+  clearInterval(herz);
+  herz = setInterval(herzSchlag, 15000);
+}
+function herzStop() {
+  clearInterval(herz);
+  herz = null;
+  unlockAt = 0;
+}
+function zuMit(t) {
+  herzStop();
+  saveMeta();
+  appSperre(t);
+}
+function herzSchlag() {
+  if (!KEY) return herzStop();
+  const now = Date.now(),
+    sprung = now - lastTick;
+  lastTick = now;
+  if (sprung > 90000 && !document.hidden) return zuMit('Gesperrt nach Ruhezustand oder Zeitsprung.');
+  if (now - lastAct >= sperrMin() * 60000) return zuMit('Nach ' + sperrMin() + ' Minuten ohne Eingabe automatisch gesperrt.');
+  const dk = deckelMin();
+  if (dk && now - unlockAt >= dk * 60000) return zuMit('Automatisch gesperrt – die eingestellte Zeit nach der Anmeldung ist erreicht.');
+}
 function poke() {
-  clearTimeout(lockT);
-  if (KEY)
-    lockT = setTimeout(() => {
-      saveMeta();
-      appSperre('Nach 15 Minuten ohne Eingabe automatisch gesperrt.');
-    }, 15 * 60000);
+  if (!KEY) return;
+  lastAct = Date.now();
+  if (!herz) {
+    lastTick = Date.now();
+    if (!unlockAt) unlockAt = Date.now();
+    herz = setInterval(herzSchlag, 15000);
+  }
 }
 for (const x of ['pointerdown', 'keydown']) addEventListener(x, poke, true);
 $('bLock').onclick = () => {

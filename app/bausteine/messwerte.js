@@ -26,6 +26,7 @@ window.IMSMessUI = (() => {
     bmsg = '',
     offen = new Set(),
     mark = null,
+    versteckt = new Set(),
     TL = [];
   const hq = (k, n) => `<button class="hq" data-h="${k}" aria-label="Was bedeutet ${esc(n || HF[k][0])}?">?</button>`;
   const S = () => H.S(),
@@ -216,6 +217,7 @@ window.IMSMessUI = (() => {
     if (n !== Nr || !H.da()) return;
     X = R;
     mark = null;
+    versteckt.clear();
     merk();
     malen();
   }
@@ -660,6 +662,13 @@ window.IMSMessUI = (() => {
     linear: ['Linearität', 'Abstand der Mittelwerte zur Ausgleichsgeraden.', 'Abstand zur Geraden in µm']
   };
   const mass = () => (H.LAP.matches ? [760, 330] : innerWidth > 700 ? [700, 320] : [358, 280]);
+  // Kanäle ein- und ausblenden: nur die Ansicht. Die Messwerte und die gespeicherte Datei behalten alle Kanäle.
+  const kvRow = E =>
+    E.KN.length > 1
+      ? `<div class="mwkv" role="group" aria-label="Kanäle ein- und ausblenden"><span class="mut">Kanäle:</span>${E.KN.map(
+          k => `<button data-kv="${esc(k)}" aria-pressed="${!versteckt.has(k)}">${esc(k)}</button>`
+        ).join('')}${versteckt.size ? '<button class="ghost" data-kv="*">Alle</button>' : ''}</div>`
+      : '';
   function diagramm({ E, V, B }) {
     const b = $('mwD');
     b.hidden = !E.M.length;
@@ -673,7 +682,7 @@ window.IMSMessUI = (() => {
       da = Object.keys(DN).filter(k => MW.bild(k, E, w, h));
     if (!da.includes(dia)) dia = da[0] || 'dicke';
     const sys = X.L.filter(x => x.E.Z.length),
-      O = dia === 'sys' ? null : MW.bild(dia, E, w, h, false, v, mark);
+      O = dia === 'sys' ? null : MW.bild(dia, E, w, h, false, v, mark, versteckt);
     b.innerHTML = `<h2>${DN[dia][2]}${{ farbe: hq('farb'), linear: hq('lin'), folge: hq('drift') }[dia] || ''}</h2>${da.length > 1 ? `<div class="seg mws" role="group" aria-label="Diagramm">${da.map(k => `<button data-g="${k}" aria-pressed="${k === dia}">${DN[k][0]}</button>`).join('')}</div>` : ''}<p class="mwl">${MW.legende(
       dia,
       E
@@ -684,7 +693,7 @@ window.IMSMessUI = (() => {
       )
       .join(
         ''
-      )}${v ? '<span><i style="background:var(--mw-alt)"></i>' + (C && v === C ? 'vor dem Abgleich' : 'vorher') + '</span>' : ''}</p><div class="mwp">${MW.svg(O, w, h, DN[dia][2])}<div class="mwt" hidden></div></div>${mark ? `<p class="mwh"><span><b>Markiert:</b> ${esc(mark.t.split('\n').join(', '))}</span><button class="sm" data-mx="1">Aufheben</button></p>` : ''}<p class="mut">${DN[dia][1]}</p>${
+      )}${v ? '<span><i style="background:var(--mw-alt)"></i>' + (C && v === C ? 'vor dem Abgleich' : 'vorher') + '</span>' : ''}</p>${kvRow(E)}<div class="mwp">${MW.svg(O, w, h, DN[dia][2])}<div class="mwt" hidden></div></div>${mark ? `<p class="mwh"><span><b>Markiert:</b> ${esc(mark.t.split('\n').join(', '))}</span><button class="sm" data-mx="1">Aufheben</button></p>` : ''}<p class="mut">${DN[dia][1]}</p>${
       sys.length > 1
         ? `<h2 style="margin-top:22px">Alle Systeme im Vergleich</h2><p class="mwl">${sys.map((x, i) => `<span><i style="background:var(--mw-s${i % 6})"></i>${esc(x.n)}</span>`).join('')}</p><div class="mwp">${MW.svg(MW.bildSys(sys, w, h), w, h, 'Dicke aller Systeme')}<div class="mwt" hidden></div></div>${MW.strassen(
             sys
@@ -1732,6 +1741,12 @@ window.IMSMessUI = (() => {
     if (D.m) return aus(b);
     if (D.g) {
       dia = D.g;
+      return diagramm(akt());
+    }
+    if (D.kv) {
+      if (D.kv === '*') versteckt.clear();
+      else if (versteckt.has(D.kv)) versteckt.delete(D.kv);
+      else versteckt.add(D.kv);
       return diagramm(akt());
     }
     if (D.f) {

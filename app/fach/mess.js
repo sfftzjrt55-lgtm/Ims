@@ -1255,7 +1255,8 @@ window.IMSMess = (() => {
     return a <= 0.25 ? 'd3' : r < 0 ? (a > 1 ? 'd0' : a > 0.6 ? 'd1' : 'd2') : a > 1 ? 'd6' : a > 0.6 ? 'd5' : 'd4';
   };
   const ziel = (x, y, t) => [{ k: 'c', x, y, r: 9, c: 'ink', ring: 1, ...(t ? { t } : {}) }];
-  function bild(art, E, w, h, en, X2, HL) {
+  // hide: Kanäle, die nur in der Ansicht ausgeblendet werden. Die Messwerte und der Export bleiben unberührt (fin filtert nur die Zeichnung).
+  function bild(art, E, w, h, en, X2, HL, hide) {
     const T = (a, b) => (en ? b : a),
       { viel, wk, c } = wfarbe(E),
       lp = s => {
@@ -1263,9 +1264,11 @@ window.IMSMess = (() => {
         return l && s ? l / s / 10 : null;
       },
       S = E.SW.filter(s => s > 0);
+    const H = hide instanceof Set && hide.size ? hide : null,
+      zeig = k => !H || !H.has(k);
     if (!S.length) return null;
     if (art === 'dicke') {
-      const P = E.M.filter(m => m.p != null),
+      const P = E.M.filter(m => m.p != null && zeig(m.k)),
         x0 = S[0],
         x1 = S[S.length - 1],
         mx =
@@ -1300,7 +1303,7 @@ window.IMSMess = (() => {
       }
       O.push(...a.O);
       if (X2) O.push({ k: 'l', p: X2.D.map(d => [a.X(d.s), a.Y(d.a)]), c: 'alt', w: 2, da: 1 });
-      for (const k of [...E.KN].sort((p, q) => (viel ? (p === wk) - (q === wk) : 0)))
+      for (const k of [...E.KN.filter(zeig)].sort((p, q) => (viel ? (p === wk) - (q === wk) : 0)))
         O.push({
           k: 'l',
           p: E.G.filter(g => g.k === k && g.p != null).map(g => [a.X(g.s), a.Y(g.p)]),
@@ -1324,7 +1327,7 @@ window.IMSMess = (() => {
     }
     if (art === 'kanal') {
       if (E.KN.length < 2) return null;
-      const P = E.G.filter(g => g.p != null),
+      const P = E.G.filter(g => g.p != null && zeig(g.k)),
         n = Math.max(...P.map(g => g.kn)),
         x0 = Math.min(...P.map(g => g.kn)),
         l = med(S.map(s => lp(s) || 0)),
@@ -1397,7 +1400,7 @@ window.IMSMess = (() => {
         R = 16,
         T0 = 12,
         B0 = 40,
-        P = E.G.filter(g => g.p != null && g.s > 0),
+        P = E.G.filter(g => g.p != null && g.s > 0 && zeig(g.k)),
         n0 = Math.min(...P.map(g => g.kn)),
         n1 = Math.max(...P.map(g => g.kn)),
         cw = (w - L - R) / (n1 - n0 + 1),
@@ -1459,7 +1462,7 @@ window.IMSMess = (() => {
     }
     if (art === 'folge') {
       const gm = new Map(E.G.map(g => [g.k + '|' + g.s, g])),
-        P = E.M.filter(m => m.p != null)
+        P = E.M.filter(m => m.p != null && zeig(m.k))
           .map(m => {
             const g = gm.get(m.k + '|' + +m.s.toFixed(7));
             return { m, g, y: m.p - g.p };
@@ -1512,7 +1515,7 @@ window.IMSMess = (() => {
       return O;
     }
     if (art === 'linear') {
-      const L = E.KA.filter(k => k.l && k.l.nl != null);
+      const L = E.KA.filter(k => k.l && k.l.nl != null && zeig(k.k));
       if (!L.length || S.length < 3) return null;
       const g = L.flatMap(k => E.G.filter(x => x.k === k.k).map(x => ({ x, k, y: (x.m - k.l.a - k.l.b * x.s) * 1000 }))),
         mx = Math.max(...g.map(q => Math.abs(q.y))) * 1.2 || 0.1,

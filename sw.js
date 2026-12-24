@@ -1,5 +1,5 @@
 /* IMS IBN & Bericht – Offline-Speicher der App-Dateien (keine Nutzerdaten). Das Sprachmodell liegt nicht hier, sondern verschlüsselt in der App (whisper.js). */
-const CACHE = 'ims-ibn-2.19.2-acfbb089cd';
+const CACHE = 'ims-ibn-2.20-48e6b64290';
 // Hintergrundbilder lädt nur das Laptop-Design; danach sind sie dort auch offline da
 const BILDER = 'ims-bilder-1',
   LESEN = 'ims-ocr-1'; // Texterkennung: lädt und prüft lesen.js selbst
@@ -107,6 +107,7 @@ const ASSETS = [
   'app/fach/mess.js',
   'app/fach/blech.js',
   'app/fach/accuracy.js',
+  'app/fach/holen.js',
   'app/dienste/whisper.js',
   'app/dienste/karte.js',
   'app/dienste/lesen.js',
@@ -131,6 +132,7 @@ const ASSETS = [
   'app/oberflaeche/abschluss.js',
   'app/oberflaeche/zugang.js',
   'app/oberflaeche/archiv.js',
+  'app/oberflaeche/holen.js',
   'app/oberflaeche/datenschutz.js',
   'app/oberflaeche/app.js',
   'bilder/giessen-m.jpg',

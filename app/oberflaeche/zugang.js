@@ -31,7 +31,7 @@ $('bakNote').onclick = e => {
 async function bakBlob() {
   flushMeta();
   await saveQ;
-  const keys = (await kkeys()).filter(k => k !== 'salt' && k !== 'fid' && !/^syb?(:|$)/.test(k)),
+  const keys = (await kkeys()).filter(k => k !== 'salt' && k !== 'fid' && k !== 'hol' && !/^syb?(:|$)/.test(k)),
     K = [],
     P = [];
   for (const k of keys) {
@@ -418,6 +418,25 @@ $('sRec').onchange = e => {
   saveMeta();
   renderStep();
 };
+// Sperr-Zeiten: Leerlauf stufenlos, dazu der feste Deckel nach der Anmeldung
+const zeitTxt = m => (m === 0 ? 'aus' : m % 60 === 0 ? m / 60 + (m === 60 ? ' Stunde' : ' Stunden') : m + ' Minuten');
+function sperrZeige() {
+  $('sLeerV').textContent = sperrMin() + (sperrMin() === 1 ? ' Minute' : ' Minuten');
+  $('sDeckelV').textContent = zeitTxt(deckelMin());
+}
+$('sLeer').oninput = e => {
+  S.set.leer = +e.target.value;
+  sperrZeige();
+};
+$('sLeer').onchange = () => {
+  saveMeta();
+  poke();
+};
+$('sDeckel').oninput = e => {
+  S.set.deckel = +e.target.value;
+  sperrZeige();
+};
+$('sDeckel').onchange = () => saveMeta();
 $('bPw').onclick = () => {
   $('pwBox').innerHTML =
     `<div class="card" style="margin-top:10px"><label for="np0">Jetziges Passwort</label><input id="np0" type="password" autocomplete="current-password"><label for="np1" style="margin-top:8px">Neues Passwort</label><input id="np1" type="password" autocomplete="new-password"><label for="np2" style="margin-top:8px">Wiederholen</label><input id="np2" type="password" autocomplete="new-password"><button class="ghost sm" data-pwz="np0 np1 np2" aria-pressed="false" style="margin-top:8px">Passwort anzeigen</button><div class="row" style="margin-top:10px"><button class="pri" id="npOk">Ändern</button><button id="npNo">Abbrechen</button></div></div>`;
@@ -548,6 +567,9 @@ function renderAll() {
   wortKnopf();
   $('sSpeak').checked = S.set.speak;
   $('sRec').checked = S.set.rec;
+  $('sLeer').value = sperrMin();
+  $('sDeckel').value = deckelMin();
+  sperrZeige();
   if (!W_) return;
   syncDoc();
   renderTrip();
@@ -560,6 +582,7 @@ function renderAll() {
   renderLib();
   renderMe();
   renderBau();
+  renderHol();
   if (document.body.dataset.view === 'akte' && !akK) akShow();
   schedPrev();
 }

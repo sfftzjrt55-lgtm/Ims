@@ -270,3 +270,25 @@ html.zu #deck{display:flex}#deck img{border-radius:22px}
 .lkb.kl{border:0;background:none;width:100%;margin-top:2px;padding:8px;font-weight:400;font-size:14px;min-height:40px}
 .dsT h3{font-size:16px;margin:18px 0 4px}.dsT h3:first-child{margin-top:0}.dsT p{margin:0}
 .dsE{border-top:1px solid var(--line);padding:12px 0}.dsE b{display:block}.dsE ul{margin:6px 0 8px;padding-left:18px}.dsE li{overflow-wrap:anywhere;margin:2px 0}
+
+/* Ordner-Assistent (nur Laptop) */
+.holQ{display:flex;align-items:center;gap:10px}
+.holQ>span:nth-child(2){flex:1 1 auto;display:flex;flex-direction:column;min-width:0}
+.holQ>span:nth-child(2) b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.holS{margin:4px 0}
+.holR{display:flex;align-items:center;gap:6px;margin:5px 0}
+.holR select,.holR input[data-wert]{flex:1 1 auto;min-width:0}
+.holR .holN{flex:1 1 auto;padding-left:4px}
+.holR .iconbtn{flex:0 0 auto}
+.row .chk.sm{flex:0 0 auto;margin:0}
+.chk.sm span{padding:0}
+.holL{list-style:none;padding:0;margin:8px 0;max-height:320px;overflow:auto}
+.holL li{margin:3px 0}
+.holL small{display:block}
+
+/* Kanäle ein-/ausblenden (nur Ansicht) */
+.mwkv{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:2px 0 10px}
+.mwkv>.mut{margin-right:2px;font-size:.85rem}
+.mwkv button{font-size:.8rem;padding:3px 9px;border-radius:999px;border:1px solid var(--rand,#c9d6de);background:var(--feld,#fff);color:inherit}
+.mwkv button[aria-pressed="false"]{opacity:.45;text-decoration:line-through}
+.mwkv button.ghost{text-decoration:none;opacity:1;font-weight:600}
