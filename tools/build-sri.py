@@ -9,8 +9,8 @@ sm = {l: 'sha384-' + base64.b64encode(hashlib.sha384(rd(f'korrektur/{l}.txt')).d
 open(kf, 'w', encoding='utf-8').write(re.sub(r"const SUM=\{[^}]*\};", "const SUM={de:'%s',en:'%s'};" % (sm['de'], sm['en']), k))
 # Prüfsummen der PDF-Anzeige in analyse.js
 af = os.path.join(ROOT, 'analyse.js'); a = open(af, encoding='utf-8').read()
-pj = ['sha384-' + base64.b64encode(hashlib.sha384(rd('pdfjs/' + f)).digest()).decode() for f in ('pdf.min.js', 'pdf.worker.min.js')]
-open(af, 'w', encoding='utf-8').write(re.sub(r"const SUM=\{[^}]*\};", "const SUM={lib:'%s',worker:'%s'};" % tuple(pj), a))
+pj = ['sha384-' + base64.b64encode(hashlib.sha384(rd('pdfjs/' + f)).digest()).decode() for f in ('pdf.min.mjs', 'pdf.worker.min.mjs', 'openjpeg.wasm', 'jbig2.wasm')]
+open(af, 'w', encoding='utf-8').write(re.sub(r"const SUM=\{[^}]*\};", "const SUM={lib:'%s',worker:'%s',jpx:'%s',jbig2:'%s'};" % tuple(pj), a))
 # Prüfsummen der Kartendaten in karte.js
 gf = os.path.join(ROOT, 'karte.js'); g = open(gf, encoding='utf-8').read()
 gj = ['sha384-' + base64.b64encode(hashlib.sha384(rd('karte/' + f)).digest()).decode() for f in ('welt.json', 'orte.txt')]
@@ -25,6 +25,9 @@ pf = os.path.join(ROOT, 'app.js'); q = open(pf, encoding='utf-8').read()
 aj = ['sha384-' + base64.b64encode(hashlib.sha384(rd('anleitung/' + f)).digest()).decode() for f in ('anleitung.html', 'en/anleitung.html')]
 open(pf, 'w', encoding='utf-8').write(re.sub(r"const AN_SUM=\{[^}]*\}", "const AN_SUM={de:'%s',en:'%s'}" % tuple(aj), q))
 av = hashlib.sha256(b''.join(f.encode() + rd('anleitung/' + f) for f in al + ['en/' + f for f in ae])).hexdigest()[:10]
+# Prüfsumme der PDF-Bibliothek in wache.js
+wf = os.path.join(ROOT, 'wache.js'); wt = open(wf, encoding='utf-8').read()
+open(wf, 'w', encoding='utf-8').write(re.sub(r"const PDFLIB_SUM='[^']*'", "const PDFLIB_SUM='sha384-%s'" % base64.b64encode(hashlib.sha384(rd('pdf-lib.min.js')).digest()).decode(), wt))
 h = open(ix, encoding='utf-8').read()
 JS = re.findall(r'<script src="([^"]+)" integrity="', h)  # Reihenfolge und Liste stehen nur in index.html
 for f in JS:

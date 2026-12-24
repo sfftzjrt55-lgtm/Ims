@@ -4,6 +4,9 @@
 class IMSFehler extends Error{constructor(t,c){super(t);this.name='IMSFehler';if(c)this.c=c}}
 function fehlerText(e){if(e instanceof IMSFehler)return e.message;const n=e&&e.name||'',m={QuotaExceededError:'Der Speicher des Geräts ist voll',NotAllowedError:'Das wurde nicht erlaubt oder abgebrochen',AbortError:'Abgebrochen',NotReadableError:'Die Datei lässt sich nicht lesen',NotFoundError:'Die Datei wurde nicht gefunden',InvalidStateError:'Der Speicher ist gerade nicht erreichbar. Schließe die App und öffne sie neu'}[n];if(m)return m;
   let h=0;for(const z of n+'|'+(e&&e.message||e||''))h=(h*31+z.codePointAt(0))>>>0;return'Unerwarteter Fehler F-'+(h%65536).toString(16).toUpperCase().padStart(4,'0')}
+// Die große PDF-Bibliothek wird erst geladen, wenn die erste PDF entsteht. Die Prüfsumme trägt tools/build-sri.py ein
+const PDFLIB_SUM='sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI';let pdfLibL=null;
+function pdfLib(){return window.PDFLib?Promise.resolve(window.PDFLib):pdfLibL||(pdfLibL=new Promise((ok,no)=>{const s=document.createElement('script');s.src='pdf-lib.min.js';s.integrity=PDFLIB_SUM;s.onload=()=>ok(window.PDFLib);s.onerror=()=>{pdfLibL=null;s.remove();no(new IMSFehler('Die PDF-Funktion konnte nicht geladen werden. Öffne die App einmal mit Internet neu'))};document.head.append(s)}))}
 window.IMSWache=(()=>{
 'use strict';
 const MB=1048576,G={json:80*MB,tiefe:60,felder:3e6,zipDatei:200*MB,zipInhalt:600*MB,zipZahl:6000,xml:80*MB};

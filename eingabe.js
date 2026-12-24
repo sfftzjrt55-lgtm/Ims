@@ -279,13 +279,13 @@ function startRec(){if(whOn()){whStart();return}const C=SR();if(!C||!S.set.rec)r
   recWant=true;recRestarts=0;recBase=$('ans').value.replace(/\s+$/,'');openRec()}
 function openRec(){const C=SR(),p=cur();if(!p)return;const r=new C();rec=r;r.lang=IMSSprache.loc;r.interimResults=true;r.continuous=true;r.maxAlternatives=1;const done=new Set();
   r.onresult=e=>{if(rec!==r)return;
-    if(p.lay==='g'||p.lay==='m'||[...e.results].some(x=>{const q=IMSSprache.bef(x[0].transcript.toLowerCase().replace(/[.!?,;:…]+/g,'').trim());return x.isFinal&&(DEL.test(q)||UNDEL.test(q))})){for(let i=0;i<e.results.length;i++){const x=e.results[i];if(x.isFinal&&!done.has(i)){done.add(i);whText(p,(x[0].transcript||'').trim())}}return}
+    if(p.lay==='g'||p.lay==='m'||[...e.results].some(x=>{const q=befKurz(IMSSprache.bef(x[0].transcript.toLowerCase().replace(/[.!?,;:…]+/g,'').trim()));return x.isFinal&&(DEL.test(q)||UNDEL.test(q))})){for(let i=0;i<e.results.length;i++){const x=e.results[i];if(x.isFinal&&!done.has(i)){done.add(i);whText(p,(x[0].transcript||'').trim())}}return}
     const fin=[];let inter='',cmd=null;
     for(let i=0;i<e.results.length;i++){const res=e.results[i],t=(res[0]?.transcript||'').trim();if(!t)continue;
       if(!res.isFinal){inter+=(inter?' ':'')+t;continue}
       const c=IMSSprache.bef(t.toLowerCase().replace(/[.!?,;:]+$/,'').trim());
       if(/^(neue zeile|neuer absatz|absatz)$/.test(c)){fin.push('\n');continue}
-      if(GOTO.test(c)&&findPoint(GOTO.exec(c)[1])>=0){if(!done.has(i)){done.add(i);cmd='goto:'+c}continue}
+      if(c.length<=160&&GOTO.test(c)&&findPoint(GOTO.exec(c)[1])>=0){if(!done.has(i)){done.add(i);cmd='goto:'+c}continue}
       if(/^(weiter|nächster punkt|zurück|stopp|stop|fertig)$/.test(c)||(p.type==='check'&&/^(ja|nein)$/.test(c))){if(!done.has(i)){done.add(i);cmd=c}continue}
       fin.push(t)}
     let add=fin.reduce((a,t)=>t==='\n'?a.replace(/ $/,'')+'\n':joinT(a,t),'');let text=joinT(recBase,add);if(S.set.norm)text=normSpeech(text);if(fin.length)text=korrText(p,text);
@@ -309,6 +309,8 @@ function setAns(p,t){putAns(p,t);const a=A(p.id);if(cur()===p){$('ans').value=a.
 // Whisper hängt an jeden Abschnitt selbst einen Punkt an. Mit „Zahlen und Satzzeichen umwandeln“ gilt nur der gesprochene („… Punkt“).
 const whClean=t=>S.set.norm?t.replace(/\s*[.!?…]+$/,'').trim():t;
 // „gehe zu Messwerte“, „spring zu Punkt 5“, „zeige Bilder“ …
+// Sprachbefehle sind kurz: gekürzt und mit einfachen Leerzeichen bleiben auch die langen Suchmuster schnell
+const befKurz=c=>WA.kurz(c,160).replace(/\s+/g,' ').trim();
 const GOTO=/^(?:geh(?:e|t|en)?|spring(?:e|t)?|wechsle|wechsel|navigiere)\s+(?:mal\s+|bitte\s+)?(?:zu(?:m|r)?|auf|nach|in|zu dem|zu der)?\s*(?:den\s+|die\s+|das\s+)?(.+)$/;
 const nrm=x=>x.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N} ]+/gu,' ').replace(/\s+/g,' ').trim();
 function bestMatch(labels,q){const qw=q.split(' ').filter(w=>w.length>1);let best=-1,bs=0;
@@ -328,7 +330,7 @@ function setChap(name,del,spoken){S.del=(S.del||[]).filter(x=>x!==name);if(del)S
 // Whisper macht aus „Punkt“ oft einen Satzpunkt – kurze Befehle „lösche Hardcopys“ deshalb auch ohne „Punkt/Kapitel“
 const DEL3=/^(?:lösch\w*|entfern\w*|streich\w*)\s+(?:bitte\s+)?(?:den\s+|das\s+|die\s+)?(.+)$/,UNDEL3=/^(.+?)\s+wieder\s*(?:herstellen|her)$/;
 const strongChap=q=>{const i=findChap(q);if(i<0)return false;const a=nrm(S.chaps[i]),b=nrm(q).replace(/^(punkt|kapitel|abschnitt)\s+/,'');return /^\d+$/.test(b)||a.includes(b)||b.includes(a)||a.split(' ').some(w=>w.length>3&&b.includes(w.slice(0,5)))};
-function delSpoken(c){let m=DEL.exec(c),undo=false;if(!m){m=UNDEL.exec(c);undo=true}
+function delSpoken(c){c=befKurz(c);let m=DEL.exec(c),undo=false;if(!m){m=UNDEL.exec(c);undo=true}
   if(!m&&c.split(' ').length<=5){m=DEL3.exec(c);undo=false;if(!m){m=UNDEL3.exec(c);undo=true}if(m&&!strongChap(m[1]))m=null}
   if(!m)return false;const q=m[1]||m[2],i=findChap(q);
   if(i>=0&&!undo&&kapFest(S.chaps[i])){$('recState').textContent='Kapitel mit Kästchen oder Bemerkungen bleiben in der Checkliste.';sayText('Kapitel mit Kästchen oder Bemerkungen bleiben in der Checkliste.',true);return true}
@@ -336,7 +338,7 @@ function delSpoken(c){let m=DEL.exec(c),undo=false;if(!m){m=UNDEL.exec(c);undo=t
   setChap(S.chaps[i],!undo,true);return true}
 // Whisper verhört „gehe zu“ manchmal als „die zu“ / „geht zu“ – kurze Sätze dieser Form auch akzeptieren
 const GOTO2=/^(?:die|sie|geh\w*|jetzt|bitte|ich)\s+(?:zu(?:m|r)?|nach|auf|jetzt)\s+(?:den\s+|die\s+|das\s+)?(.+)$/;
-function goSpoken(c){let m=GOTO.exec(c);if(!m){m=GOTO2.exec(c);if(!m||c.split(' ').length>6||findPoint(m[1])<0)return false}const i=findPoint(m[1]);
+function goSpoken(c){c=befKurz(c);let m=GOTO.exec(c);if(!m){m=GOTO2.exec(c);if(!m||c.split(' ').length>6||findPoint(m[1])<0)return false}const i=findPoint(m[1]);
   if(i<0){$('recState').textContent='Punkt „'+m[1]+'“ nicht gefunden – sag z. B. „gehe zu Messwerte“ oder „gehe zu Punkt 5“.';sayText('Punkt '+m[1]+' nicht gefunden.');return true}
   go(i,live());return true}
 function whText(p,t){poke();const c=IMSSprache.bef(t.toLowerCase().replace(/[.!?,;:…]+/g,'').trim());

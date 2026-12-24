@@ -5,7 +5,7 @@ const xe=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 const te=new TextEncoder(),td=new TextDecoder();
 const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const NS={w:W,wp:'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing',a:'http://schemas.openxmlformats.org/drawingml/2006/main',pic:'http://schemas.openxmlformats.org/drawingml/2006/picture',r:'http://schemas.openxmlformats.org/officeDocument/2006/relationships',w14:'http://schemas.microsoft.com/office/word/2010/wordml'};
-const PH=/\{\{\s*([^{}]+?)\s*\}\}|«([^«»]+)»|\[\[([^\[\]]+)\]\]/g;
+const PH=/\{\{([^{}]{1,300})\}\}|«([^«»]{1,300})»|\[\[([^\[\]]{1,300})\]\]/g;
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 

@@ -6,14 +6,17 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const tidy=s=>String(s||'').replace(/[\u2002\u00A0\s]+/g,' ').trim();
 
 // ---------- PDF lesen und anzeigen (pdf.js, liegt in der App) ----------
-const SUM={lib:'sha384-OemFRmhjDZwhIKuUld0HJozkF2YErsgDaCL41trxGQZt4/WgnopJQqQl2DvDZ07Z',worker:'sha384-sS8B4COeBqzQV9DaPpp5cbpF+xz2jPcFbN3L8FL3/dx0RMC6WLUwTUOFm0iFb1lw'};
-let pj=null;
-const script=(src,sum)=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.integrity=sum;s.onload=ok;s.onerror=()=>no(new IMSFehler('Die PDF-Anzeige konnte nicht geladen werden.'));document.head.append(s)});
-const pdfjs=()=>pj||(pj=(async()=>{await script('pdfjs/pdf.worker.min.js',SUM.worker);await script('pdfjs/pdf.min.js',SUM.lib);return window.pdfjsLib})().catch(e=>{pj=null;throw e}));
-const openPdf=async b=>(await pdfjs()).getDocument({data:b.slice(),isEvalSupported:false,disableFontFace:false,useSystemFonts:true,verbosity:0}).promise;
+const SUM={lib:'sha384-8Nzt4NtLKsO5Ksqwrdc+JzLh0297H8590bi0lcBPKcMRxReio/DNZsRsiBMZydqe',worker:'sha384-h2OX4gf3I6e1sZFfB/7wpAKzqaygzUba1e7GWT5x1gZqWrNDRIrSERQHlEFPSfu+',jpx:'sha384-zUaz4HmvfKEHP9lus9TOMat1FFL0UcpbPw5V11mhoW2ma/L1IDw03o1QQqv7AkF2',jbig2:'sha384-iaCfit7ahDwR6i0sUBtQtjqoUs/cixFPu1hRkl4j14vBZ9WWoGkJhy0wQ9N9P5ED'};
+// Jede Datei wird geladen, gegen ihre Prüfsumme geprüft und erst dann aus dem Speicher gestartet
+let pj=null;const nicht=()=>new IMSFehler('Die PDF-Anzeige konnte nicht geladen werden.');
+const teil=(k,f)=>fetch('pdfjs/'+f,{integrity:SUM[k]}).then(r=>{if(!r.ok)throw nicht();return r.arrayBuffer()}).catch(()=>{throw nicht()}),alsJs=b=>URL.createObjectURL(new Blob([b],{type:'text/javascript'}));
+const EXTRA={'openjpeg.wasm':'jpx','jbig2.wasm':'jbig2'};
+class Teile{async fetch({kind,filename}){if(kind!=='wasmUrl'||!Object.hasOwn(EXTRA,filename))throw nicht();return new Uint8Array(await teil(EXTRA[filename],filename))}}
+const pdfjs=()=>pj||(pj=(async()=>{const[a,b]=await Promise.all([teil('lib','pdf.min.mjs'),teil('worker','pdf.worker.min.mjs')]),u=alsJs(a),L=await import(u);URL.revokeObjectURL(u);L.GlobalWorkerOptions.workerSrc=alsJs(b);return L})().catch(e=>{pj=null;throw e instanceof IMSFehler?e:nicht()}));
+const openPdf=async b=>{const L=await pdfjs();try{return await L.getDocument({data:b.slice(),isEvalSupported:false,useSystemFonts:true,useWorkerFetch:false,BinaryDataFactory:Teile,wasmUrl:'pdfjs/',enableXfa:false,verbosity:0}).promise}catch(e){throw new IMSFehler(e&&e.name==='PasswordException'?'Die PDF ist mit einem Passwort geschützt':'Die PDF ist beschädigt und lässt sich nicht öffnen')}};
 async function showPdf(b,box,alive){const d=await openPdf(b),w=Math.min(900,Math.max(280,box.clientWidth||360)),z=Math.min(2,window.devicePixelRatio||1);box.textContent='';
-  for(let i=1;i<=d.numPages;i++){if(alive&&!alive())break;const p=await d.getPage(i),v0=p.getViewport({scale:1}),v=p.getViewport({scale:w/v0.width*z}),c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);c.style.width='100%';c.setAttribute('role','img');c.setAttribute('aria-label','Seite '+i);box.append(c);await p.render({canvasContext:c.getContext('2d'),viewport:v}).promise;p.cleanup()}
-  const n=d.numPages;d.destroy();return n}
+  for(let i=1;i<=d.numPages;i++){if(alive&&!alive())break;const p=await d.getPage(i),v0=p.getViewport({scale:1}),v=p.getViewport({scale:w/v0.width*z}),c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);c.style.width='100%';c.setAttribute('role','img');c.setAttribute('aria-label','Seite '+i);box.append(c);await p.render({canvas:c,viewport:v}).promise;p.cleanup()}
+  const n=d.numPages;d.loadingTask.destroy();return n}
 
 // ---------- Alte Dokumente in Abschnitte zerlegen: [{h, rows:[{t, cb, cells}]}] ----------
 const isBox=/[☐☒☑□■✓✗]/,ON=/[☒☑■✓✗]/;
@@ -39,7 +42,7 @@ async function pdfSecs(b,titles){const d=await openPdf(b),T=new Set(titles.map(n
       const r=rowOf(t);if(cells.length>1)r.cells=cells.map(tidy);r.pg=i;sec.rows.push(r)}}
   // Kopf- und Fußzeilen: Zeilen, die auf mindestens drei Seiten gleich stehen (Seitenzahl egal)
   const nz=t=>t.replace(/\d+/g,'#'),cn={};for(const s of out)for(const r of s.rows){const k=nz(r.t);(cn[k]=cn[k]||new Set()).add(r.pg)}for(const s of out)s.rows=s.rows.filter(r=>r.cb||cn[nz(r.t)].size<3);
-  d.destroy();if(!any)throw new IMSFehler('In dieser PDF steht kein lesbarer Text, zum Beispiel weil sie eingescannt ist. Nimm die Word-Datei.');return out}
+  d.loadingTask.destroy();if(!any)throw new IMSFehler('In dieser PDF steht kein lesbarer Text, zum Beispiel weil sie eingescannt ist. Nimm die Word-Datei.');return out}
 
 // ---------- Auswertung in Stichpunkten ----------
 const R={last:/^(offene punkte aus|open points from)/i,open:/offene.*punkte|restpunkte|open (points|items)/i,prob:/problem.*(mehrauf|additional)|^problem/i,arr:/anreise|arrival/i,dep:/abreise|departure/i,note:/anmerkung|^notes?$/i,mess:/messwert|measuring values|measurement$/i,gen:/allgemeine angaben|general information/i};
@@ -110,7 +113,7 @@ function svg(o){const k=kurve(o,340,190);if(!k)return'';const li=(a,c,d)=>`<path
   return`<svg viewBox="0 0 340 190" class="kurve" role="img" aria-label="Abweichung vom Sollwert, vorher und jetzt"><line x1="${k.L}" x2="328" y1="${k.null0}" y2="${k.null0}" class="k0"/>${k.tol.map(y=>`<line x1="${k.L}" x2="328" y1="${y}" y2="${y}" class="kt"/>`).join('')}${k.ticks.map(v=>`<text x="${k.L-6}" y="${(k.Y(v)+4).toFixed(1)}" text-anchor="end">${esc(f(v,2))}</text>`).join('')}<text x="${k.L}" y="185">${esc(f(k.x0))}</text><text x="328" y="185" text-anchor="end">${esc(f(k.x1))} ${esc(o.einheit)}</text>${k.alt.length?li(k.alt,'#d9730d',1):''}${k.neu.length?li(k.neu,'#0a65ab'):''}</svg><p class="mut kl"><i style="background:#d9730d"></i>vorher <i style="background:#0a65ab"></i>jetzt${k.tol.length?', rot: Toleranz':''}. Abweichung vom Sollwert in ${k.pc?'%':esc(o.einheit||'der Einheit')}.</p>`}
 
 // ---------- Kurzbericht nur für mich (PDF) ----------
-async function kurzbericht(d,safe){const L=PDFLib,p=await L.PDFDocument.create(),F=await p.embedFont(L.StandardFonts.Helvetica),B=await p.embedFont(L.StandardFonts.HelveticaBold),C=(r,g,b)=>L.rgb(r/255,g/255,b/255),ink=C(12,34,51),mut=C(83,106,125),acc=C(0,89,154);p.setTitle('Auswertung '+(d.titel||''));let pg,y;
+async function kurzbericht(d,safe){const L=await pdfLib(),p=await L.PDFDocument.create(),F=await p.embedFont(L.StandardFonts.Helvetica),B=await p.embedFont(L.StandardFonts.HelveticaBold),C=(r,g,b)=>L.rgb(r/255,g/255,b/255),ink=C(12,34,51),mut=C(83,106,125),acc=C(0,89,154);p.setTitle('Auswertung '+(d.titel||''));let pg,y;
   const neu=()=>{pg=p.addPage([595.28,841.89]);pg.drawRectangle({x:50,y:806,width:110,height:2,color:C(0,89,154)});pg.drawRectangle({x:160,y:806,width:385,height:2,color:C(243,146,0)});y=790},need=h=>{if(y-h<56)neu()},wrap=(t,f0,z,w)=>{const o=[];for(const para of safe(TX(String(t))).split('\n')){let l='';for(const q of para.split(' ')){const n=l?l+' '+q:q;if(l&&f0.widthOfTextAtSize(n,z)>w){o.push(l);l=q}else l=n}o.push(l)}return o};
   const text=(t,{z=10.5,f0=F,c=ink,x=50,w=495,g=3}={})=>{for(const l of wrap(t,f0,z,w)){need(z+4);pg.drawText(l,{x,y:y-z,size:z,font:f0,color:c});y-=z*1.38}y-=g},h=t=>{need(60);y-=10;pg.drawText(safe(TX(t)),{x:50,y:y-14,size:14,font:B,color:acc});y-=24};
   neu();text('Auswertung, nur für mich',{z:9.5,f0:B,c:acc,g:4});text(d.titel||'Auswertung',{z:19,f0:B,g:4});text(d.kopf.filter(x=>x[1]).map(x=>x[0]+': '+x[1]).join('   '),{c:mut,g:4});

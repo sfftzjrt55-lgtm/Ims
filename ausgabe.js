@@ -55,7 +55,7 @@ $('docView').onclick=e=>{const el=e.target.closest('[data-pid]');if(!el||istZu()
 function readDoc(){if(!window.speechSynthesis)return;stopRec();speechSynthesis.cancel();const dv=$('docView');
   const items=[...dv.querySelectorAll(':scope > p, :scope > div > p, :scope > div p, tr, .mxr')].filter(e=>!(e.tagName==='P'&&e.closest('td')));
   const say=e=>{if(e.classList.contains('mxr')){const k=[...e.querySelectorAll('button')].map((b,i)=>b.textContent==='☒'?OPT5[i]:'').filter(Boolean);return e.firstElementChild.innerText+': '+(k.join(' und ')||'noch offen')}let t=e.tagName==='TR'?[...e.children].map(td=>td.innerText.trim()).filter(Boolean).join(', '):e.innerText;
-    t=t.replace(/\{\{\s*([^{}]+?)\s*\}\}|«([^«»]+)»|\[\[([^\[\]]+)\]\]/g,(m,a,b,c)=>(a||b||c)+', noch leer,').replace(/☒/g,' angekreuzt ').replace(/☐/g,' nicht angekreuzt ').replace(/[\u2002]+/g,' leer ').replace(/\s+/g,' ').trim();return t};
+    t=t.replace(/\{\{([^{}]{1,300})\}\}|«([^«»]{1,300})»|\[\[([^\[\]]{1,300})\]\]/g,(m,a,b,c)=>(a||b||c).trim()+', noch leer,').replace(/☒/g,' angekreuzt ').replace(/☐/g,' nicht angekreuzt ').replace(/[\u2002]+/g,' leer ').replace(/\s+/g,' ').trim();return t};
   const list=items.map(e=>({e,t:say(e)})).filter(x=>x.t&&x.t!=='leer');if(!list.length)return;
   $('bRead').hidden=true;$('bStop').hidden=false;const v=voice();
   list.forEach(({e,t},i)=>{const u=new SpeechSynthesisUtterance(TX(t));u.lang=IMSSprache.loc;if(v)u.voice=v;u.rate=1.02;
@@ -233,7 +233,7 @@ const pdfSafe=s=>[...String(s).replace(/−/g,'-')].map(c=>{const k=c.charCodeAt
   const b=c.normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(b.length===1&&b.charCodeAt(0)<256)return b;return({'ł':'l','Ł':'L','đ':'d','Đ':'D','ı':'i'})[c]||'?'}).join('');
 // opt.kunde: Kapitel, die in der Vorlage (unsichtbar) als „Nicht für den Kunden bestimmt“ markiert sind, weglassen
 async function docxToPdf(xml,z,rels,opt={}){
-  const L=PDFLib,pdf=await L.PDFDocument.create(),F=await pdf.embedFont(L.StandardFonts.Helvetica),FB=await pdf.embedFont(L.StandardFonts.HelveticaBold);
+  const L=await pdfLib(),pdf=await L.PDFDocument.create(),F=await pdf.embedFont(L.StandardFonts.Helvetica),FB=await pdf.embedFont(L.StandardFonts.HelveticaBold);
   pdf.setTitle(folderName());pdf.setProducer('Formular-Assistent');pdf.setCreator('Formular-Assistent');
   const relMap={};for(const r of rels.getElementsByTagName('Relationship'))relMap[r.getAttribute('Id')]=r.getAttribute('Target');
   const cache={};const img=async rid=>{if(rid in cache)return cache[rid];const t=relMap[rid];const f=t&&z.file(t.startsWith('/')?t.slice(1):'word/'+t.replace(/^\.\//,''));let o=null;

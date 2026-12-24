@@ -207,7 +207,7 @@ function buildXfdf(e){const all={...e.fields,...rowValues(e),...scValues(e),...f
 const deN=v=>(+v).toFixed(2).replace('.',',');
 const W52={'€':128,'‚':130,'ƒ':131,'„':132,'…':133,'†':134,'‡':135,'ˆ':136,'‰':137,'Š':138,'‹':139,'Œ':140,'Ž':142,'‘':145,'’':146,'“':147,'”':148,'•':149,'–':150,'—':151,'˜':152,'™':153,'š':154,'›':155,'œ':156,'ž':158,'Ÿ':159};
 const win=t=>[...String(t)].map(c=>{const n=c.codePointAt(0);return n>31&&n<127||n>159&&n<256?n:W52[c]||63});
-async function fillPdf(e,bytes){const P=PDFLib,N=x=>P.PDFName.of(x),doc=await P.PDFDocument.load(bytes,{ignoreEncryption:true,updateMetadata:false}),cx=doc.context,form=doc.getForm(),af=form.acroForm.dict;
+async function fillPdf(e,bytes){const P=await pdfLib(),N=x=>P.PDFName.of(x),doc=await P.PDFDocument.load(bytes,{ignoreEncryption:true,updateMetadata:false}),cx=doc.context,form=doc.getForm(),af=form.acroForm.dict;
   const pages=doc.getPages(),helv=await doc.embedFont(P.StandardFonts.Helvetica),rv=rowValues(e),vals={...e.fields,...rv,...scValues(e),...finValues(e)};
   if(+rv.AZSUMME2>+rv.AZSUMME)vals.AZSUMME=null;if(+rv.RZSUMME2>+rv.RZSUMME)vals.RZSUMME=null; // wie im Original: Summe steht dann auf Seite 2
   const dr=af.lookupMaybe(N('DR'),P.PDFDict),dfs=dr&&dr.lookupMaybe(N('Font'),P.PDFDict),fonts={};
@@ -264,11 +264,11 @@ async function fillPdf(e,bytes){const P=PDFLib,N=x=>P.PDFName.of(x),doc=await P.
 // ---------- Einsatzdaten → Bericht ----------
 // Ticketnummer: „SNO“ und die darauf folgende Nummer in der Arbeitsbeschreibung, auch „SNO 12345“, „SNO: 12345“ oder „SNO Nr. 12345“
 const SNO=/\bSNO[\s\-–:.#]*(?:(?:nr|no|nummer)\b[\s.:\-–]*)?(\d[\w-]*)/gi;
-function src(e){const f=e.fields||{},g=n=>(f[n]||'').trim(),bem=g('ANP_BEMERKUNG'),ds=daysOf(e),lf=g('AUFTRAGLIEFERAUFTRAGSNUMMER'),nr=lf.replace(/\([^)]*\)/g,' ').match(/[\w.-]+/),kl=/\(\s*([^)]+?)\s*\)/.exec(lf);
+function src(e){const f=e.fields||{},g=n=>(f[n]||'').trim(),bem=g('ANP_BEMERKUNG'),ds=daysOf(e),lf=g('AUFTRAGLIEFERAUFTRAGSNUMMER'),nr=lf.replace(/\([^)]*\)/g,' ').match(/[\w.-]+/),kl=/\(([^()]{1,200})\)/.exec(lf);
   const per=ds.length?(dk(ds[0][0])!==dk(ds[ds.length-1][0])?deD(ds[0][0])+' – '+deD(ds[ds.length-1][0]):deD(ds[0][0])):'';
-  const lw=ds.filter(([,d])=>!isTravel(d)&&(d.k||d.s)).pop(),ld=lw?dk(lw[0]):ymd(new Date()),stadt=g('ANLPLZORT').replace(/^([A-Z]{1,3}[-\s]+)?[\d\s-]+/,'').trim(),pj=nr?nr[0]:'',an=kl?kl[1]:'';
+  const lw=ds.filter(([,d])=>!isTravel(d)&&(d.k||d.s)).pop(),ld=lw?dk(lw[0]):ymd(new Date()),stadt=g('ANLPLZORT').replace(/^([A-Z]{1,3}[-\s]+)?[\d\s-]+/,'').trim(),pj=nr?nr[0]:'',an=kl?kl[1].trim():'';
   return{von:ds.length?deD(ds[0][0]):'',bis:ds.length?deD(ds[ds.length-1][0]):'',projanl:[pj,an].filter(Boolean).join(' / '),bez:g('AUFTRAGANLAGENTYP_TXT')||g('BETREIBERANLAGE'),monat:ld.slice(5,7)+'/'+ld.slice(0,4),ortdatum:[stadt,deD(ld)].filter(Boolean).join(', '),stadt,firma:g('ANLFIRMA'),strasse:g('ANLSTRASSE'),ort:g('ANLPLZORT'),land:g('ANLLAND'),adresse:[g('ANLSTRASSE'),g('ANLPLZORT'),g('ANLLAND')].filter(Boolean).join(', '),kontakt:g('ANLENAME'),tel:g('ANLTEL'),mobil:g('ANLEMOBIL'),email:g('ANLEMAIL'),
-    projekt:nr?nr[0]:'',auftrag:g('AUFTRAG'),anlage:kl?kl[1]:'',einsatz:g('SESERVICEEINSATZ'),liefer:lf,bestell:g('AUFTRAGBESTELLUNG'),art:g('AUFTRAGSART'),betreiber:g('BETREIBERANLAGE'),typ:g('AUFTRAGANLAGENTYP_TXT'),
+    projekt:nr?nr[0]:'',auftrag:g('AUFTRAG'),anlage:kl?kl[1].trim():'',einsatz:g('SESERVICEEINSATZ'),liefer:lf,bestell:g('AUFTRAGBESTELLUNG'),art:g('AUFTRAGSART'),betreiber:g('BETREIBERANLAGE'),typ:g('AUFTRAGANLAGENTYP_TXT'),
     sno:[...new Set([...bem.matchAll(SNO)].map(m=>'SNO-'+m[1]))].join(', '),grund:bem.replace(SNO,'').replace(/^[\s,;:\/|-]+|[\s,;:\/|-]+$/g,''),tech:ich(e),zeitraum:per}}
 const SRC={firma:'Kunde',projanl:'Projekt / Anlage',bez:'Anlagenbezeichnung',monat:'Monat / Jahr der Wartung',ortdatum:'Ort, Datum',von:'Reise von',bis:'Reise bis',adresse:'Adresse komplett',strasse:'Straße',ort:'PLZ / Ort',land:'Land',kontakt:'Ansprechpartner',tel:'Telefon',mobil:'Mobil',email:'E-Mail',projekt:'Projektnummer',auftrag:'Auftragsnummer (IMS-Order)',anlage:'Anlagennummer',einsatz:'Serviceeinsatz-Nr.',liefer:'Lieferauftragsnr. komplett',bestell:'Kunden-Bestellnr.',art:'Auftragsart',betreiber:'Betreiberanlage',typ:'Anlagentyp',sno:'Ticketnummer (SNO)',grund:'Servicegrund',tech:'Techniker',zeitraum:'Zeitraum (Stempeluhr)'};
 const nl=s=>String(s||'').toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -314,7 +314,7 @@ async function importFiles(files){const msg=$('zMsg');if(!await H.vorLaden([...f
       else if(/\.pdf$/i.test(f.name)){const base=q=>q.split(/[\\/]/).pop().toLowerCase(),t=(got.length>1||!e?[...got,...aktiv()].find(q=>(q.href&&base(q.href)===base(f.name))||(q.nr&&f.name.includes(q.nr))):null)||e||rep()||act();if(!t)throw new IMSFehler('Bitte zuerst die XFDF-Datei wählen, dann gehört die PDF zum richtigen Einsatz.');
         if(t.fields.ANLFIRMA&&!e&&t.nr&&/\d{8}/.test(f.name)&&!f.name.includes(t.nr))throw new IMSFehler('„'+f.name+'“ gehört nicht zu Einsatz '+t.nr+'.');
         const b=new Uint8Array(await f.arrayBuffer());if(String.fromCharCode(...b.slice(0,4))!=='%PDF')throw new IMSFehler('„'+f.name+'“ ist keine PDF.');
-        let orig=true;try{const q=(await PDFLib.PDFDocument.load(b,{ignoreEncryption:true,updateMetadata:false})).getForm();orig=!!q.getFieldMaybe('Datum1')}catch(x){orig=false}
+        let orig=true;try{const q=(await(await pdfLib()).PDFDocument.load(b,{ignoreEncryption:true,updateMetadata:false})).getForm();orig=!!q.getFieldMaybe('Datum1')}catch(x){orig=false}
         if(!orig)throw new IMSFehler('„'+f.name+'“ hat keine Formularfelder von IMS. Bitte lade den ursprünglichen Arbeitsnachweis, nicht die fertige Kopie.');
         await H.queue(()=>H.putB('zp:'+t.id,b));t.pdf=f.name;if(!e)e=t;if(!got.includes(t))got.push(t);out='PDF gespeichert. '}
       else throw new IMSFehler('„'+f.name+'“ ist weder XFDF noch PDF.')}
