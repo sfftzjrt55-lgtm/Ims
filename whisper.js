@@ -9,8 +9,7 @@
 const MANIFEST = /*MANIFEST*/{"engine":[{"n":"whisper-worker.js","size":3092,"sha":"7138ba4cfe904dbece5e25fddb7522da9a442ea2b365eed877f9ef63de51208b","parts":[{"size":3092,"sha":"7138ba4cfe904dbece5e25fddb7522da9a442ea2b365eed877f9ef63de51208b"}]},{"n":"whisper/engine/transformers.min.js","size":587917,"sha":"8b5a3171f8876bab2b1820a7d65eb87628e3d30bb5ea85b9dd398e76eb34decb","parts":[{"size":587917,"sha":"8b5a3171f8876bab2b1820a7d65eb87628e3d30bb5ea85b9dd398e76eb34decb"}]},{"n":"whisper/engine/ort-wasm-simd-threaded.mjs","size":24381,"sha":"c57ca56328877353a575e51bbca6f18450027d6c9bf2307a2cb2c41363b4de9f","parts":[{"size":24381,"sha":"c57ca56328877353a575e51bbca6f18450027d6c9bf2307a2cb2c41363b4de9f"}]},{"n":"whisper/engine/ort-wasm-simd-threaded.wasm","size":14264838,"sha":"06ba057753da3847e4c24f02d91ab133455b0817c69a44993a9a53a2146df9e3","parts":[{"size":14264838,"sha":"06ba057753da3847e4c24f02d91ab133455b0817c69a44993a9a53a2146df9e3"}]}],"base":[{"n":"whisper/base/config.json","size":2243,"sha":"f4d0608f7d918166da7edb3e188de5ef1bfe70d9802e785d271fd88111e9cf4b","parts":[{"size":2243,"sha":"f4d0608f7d918166da7edb3e188de5ef1bfe70d9802e785d271fd88111e9cf4b"}]},{"n":"whisper/base/generation_config.json","size":3832,"sha":"61070cf8de25b1e9256e8e102ded49d8d24a8369ed36ef84fdf21549e68125a0","parts":[{"size":3832,"sha":"61070cf8de25b1e9256e8e102ded49d8d24a8369ed36ef84fdf21549e68125a0"}]},{"n":"whisper/base/preprocessor_config.json","size":339,"sha":"a6a76d28c93edb273669eb9e0b0636a2bddbb1272c3261e47b7ca6dfdbac1b8d","parts":[{"size":339,"sha":"a6a76d28c93edb273669eb9e0b0636a2bddbb1272c3261e47b7ca6dfdbac1b8d"}]},{"n":"whisper/base/tokenizer.json","size":2480466,"sha":"27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566","parts":[{"size":2480466,"sha":"27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566"}]},{"n":"whisper/base/tokenizer_config.json","size":282682,"sha":"2e036e4dbacfdeb7242c7d4ec4149f4a16e86026048f94d1637e3a8ee9c6a573","parts":[{"size":282682,"sha":"2e036e4dbacfdeb7242c7d4ec4149f4a16e86026048f94d1637e3a8ee9c6a573"}]},{"n":"whisper/base/onnx/encoder_model_quantized.onnx","size":23201314,"sha":"5862993336bf33acd23736071aae2b32261d3b1b2f37780194460d4ef974dd46","parts":[{"size":20971520,"sha":"8f526e1f4e48adc64c9befec59712d1b2fd334129c06848903f2490e6b621f8c"},{"size":2229794,"sha":"36b163d755fb503f00fcf00e16e3523b5001d65d06f4be47f84173316c4c79b1"}]},{"n":"whisper/base/onnx/decoder_model_merged_quantized.onnx","size":53693315,"sha":"fa3ef9902734ce5ae6f9ef2bdb2ba9a6c4b5785b09f4f420ce036573dc9d090b","parts":[{"size":20971520,"sha":"062061a860f1e8e6a149c14f66fa22f5ad4a645ed0105285903c293eb77f79d2"},{"size":20971520,"sha":"bc9f8eaedc82dda9489369a0184db67373b30cead1225981a84ef7027db7e39a"},{"size":11750275,"sha":"40c0b11b0a567174acc9146573a57c95a020c56a8c98ca99222d5b149a62dc58"}]}],"small":[{"n":"whisper/small/config.json","size":2227,"sha":"457854d452f17661e197d74aee12b8e74fb75ba30ebfaa7426d0d61ea1e08a18","parts":[{"size":2227,"sha":"457854d452f17661e197d74aee12b8e74fb75ba30ebfaa7426d0d61ea1e08a18"}]},{"n":"whisper/small/generation_config.json","size":3893,"sha":"f538b28220c6a6d6f1af1458d4141cacb4ef4963df3de98a19490440c412ddf0","parts":[{"size":3893,"sha":"f538b28220c6a6d6f1af1458d4141cacb4ef4963df3de98a19490440c412ddf0"}]},{"n":"whisper/small/preprocessor_config.json","size":339,"sha":"a6a76d28c93edb273669eb9e0b0636a2bddbb1272c3261e47b7ca6dfdbac1b8d","parts":[{"size":339,"sha":"a6a76d28c93edb273669eb9e0b0636a2bddbb1272c3261e47b7ca6dfdbac1b8d"}]},{"n":"whisper/small/tokenizer.json","size":2480466,"sha":"27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566","parts":[{"size":2480466,"sha":"27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566"}]},{"n":"whisper/small/tokenizer_config.json","size":282683,"sha":"2a4c4281cf9f51ac6ccc406fdc711a087afe6530f671fa7b80953edc498275ce","parts":[{"size":282683,"sha":"2a4c4281cf9f51ac6ccc406fdc711a087afe6530f671fa7b80953edc498275ce"}]},{"n":"whisper/small/onnx/encoder_model_quantized.onnx","size":92326160,"sha":"a43a83f3c5361cd591cfa7c36f14b43cf7cb22f47a415cc14a8d557be800fa92","parts":[{"size":20971520,"sha":"bb120863b412ee78cf4875f7a9415bbb0d4f841278a0a0f620adc956dc66c838"},{"size":20971520,"sha":"1354aee98b6e36a855ae5459fc9886b5412ba0a2b1e9201854a9d8aa2261afca"},{"size":20971520,"sha":"4846494ff783e6394f08f4341535bdcfb596f9e51de0dc5beaeced5bf6343b17"},{"size":20971520,"sha":"abad9f8191b770518b261063a0971bf79a1edc742062d4a9934ca5fa63085d36"},{"size":8440080,"sha":"c5193431de195a54a051a2bf80b88eefcedc93b6dd966eebc460663a742858f1"}]},{"n":"whisper/small/onnx/decoder_model_merged_quantized.onnx","size":156750845,"sha":"ec07c3cbb64172c39791e26ee870a65ac22b458c36722bfe2776b3dbf741e0c9","parts":[{"size":20971520,"sha":"cefd912b49fee15e9ce99460522f6100653e60bf4ee4cbc2b5987ae197c61cae"},{"size":20971520,"sha":"e07ce637684f235054b6af9cc3b3fc7df8a5de9d07cbfeb4ab5d11c7aa2075cb"},{"size":20971520,"sha":"5550c210a8c9ebcd8bb4f054a722badc195fa200485877c8782e5091d624acb0"},{"size":20971520,"sha":"9702722e4cf4667f744663ef31e75f93501874fd4b6fa45c1c7948735abc2907"},{"size":20971520,"sha":"3ef57517c51cff351aa272dae8e2955738bf696ea2fc886049b7e3059a1a9dee"},{"size":20971520,"sha":"4ab9e2ee41cebc1444878ee0ad7c3db8936a26f1be5fedee497e07afcb8f61a9"},{"size":20971520,"sha":"e5d24b6552e11f99c3a37201fd833fea9a9bb15c846c84856fb5d4d0f7c5b91e"},{"size":9950205,"sha":"3f4b7a858aaeb35c5e66ab579469e77fecdadc4f1bcb0ac7f0e846825c68505a"}]}]}/*END*/;
 
 const te = new TextEncoder();
-const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
-const sha = async b => hex(await crypto.subtle.digest('SHA-256', b));
+const sha = async b => IMSKrypto.hex(await IMSKrypto.hash(b));
 
 // ---------- Speicher (eigene IndexedDB, nur verschlüsselte Teile) ----------
 let _db;
@@ -25,7 +24,7 @@ async function tx(mode, fn) {
   const d = await db();
   return new Promise((res, rej) => {
     const t = d.transaction('p', mode); const r = fn(t.objectStore('p'));
-    t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('Speicher voll?'));
+    t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new IMSFehler('Speicher voll?'));
   });
 }
 const pget = k => tx('readonly', s => s.get(k));
@@ -37,19 +36,18 @@ const pkeys = () => tx('readonly', s => s.getAllKeys());
 let io = null, MK = null;   // io = {getB, putB} der App (mit Passwort verschlüsselt)
 async function key() {
   if (MK) return MK;
-  if (!io) throw new Error('App ist gesperrt.');
+  if (!io) throw new IMSFehler('App ist gesperrt.');
   let raw = await io.getB('wk');
-  if (!raw) { raw = crypto.getRandomValues(new Uint8Array(32)); await io.putB('wk', raw); }
-  MK = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
-  raw.fill(0);
+  if (!raw) { raw = IMSKrypto.zufall(32); await io.putB('wk', raw); }
+  MK = await IMSKrypto.ausRoh(raw);
+  IMSKrypto.leeren(raw);
   return MK;
 }
 async function enc(bytes, id) {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  return { iv, ct: await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: te.encode(id) }, await key(), bytes) };
+  return IMSKrypto.gcmZu(await key(), id, bytes);
 }
 async function dec(o, id) {
-  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: o.iv, additionalData: te.encode(id) }, await key(), o.ct));
+  return IMSKrypto.gcmAuf(await key(), id, o.iv, o.ct);
 }
 
 // ---------- Dateien ----------
@@ -68,15 +66,15 @@ async function status(m) {
 
 async function getPart(p) {
   const u = new URL(p.url, location.href);
-  if (u.origin !== location.origin) throw new Error('Fremde Adresse abgelehnt.');
+  if (u.origin !== location.origin) throw new IMSFehler('Fremde Adresse abgelehnt.');
   let last;
   for (let i = 0; i < 3; i++) {
     try {
       const r = await fetch(u.href, { cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' });
-      if (!r.ok) throw new Error('HTTP ' + r.status + ' bei ' + p.url);
+      if (!r.ok) throw new IMSFehler('HTTP ' + r.status + ' bei ' + p.url);
       const b = new Uint8Array(await r.arrayBuffer());
-      if (b.byteLength !== p.size) throw new Error('Falsche Größe bei ' + p.url);
-      if (await sha(b) !== p.sha) throw new Error('Prüfsumme falsch bei ' + p.url + ' – Datei wurde verändert oder ist beschädigt.');
+      if (b.byteLength !== p.size) throw new IMSFehler('Falsche Größe bei ' + p.url);
+      if (await sha(b) !== p.sha) throw new IMSFehler('Prüfsumme falsch bei ' + p.url + ' – Datei wurde verändert oder ist beschädigt.');
       return b;
     } catch (e) { last = e; if (/Prüfsumme/.test(e.message)) break; await new Promise(r => setTimeout(r, 1500 * (i + 1))); }
   }
@@ -85,8 +83,8 @@ async function getPart(p) {
 
 let busy = false;
 async function download(m, onProg) {
-  if (!MANIFEST) throw new Error('Die Sprachdateien fehlen in dieser App-Version.');
-  if (busy) throw new Error('Läuft bereits.');
+  if (!MANIFEST) throw new IMSFehler('Die Sprachdateien fehlen in dieser App-Version.');
+  if (busy) throw new IMSFehler('Läuft bereits.');
   busy = true;
   try {
     await key();
@@ -123,12 +121,12 @@ async function readFile(f) {
   const out = new Uint8Array(f.size); let o = 0;
   for (const p of f.parts) {
     const e = await pget(p.sha);
-    if (!e) throw new Error('Sprachmodell unvollständig – bitte in den Einstellungen neu laden.');
+    if (!e) throw new IMSFehler('Sprachmodell unvollständig – bitte in den Einstellungen neu laden.');
     let b;
-    try { b = await dec(e, p.sha); } catch (x) { throw new Error('Sprachdatei lässt sich nicht entschlüsseln – bitte Modell löschen und neu laden.'); }
+    try { b = await dec(e, p.sha); } catch (x) { throw new IMSFehler('Sprachdatei lässt sich nicht entschlüsseln – bitte Modell löschen und neu laden.'); }
     out.set(b, o); o += b.byteLength;
   }
-  if (o !== f.size || await sha(out) !== f.sha) throw new Error('Prüfsumme von ' + f.n + ' stimmt nicht.');
+  if (o !== f.size || await sha(out) !== f.sha) throw new IMSFehler('Prüfsumme von ' + f.n + ' stimmt nicht.');
   return out;
 }
 
@@ -148,7 +146,7 @@ function load(m, onStep) {
   if (wReady && wModel === m) return wReady;
   dropWorker(); wModel = m;
   wReady = (async () => {
-    if (!(await status(m)).ok) throw new Error('Sprachmodell ist noch nicht auf dem Gerät – bitte in den Einstellungen laden.');
+    if (!(await status(m)).ok) throw new IMSFehler('Sprachmodell ist noch nicht auf dem Gerät – bitte in den Einstellungen laden.');
     onStep && onStep('Sprachmodell wird entschlüsselt und geprüft …');
     const files = {}; let tUrl, mjsUrl, wUrl, wasm;
     const js = b => { const u = URL.createObjectURL(new Blob([b], { type: 'text/javascript' })); blobs.push(u); return u; };
@@ -165,11 +163,11 @@ function load(m, onStep) {
     const w = new Worker(wUrl, { type: 'module', name: 'ims-whisper' });
     worker = w;
     await new Promise((res, rej) => {
-      w.onerror = ev => rej(new Error('Sprach-Worker: ' + (ev.message || 'Fehler beim Start')));
+      w.onerror = ev => rej(new IMSFehler('Sprach-Worker: ' + (ev.message || 'Fehler beim Start')));
       w.onmessage = ev => {
         const d = ev.data;
         if (d.type === 'ready') res();
-        else if (d.type === 'error') rej(new Error(d.msg));
+        else if (d.type === 'error') rej(new IMSFehler(d.msg));
       };
       w.postMessage({ type: 'init', model: m, tUrl, mjsUrl, wasm, files }, [wasm, ...Object.values(files)]);
     });
@@ -270,7 +268,7 @@ function stop(keep = true) {
 }
 
 window.IMSWhisper = Object.freeze({
-  available: !!(MANIFEST && window.indexedDB && window.crypto && crypto.subtle && window.Worker && navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
+  available: !!(MANIFEST && window.indexedDB && window.isSecureContext && window.Worker && navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
   sizes: { base: MANIFEST ? sizeOf('base') : 0, small: MANIFEST ? sizeOf('small') : 0 },
   mb,
   unlock(api) { io = api; MK = null; },

@@ -3,7 +3,7 @@ window.IMSKarte=(()=>{
 'use strict';
 const SUM={welt:'sha384-Aw4s9pX1PTPntIYkZ/qV9IYiF5Gv8eTl6Dd/TT56zfO1Wwd+owFwYUuuXNUMrWkc',orte:'sha384-udJLbMsVy/W6pP7v4SpL8CZuywJY8kMOOei3rJS90tPTeZBc5N+jJO3n8Vk9/saY'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const hol=async(f,s)=>{const r=await fetch('karte/'+f,{integrity:s});if(!r.ok)throw new Error('Die Karte konnte nicht geladen werden.');return r};
+const hol=async(f,s)=>{const r=await fetch('karte/'+f,{integrity:s});if(!r.ok)throw new IMSFehler('Die Karte konnte nicht geladen werden.');return r};
 // ---------- Länderflächen ----------
 let wP=null;
 const welt=()=>wP||(wP=(async()=>{const t=await(await hol('welt.json',SUM.welt)).json(),[sx,sy]=t.transform.scale,[tx,ty]=t.transform.translate;
@@ -54,10 +54,10 @@ function karte(cv,o){const g=cv.getContext('2d'),st={x:.5,y:.36,z:1};let L=null,
   return{setz,alle:()=>zeig(pins),zoom:f=>zoom(f,W/2,H/2),zeig,farben:neu,ende(){tot=true;pro.remove();if(ro)ro.disconnect();clearTimeout(rt)}}}
 // ---------- Standort messen: beste von mehreren Messungen ----------
 // Standort messen. Lehnt das Handy die genaue Messung ab, folgt sofort ein zweiter, einfacher Versuch. e.info hilft bei der Fehlersuche.
-function messen(onP,sek){const G=navigator.geolocation,S=(sek||25)*1000;let id=null,best=null,t=null,fin,zu=false;const p=new Promise((ok,no)=>{if(!G)return no(Object.assign(new Error('Dieses Gerät kann keinen Standort messen.'),{info:'keine Ortung'}));
-    fin=e=>{if(zu)return;zu=true;if(id!=null)G.clearWatch(id);clearTimeout(t);best?ok(best):no(e||Object.assign(new Error('Kein Standort gefunden. Geh wenn möglich ins Freie oder ans Fenster.'),{info:'Zeit abgelaufen'}))};
+function messen(onP,sek){const G=navigator.geolocation,S=(sek||25)*1000;let id=null,best=null,t=null,fin,zu=false;const p=new Promise((ok,no)=>{if(!G)return no(Object.assign(new IMSFehler('Dieses Gerät kann keinen Standort messen.'),{info:'keine Ortung'}));
+    fin=e=>{if(zu)return;zu=true;if(id!=null)G.clearWatch(id);clearTimeout(t);best?ok(best):no(e||Object.assign(new IMSFehler('Kein Standort gefunden. Geh wenn möglich ins Freie oder ans Fenster.'),{info:'Zeit abgelaufen'}))};
     const da=q=>{if(zu)return;const c=q.coords;if(!best||c.accuracy<best.acc)best={lat:+c.latitude.toFixed(6),lon:+c.longitude.toFixed(6),acc:Math.max(1,Math.round(c.accuracy))};onP&&onP(best);if(best.acc<=10)fin()};
-    const nein=async e=>{let r='?';try{r=(await navigator.permissions.query({name:'geolocation'})).state}catch(x){}const I='Code '+e.code+', '+(e.message||'ohne Text')+', Freigabe '+r+', '+(navigator.standalone||matchMedia('(display-mode: standalone)').matches?'App':'Browser');fin(Object.assign(new Error(e.code===1?'Das Handy gibt den Standort nicht frei.':'Das Handy findet gerade keinen Standort. Geh wenn möglich ins Freie oder ans Fenster.'),{nein:e.code===1,info:I}))};
+    const nein=async e=>{let r='?';try{r=(await navigator.permissions.query({name:'geolocation'})).state}catch(x){}const I='Code '+e.code+', '+(e.message||'ohne Text')+', Freigabe '+r+', '+(navigator.standalone||matchMedia('(display-mode: standalone)').matches?'App':'Browser');fin(Object.assign(new IMSFehler(e.code===1?'Das Handy gibt den Standort nicht frei.':'Das Handy findet gerade keinen Standort. Geh wenn möglich ins Freie oder ans Fenster.'),{nein:e.code===1,info:I}))};
     id=G.watchPosition(da,e=>{if(zu||best)return;if(e.code===3)return;G.clearWatch(id);G.getCurrentPosition(q=>{da(q);fin()},nein,{enableHighAccuracy:false,maximumAge:60000,timeout:12000})},{enableHighAccuracy:true,maximumAge:0,timeout:S});t=setTimeout(()=>fin(),S)});return{p,stop:()=>fin&&fin()}}
 // Standort und Aufnahmezeit aus einem Foto lesen (EXIF, JPEG und HEIC). Alles bleibt auf dem Gerät.
 async function fotoOrt(file){try{const b=new Uint8Array(await file.slice(0,6e6).arrayBuffer());let o=-1;for(let i=0;i<b.length-14;i++)if(b[i]===0x45&&b[i+1]===0x78&&b[i+2]===0x69&&b[i+3]===0x66&&!b[i+4]&&!b[i+5]&&(b[i+6]===0x49&&b[i+7]===0x49||b[i+6]===0x4D&&b[i+7]===0x4D)){o=i+6;break}if(o<0)return null;

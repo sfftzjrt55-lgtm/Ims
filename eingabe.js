@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.17.1 – Geführte Eingabe: Punkte, Tabellen, Checkliste, Sprache, Diktieren */
+/* IMS IBN & Bericht 2.18 – Geführte Eingabe: Punkte, Tabellen, Checkliste, Sprache, Diktieren */
 // ---------- Geführte Eingabe ----------
 const TYPE_Q={text:'Was soll hier stehen?',img:'Bitte füge die Bilder hinzu.',mess:'Bitte füge die Messwerte hinzu, als Datei oder Bild, oder sprich sie.',check:'Ja oder nein?',pick:'Bitte wählen.'};
 // ---------- Datum, Uhrzeit und Autokorrektur ----------
@@ -141,7 +141,7 @@ function nioHtml(p,i){const x=(A(p.id).nio||{})[i]||{},o=nioO(),q=nioB(p),f=q?A(
 function nioSync(){const mix=(q,L)=>{if(!q)return;const a=A(q.id),alt=a.nl||[];if(!L.length&&!alt.length)return;let T=a.text?a.text.split('\n'):[];for(const o of alt){const i=T.indexOf(o[1]),n=L.find(x=>x[0]===o[0]);if(i<0)continue;if(n)T[i]=n[1];else T.splice(i,1)}for(const n of L)if(!alt.some(o=>o[0]===n[0])&&!T.some(x=>x.startsWith(n[0])))T.push(n[1]);if(L.some(n=>n[2])){const S1=L.filter(n=>T.includes(n[1])).sort((x,y)=>x[2]-y[2]),J=T.map((z,i)=>L.some(n=>n[1]===z)?i:-1).filter(i=>i>=0);if(J.length===S1.length)J.forEach((j,i)=>T[j]=S1[i][1])}a.nl=L;a.text=T.join('\n').trim()},O=[];
   for(const p of S.points){if(p.lay!=='m'||p.virt||isDel(p))continue;const N=A(p.id).nio||{},v=vals(p),B=[];p.rows.forEach((r,i)=>{const m=marks(v[i]);if(!m.includes(1))return;const t=((N[i]||{}).t||'').trim().replace(/\s*\n\s*/g,' ');if(t)B.push([r+':',r+': '+t]);if(!m.includes(2))O.push(['- '+p.label+', '+r,'- '+p.label+', '+r+drTxt(N[i])+(t?': '+t:''),(N[i]||{}).dr||9])});mix(nioB(p),B)}mix(nioO(),O)}
 $('mxBox').oninput=e=>{if(e.target.id!=='nioT')return;const p=cur(),N=A(p.id).nio=A(p.id).nio||{};const i=+nioAn.split('|').pop();(N[i]=N[i]||{}).t=e.target.value;nioSync();saveMeta()};
-$('mxBox').onchange=async e=>{if(e.target.id==='nioF'){const p=cur(),N=A(p.id).nio=A(p.id).nio||{},i=+nioAn.split('|').pop(),x=N[i]=N[i]||{};if(/^\d{4}-\d\d-\d\d$/.test(e.target.value))x.fr=e.target.value;else delete x.fr;nioSync();saveMeta();return}if(!e.target.dataset.nf)return;const vn=/^[vn]$/.test(e.target.dataset.nf)?e.target.dataset.nf:'';const p=cur(),i=+nioAn.split('|').pop(),fs=[...e.target.files],q=nioB(p);e.target.value='';if(!q||!fs.length)return;$('nioM').textContent='Speichere Foto …';let ort='';try{for(const f of fs){const j=await toJpeg(f),id=uid();await queue(()=>putB('f:'+id,j.bytes));A(q.id).files.push({id,kind:'img',name:safeName(p.rows[i]).slice(0,60)+'.jpg',w:j.w,h:j.h,nr:p.id+'|'+i,cap:p.label+', '+p.rows[i],...(vn?{vn}:{})});ort=ort||await ausFoto(f)}saveMeta();if(cur()===p){renderMx();$('nioM').textContent+=ort}renderList()}catch(x){const m=$('nioM');if(m)m.textContent='Foto nicht gespeichert: '+x.message}};
+$('mxBox').onchange=async e=>{if(e.target.id==='nioF'){const p=cur(),N=A(p.id).nio=A(p.id).nio||{},i=+nioAn.split('|').pop(),x=N[i]=N[i]||{};if(/^\d{4}-\d\d-\d\d$/.test(e.target.value))x.fr=e.target.value;else delete x.fr;nioSync();saveMeta();return}if(!e.target.dataset.nf)return;const vn=/^[vn]$/.test(e.target.dataset.nf)?e.target.dataset.nf:'';const p=cur(),i=+nioAn.split('|').pop(),fs=[...e.target.files],q=nioB(p);e.target.value='';if(!q||!fs.length)return;$('nioM').textContent='Speichere Foto …';let ort='';try{for(const f of fs){const j=await toJpeg(f),id=uid();await queue(()=>putB('f:'+id,j.bytes));A(q.id).files.push({id,kind:'img',name:safeName(p.rows[i]).slice(0,60)+'.jpg',w:j.w,h:j.h,nr:p.id+'|'+i,cap:p.label+', '+p.rows[i],...(vn?{vn}:{})});ort=ort||await ausFoto(f)}saveMeta();if(cur()===p){renderMx();$('nioM').textContent+=ort}renderList()}catch(x){const m=$('nioM');if(m)m.textContent='Foto nicht gespeichert: '+fehlerText(x)}};
 function mSet(p,i,k,toggle){const a=A(p.id),v=vals(p);const m=marks(v[i]);delete a.nv[i];
   if(p.virt)v[i]=toggle&&v[i]===k?null:k;else if(k===0||k===4)v[i]=toggle&&v[i]===k?null:k;
   else if(k===1)v[i]=m.includes(1)&&toggle?(v[i]>9?v[i]-10:null):v[i]===2||v[i]===3?v[i]+10:v[i]>9?v[i]:1;
@@ -205,22 +205,22 @@ function decodeText(buf){let t=new TextDecoder('utf-8').decode(buf);if(t.include
 function parseCsv(t){const lines=t.split(/\r?\n/).filter(l=>l.trim()!=='');if(!lines.length)return[];const h=lines[0];const v=lines.slice(0,8),d=[';','\t'].find(q=>v.some(l=>l.split(q).length>1))||',';
   const sp=l=>{if(v.every(q=>q.split(d).length<2))return[l];const out=[];let c='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(ch==='"'){if(q&&l[i+1]==='"'){c+='"';i++}else q=!q}else if(ch===d&&!q){out.push(c);c=''}else c+=ch}out.push(c);return out.map(s=>s.trim())};
   return lines.map(sp)}
-async function parseXlsx(buf,frag){const z=await JSZip.loadAsync(buf);const P=s=>new DOMParser().parseFromString(s,'application/xml');const gt=(d,n)=>[...d.getElementsByTagName(n)];
+async function parseXlsx(buf,frag){const z=await IMSWache.zip(buf);const P=s=>IMSWache.xml(s,'application/xml');const gt=(d,n)=>[...d.getElementsByTagName(n)];
   let ss=[];const sf=z.file('xl/sharedStrings.xml');if(sf)ss=gt(P(await sf.async('string')),'si').map(si=>gt(si,'t').map(t=>t.textContent).join(''));
   let path='xl/worksheets/sheet1.xml',bl=0;try{const wb=P(await z.file('xl/workbook.xml').async('string')),BS=gt(wb,'sheet').filter(s=>!/hidden/i.test(s.getAttribute('state')||''));if(frag&&BS.length>1){bl=await frag(BS.map(s=>s.getAttribute('name')));if(bl<0)return null}const rid=BS[bl].getAttribute('r:id');const rel=gt(P(await z.file('xl/_rels/workbook.xml.rels').async('string')),'Relationship').find(r=>r.getAttribute('Id')===rid);if(rel){const t=rel.getAttribute('Target');path=t.startsWith('/')?t.slice(1):'xl/'+t.replace(/^\.\//,'')}}catch(e){}
-  const sh=z.file(path);if(!sh)throw new Error('Tabellenblatt nicht gefunden');const rows=[];
+  const sh=z.file(path);if(!sh)throw new IMSFehler('Tabellenblatt nicht gefunden');const rows=[];
   for(const r of gt(P(await sh.async('string')),'row')){const row=[];for(const c of gt(r,'c')){const ref=c.getAttribute('r')||'';let col=0;for(const ch of ref.replace(/\d/g,''))col=col*26+ch.charCodeAt(0)-64;col=col?col-1:row.length;
       const t=c.getAttribute('t'),v=gt(c,'v')[0]?.textContent??'';let val=t==='s'?(ss[+v]??''):t==='inlineStr'?gt(c,'t').map(x=>x.textContent).join(''):t==='b'?(v==='1'?'WAHR':'FALSCH'):v;
       if(!t||t==='n'){const n=+v;if(v!==''&&isFinite(n))val=String(Math.round(n*1e10)/1e10).replace('.',',')}row[col]=val}
     for(let i=0;i<row.length;i++)if(row[i]==null)row[i]='';if(row.some(x=>x!==''))rows.push(row)}
   return rows}
 $('fCam').onchange=$('fIn').onchange=async ev=>{const p=cur(),a=A(p.id),msg=$('fileMsg');const fs=[...ev.target.files];ev.target.value='';let n=0,ort='';
-  for(const f of fs){msg.textContent='Verarbeite '+f.name+' …';try{const id=crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2);
+  for(const f of fs){msg.textContent='Verarbeite '+f.name+' …';try{const id=IMSKrypto.kennung(20);
       if(/^image\//.test(f.type)||/\.(jpe?g|png|heic|heif|webp|gif|bmp)$/i.test(f.name)){const j=await toJpeg(f);await queue(()=>putB('f:'+id,j.bytes));a.files.push({id,kind:'img',name:f.name,w:j.w,h:j.h});ort=ort||await ausFoto(f)}
       else if(/\.xlsx$/i.test(f.name)){const ab=await f.arrayBuffer();const rows=await parseXlsx(ab);await queue(()=>putJ('f:'+id,rows));await queue(()=>putB('o:'+id,new Uint8Array(ab)));a.files.push({id,kind:'data',name:f.name,nrows:rows.length,preview:rows.slice(0,3).map(r=>r.slice(0,6))})}
       else if(/\.(csv|txt|tsv)$/i.test(f.name)||/^text\//.test(f.type)){const ab=await f.arrayBuffer();const rows=parseCsv(decodeText(ab));await queue(()=>putJ('f:'+id,rows));await queue(()=>putB('o:'+id,new Uint8Array(ab)));a.files.push({id,kind:'data',name:f.name,nrows:rows.length,preview:rows.slice(0,3).map(r=>r.slice(0,6))})}
-      else if(/\.xls$/i.test(f.name))throw new Error('Altes Excel-Format (.xls) – bitte als .xlsx oder .csv speichern');
-      else throw new Error('Dateityp nicht unterstützt');n++}catch(e){msg.textContent=f.name+': '+e.message;saveMeta();renderStep();renderList();return}}
+      else if(/\.xls$/i.test(f.name))throw new IMSFehler('Altes Excel-Format (.xls) – bitte als .xlsx oder .csv speichern');
+      else throw new IMSFehler('Dateityp nicht unterstützt');n++}catch(e){msg.textContent=f.name+': '+fehlerText(e);saveMeta();renderStep();renderList();return}}
   msg.textContent=n?n+' Datei(en) verschlüsselt gespeichert.'+ort:'';saveMeta();renderStep();renderList()};
 
 // ---------- Sprache ----------
@@ -366,7 +366,7 @@ async function whRefresh(){if(!WH||!WH.available){$('whBox').hidden=true;return}
 async function whGet(){const m=whModel(),bar=$('whProg'),msg=$('whMsg');$('whLoad').disabled=true;bar.hidden=false;
   try{await WH.download(m,(d,t)=>{bar.value=t?d/t:0;msg.textContent='Lade „'+m+'“ von der eigenen Adresse und prüfe jede Datei: '+WH.mb(d)+' von '+WH.mb(t)})
     bar.hidden=true;await whRefresh();msg.textContent='Fertig: Modell „'+m+'“ geprüft und verschlüsselt gespeichert. Ab jetzt offline nutzbar.'}
-  catch(e){bar.hidden=true;msg.textContent='Laden abgebrochen: '+e.message+' – „Sprachmodell laden“ setzt dort fort, wo es aufgehört hat.';$('whLoad').hidden=false}
+  catch(e){bar.hidden=true;msg.textContent='Laden abgebrochen: '+fehlerText(e)+' – „Sprachmodell laden“ setzt dort fort, wo es aufgehört hat.';$('whLoad').hidden=false}
   $('whLoad').disabled=false}
 if(WH){
   $('sWh').onchange=e=>{S.set.wh=e.target.checked;if(!S.set.wh)stopRec();saveMeta();whRefresh().then(()=>{if(S.set.wh&&!whHave[whModel()])whGet()})};

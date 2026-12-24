@@ -263,3 +263,6 @@ body.schreib .app>.view[data-view=fill] #secStep{min-height:calc(100dvh - var(--
 html.gross .app{zoom:1}html.gross .app>.view>:not(.held){zoom:1.16}
 }
 @media (min-width:900px) and (min-height:560px){.view{touch-action:pan-y pinch-zoom}.tabbar,.appbar{touch-action:pan-y}}
+/* Abdeckung für die App-Vorschau: liegt über allem, solange die App im Hintergrund ist */
+#deck{position:fixed;inset:0;z-index:200;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#03233d;color:#fff;font-size:20px}
+html.zu #deck{display:flex}#deck img{border-radius:22px}

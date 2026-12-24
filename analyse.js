@@ -8,7 +8,7 @@ const tidy=s=>String(s||'').replace(/[\u2002\u00A0\s]+/g,' ').trim();
 // ---------- PDF lesen und anzeigen (pdf.js, liegt in der App) ----------
 const SUM={lib:'sha384-OemFRmhjDZwhIKuUld0HJozkF2YErsgDaCL41trxGQZt4/WgnopJQqQl2DvDZ07Z',worker:'sha384-sS8B4COeBqzQV9DaPpp5cbpF+xz2jPcFbN3L8FL3/dx0RMC6WLUwTUOFm0iFb1lw'};
 let pj=null;
-const script=(src,sum)=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.integrity=sum;s.onload=ok;s.onerror=()=>no(new Error('Die PDF-Anzeige konnte nicht geladen werden.'));document.head.append(s)});
+const script=(src,sum)=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.integrity=sum;s.onload=ok;s.onerror=()=>no(new IMSFehler('Die PDF-Anzeige konnte nicht geladen werden.'));document.head.append(s)});
 const pdfjs=()=>pj||(pj=(async()=>{await script('pdfjs/pdf.worker.min.js',SUM.worker);await script('pdfjs/pdf.min.js',SUM.lib);return window.pdfjsLib})().catch(e=>{pj=null;throw e}));
 const openPdf=async b=>(await pdfjs()).getDocument({data:b.slice(),isEvalSupported:false,disableFontFace:false,useSystemFonts:true,verbosity:0}).promise;
 async function showPdf(b,box,alive){const d=await openPdf(b),w=Math.min(900,Math.max(280,box.clientWidth||360)),z=Math.min(2,window.devicePixelRatio||1);box.textContent='';
@@ -18,8 +18,8 @@ async function showPdf(b,box,alive){const d=await openPdf(b),w=Math.min(900,Math
 // ---------- Alte Dokumente in Abschnitte zerlegen: [{h, rows:[{t, cb, cells}]}] ----------
 const isBox=/[☐☒☑□■✓✗]/,ON=/[☒☑■✓✗]/;
 function rowOf(t){const b=[...t].filter(c=>isBox.test(c));const o={t:tidy(t.replace(/[☐☒☑□■✓✗]/g,' '))};if(b.length>=5){o.cb=b.slice(-5).map(c=>ON.test(c))}else if(b.length>=2){o.opt=[...t.matchAll(/([☐☒☑□■✓✗])\s*([^☐☒☑□■✓✗]*)/g)].map(m=>[ON.test(m[1]),tidy(m[2])]);o.t=tidy(t.split(isBox)[0])}return o}
-async function docxSecs(b){const z=await JSZip.loadAsync(b),f=z.file('word/document.xml');if(!f)throw new Error('Das ist keine Word-Datei.');
-  const x=new DOMParser().parseFromString(await f.async('string'),'application/xml'),body=x.getElementsByTagNameNS(W,'body')[0];let sec={h:'',rows:[],tabs:[]};const out=[sec];
+async function docxSecs(b){const z=await IMSWache.zip(b),f=z.file('word/document.xml');if(!f)throw new IMSFehler('Das ist keine Word-Datei.');
+  const x=IMSWache.xml(await f.async('string'),'application/xml'),body=x.getElementsByTagNameNS(W,'body')[0];let sec={h:'',rows:[],tabs:[]};const out=[sec];
   const at=(e,n)=>e?(e.getAttributeNS(W,n)||e.getAttribute('w:'+n)):'',kid=(e,n)=>e&&[...e.children].find(c=>c.namespaceURI===W&&c.localName===n);
   const txt=el=>{let s='';(function w(n){for(const c of n.children){if(c.localName==='instrText'||c.localName==='AlternateContent')continue;if(c.localName==='t')s+=c.textContent;else if(c.localName==='tab')s+=' ';else if(c.localName==='br')s+='\n';else w(c)}})(el);return s};
   const walk=el=>{for(const c of el.children){if(c.namespaceURI!==W)continue;
@@ -39,7 +39,7 @@ async function pdfSecs(b,titles){const d=await openPdf(b),T=new Set(titles.map(n
       const r=rowOf(t);if(cells.length>1)r.cells=cells.map(tidy);r.pg=i;sec.rows.push(r)}}
   // Kopf- und Fußzeilen: Zeilen, die auf mindestens drei Seiten gleich stehen (Seitenzahl egal)
   const nz=t=>t.replace(/\d+/g,'#'),cn={};for(const s of out)for(const r of s.rows){const k=nz(r.t);(cn[k]=cn[k]||new Set()).add(r.pg)}for(const s of out)s.rows=s.rows.filter(r=>r.cb||cn[nz(r.t)].size<3);
-  d.destroy();if(!any)throw new Error('In dieser PDF steht kein lesbarer Text, zum Beispiel weil sie eingescannt ist. Nimm die Word-Datei.');return out}
+  d.destroy();if(!any)throw new IMSFehler('In dieser PDF steht kein lesbarer Text, zum Beispiel weil sie eingescannt ist. Nimm die Word-Datei.');return out}
 
 // ---------- Auswertung in Stichpunkten ----------
 const R={last:/^(offene punkte aus|open points from)/i,open:/offene.*punkte|restpunkte|open (points|items)/i,prob:/problem.*(mehrauf|additional)|^problem/i,arr:/anreise|arrival/i,dep:/abreise|departure/i,note:/anmerkung|^notes?$/i,mess:/messwert|measuring values|measurement$/i,gen:/allgemeine angaben|general information/i};
@@ -90,7 +90,7 @@ function linear(P){const n=P.length;if(n<2)return null;const X=P.map(p=>p[0]),Y=
 const statOf=P=>{const Y=P.map(p=>p[1]),m=mean(Y);return{n:Y.length,m,sd:Y.length>1?Math.sqrt(Y.reduce((s,y)=>s+(y-m)**2,0)/(Y.length-1)):0,min:Math.min(...Y),max:Math.max(...Y)}};
 const f=(x,n)=>x==null||!isFinite(x)?'–':(+x).toLocaleString('de-DE',{maximumFractionDigits:n??(Math.abs(x)>=100?2:Math.abs(x)>=1?3:4)}),sg=(x,n)=>(x>0?'+':'')+f(x,n);
 function vergleich(alt,neu,soll,einheit,tol){const E=einheit?' '+einheit:'',o={soll,einheit:einheit||'',tol:tol>0?tol:null,txt:[],rows:[]};
-  if(!neu.length)throw new Error('In den neuen Messwerten stehen keine passenden Zahlen.');
+  if(!neu.length)throw new IMSFehler('In den neuen Messwerten stehen keine passenden Zahlen.');
   if(!soll){const a=alt.length?statOf(alt):null,n=statOf(neu);o.sa=a;o.sn=n;if(a){o.txt.push('Der Mittelwert hat sich von '+f(a.m)+E+' auf '+f(n.m)+E+' verändert ('+sg(n.m-a.m)+E+(a.m?', '+sg((n.m-a.m)/a.m*100,2)+' %':'')+').');if(a.n>1&&n.n>1)o.txt.push('Streuung (Standardabweichung): früher '+f(a.sd)+E+', jetzt '+f(n.sd)+E+'.')}else o.txt.push('Mittelwert '+f(n.m)+E+', Streuung '+f(n.sd)+E+', Bereich '+f(n.min)+' bis '+f(n.max)+E+'.');o.txt.push('Ohne Sollwerte lässt sich keine Linearität berechnen. Wähle dafür eine Spalte mit Sollwerten.');return o}
   const la=linear(alt),ln=linear(neu);o.la=la;o.ln=ln;
   for(const[x,y,,w]of neu){const q=alt.find(p=>Math.abs(p[0]-x)<=Math.max(Math.abs(x)*.005,1e-9));o.rows.push({x,alt:q?q[1]:null,neu:y,da:q?q[1]-q[0]:null,dn:y-x,pa:q&&q[0]?(q[1]-q[0])/q[0]*100:null,pn:x?(y-x)/x*100:null,pw:x?((w??y)-x)/x*100:null,diff:q?y-q[1]-(x-q[0]):null})}

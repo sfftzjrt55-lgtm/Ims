@@ -26,13 +26,14 @@ aj = ['sha384-' + base64.b64encode(hashlib.sha384(rd('anleitung/' + f)).digest()
 open(pf, 'w', encoding='utf-8').write(re.sub(r"const AN_SUM=\{[^}]*\}", "const AN_SUM={de:'%s',en:'%s'}" % tuple(aj), q))
 av = hashlib.sha256(b''.join(f.encode() + rd('anleitung/' + f) for f in al + ['en/' + f for f in ae])).hexdigest()[:10]
 h = open(ix, encoding='utf-8').read()
-for f in ('woerter-en.js', 'sprache.js', 'satz.js', 'jszip.min.js', 'pdf-lib.min.js', 'whisper.js', 'zeit.js', 'reise.js', 'korrektur.js', 'karte.js', 'plan.js', 'analyse.js', 'pruefen.js', 'mess.js', 'blech.js', 'begriffe.js', 'lesen.js', 'accuracy.js', 'messwerte.js', 'teile.js', 'sync.js', 'kern.js', 'word.js', 'eingabe.js', 'ausgabe.js', 'auftrag.js', 'mangel.js', 'schritt.js', 'wortdb.js', 'schutz.js', 'app.js'):
+JS = re.findall(r'<script src="([^"]+)" integrity="', h)  # Reihenfolge und Liste stehen nur in index.html
+for f in JS:
     sri = 'sha384-' + base64.b64encode(hashlib.sha384(rd(f)).digest()).decode()
     h, n = re.subn(r'<script src="%s" integrity="[^"]*"></script>' % re.escape(f), f'<script src="{f}" integrity="{sri}"></script>', h)
     assert n == 1, f
 open(ix, 'w', encoding='utf-8').write(h)
-ver = hashlib.sha256(b''.join(rd(f) for f in ('index.html', 'laptop.css', 'plan.css', 'stil.css', 'plan.js', 'woerter-en.js', 'sprache.js', 'satz.js', 'kern.js', 'word.js', 'eingabe.js', 'ausgabe.js', 'auftrag.js', 'mangel.js', 'schritt.js', 'wortdb.js', 'schutz.js', 'app.js', 'zeit.js', 'reise.js', 'korrektur.js', 'analyse.js', 'karte.js', 'sync.js', 'pruefen.js', 'mess.js', 'blech.js', 'begriffe.js', 'lesen.js', 'accuracy.js', 'messwerte.js', 'teile.js', 'whisper.js'))).hexdigest()[:10]
+ver = hashlib.sha256(b''.join(rd(f) for f in ['index.html', 'laptop.css', 'plan.css', 'stil.css'] + JS)).hexdigest()[:10]
 sw = os.path.join(ROOT, 'sw.js')
 w = open(sw, encoding='utf-8').read()
-open(sw, 'w', encoding='utf-8').write(re.sub(r"const CACHE = '[^']*';", f"const CACHE = 'ims-ibn-2.17.1-{ver}';", re.sub(r"const ANL = '[^']*', ANLF = \[[^\]]*\];", f"const ANL = 'ims-anleitung-{av}', ANLF = [{', '.join(repr(f) for f in al)}];", w)))
+open(sw, 'w', encoding='utf-8').write(re.sub(r"const CACHE = '[^']*';", f"const CACHE = 'ims-ibn-2.18-{ver}';", re.sub(r"const ANL = '[^']*', ANLF = \[[^\]]*\];", f"const ANL = 'ims-anleitung-{av}', ANLF = [{', '.join(repr(f) for f in al)}];", w)))
 print(ver)

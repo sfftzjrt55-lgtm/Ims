@@ -11,7 +11,7 @@ function mk(raw){const n=[0];for(let i=raw.indexOf('\n');i>=0;i=raw.indexOf('\n'
   // häufige Wörter nach Länge, für zwei Fehler in einem Wort
   const freq=[];for(let i=0;i<at.length-1;i++){const c=raw.charCodeAt(at[i+1]-2)-48;if(c>=3){const w=raw.slice(at[i],at[i+1]-2);(freq[w.length]=freq[w.length]||[]).push([w,c])}}
   return{find,freq}}
-async function load(){if(D.de&&D.en)return true;return loading||(loading=(async()=>{for(const l of['de','en']){const r=await fetch('korrektur/'+l+'.txt',{integrity:SUM[l]});if(!r.ok)throw new Error('Wortliste '+l+' fehlt');D[l]=mk(await r.text())}return true})().catch(e=>{loading=null;throw e}))}
+async function load(){if(D.de&&D.en)return true;return loading||(loading=(async()=>{for(const l of['de','en']){const r=await fetch('korrektur/'+l+'.txt',{integrity:SUM[l]});if(!r.ok)throw new IMSFehler('Wortliste '+l+' fehlt');D[l]=mk(await r.text())}return true})().catch(e=>{loading=null;throw e}))}
 const cap=w=>w[0].toUpperCase()+w.slice(1),isCap=w=>w[0]!==w[0].toLowerCase(),memo=new Map();
 function has(l,lw){const k=l+lw;let v=memo.get(k);if(!v){v=D[l].find(lw);if(memo.size>40000)memo.clear();memo.set(k,v)}return v}
 // Zusammengesetzte Wörter (Kettenspannung, Messbügelantrieb): alle Teile bekannt; liefert den letzten Teil

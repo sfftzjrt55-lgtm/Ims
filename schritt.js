@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.17.1 – Schritt zurück, Seite leeren, Kapitel weglassen, Zeitraum im Kalender, Wischen zwischen den Seiten. */
+/* IMS IBN & Bericht 2.18 – Schritt zurück, Seite leeren, Kapitel weglassen, Zeitraum im Kalender, Wischen zwischen den Seiten. */
 // ---------- Schritt zurück: jede Änderung wird als Unterschied zum Stand davor gemerkt (nur im Arbeitsspeicher, bis zur Sperre) ----------
 const SC={basis:null,L:[],V:[],B:new Map(),dirty:false,aus:0,halt:0,klick:0,view:'fill',wr:false,t:0,by:0},SC_MAX=60,SC_MB=120e6;
 const scLeer=v=>v==null||v===''||(Array.isArray(v)?v.every(scLeer):typeof v==='object'?Object.values(v).every(scLeer):false),scKl=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
@@ -49,7 +49,7 @@ async function scFrage(st,vor){const S1=(st.P.S||[]).filter(x=>x[0][0]!=='sig'),
   if(hier&&S1.length&&istZu())return await zuAuf();return true}
 async function scWende(st,vor){const v=x=>vor?x[2]:x[1],neuT=JSON.stringify([st.P.W,st.P.Z,st.P.S].map(L=>(L||[]).map(x=>x[2]))),altT=JSON.stringify([st.P.W,st.P.Z,st.P.S].map(L=>(L||[]).map(x=>x[1])));
   await storeCur();await saveQ;const nB=new Map();
-  for(const[k,alt]of st.B){const id=k.slice(k.indexOf(':')+1),jetzt=await kget(k);if(alt){nB.set(k,jetzt||null);await kput(k,alt)}else if(vor||neuT.includes(id)&&!altT.includes(id)){nB.set(k,jetzt||null);if(jetzt)await kdel(k)}}
+  for(const[k,alt]of st.B){const id=k.slice(k.indexOf(':')+1),jetzt=await kget(k);if(alt){nB.set(k,jetzt||null);await kput(k,alt.v===undefined?await encB(k,await KR.auf(KEY,k,alt,true)):alt)}else if(vor||neuT.includes(id)&&!altT.includes(id)){nB.set(k,jetzt||null);if(jetzt)await kdel(k)}}
   for(const x of st.P.W)scSetz(W_,x[0],v(x));const Z=scZ();if(Z)for(const x of st.P.Z)scSetz(Z,x[0],v(x));
   const did=vor?st.didN:st.did,act=vor?st.actN:st.act;if(W_.list.some(t=>t.id===act))W_.act=act;else if(!trip()&&W_.list[0])W_.act=W_.list[0].id;
   if(did!==S.did||nB.has('doc:'+did)){stopRec();S=did?await loadDocState(did):blankS();lastCur='';ctxOpen=false;resetOut();tplBytes=did&&S.tplName?await getB('dt:'+did):null}

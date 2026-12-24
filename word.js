@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.17.1 – Word lesen: IMS-Vorlagen, Checklisten, Bereinigen */
+/* IMS IBN & Bericht 2.18 – Word lesen: IMS-Vorlagen, Checklisten, Bereinigen */
 // ---------- Word lesen ----------
 const kids=(el,n)=>el?[...el.children].filter(c=>c.namespaceURI===W&&c.localName===n):[];
 const kid=(el,n)=>kids(el,n)[0];
@@ -8,9 +8,9 @@ const wa=(el,n)=>el?(el.getAttributeNS(W,n)||el.getAttribute('w:'+n)):null;
 const closestP=n=>{n=n.parentNode;while(n&&!(n.namespaceURI===W&&n.localName==='p'))n=n.parentNode;return n};
 const ownText=p=>all(p,'t').filter(t=>closestP(t)===p).map(t=>t.textContent).join('');
 async function openDocx(bytes){
-  const z=await JSZip.loadAsync(bytes);const f=z.file('word/document.xml');if(!f)throw new Error('Das ist keine Word-Datei (.docx).');
-  const xml=new DOMParser().parseFromString(await f.async('string'),'application/xml');
-  if(xml.getElementsByTagName('parsererror').length)throw new Error('Word-Datei konnte nicht gelesen werden.');
+  const z=await IMSWache.zip(bytes);const f=z.file('word/document.xml');if(!f)throw new IMSFehler('Das ist keine Word-Datei (.docx).');
+  const xml=IMSWache.xml(await f.async('string'),'application/xml');
+  if(xml.getElementsByTagName('parsererror').length)throw new IMSFehler('Word-Datei konnte nicht gelesen werden.');
   return{z,xml};
 }
 const guessType=l=>/bild|foto|photo|picture|abbildung|image|aufnahme|hardcop|screenshot/i.test(l)?'img':/messwert|messung|messdaten|messprotokoll|werte|measur/i.test(l)?'mess':'text';
@@ -225,7 +225,7 @@ const DIRS={de:{word:'Word zum Bearbeiten',pic:'Bilder',mess:'Messwerte',fa:'End
 const dirs=()=>DIRS[S.lang==='en'?'en':'de'];
 async function setTemplate(name,bytes,wipe){
   const {xml}=await openDocx(bytes);const pts=findPoints(xml);
-  if(!pts.length)throw new Error('In „'+name+'“ wurden keine ausfüllbaren Punkte gefunden. Erkannt werden Inhaltssteuerelemente, Word-Formularfelder und Platzhalter wie {{Befund}}.');
+  if(!pts.length)throw new IMSFehler('In „'+name+'“ wurden keine ausfüllbaren Punkte gefunden. Erkannt werden Inhaltssteuerelemente, Word-Formularfelder und Platzhalter wie {{Befund}}.');
   const keep={};if(!wipe)for(const p of pts){const o=S.points.find(q=>q.id===p.id&&q.label===p.label);if(o){p.type=o.type;if(S.ans[p.id])keep[p.id]=S.ans[p.id]}}
   for(const id in S.ans)if(!keep[id])await dropFiles(S.ans[id]);
   if(wipe){for(const k of['fa','ec'])for(const f of S.extra[k])queue(()=>kdel('x:'+f.id));S.extra={fa:[],ec:[]};S.job={kind:S.job.kind,name:''}}
@@ -243,14 +243,14 @@ async function loadTpl(f){const msg=$('tplMsg');msg.textContent='Lese '+f.name+'
     add=null;const pts=S.points;if(!mode)await learn(f.name,bytes);
     msg.textContent=pts.length+' Punkte erkannt.';$('tpl').value='';renderAll();
     if(tot){$('cleanHint').innerHTML=`<div class="card" style="margin-top:10px"><b>Automatisch bereinigt</b><p class="mut" style="margin:6px 0">In der Datei standen schon Eintragungen: ${esc(sumClean(c))}. Du startest mit dem leeren Dokument, deine Datei selbst bleibt unverändert.</p><div class="row"><button class="pri" id="hOk">Leer weiter</button><button id="hBack">Eintragungen zurückholen</button></div></div>`;
-      const did=S.did;$('hOk').onclick=()=>{$('cleanHint').innerHTML='';renderCtx()};$('hBack').onclick=async()=>{if(S.did!==did)return;$('cleanHint').innerHTML='';try{await setTemplate(f.name,raw,false);msg.textContent='Eintragungen sind wieder da.';renderAll()}catch(e){msg.textContent=e.message}};sayText('In der Datei standen schon Eintragungen. Ich habe sie bereinigt.')}
+      const did=S.did;$('hOk').onclick=()=>{$('cleanHint').innerHTML='';renderCtx()};$('hBack').onclick=async()=>{if(S.did!==did)return;$('cleanHint').innerHTML='';try{await setTemplate(f.name,raw,false);msg.textContent='Eintragungen sind wieder da.';renderAll()}catch(e){msg.textContent=fehlerText(e)}};sayText('In der Datei standen schon Eintragungen. Ich habe sie bereinigt.')}
     else{const cnt=t=>S.points.filter(p=>p.type===t).length;sayText('Ich habe das Dokument analysiert und '+S.points.length+' Punkte gefunden: '+[[cnt('text'),'Textfelder'],[cnt('img'),'Bildfelder'],[cnt('mess'),'Messwertfelder'],[cnt('check'),'Ankreuzfelder']].filter(x=>x[0]).map(x=>x[0]+' '+x[1]).join(', ')+'.'+(S.job.kind?'':' Ist das eine IBN, ein Serviceauftrag oder eine Wartung?'));if(!S.job.kind)reveal($('secJob'));else setTimeout(say,200)}
-  }catch(e){msg.textContent=e.message}}
+  }catch(e){msg.textContent=fehlerText(e)}}
 $('tpl').onchange=ev=>{const f=ev.target.files[0];if(f)loadTpl(f)};
 
 // ---------- Dokument bereinigen ----------
 async function cleanDocx(bytes){
-  const {z,xml}=await openDocx(bytes);const ser=new XMLSerializer();const P=t=>new DOMParser().parseFromString(t,'application/xml');
+  const {z,xml}=await openDocx(bytes);const ser=new XMLSerializer();const P=t=>IMSWache.xml(t,'application/xml');
   const frag=t=>{const d=P(`<x ${Object.entries(NS).map(([k,v])=>`xmlns:${k}="${v}"`).join(' ')}>${t}</x>`);return [...d.documentElement.childNodes].map(n=>xml.importNode(n,true))};
   const rpOf=el=>{const r=all(el,'r')[0],rp=r&&kid(r,'rPr');return rp?ser.serializeToString(rp):''};
   const ppOf=el=>{const p=el.localName==='p'?el:all(el,'p')[0],pp=p&&kid(p,'pPr');return pp?ser.serializeToString(pp):''};
@@ -301,7 +301,7 @@ function openClean(){$('cleanHint').innerHTML='';$('cleanBox').innerHTML=`<div c
     try{const c=await cleanDocx(tplBytes);const pts=await setTemplate(S.tplName,c.bytes,wipe);
       msg.textContent='Bereinigt: '+c.fields+' Felder geleert, '+c.imgs+' Bilder und '+c.checks+' Häkchen entfernt'+(wipe?', App-Daten gelöscht':'')+'. '+pts.length+' Punkte bereit.';
       $('okChk').checked=false;$('bMake').disabled=true;$('bDoc').disabled=true;$('outMsg').textContent='';renderAll();if(!S.job.kind)askJob();else go(0)}
-    catch(e){msg.textContent='Fehler: '+e.message}}}
+    catch(e){msg.textContent='Fehler: '+fehlerText(e)}}}
 $('bClean').onclick=openClean;
-$('bTplDl').onclick=async()=>{const msg=$('tplMsg');try{const c=await cleanDocx(tplBytes);const nm=S.tplName.replace(/\.(docx|dotx)$/i,'')+' leer.docx';download(nm,new Blob([c.bytes],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));msg.textContent='Gespeichert: '+nm}catch(e){msg.textContent='Fehler: '+e.message}};
+$('bTplDl').onclick=async()=>{const msg=$('tplMsg');try{const c=await cleanDocx(tplBytes);const nm=S.tplName.replace(/\.(docx|dotx)$/i,'')+' leer.docx';download(nm,new Blob([c.bytes],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));msg.textContent='Gespeichert: '+nm}catch(e){msg.textContent='Fehler: '+fehlerText(e)}};
 

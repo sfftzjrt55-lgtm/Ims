@@ -59,7 +59,7 @@ function archive(id){const e=ein(id);if(!e)return;H.akSync();H.queue(()=>H.kdel(
   if(Z.act===id)Z.act=aktiv()[0]&&aktiv()[0].id||null;save();render()}
 const act=()=>Z?ein(Z.act):null;
 const rep=()=>ein(H.S().eid);
-const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2);
+const uid=()=>IMSKrypto.kennung(20);
 
 // ---------- Inland / Ausland ----------
 // Land aus der Einsatzdatei (Feld „Country/Land“, sonst Länderkürzel vor der PLZ, z. B. „GR 32011“). Fehlt beides, fragt die App nach.
@@ -164,10 +164,10 @@ function safeClick(ev){const e=act();if(!e)return;const k=ev.target.closest('[da
   else if(c.dataset.c==='ok'){if(ohneName(e))return;e.sc={q:[...scQ],kind:[...scK],d:deD(ymd(new Date())),t:nowRaw(),name:ich(e)};scId=null;scAuf=null;save();renderSafe()}}
 
 // ---------- XFDF lesen und schreiben ----------
-function readXfdf(txt){const x=new DOMParser().parseFromString(txt,'application/xml');if(x.getElementsByTagName('parsererror').length)throw new Error('XFDF-Datei konnte nicht gelesen werden.');
+function readXfdf(txt){const x=IMSWache.xml(txt,'application/xml');if(x.getElementsByTagName('parsererror').length)throw new IMSFehler('XFDF-Datei konnte nicht gelesen werden.');
   const f={};const walk=(el,pre)=>{for(const c of el.children){if(c.localName!=='field')continue;const n=(pre?pre+'.':'')+(c.getAttribute('name')||'');const v=[...c.children].filter(q=>q.localName==='value');
     if(v.length)f[n]=v.map(q=>q.textContent).join(', ').trim();walk(c,n)}};
-  const root=x.getElementsByTagNameNS('*','fields')[0];if(!root)throw new Error('In dieser XFDF-Datei stehen keine Formularfelder.');walk(root,'');
+  const root=x.getElementsByTagNameNS('*','fields')[0];if(!root)throw new IMSFehler('In dieser XFDF-Datei stehen keine Formularfelder.');walk(root,'');
   const h=x.getElementsByTagNameNS('*','f')[0];return{fields:f,href:h&&h.getAttribute('href')||''}}
 const daysOf=e=>{const at=k=>{const d=e.days[k];return dk(k)+(d.s||d.k||d.x||d.e||'')+k.slice(11).padStart(3,'0')};return Object.keys(e.days).sort((a,b)=>at(a)<at(b)?-1:1).map(k=>[k,e.days[k]])};
 function rowValues(e){const o={},ds=daysOf(e).slice(0,ROWS);let A=0,R=0,A1=0,R1=0;
@@ -193,9 +193,9 @@ function kunde(id){const e=ein(id)||act();if(!e)return;if(cur(e)||askKey(e)){Z.a
   <label style="margin-top:12px">Mit der Unterschrift bestätige ich die oben aufgeführten Zeiten. Sie können danach nicht mehr geändert werden.</label><canvas id="kdC" class="pad" width="640" height="240" role="img" aria-label="Unterschriftenfeld"></canvas><button class="ghost sm" id="kdX" style="margin-top:8px">Feld leeren</button><div class="msg" id="kdM" role="status"></div>`,
   [['Abbrechen','',()=>H.closeFull()],['Unterschrift übernehmen','pri',async ev=>{const n=$('kdN').value.trim(),m=$('kdM');if(!n){m.textContent='Bitte den Namen eintragen.';m.scrollIntoView({block:'center'});$('kdN').focus();return}if(!pad.s.length||pad.s.reduce((s,l)=>s+l.length,0)<12){m.textContent='Bitte im Feld unterschreiben.';m.scrollIntoView({block:'center'});return}ev.target.disabled=true;m.textContent='PDF wird erstellt …';
     delete e.kd;e.kd={name:n,d:deD(ymd(new Date())),t:nowRaw(),sig:{w:pad.w,h:pad.h,s:pad.s},h:kdH(e),n:Object.keys(e.days)};undo=null;save();H.renderAll();if(!e.pdf){H.closeFull();$('zWarn').textContent='Unterschrift gespeichert. Für das PDF fehlt noch die PDF-Datei des Arbeitsnachweises.';return}
-    try{const[b,f]=await pdfOf(e.id);await H.zeigePdf('Unterschriebener Arbeitsnachweis',b,f,{title:'Arbeitsnachweis '+(v.einsatz||e.nr),text:'Arbeitsnachweis '+[v.einsatz||e.nr,v.firma].filter(Boolean).join(', ')})}catch(x){m.textContent='Unterschrift gespeichert, aber das PDF konnte nicht erstellt werden: '+x.message;m.scrollIntoView({block:'center'});ev.target.disabled=false}}]]);
+    try{const[b,f]=await pdfOf(e.id);await H.zeigePdf('Unterschriebener Arbeitsnachweis',b,f,{title:'Arbeitsnachweis '+(v.einsatz||e.nr),text:'Arbeitsnachweis '+[v.einsatz||e.nr,v.firma].filter(Boolean).join(', ')})}catch(x){m.textContent='Unterschrift gespeichert, aber das PDF konnte nicht erstellt werden: '+fehlerText(x);m.scrollIntoView({block:'center'});ev.target.disabled=false}}]]);
   pad=H.sigPad($('kdC'));$('kdX').onclick=()=>pad.leer()}
-async function pdfOf(id){const e=ein(id),b=e&&e.pdf&&await H.getB('zp:'+e.id);if(!b)throw new Error('Die PDF des Arbeitsnachweises fehlt.');return[await fillPdf(e,b),baseN(e).replace(/_Daten$/i,'')+' '+TX(kdOk(e)?'unterschrieben':'ausgefüllt')+'.pdf']}
+async function pdfOf(id){const e=ein(id),b=e&&e.pdf&&await H.getB('zp:'+e.id);if(!b)throw new IMSFehler('Die PDF des Arbeitsnachweises fehlt.');return[await fillPdf(e,b),baseN(e).replace(/_Daten$/i,'')+' '+TX(kdOk(e)?'unterschrieben':'ausgefüllt')+'.pdf']}
 const finValues=e=>e.fin?{AN_UnterschriftAusfuehrender_Datum_af_date:e.fin.d}:{};
 function renderFin(e){const b=$('zFin');b.hidden=!e.fin&&(!Object.keys(e.days).length||!!cur(e));if(b.hidden){b.innerHTML='';return}
   b.innerHTML=e.fin?`<span><b>Arbeitsnachweis gestempelt</b><span class="mut">${esc(e.fin.name)}, ${esc(e.fin.d)}, ${esc(e.fin.t)} Uhr.${kdOk(e)?' Unterschrieben von '+esc(e.kd.name)+' am '+esc(e.kd.d)+', '+esc(e.kd.t)+' Uhr. Die Zeiten sind gesperrt.'+(kdNeu(e)?' Die Abreise kam danach dazu.':''):e.kd?' Die Zeiten wurden nach der Kundenunterschrift geändert. Bitte neu unterschreiben lassen.':''}${e.fin.name!==ich(e)&&ich(e)?' Jetzt eingetragen: '+esc(ich(e))+'.':''}</span></span>${e.fin.name!==ich(e)&&ich(e)?'<button class="sm ghost" data-f="1">Neu stempeln</button>':''}<button class="sm${kdOk(e)?' ghost':' pri'}" data-kd="1">${kdOk(e)?'PDF öffnen':'Kunde unterschreibt'}</button>`:`<span class="mut">Deine Unterschrift fehlt noch. ${esc(andrer(e))}</span><button class="sm" data-f="1">Jetzt stempeln</button>`}
@@ -302,26 +302,26 @@ function applyMsg(r){const S=H.S();if(!S.points.length)return H.S().did?'Einsatz
 async function importFiles(files){const msg=$('zMsg');if(!await H.vorLaden([...files])){msg.textContent='';return}if(!Z)return;let e=null,out='';const got=[],voll=[];
   const fs=[...files].sort((a,b)=>/\.pdf$/i.test(a.name)-/\.pdf$/i.test(b.name));
   try{for(const f of fs){
-      if(/\.xfdf$/i.test(f.name)||/xfdf|xml/.test(f.type)){if(f.size>5e6)throw new Error('Die XFDF-Datei ist zu groß.');
+      if(/\.xfdf$/i.test(f.name)||/xfdf|xml/.test(f.type)){if(f.size>5e6)throw new IMSFehler('Die XFDF-Datei ist zu groß.');
         const x=readXfdf(await f.text()),nr=(x.fields.SESERVICEEINSATZ||'').trim();
-        if(!nr&&!x.fields.ANLFIRMA)throw new Error('In „'+f.name+'“ stehen keine Einsatzdaten von IMS.');
+        if(!nr&&!x.fields.ANLFIRMA)throw new IMSFehler('In „'+f.name+'“ stehen keine Einsatzdaten von IMS.');
         e=Z.list.find(q=>nr&&q.nr===nr);const days={};const own={};
         for(const n in x.fields){const m=/^(Datum|Start|StartKunde|EndeKunde|Ende|Pause|Checkbox)(\d+)$/.exec(n);if(m)(own[m[2]]=own[m[2]]||{})[m[1]]=x.fields[n];}
         for(const n in own){const o=own[n],m=/^(\d\d)\.(\d\d)\.(\d{4})$/.exec(o.Datum||'');if(!m)continue;const d={s:o.Start||'',k:o.StartKunde||'',x:o.EndeKunde||'',e:o.Ende||'',p:mins(o.Pause)||0,n:''};if(o.Checkbox&&o.Checkbox!=='Off')d.r=true;else if(isTravel(d))d.r=false;days[newKey(days,m[3]+'-'+m[2]+'-'+m[1])]=d}
         const base=Object.fromEntries(Object.entries(x.fields).filter(([n])=>!/^(Datum|Start|StartKunde|EndeKunde|Ende|Pause|Checkbox|AZ|RZ)(\d+|SUMME2?)$|^SC_/.test(n)).map(([n,v])=>[n,/^AN_/.test(n)?'':v])); // alte Stempel und Unterschriften nie übernehmen
         if(!e){e={id:uid(),nr,days:{},pdf:null};Z.list.unshift(e);if(Object.keys(days).length)voll.push(e)}delete e.arch;
         e.fields=base;e.href=x.href;e.file=f.name;e.name=[nr,x.fields.ANLFIRMA].filter(Boolean).join(' ')||f.name;const have=new Set(Object.keys(e.days).map(dk));if(!kdOk(e))for(const k in days)if(!have.has(dk(k)))e.days[k]=days[k];if(!got.includes(e))got.push(e)}
-      else if(/\.pdf$/i.test(f.name)){const base=q=>q.split(/[\\/]/).pop().toLowerCase(),t=(got.length>1||!e?[...got,...aktiv()].find(q=>(q.href&&base(q.href)===base(f.name))||(q.nr&&f.name.includes(q.nr))):null)||e||rep()||act();if(!t)throw new Error('Bitte zuerst die XFDF-Datei wählen, dann gehört die PDF zum richtigen Einsatz.');
-        if(t.fields.ANLFIRMA&&!e&&t.nr&&/\d{8}/.test(f.name)&&!f.name.includes(t.nr))throw new Error('„'+f.name+'“ gehört nicht zu Einsatz '+t.nr+'.');
-        const b=new Uint8Array(await f.arrayBuffer());if(String.fromCharCode(...b.slice(0,4))!=='%PDF')throw new Error('„'+f.name+'“ ist keine PDF.');
+      else if(/\.pdf$/i.test(f.name)){const base=q=>q.split(/[\\/]/).pop().toLowerCase(),t=(got.length>1||!e?[...got,...aktiv()].find(q=>(q.href&&base(q.href)===base(f.name))||(q.nr&&f.name.includes(q.nr))):null)||e||rep()||act();if(!t)throw new IMSFehler('Bitte zuerst die XFDF-Datei wählen, dann gehört die PDF zum richtigen Einsatz.');
+        if(t.fields.ANLFIRMA&&!e&&t.nr&&/\d{8}/.test(f.name)&&!f.name.includes(t.nr))throw new IMSFehler('„'+f.name+'“ gehört nicht zu Einsatz '+t.nr+'.');
+        const b=new Uint8Array(await f.arrayBuffer());if(String.fromCharCode(...b.slice(0,4))!=='%PDF')throw new IMSFehler('„'+f.name+'“ ist keine PDF.');
         let orig=true;try{const q=(await PDFLib.PDFDocument.load(b,{ignoreEncryption:true,updateMetadata:false})).getForm();orig=!!q.getFieldMaybe('Datum1')}catch(x){orig=false}
-        if(!orig)throw new Error('„'+f.name+'“ hat keine Formularfelder von IMS. Bitte lade den ursprünglichen Arbeitsnachweis, nicht die fertige Kopie.');
+        if(!orig)throw new IMSFehler('„'+f.name+'“ hat keine Formularfelder von IMS. Bitte lade den ursprünglichen Arbeitsnachweis, nicht die fertige Kopie.');
         await H.queue(()=>H.putB('zp:'+t.id,b));t.pdf=f.name;if(!e)e=t;if(!got.includes(t))got.push(t);out='PDF gespeichert. '}
-      else throw new Error('„'+f.name+'“ ist weder XFDF noch PDF.')}
+      else throw new IMSFehler('„'+f.name+'“ ist weder XFDF noch PDF.')}
     // Schon ausgefüllter Arbeitsnachweis: Zeiten nur mit Zustimmung entfernen oder übernehmen
     if(got.length){await H.frage(got.map(q=>q.id),voll);if(!Z)return}
     if(got.length){Z.act=got[0].id;save();H.akSync();if(await H.assign(got.map(q=>q.id))){$('zMsg').textContent='Arbeitsnachweis geladen. Wähle oben noch die Sprache.';return}const r=autofill();r.n=filled();H.saveMeta();H.renderAll();$('zMsg').textContent=out+(got.length>1?got.length+' Arbeitsnachweise geladen. ':'')+applyMsg(r);await H.askOld(got.map(q=>q.id))}
-  }catch(x){if(e)save();render();msg.textContent=x.message}}
+  }catch(x){if(e)save();render();msg.textContent=fehlerText(x)}}
 
 // ---------- Stempeln ----------
 const STEPS=[['s','Abfahrt','Start Einsatz'],['k','Ankunft beim Kunden','Start Kunde'],['x','Fertig beim Kunden','Ende Kunde'],['e','Zurück','Ende Einsatz']];
@@ -535,7 +535,7 @@ const setLand=(e,isIn,n)=>{e.land={in:isIn,n:n&&!INL.test(n)===!isIn?n:isIn?'Deu
 
 function showSeg(v){for(const b of $('zSeg').children)b.setAttribute('aria-pressed',b.dataset.s===v);$('zPaneE').hidden=v!=='e';$('zPaneM').hidden=v!=='m'}
 function wire(){
-  $('zFile').onchange=async ev=>{const f=[...ev.target.files];ev.target.value='';if(!f.length||!Z)return;const pk=f.filter(x=>/\.zip$/i.test(x.name)),w=f.filter(x=>/\.(docx|dotx)$/i.test(x.name)),o=f.filter(x=>!w.includes(x)&&!pk.includes(x));$('zMsg').textContent='Lese …';if(pk.length){try{const t=await H.loadPack(pk[0]);$('zMsg').textContent=t}catch(x){$('zMsg').textContent=x.message}}if(o.length)await importFiles(o);if(w.length){const m=$('zMsg').textContent;await H.loadTpl(w[0]);const r=autofill();$('zMsg').textContent=rep()?applyMsg({...r,n:filled()}):o.length?m:''}};
+  $('zFile').onchange=async ev=>{const f=[...ev.target.files];ev.target.value='';if(!f.length||!Z)return;const pk=f.filter(x=>/\.zip$/i.test(x.name)),w=f.filter(x=>/\.(docx|dotx)$/i.test(x.name)),o=f.filter(x=>!w.includes(x)&&!pk.includes(x));$('zMsg').textContent='Lese …';if(pk.length){try{const t=await H.loadPack(pk[0]);$('zMsg').textContent=t}catch(x){$('zMsg').textContent=fehlerText(x)}}if(o.length)await importFiles(o);if(w.length){const m=$('zMsg').textContent;await H.loadTpl(w[0]);const r=autofill();$('zMsg').textContent=rep()?applyMsg({...r,n:filled()}):o.length?m:''}};
   $('zSel').onchange=ev=>{H.S().eid=ev.target.value||null;if(ev.target.value)Z.act=ev.target.value;save();const r=autofill();H.saveMeta();H.renderAll();if(ev.target.value)$('zMsg').textContent=applyMsg(r)};
   $('zMap').onchange=ev=>{const k=ev.target.dataset.src;if(!k)return;const S=H.S(),l=ev.target.value;
     for(const p of S.points)if(srcFor(p)===k&&nl(p.label)!==l){Z.map[mk(nl(p.label))]='';const a=H.A(p.id);if(a.auto!=null&&a.text===a.auto){a.text='';delete a.auto}}
@@ -564,14 +564,14 @@ function wire(){
   $('zDel').onclick=async()=>{const e=act();if(!e)return;const n=Object.keys(e.days).length;
     const v=await H.ask('Arbeitsnachweis löschen?',`<p><b>${esc(e.name)}</b></p>`,[['nein','Behalten','pri'],...(n?[['arch','Löschen, Zeiten in der Monatsübersicht behalten'],['ganz','Mit allen '+n+' Zeiteinträgen löschen']]:[['ganz','Löschen']])]);
     if(!Z||(v!=='arch'&&v!=='ganz'))return;if(H.S().eid===e.id){H.S().eid=null;H.saveMeta()}closeEdit();if(v==='arch')archive(e.id);else{Z.list=Z.list.filter(q=>q!==e);H.queue(()=>H.kdel('zp:'+e.id));Z.act=aktiv()[0]&&aktiv()[0].id||null;save()}H.renderAll()};
-  $('zFin').onclick=async ev=>{const e=act();if(e&&ev.target.closest('[data-kd]')){if(!kdOk(e))return kunde(e.id);const v=src(e);try{const[b,f]=await pdfOf(e.id);await H.zeigePdf('Unterschriebener Arbeitsnachweis',b,f,{title:'Arbeitsnachweis '+(v.einsatz||e.nr),text:'Arbeitsnachweis '+[v.einsatz||e.nr,v.firma].filter(Boolean).join(', ')})}catch(x){$('zWarn').textContent=x.message}return}if(e&&ev.target.closest('[data-f]')){if(ohneName(e))return;sign(e);save();renderDays()}};
+  $('zFin').onclick=async ev=>{const e=act();if(e&&ev.target.closest('[data-kd]')){if(!kdOk(e))return kunde(e.id);const v=src(e);try{const[b,f]=await pdfOf(e.id);await H.zeigePdf('Unterschriebener Arbeitsnachweis',b,f,{title:'Arbeitsnachweis '+(v.einsatz||e.nr),text:'Arbeitsnachweis '+[v.einsatz||e.nr,v.firma].filter(Boolean).join(', ')})}catch(x){$('zWarn').textContent=fehlerText(x)}return}if(e&&ev.target.closest('[data-f]')){if(ohneName(e))return;sign(e);save();renderDays()}};
   // Speichern gibt immer beide Dateien aus: XFDF und ausgefüllte PDF
   $('zX').onclick=async()=>{const e=act(),m=$('zWarn'),o=[[baseN(e)+'.xfdf',new Blob([buildXfdf(e)],{type:'application/vnd.adobe.xfdf'})]];let err='';
-    if(e.pdf){m.textContent='Erzeuge PDF …';$('zX').disabled=true;try{const b=await H.getB('zp:'+e.id);o.push([baseN(e).replace(/_Daten$/i,'')+' '+TX('ausgefüllt')+'.pdf',new Blob([await fillPdf(e,b)],{type:'application/pdf'})])}catch(x){err='PDF konnte nicht erzeugt werden, nur die XFDF wird gespeichert: '+x.message}if(!Z)return}
+    if(e.pdf){m.textContent='Erzeuge PDF …';$('zX').disabled=true;try{const b=await H.getB('zp:'+e.id);o.push([baseN(e).replace(/_Daten$/i,'')+' '+TX('ausgefüllt')+'.pdf',new Blob([await fillPdf(e,b)],{type:'application/pdf'})])}catch(x){err='PDF konnte nicht erzeugt werden, nur die XFDF wird gespeichert: '+fehlerText(x)}if(!Z)return}
     renderDays();if(err)m.textContent=err;H.downloadAll(o)};
   $('zmP').onclick=()=>{if(!Z)return;view.setMonth(view.getMonth()-1);renderMonth()};$('zmN').onclick=()=>{if(!Z)return;view.setMonth(view.getMonth()+1);renderMonth()};
   $('zmC').onclick=async()=>{if(!Z)return;const m=$('zmM');m.textContent='';const o=landCount(monthData()).miss;if(o.length&&!$('zmC').dataset.sure){$('zmC').dataset.sure=1;m.textContent='Bei '+o.length+(o.length===1?' Einsatz':' Einsätzen')+' fehlt das Land. Wähle oben Inland oder Ausland. Nochmal tippen speichert trotzdem.';$('zmA').scrollIntoView({behavior:'smooth',block:'center'});return}
-    delete $('zmC').dataset.sure;try{H.download('Arbeitszeit '+view.getFullYear()+'-'+pad(view.getMonth()+1)+'.xlsx',await xlsx())}catch(x){m.textContent='Fehler: '+x.message}};
+    delete $('zmC').dataset.sure;try{H.download('Arbeitszeit '+view.getFullYear()+'-'+pad(view.getMonth()+1)+'.xlsx',await xlsx())}catch(x){m.textContent='Fehler: '+fehlerText(x)}};
   $('zmA').onclick=ev=>{const b=ev.target.closest('[data-l]');if(b){delete $('zmC').dataset.sure;$('zmM').textContent='';setLand(alle(b.dataset.e),b.dataset.l==='in')}};
   $('zLand').onclick=ev=>{const b=ev.target.closest('[data-l]'),e=act();if(!b||!e)return;if(b.dataset.l==='ask'){e.askLand=true;renderLand();return}setLand(e,b.dataset.l==='in',$('zLn').value.trim())};
   $('zRound').onchange=ev=>{if(!Z)return;Z.round=+ev.target.value;save()}}

@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.17.1 – Ausgabe: Live-Dokument, Liste, Word, PDF, Ordner und ZIP */
+/* IMS IBN & Bericht 2.18 – Ausgabe: Live-Dokument, Liste, Word, PDF, Ordner und ZIP */
 // ---------- Live-Dokument ----------
 const rowsCache={},tplUrls={};let prevT=null,prevGen=0;
 function schedPrev(){if(SW)return;clearTimeout(prevT);prevT=setTimeout(renderPreview,350)}
@@ -42,7 +42,7 @@ async function renderPreview(){if(SW){prevT=setTimeout(renderPreview,500);return
       if(ln==='p'){const id=n.getAttribute('fapid');h+=id&&!n.hasAttribute('farow')?`<div class="pt"${pa(id)}>${await para(n)}</div>`:await para(n)}else if(ln==='tbl')h+=await table(n);else if(ln==='sdt'){const c=kid(n,'sdtContent'),id=pidOf(n);h+=`<div class="${id?'pt':''}"${pa(id)}>`+(c?await blocks(c):'')+'</div>'}}return h}
     const html=await blocks(kid(xml.documentElement,'body')||xml.documentElement);
     if(gen!==prevGen)return;const dv=$('docView'),top=dv.scrollTop;dv.innerHTML=html;dv.scrollTop=top;markCur(true);
-  }catch(e){$('docView').textContent='Vorschau nicht möglich: '+e.message}}
+  }catch(e){$('docView').textContent='Vorschau nicht möglich: '+fehlerText(e)}}
 let lastCur='';
 function markCur(force){const dv=$('docView'),p=cur();if(!dv||!p)return;dv.querySelectorAll('.cur').forEach(e=>e.classList.remove('cur'));
   const els=[...dv.querySelectorAll('[data-pid]')].filter(e=>e.dataset.pid===p.id);els.forEach(e=>e.classList.add('cur'));
@@ -88,7 +88,7 @@ const EMU=914400/96;
 // Unterschriftszeile des Berichts: Datum, Kunde, IMS
 const sigZ=t=>{const r=kids(t,'tr'),c=r.length===1?kids(r[0],'tc'):[];return c.length===3&&/^(datum|date)\b/i.test(txtOf(c[0]))&&/^(kunde|customer)\b/i.test(txtOf(c[1]))&&/^IMS\b/.test(txtOf(c[2]))?c:null};
 async function buildDocx(opts={}){
-  const {z,xml}=await openDocx(tplBytes);const PV=!!opts.preview;const ser=new XMLSerializer();const P=s=>new DOMParser().parseFromString(s,'application/xml');
+  const {z,xml}=await openDocx(tplBytes);const PV=!!opts.preview;const ser=new XMLSerializer();const P=s=>IMSWache.xml(s,'application/xml');
   const relsPath='word/_rels/document.xml.rels';const rels=P(z.file(relsPath)?await z.file(relsPath).async('string'):'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"/>');
   const ct=P(await z.file('[Content_Types].xml').async('string'));
   const CTN='http://schemas.openxmlformats.org/package/2006/content-types',RN='http://schemas.openxmlformats.org/package/2006/relationships';
@@ -113,7 +113,7 @@ async function buildDocx(opts={}){
     return{blocks:blocks.join(''),inline:inl.join(`<w:r>${rPr}<w:br/></w:r>`),simple:a.files.length===0&&!t.includes('\n')}}
   const phName=m=>(m[1]||m[2]||m[3]).trim();
   const wrapI=(n,x)=>`<w:sdt><w:sdtPr><w:alias w:val="${xe(n)}"/><w:tag w:val="fa:ph:${xe(n)}"/></w:sdtPr><w:sdtContent>${x||'<w:r/>'}</w:sdtContent></w:sdt>`;
-  const frag=s=>{const d=P(`<x ${Object.entries(NS).map(([k,v])=>`xmlns:${k}="${v}"`).join(' ')}>${s}</x>`);if(d.getElementsByTagName('parsererror').length)throw new Error('Interner Fehler beim Erzeugen');return [...d.documentElement.childNodes].map(n=>xml.importNode(n,true))};
+  const frag=s=>{const d=P(`<x ${Object.entries(NS).map(([k,v])=>`xmlns:${k}="${v}"`).join(' ')}>${s}</x>`);if(d.getElementsByTagName('parsererror').length)throw new IMSFehler('Interner Fehler beim Erzeugen');return [...d.documentElement.childNodes].map(n=>xml.importNode(n,true))};
   const cleanRPr=r=>{const rp=kid(r,'rPr');if(!rp)return'';const c=rp.cloneNode(true);kids(c,'rStyle').forEach(s=>{if(/placeholder|platzhalter/i.test(wv(s)||''))s.remove()});kids(c,'color').forEach(s=>{if(/808080|7F7F7F|A6A6A6/i.test(wv(s)||''))s.remove()});return ser.serializeToString(c)};
   const firstR=el=>all(el,'r')[0];const pPrOf=p=>{const x=kid(p,'pPr');return x?ser.serializeToString(x):''};
   const body=xml.documentElement,sdts=realSdts(body),flds=all(body,'fldChar');
@@ -156,7 +156,7 @@ async function buildDocx(opts={}){
     const cb=[...(pr?.children||[])].find(x=>x.localName==='checkbox');if(!cb)return;const on=S.ans[p.id].check===k;const ch=[...cb.children].find(x=>x.localName==='checked');if(ch)ch.setAttributeNS(NS.w14,'w14:val',on?'1':'0');const t=all(c,'t')[0];if(t)t.textContent=on?'☒':'☐'})}
   // Tabellenzellen, Beschreibungs-Tabellen und Abschnitte
   let bmk=90000;const rpOfP=p0=>{const r=p0&&kid(kid(p0,'pPr'),'rPr');if(!r)return'';const c=r.cloneNode(true);[...c.children].filter(x=>/^(ins|del|moveFrom|moveTo|rPrChange)$/.test(x.localName)).forEach(x=>x.remove());return ser.serializeToString(c)};
-  const wrapL=(n,id,inner)=>`<w:sdt><w:sdtPr><w:tag w:val="ims:${n}:${xe(id.slice(0,48))}"/><w:id w:val="${100000000+Math.floor(Math.random()*800000000)}"/></w:sdtPr><w:sdtContent>${inner}</w:sdtContent></w:sdt>`;
+  const wrapL=(n,id,inner)=>`<w:sdt><w:sdtPr><w:tag w:val="ims:${n}:${xe(id.slice(0,48))}"/><w:id w:val="${100000000+new DataView(IMSKrypto.zufall(4).buffer).getUint32(0)%800000000}"/></w:sdtPr><w:sdtContent>${inner}</w:sdtContent></w:sdt>`;
   const fillCell=(tc,lines,id,mark)=>{const ps=kids(tc,'p'),n=Math.max(1,ps.length),pp=ps[0]?pPrOf(ps[0]):'',rp=rpOfP(ps[0]);
     const bm=mark?(()=>{const k=++bmk;return`<w:bookmarkStart w:id="${k}" w:name="_ims_add${k}"/><w:bookmarkEnd w:id="${k}"/>`})():'';
     const inner=(lines.length?lines:['']).map((l,i)=>`<w:p>${pp}${i===0?bm:''}${runsT(l,rp)}</w:p>`).join('');
@@ -221,8 +221,8 @@ function renderJob(){if(!S.points.length)return;const k=S.job.kind;
   renderX('lFa',S.extra.fa);renderX('lEc',S.extra.ec);renderTree();renderCtx();
   $('outHow').textContent='Der komplette Hauptordner mit allen Unterordnern, dem Bericht als PDF und der Word-Datei zum Bearbeiten wird als eine ZIP-Datei gespeichert.'}
 async function addExtra(ev,key){const fs=[...ev.target.files];ev.target.value='';const msg=$('jobMsg');
-  for(const f of fs){try{const id=crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2);msg.textContent='Speichere '+f.name+' …';
-    const bytes=new Uint8Array(await f.arrayBuffer());await queue(()=>putB('x:'+id,bytes));S.extra[key].push({id,name:f.name,size:f.size})}catch(e){msg.textContent=f.name+': '+e.message}}
+  for(const f of fs){try{const id=IMSKrypto.kennung(20);msg.textContent='Speichere '+f.name+' …';
+    const bytes=new Uint8Array(await f.arrayBuffer());await queue(()=>putB('x:'+id,bytes));S.extra[key].push({id,name:f.name,size:f.size})}catch(e){msg.textContent=f.name+': '+fehlerText(e)}}
   msg.textContent=fs.length?fs.length+' Datei(en) verschlüsselt gespeichert.':'';saveMeta();renderJob()}
 $('xFa').onchange=e=>addExtra(e,'fa');$('xEc').onchange=e=>addExtra(e,'ec');
 $('secJob').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const key=b.dataset.x==='lFa'?'fa':'ec';const i=+b.dataset.i,f=S.extra[key].splice(i,1)[0],did=S.did;saveMeta();renderJob();if(f)getB('x:'+f.id).catch(()=>null).then(y=>{queue(()=>kdel('x:'+f.id));if(y)widerruf('Datei entfernt',async()=>{if(S.did!==did)return haken('Bitte zuerst das Dokument öffnen');await queue(()=>putB('x:'+f.id,y));S.extra[key].splice(i,0,f);saveMeta();renderJob()})})});
@@ -242,7 +242,7 @@ async function docxToPdf(xml,z,rels,opt={}){
   const wart=docMode(xml)==='wartung',body=kid(xml.documentElement,'body')||xml.documentElement,tab1=kids(body,'tbl')[0],ber=!wart&&isForm(S.job.kind)&&!!tab1&&all(tab1,'tbl').length>0;let mxTop=false,blanks=0,h1=0,h2=0,pend=false,tabNo=0,toc=null;const heads=[];
   const van=rp=>{const v=kid(rp,'vanish');return!!v&&!/^(0|false)$/.test(wv(v)||'')},intern=new Set();
   if(opt.kunde){let k=[];const zu=()=>{if(k.some(e=>all(e,'r').some(r=>van(kid(r,'rPr')))&&/nicht für den kunden|not (intended|meant) for (the )?customer/i.test(all(e,'t').map(t=>t.textContent).join(''))))k.forEach(e=>intern.add(e));k=[]};for(const e of body.children){if(isHead(e))zu();if(k.length||isHead(e))k.push(e)}zu()}
-  let berT='',fuss='',vers='';if(ber)for(const n of Object.keys(z.files))if(/^word\/(header|footer)\d+\.xml$/.test(n)){const P=[...new DOMParser().parseFromString(await z.file(n).async('string'),'application/xml').getElementsByTagNameNS(W,'p')].map(p=>tidy(all(p,'t').map(t=>t.textContent).join('')));for(const t of P){if(/header/.test(n)&&/bericht|report/i.test(t)&&!/vorlage/i.test(t))berT=t;if(/footer/.test(n)&&/^[^\d]*(bericht|report)/i.test(t)){fuss=t.replace(/Vers\..*$/,'').trim();const m=/Vers\.:\s*[\d.]*\d/.exec(P.join(' '));if(m)vers=m[0]}}}
+  let berT='',fuss='',vers='';if(ber)for(const n of Object.keys(z.files))if(/^word\/(header|footer)\d+\.xml$/.test(n)){const P=[...IMSWache.xml(await z.file(n).async('string'),'application/xml').getElementsByTagNameNS(W,'p')].map(p=>tidy(all(p,'t').map(t=>t.textContent).join('')));for(const t of P){if(/header/.test(n)&&/bericht|report/i.test(t)&&!/vorlage/i.test(t))berT=t;if(/footer/.test(n)&&/^[^\d]*(bericht|report)/i.test(t)){fuss=t.replace(/Vers\..*$/,'').trim();const m=/Vers\.:\s*[\d.]*\d/.exec(P.join(' '));if(m)vers=m[0]}}}
   // Kästchen als echte Linien zeichnen
   const box=(x,yy,s,on)=>{page.drawRectangle({x,y:yy,width:s,height:s,borderColor:L.rgb(0,0,0),borderWidth:.7});if(on)for(const[a,b]of[[[0,0],[s,s]],[[0,s],[s,0]]])page.drawLine({start:{x:x+a[0]+1.4*(a[0]?-1:1),y:yy+a[1]+1.4*(a[1]?-1:1)},end:{x:x+b[0]+1.4*(b[0]?-1:1),y:yy+b[1]+1.4*(b[1]?-1:1)},thickness:1.2,color:L.rgb(0,0,0)})};
   let coverDone=false;const docTitle=S.lang==='en'?'Maintenance Checklist':'Wartungscheckliste';
@@ -363,7 +363,7 @@ async function writeZip({n,dirs,files}){zipTime();const zz=new JSZip();const roo
 // Kompletter Auftrag: bei einem Dokument wie bisher, bei mehreren je Dokument ein Unterordner, dazu der Reisekosten-Ordner
 async function planTrip(say,nur){const T0=trip(),t=nur?{...T0,docs:T0.docs.filter(d=>nur.includes(d.id))}:T0,parts=[],used=new Set();
   for(const [i,d] of t.docs.entries()){if(t.docs.length>1)say('Erzeuge Dokument '+(i+1)+' von '+t.docs.length+' …');const p=await withDoc(d.id,()=>S.points.length?plan():null);if(p)parts.push(p)}
-  if(!parts.length)throw new Error('Es ist noch kein Dokument geladen.');
+  if(!parts.length)throw new IMSFehler('Es ist noch kein Dokument geladen.');
   let out=parts[0];if(t.docs.length>1){out={n:tripName(t),dirs:[],files:[]};for(const p of parts){let n=p.n,i=2;while(used.has(n.toLowerCase()))n=p.n+' '+i++;used.add(n.toLowerCase());
     for(const d of p.dirs)out.dirs.push(n+'/'+d);for(const f of p.files)out.files.push({...f,name:!f.dir?n+extOf(f.name):f.name,dir:n+(f.dir?'/'+f.dir:'')})}}
   {const da=new Set();for(const id of tripEins(t)){const f=await koordDatei(id);if(f&&!da.has(f.name)){da.add(f.name);out.files.push(f)}}}
@@ -381,8 +381,8 @@ async function speichern(nur,zip){const msg=$('outMsg');if(!S.job.kind){msg.text
   if(ordAn()&&!zip){const t=trip();syncDoc();await ablegen(t,nur||t.docs.map(d=>d.id),false);return}
   $('bMake').disabled=$('bTeil').disabled=true;msg.textContent='Erzeuge Word-Datei …';
   try{flushMeta();await saveQ;histOn=true;let pl;try{pl=await planTrip(t=>msg.textContent=t,nur)}finally{histOn=false}msg.textContent='Packe ZIP-Datei …';const w=await writeZip(pl),t=trip();if(t){if(!nur)t.saved=Date.now();for(const d of t.docs)if(!nur||nur.includes(d.id))fasse(d);fertigSperren(t,nur);saveW()}msg.textContent='Gespeichert: '+w+(nur&&RK&&RK.started(t)&&!pl.dirs.includes('Reisekosten')?'. Die Reisekosten kommen mit dem gesamten Projekt.':'')}
-  catch(e){msg.textContent='Fehler: '+e.message}$('bTeil').disabled=false;renderOut()}
+  catch(e){msg.textContent='Fehler: '+fehlerText(e)}$('bTeil').disabled=false;renderOut()}
 $('bDoc').onclick=async()=>{const msg=$('outMsg');$('bDoc').disabled=true;msg.textContent='Erzeuge Word-Datei …';
-  try{await saveQ;const {blob}=await buildDocx();const name=folderName()+'.docx';download(name,blob);msg.textContent='Gespeichert: '+name}catch(e){msg.textContent='Fehler: '+e.message}renderOut()};
+  try{await saveQ;const {blob}=await buildDocx();const name=folderName()+'.docx';download(name,blob);msg.textContent='Gespeichert: '+name}catch(e){msg.textContent='Fehler: '+fehlerText(e)}renderOut()};
 $('bNew').onclick=()=>newTrip();
 
