@@ -50,7 +50,7 @@ const fragt=k=>FRAG[art(k)]||(()=>false);
 let H=null,Y=null,lauf=false,noch=false,tick=0,spaet=0,st={s:'aus',t:''},wart=[],wahl={},mod={},namen=new Map(),gefragt='',acc={t:'',bis:0},macKey=null,encKey=null,gen=0;
 const LS={g:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v);return true}catch(e){return false}}};
 // Geänderte Schlüssel stehen als Namen im Browser, damit auch nach einem Absturz nichts vergessen wird
-let D=new Map((()=>{try{return JSON.parse(LS.g('ims-sy-d')||'[]')}catch(e){return[]}})().map(k=>[k,1])),dn=1;const dSave=()=>LS.s('ims-sy-d',D.size?JSON.stringify([...D.keys()]):null);
+let D=new Map((()=>{try{return JSON.parse(LS.g('ims-sy-d')||'[]')}catch(e){return[]}})().map(k=>[k,1])),dn=1;const dSave=()=>{const L=[...D.keys()].filter(k=>!k.includes('|'));/* alte Namen mit Kundendaten nie im Klartext merken */LS.s('ims-sy-d',L.length?JSON.stringify(L):null)};
 function mark(k){if(k==='meta'){bald(4000);return}if(!mit(k)||LS.g('ims-sy-an')!=='1')return;const neu=!D.has(k);D.set(k,++dn);mod[k]=Date.now();if(neu)dSave();bald(4000)}
 const geraet=()=>/iPhone|Android.*Mobile/.test(navigator.userAgent)?'Handy':/iPad|Android/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)?'Tablet':'Laptop';
 function sag(s,t){st={s,t:t||''};H.zeig(st)}
@@ -87,7 +87,7 @@ async function einloesen(c){let p=null;try{p=JSON.parse(LS.g('ims-dbx'))}catch(e
   let T=null;try{T=WA.json(await runter('/tresor.json',j.refresh_token,8192),{max:8192,streng:true})}catch(e){if(e.c!=='weg')throw e}return{rt:j.refresh_token,mail,T}}
 async function verbinden(a,pw){let raw;if(a.T)raw=await K.tresorAuf(a.T,pw);
   else{raw=rnd(32);try{await hoch('tresor.json',te.encode(JSON.stringify(await K.tresorNeu(pw,raw))),{'.tag':'add'},a.rt)}catch(e){if(e.c==='konflikt')throw F('dbx','Ein anderes Gerät hat den Abgleich gerade eingerichtet. Bitte noch einmal verbinden.');throw e}}
-  if(!H.key())throw F('zu','');const K64=b64(raw);await schluessel(raw);Y={v:1,rt:a.rt,mail:a.mail,K:K64,tot:{},cur:'',rem:{},st:{},voll:true,neu:!!a.T,last:0};await H.putJ('sy',Y);LS.s('ims-sy-an','1');gen++;runde()}
+  if(!H.key())throw F('zu','');const K64=b64(raw);await schluessel(raw);Y={v:1,rt:a.rt,mail:a.mail,K:K64,tot:{},f2:a.T?0:1,cur:'',rem:{},st:{},voll:true,neu:!!a.T,last:0};await H.putJ('sy',Y);LS.s('ims-sy-an','1');gen++;runde()}
 async function trennen(auch){gen++;const rt=Y&&Y.rt;if(auch){sag('lauf','Lösche in Dropbox …');let j=await rpc('files/list_folder',{path:'',limit:2000}),L=j.entries;while(j.has_more){j=await rpc('files/list_folder/continue',{cursor:j.cursor});L=L.concat(j.entries)}for(const e of L)await rpc('files/delete_v2',{path:'/'+e.name}).catch(e=>{if(e.c!=='weg')throw e})}
   let weg=!rt;try{if(rt){await ruf(API+'2/auth/token/revoke',{});weg=true}}catch(e){weg=e.c==='anmelden'}await vergiss();return weg}
 async function vergiss(){Y=null;acc={t:'',bis:0};encKey=macKey=null;clearTimeout(spaet);LS.s('ims-sy-an',null);D.clear();dSave();wart=[];wahl={};if(H.key())await H.tx([],(await H.kkeys()).filter(k=>/^syb?(:|$)/.test(k)));sag('aus')}
@@ -103,6 +103,8 @@ async function runde(){if(!Y||!H.key())return;if(lauf){noch=true;return}lauf=tru
 // Letzten Zähler gelöschter Dateien behalten (die jüngsten 5000)
 function merk(n,s){if(!s||!s.c)return;const t=Y.tot||(Y.tot={});t[n]=s.c;const L=Object.keys(t);if(L.length>5000)for(const k of L.sort((a,b)=>t[a]-t[b]).slice(0,L.length-5000))delete t[k]}
 async function eine(ok){
+  // Einmalig: Daten im alten Dateiformat neu senden, damit auch für sie der Schutz vor älteren Fassungen gilt
+  if(!Y.f2&&Object.keys(Y.st).length){for(const n in Y.st)if(JS.test(Y.st[n].k)&&!Y.st[n].c&&!D.has(Y.st[n].k))D.set(Y.st[n].k,++dn);Y.f2=1;dSave()}
   await H.flush();ok();
   // 1. Was hat sich in Dropbox geändert?
   let j;try{j=Y.cur?await rpc('files/list_folder/continue',{cursor:Y.cur}):await rpc('files/list_folder',{path:'',limit:2000})}catch(e){if(e.c!=='reset')throw e;Y.cur='';Y.rem={};j=await rpc('files/list_folder',{path:'',limit:2000})}
@@ -142,7 +144,7 @@ async function eine(ok){
   // 5. Eigene Änderungen senden: erst Dateien, dann Daten, zuletzt die Auftragsliste
   const offen=new Set([...K.map(x=>x.k),...(spaeter?mitAend.map(x=>x.k):[])]),rang=k=>BIN.test(k)?0:k==='wsp'?3:/^(zeit|lib)$/.test(k)?2:1,U=[...D.keys()].filter(k=>mit(k)&&!offen.has(k)).sort((a,b)=>rang(a)-rang(b)),loesch=[];let z=0,wieder=false;const nach=async()=>{await H.putJ('sy',Y);dSave()};
   for(const stufe of[0,1,2,3]){const L=U.filter(k=>rang(k)===stufe);await viele(L,async k=>{ok();const nr=D.get(k),n=await nam(k),s=Y.st[n],b=JS.test(k)?null:await H.getB(k),o=JS.test(k)?await H.getJ(k):null;if(!b&&!o){if(s)loesch.push([k,n,nr]);else D.delete(k);return}
-      const inh=o?te.encode(JSON.stringify(k.startsWith('doc:')?{...ohne(k,o),idx:o.idx}:k==='wsp'?{...ohne(k,o),act:o.act}:ohne(k,o))):b,h=o?await hashJ(ohne(k,o)):await hash(b);if(s&&s.h===h&&s.r===Y.rem[n]){if(D.get(k)===nr)D.delete(k);return}
+      const inh=o?te.encode(JSON.stringify(k.startsWith('doc:')?{...ohne(k,o),idx:o.idx}:k==='wsp'?{...ohne(k,o),act:o.act}:ohne(k,o))):b,h=o?await hashJ(ohne(k,o)):await hash(b);if(s&&s.h===h&&s.r===Y.rem[n]&&(s.c||BIN.test(k))){if(D.get(k)===nr)D.delete(k);return}
       const zn=zahl(n),e=await hoch(n,await pack(k,inh,mod[k]||Date.now(),zn),s?{'.tag':'update',update:s.r}:{'.tag':'add'}).catch(e=>{if(e.c==='konflikt'){wieder=true;return null}throw e});if(!e)return;ok();if(U.length>4)sag('lauf','Sende '+(++z)+' von '+U.length+' …');
       if(o)await H.tx([['syb:'+k,await H.enc('syb:'+k,te.encode(JSON.stringify(ohne(k,o))))]],[]);Y.st[n]={k,r:e.rev,h,c:zn};if(Y.tot)delete Y.tot[n];Y.rem[n]=e.rev;if(D.get(k)===nr)D.delete(k);if(z%10===9)await nach()},stufe===0?3:1);if(wieder){await nach();return'nochmal'}}
   if(loesch.length&&!offen.size){const br=await gebraucht();for(const[k,n,nr]of loesch){ok();if(br(k)){Y.st[n].r='';D.delete(k);wieder=true;continue}try{await rpc('files/delete_v2',{path:'/'+n,parent_rev:Y.st[n].r})}catch(e){if(e.c==='konflikt'){wieder=true;continue}if(e.c!=='weg')throw e}merk(n,Y.st[n]);delete Y.st[n];delete Y.rem[n];await H.tx([],['syb:'+k]);if(D.get(k)===nr)D.delete(k)}}

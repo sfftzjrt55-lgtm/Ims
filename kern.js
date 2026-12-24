@@ -70,7 +70,7 @@ $('lockForm').onsubmit=async ev=>{ev.preventDefault();if(WA.fremd)return;const p
       // Marke vorhanden: ab jetzt gilt nur noch das neue Format
       if(fm){await decB('fmt',fm,k,false);if(o.v===undefined)throw new IMSFehler('Der Speicher wurde verändert. Es wurde nichts übernommen. Lade deine Sicherung.')}ALTF=!fm;m=WA.form('meta',WA.json(m));
       KEY=k;S={...fresh(),...m,set:{...fresh().set,...m.set},job:{...fresh().job,...m.job},extra:{...fresh().extra,...m.extra}};tplBytes=S.tplName?await docBytes(S.did):null}
-    await loadTrips();
+    await loadTrips();await hiUm();
     $('pw1').value='';$('pw2').value='';err.textContent='';if(window.IMSWhisper)IMSWhisper.unlock({getB,putB});if(ZT)try{await ZT.unlock()}catch(e){ZT.lock();$('secMsg').textContent='Die Arbeitszeiten konnten nicht gelesen werden. Der Bericht funktioniert weiter, gespeicherte Zeiten wurden nicht verändert.'}document.body.classList.remove('locked');renderAll();neuZeig();poke();if(window.IMSWhisper)whRefresh();setTimeout(loadKorr,1200);setTimeout(()=>KEY&&logoAus(),2500);setTimeout(async()=>{if(!KEY||!PL)return;await PL.erinnern();setTimeout(vorFrage,300)},1800);ordLaden();synStart();if(ALTF)setTimeout(umstellen,3000);
   }catch(e){err.textContent=fehlerText(e)}
   $('lockBtn').disabled=false};

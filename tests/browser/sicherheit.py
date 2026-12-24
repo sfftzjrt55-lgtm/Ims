@@ -69,7 +69,7 @@ async def main():
 
         async def lege(gift=''):
             D, WS, Z = (vergifte(x, gift) if gift else x for x in (DOC, WSP, ZEIT))
-            await J("async([d,w,z])=>{clearTimeout(mt);SY_ZU=false;await saveQ;await putJ('doc:d1',d);await putJ('wsp',w);await putJ('zeit',z);await putJ('meta',{...d,set:S.set});await putB('f:mess1',te.encode(JSON.stringify([['Zeit','Kanal'],['1','2.5']])));KEY=null}", [D, WS, Z])
+            await J("async([d,w,z])=>{clearTimeout(mt);SY_ZU=false;await saveQ;await putJ('doc:d1',d);await putJ('wsp',w);await putJ('zeit',z);await putJ('meta',{...d,set:S.set});await putJ('hi:Musterwerk|55|12|b',{d:'01.01.2027',did:'dx',grp:[],mess:[]});w.hist={'Musterwerk|55|12|b':'01.01.2027'};await putJ('wsp',w);await putB('f:mess1',te.encode(JSON.stringify([['Zeit','Kanal'],['1','2.5']])));KEY=null}", [D, WS, Z])
             await g.reload(); await rein()
 
         # ---- Anmelden: zu kurzes Passwort, falsches Passwort
@@ -80,9 +80,10 @@ async def main():
         await J("$('bLock').click()"); await warte(600); await g.fill('#pw1', 'falsches Passwort'); await g.click('#lockBtn'); await warte(1500); ok(await zu() and await J("$('lockErr').textContent") == 'Falsches Passwort.', 'falsches Passwort'); await rein()
 
         # ---- Im Speicher und in localStorage steht nichts im Klartext
-        roh = await J("(async()=>{let t='';const d=new TextDecoder('latin1');for(const k of await kkeys()){const o=await kget(k);t+=o&&o.ct?(o.v===2?'':'ALT!'+k)+d.decode(o.ct):k==='salt'?'':'OFFEN!'+k}return [t,JSON.stringify({...localStorage}),location.href]})()")
+        roh = await J("(async()=>{let t='';const d=new TextDecoder('latin1');for(const k of await kkeys()){const o=await kget(k);t+=k+' ';t+=o&&o.ct?(o.v===2?'':'ALT!'+k)+d.decode(o.ct):k==='salt'?'':'OFFEN!'+k}return [t,JSON.stringify({...localStorage}),location.href]})()")
         ok(not any(w in ''.join(roh) for w in ('Musterwerk', 'Antwort', 'Kunde Plan', 'ALT!', 'OFFEN!', PW)), 'nichts im Klartext gespeichert')
 
+        ok(await J("altHist?Promise.resolve(getJ(hiSchl('Musterwerk|55|12|b'))).then(h=>!!h&&h.d==='01.01.2027'):0"), 'Messverlauf nach dem Umbenennen noch da')
         # ---- Eingeschleuster Code in jedem Textfeld, gespeichert und neu geladen
         for n, gift in enumerate(GIFT):
             vergifte.n = 0; await lege(gift); alt = await J("IMSWache.abwehr()"); gesehen = 0
