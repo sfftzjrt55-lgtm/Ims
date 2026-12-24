@@ -3245,4 +3245,77 @@ Unterschied	Difference
 vertippt?	typo?
 Eingetippte Werte löschen?	Delete typed values?
 Geladene Messdateien bleiben.	Loaded measurement files stay.
-Eingetippte Werte gelöscht	Typed values deleted`;
+Eingetippte Werte gelöscht	Typed values deleted
+Datenschutz	Privacy
+Datenschutz lesen	Read about privacy
+Auskunft, Aufbewahrung, Löschen	Access, retention, deletion
+Was gespeichert ist, wo es liegt und wie du es wieder loswirst.	What is stored, where it is and how to get rid of it.
+Wozu die App da ist	What the app is for
+Mit der App schreibst du Berichte, Checklisten, Zeiten und Reisekosten für deine Einsätze. Sie wertet nichts über dich oder andere aus, zeigt keine Werbung und zählt keine Besuche.	You use the app to write reports, checklists, times and travel expenses for your jobs. It does not evaluate you or others, shows no advertising and counts no visits.
+Welche Daten	Which data
+Deine Angaben (Name, Personalnummer, Startort, Unterschrift), Angaben zu Kunden und Ansprechpartnern, Einsatz- und Arbeitszeiten, Fotos, Messwerte, Belege und Standorte von Anlagen, die du selbst speicherst.	Your details (name, personnel number, start location, signature), details of customers and contacts, job and working times, photos, measured values, receipts and locations of systems that you save yourself.
+Wo sie liegen	Where it is stored
+Nur auf deinem Gerät, verschlüsselt mit deinem Passwort (AES-256). Unverschlüsselt sind dort nur technische Angaben: gewählte Sprache, Firmenlogo der Sperrseite, ein Zufallswert für die Verschlüsselung, Zähler für falsche Passwörter, die Face-ID-Kennung und am Laptop der gewählte Ablageordner. Dateien, die du speicherst oder sendest, sind nicht mehr durch die App geschützt.	Only on your device, encrypted with your password (AES-256). Only technical details are unencrypted there: chosen language, company logo of the lock screen, a random value for the encryption, counter for wrong passwords, the Face ID identifier and, on a laptop, the chosen filing folder. Files that you save or send are no longer protected by the app.
+Wer sie bekommt	Who receives it
+Niemand, solange du nichts sendest. Der Abgleich über Dropbox ist ausgeschaltet, bis du ihn einrichtest. Dann liegen die Daten verschlüsselt bei Dropbox, einem Anbieter aus den USA. Er kann sie nicht lesen, sieht aber Größe und Zeitpunkt.	Nobody, as long as you send nothing. Syncing through Dropbox is off until you set it up. The data is then stored encrypted with Dropbox, a provider from the USA. It cannot read the data but sees size and time.
+Internet	Internet
+Die App selbst kommt von GitHub, einem Anbieter aus den USA. Beim ersten Öffnen und bei Updates sieht GitHub wie jeder Webserver deine Internetadresse. Danach läuft die App ohne Internet. Links zu Karten öffnen sich erst, wenn du tippst, und übergeben nur Koordinaten.	The app itself comes from GitHub, a provider from the USA. When you first open it and for updates, GitHub sees your internet address like any web server. After that the app runs without internet. Map links only open when you tap them and pass on coordinates only.
+Wer verantwortlich ist	Who is responsible
+Für Kunden- und Einsatzdaten ist die Firma verantwortlich, für die du arbeitest. Kläre dort, ob du die App und den Abgleich dafür benutzen darfst und wie lange Daten bleiben sollen.	The company you work for is responsible for customer and job data. Clarify there whether you may use the app and syncing for it and how long data should be kept.
+Rechte	Rights
+Wer wissen will, was über ihn gespeichert ist, kann Auskunft, Berichtigung und Löschung verlangen. Mit „Person oder Firma suchen“ findest du die Stellen. Beschwerden nimmt die Datenschutzbehörde des Bundeslands an.	Anyone who wants to know what is stored about them can request access, correction and deletion. “Search person or company” shows you the places. The data protection authority of the federal state accepts complaints.
+Einzelne Aufträge löschst du im Auftrag oder über „Alte Aufträge aufräumen“, alles zusammen über „Alles löschen“. Schon gesendete Dateien und Sicherungen musst du selbst löschen.	Delete single orders in the order or through “Tidy up old orders”, everything at once through “Delete everything”. Files already sent and backups must be deleted by you.
+Person oder Firma suchen	Search person or company
+Zeigt, wo ein Name in deinen Daten vorkommt. Das brauchst du, wenn jemand Auskunft oder Löschung verlangt.	Shows where a name appears in your data. You need this when someone requests access or deletion.
+Gib mindestens drei Zeichen ein.	Enter at least three characters.
+Die Suche hat nicht geklappt. Versuch es noch einmal.	The search did not work. Please try again.
+An 1 Stelle gefunden.	Found in 1 place.
+An {0} Stellen gefunden.	Found in {0} places.
+1 Treffer	1 match
+{0} Treffer	{0} matches
+Auftragsliste, Archiv, Planung und Anlagenakte	Order list, archive, planning and system file
+Arbeitsnachweise und Zeiten	Time sheets and times
+Vorlagen und eigene Angaben	Templates and own details
+Messverlauf einer Anlage	Measurement history of a system
+Bericht ohne Auftrag	Report without order
+Früherer Bericht zu {0}	Earlier report for {0}
+Fotos, PDF- und Word-Dateien kann die Suche nicht lesen. Sieh sie bei den gefundenen Aufträgen selbst durch.	The search cannot read photos, PDF and Word files. Check them yourself in the orders found.
+Ergebnis als Textdatei speichern	Save result as text file
+Gespeicherte Daten zu	Stored data about
+Stand	As of
+Alte Aufträge aufräumen	Tidy up old orders
+Kundendaten sollen nur so lange bleiben, wie du sie brauchst. Die App erinnert dich, löscht aber nie von selbst.	Customer data should only stay as long as you need it. The app reminds you but never deletes on its own.
+Erinnern nach	Remind after
+{0} Monaten	{0} months
+Nie	Never
+1 Auftrag ist älter	1 order is older
+{0} Aufträge sind älter	{0} orders are older
+Frag deine Firma, welche Unterlagen noch aufgehoben werden müssen, und speichere vorher den Auftragsordner.	Ask your company which documents still have to be kept, and save the order folder first.
+Kein fertiger Auftrag ist älter.	No finished order is older.
+Die Erinnerung ist aus.	The reminder is off.
+Ausgewählte löschen	Delete selected
+Wähle zuerst Aufträge aus.	Select orders first.
+Auftrag endgültig löschen?	Delete order permanently?
+{0} Aufträge endgültig löschen?	Delete {0} orders permanently?
+Endgültig löschen	Delete permanently
+Berichte, Fotos, Messwerte, Belege und Arbeitsnachweise dieser Aufträge werden gelöscht. Mit eingeschaltetem Abgleich auch auf deinen anderen Geräten.	Reports, photos, measured values, receipts and time sheets of these orders will be deleted. With syncing on, also on your other devices.
+Die Anlage bleibt mit Datum und Art des Besuchs in der Anlagenakte.	The system stays in the system file with date and type of visit.
+1 Auftrag gelöscht.	1 order deleted.
+{0} Aufträge gelöscht.	{0} orders deleted.
+1 alter Auftrag	1 old order
+{0} alte Aufträge	{0} old orders
+Seit mehr als {0} Monaten fertig. Brauchst du die Kundendaten noch?	Finished for more than {0} months. Do you still need the customer data?
+Passwort anzeigen	Show password
+Passwort verbergen	Hide password
+Jetziges Passwort	Current password
+Das jetzige Passwort ist falsch.	The current password is wrong.
+Höchstens 256 Zeichen.	At most 256 characters.
+Das ist zu leicht zu erraten. Nimm verschiedene Zeichen.	This is too easy to guess. Use different characters.
+Das ist zu leicht zu erraten. Nimm zum Beispiel drei Wörter, die nichts miteinander zu tun haben.	This is too easy to guess. For example, use three words that have nothing to do with each other.
+Zu viele falsche Versuche. Warte noch {0} Sekunden.	Too many wrong attempts. Wait another {0} seconds.
+Zu viele falsche Versuche. Warte noch {0} Minuten.	Too many wrong attempts. Wait another {0} minutes.
+Die Daten liegen danach verschlüsselt bei Dropbox, einem Anbieter aus den USA. Lesen kann er sie nicht, sieht aber Größe und Zeitpunkt.	The data is then stored encrypted with Dropbox, a provider from the USA. It cannot read the data but sees size and time.
+Meine Firma erlaubt das für Kunden- und Einsatzdaten	My company allows this for customer and job data
+Ohne Erlaubnis nutze die Sicherungskopie, um Daten auf ein anderes Gerät zu bringen.	Without permission, use the backup copy to move data to another device.
+Setz zuerst den Haken, dass deine Firma das erlaubt.	First tick that your company allows this.
+Name und Unterschrift stehen nur in diesem Dokument. Es wird verschlüsselt gespeichert und nur für diesen Einsatz verwendet.	Name and signature appear only in this document. It is stored encrypted and used only for this job.`;

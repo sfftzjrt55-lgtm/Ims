@@ -275,6 +275,7 @@ $('fidBtn').onclick = async () => {
   if (nr !== fidNr) return;
   clearTimeout(fidHin);
   if (!pw || KEY || !document.body.classList.contains('locked')) return;
+  fidOk = true;
   $('pw1').value = pw;
   $('lockForm').requestSubmit();
 };
@@ -419,19 +420,41 @@ $('sRec').onchange = e => {
 };
 $('bPw').onclick = () => {
   $('pwBox').innerHTML =
-    `<div class="card" style="margin-top:10px"><label for="np1">Neues Passwort</label><input id="np1" type="password" autocomplete="new-password"><label for="np2" style="margin-top:8px">Wiederholen</label><input id="np2" type="password" autocomplete="new-password"><div class="row" style="margin-top:10px"><button class="pri" id="npOk">Ändern</button><button id="npNo">Abbrechen</button></div></div>`;
+    `<div class="card" style="margin-top:10px"><label for="np0">Jetziges Passwort</label><input id="np0" type="password" autocomplete="current-password"><label for="np1" style="margin-top:8px">Neues Passwort</label><input id="np1" type="password" autocomplete="new-password"><label for="np2" style="margin-top:8px">Wiederholen</label><input id="np2" type="password" autocomplete="new-password"><button class="ghost sm" data-pwz="np0 np1 np2" aria-pressed="false" style="margin-top:8px">Passwort anzeigen</button><div class="row" style="margin-top:10px"><button class="pri" id="npOk">Ändern</button><button id="npNo">Abbrechen</button></div></div>`;
   $('npNo').onclick = () => ($('pwBox').innerHTML = '');
   $('npOk').onclick = async () => {
     const pw = $('np1').value,
       m = $('secMsg');
-    if (pw.length < PW_MIN) {
-      m.textContent = 'Mindestens ' + PW_MIN + ' Zeichen.';
+    const zuLeicht = IMSPasswort.pruefe(pw);
+    if (zuLeicht) {
+      m.textContent = zuLeicht;
       return;
     }
     if (pw !== $('np2').value) {
       m.textContent = 'Passwörter stimmen nicht überein.';
       return;
     }
+    // Wer nur das offene Gerät in der Hand hat, soll niemanden aussperren können
+    const b = $('npOk');
+    b.disabled = true;
+    m.textContent = 'Prüfe …';
+    try {
+      IMSPasswort.frei();
+      const alt = await derive($('np0').value, await kget('salt'));
+      try {
+        await decB('meta', await kget('meta'), alt);
+      } catch (x) {
+        IMSPasswort.falsch();
+        IMSPasswort.frei();
+        throw new IMSFehler('Das jetzige Passwort ist falsch.');
+      }
+      IMSPasswort.richtig();
+    } catch (x) {
+      m.textContent = fehlerText(x);
+      b.disabled = false;
+      return;
+    }
+    if (!KEY) return;
     m.textContent = 'Verschlüssle neu …';
     await saveQ;
     if (umL) await umL;

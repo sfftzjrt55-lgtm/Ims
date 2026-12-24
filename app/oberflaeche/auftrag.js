@@ -1222,6 +1222,7 @@ function renderTrip() {
   renderBox();
   renderAltC();
   renderBakN();
+  renderAltNote();
   $('ctx').classList.toggle('nodoc', !n);
   $('ctx').classList.toggle('aus', wahl || viele);
   $('zHint').textContent = n

@@ -260,11 +260,20 @@ function synFrage(K) {
   zeig();
 }
 // Einrichten: Anmeldung bei Dropbox, danach das Abgleich-Passwort
+const synErlaubt = () => {
+  const ok = $('syF').checked;
+  $('syM').textContent = ok ? '' : 'Setz zuerst den Haken, dass deine Firma das erlaubt.';
+  if (ok && !W_.dbok) {
+    W_.dbok = today();
+    saveW();
+  }
+  return ok;
+};
 async function synAn() {
   const alt = isIOS && (navigator.standalone || matchMedia('(display-mode: standalone)').matches);
   full(
     'Mit Dropbox verbinden',
-    `<p>Die App bekommt nur einen eigenen Ordner in deinem Dropbox, an andere Dateien kommt sie nicht heran.</p><p class="note">Kläre mit deiner Firma, ob verschlüsselte Kundendaten bei Dropbox liegen dürfen.</p><p class="mut">Mach vorher eine Sicherungskopie, wenn auf diesem Gerät schon Aufträge sind.</p><div id="syC"${alt ? '' : ' hidden'}><ol class="syO"><li>Tippe auf „Dropbox öffnen“ und erlaube den Zugriff.</li><li>Kopiere den Code, den Dropbox anzeigt.</li><li>Komm hierher zurück und füge ihn ein.</li></ol><button id="syO" style="width:100%">Dropbox öffnen</button><label for="syCo" style="margin-top:12px">Code von Dropbox</label><input id="syCo" autocomplete="off" autocapitalize="off" spellcheck="false"></div>${alt ? '' : '<button class="sm ghost" id="syH">Es klappt nicht? Mit Code verbinden</button>'}<div class="msg" id="syM" role="status"></div>`,
+    `<p>Die App bekommt nur einen eigenen Ordner in deinem Dropbox, an andere Dateien kommt sie nicht heran.</p><p class="note">Die Daten liegen danach verschlüsselt bei Dropbox, einem Anbieter aus den USA. Lesen kann er sie nicht, sieht aber Größe und Zeitpunkt.</p><label class="chk"><input type="checkbox" id="syF"><span>Meine Firma erlaubt das für Kunden- und Einsatzdaten<span class="mut">Ohne Erlaubnis nutze die Sicherungskopie, um Daten auf ein anderes Gerät zu bringen.</span></span></label><p class="mut">Mach vorher eine Sicherungskopie, wenn auf diesem Gerät schon Aufträge sind.</p><div id="syC"${alt ? '' : ' hidden'}><ol class="syO"><li>Tippe auf „Dropbox öffnen“ und erlaube den Zugriff.</li><li>Kopiere den Code, den Dropbox anzeigt.</li><li>Komm hierher zurück und füge ihn ein.</li></ol><button id="syO" style="width:100%">Dropbox öffnen</button><label for="syCo" style="margin-top:12px">Code von Dropbox</label><input id="syCo" autocomplete="off" autocapitalize="off" spellcheck="false"></div>${alt ? '' : '<button class="sm ghost" id="syH">Es klappt nicht? Mit Code verbinden</button>'}<div class="msg" id="syM" role="status"></div>`,
     [
       ['Abbrechen', '', () => closeFull()],
       [
@@ -272,6 +281,7 @@ async function synAn() {
         'pri',
         async e => {
           const b = e.target;
+          if (!synErlaubt()) return;
           if (!$('syC').hidden) {
             const c = $('syCo').value.trim();
             if (!c) {
@@ -296,7 +306,7 @@ async function synAn() {
   const vor = () => SY.start(true).then(x => (u = x));
   if (alt) vor();
   $('syO').onclick = () => {
-    if (u) window.open(u, '_blank', 'noopener,noreferrer');
+    if (synErlaubt() && u) window.open(u, '_blank', 'noopener,noreferrer');
   };
   if (!alt)
     $('syH').onclick = async () => {
@@ -335,8 +345,9 @@ function synPw(a) {
           const b = e.target,
             m = $('syM'),
             p = $('syP').value;
-          if (!da && p.length < PW_MIN) {
-            m.textContent = 'Mindestens ' + PW_MIN + ' Zeichen.';
+          const zuLeicht = da ? '' : IMSPasswort.pruefe(p);
+          if (zuLeicht) {
+            m.textContent = zuLeicht;
             return;
           }
           if (!da && p !== $('syQ').value) {

@@ -32,10 +32,12 @@
   <button type="button" id="fidBtn" hidden style="width:100%;margin:4px 0 14px;min-height:52px">Mit Face ID oder Fingerabdruck</button>
   <label for="pw1">Passwort</label><input id="pw1" type="password">
   <div id="pw2wrap" hidden><label for="pw2" style="margin-top:10px">Passwort wiederholen</label><input id="pw2" type="password"></div>
+  <button type="button" class="lkb kl" data-pwz="pw1 pw2" aria-pressed="false">Passwort anzeigen</button>
   <div id="lockErr" role="alert"></div>
   <button class="pri" id="lockBtn" style="width:100%;margin-top:6px;min-height:52px">Entsperren</button>
   <button type="button" class="lkb" id="sprB" data-nt="1" hidden></button>
   <label class="lkb" id="lockBak" hidden>Sicherung laden<input type="file" id="lockBakF"></label>
+  <button type="button" class="lkb kl" id="lockDs">Datenschutz</button>
 </form></div>
 
 <header class="appbar"><div>
@@ -56,6 +58,7 @@
 <section class="card nx" id="nxCard" hidden></section>
 <section class="card" id="kalCard" hidden></section>
 <section class="card" id="bakNote" hidden></section>
+<section class="card" id="altNote" hidden></section>
 <section class="card nx" id="kontoNote" hidden></section>
 <section class="card" id="vorCard" hidden></section>
 <section class="card" id="mgCard" hidden></section>
@@ -348,6 +351,10 @@
   <div id="pwBox"></div>
   <div class="mut" id="secMsg" role="status" style="margin-top:8px"></div>
 </details>
+<details class="card fold" id="secDs"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4"/></svg><span>Datenschutz<small>Auskunft, Aufbewahrung, Löschen</small></span></summary>
+  <p class="mut">Was gespeichert ist, wo es liegt und wie du es wieder loswirst.</p>
+  <div class="row"><button id="bDs" class="sm">Datenschutz lesen</button><button id="bDsP" class="sm">Person oder Firma suchen</button><button id="bDsA" class="sm">Alte Aufträge aufräumen</button></div>
+</details>
 </div>
 <div class="gr lst"><h3 class="gruppe">Einstellungen</h3>
 <details class="card fold" id="secSpr"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM4 12h16M12 4c5 5 5 11 0 16M12 4c-5 5-5 11 0 16"/></svg><span>Sprache der App<small>Deutsch oder Englisch</small></span></summary>
@@ -410,10 +417,11 @@
 <script src="jszip.min.js" integrity="sha384-DdGlNq+wVXAn83gXqwyeFHB7iyXy6L0rLrNzgDmhKWPjiJLg9vj6qosYmZmkMfQ+"></script>
 <script src="app/kern/wache.js" integrity="sha384-0qE+oCY/TTMzarBORH11Tz21tfRtjVOJIJrmCS69p5u6xLusyFZNJI9DLrjKT3WB"></script>
 <script src="app/kern/krypto.js" integrity="sha384-F+LX2nwFZrjyzG+rHJ9CxHNk+3Q7xLjBYzUNlnnGKl6VN2f7qYgxRey09X8FgzTm"></script>
+<script src="app/kern/passwort.js" integrity="sha384-WkwJuVFgmFhKWre8+tR8932OpiJ4UQB6+YI4FIoV/+2tF/BxsuRWk5JhazwdzvNM"></script>
 <script src="app/kern/hilfe.js" integrity="sha384-92CK6oDaGtHGTEr3n3ktI8wRbTVRBl4uecVJIYgJU4Ju15B/30tkAfLtRpUHW1EP"></script>
 <script src="app/kern/speicher.js" integrity="sha384-cQsoPi8wZxicSmUkmU8k6eSfvBFuqx+4I29fc/org8n7qDS0tgo7azFSxeWkeNWn"></script>
 <script src="app/kern/sync.js" integrity="sha384-aNAcBv6lUMy9WM9Wg3thSXeu2fsKXdM6Gs0rRSFZdMBvy8/CaOg9IJmB7vaxpETt"></script>
-<script src="app/sprache/woerter-en.js" integrity="sha384-WS0I5nlZLmFX4G1Xva/tIs1ZJNsWtc+QdMMZiFVyz0+8n9Dn8Vh+rNVZgnLgFlJp"></script>
+<script src="app/sprache/woerter-en.js" integrity="sha384-axXlOISHPXXKMQPtOi0dgeAln0Guoo1A0eh991oGD+xlEG4umxfoy+vuPoKbDXMn"></script>
 <script src="app/sprache/sprache.js" integrity="sha384-++0yn7UZItz1qABkGS2IFNGeKGRw+2NLSVGCnZ0+C5mCd59POVOKtywn3eMzQIfs"></script>
 <script src="app/sprache/satz.js" integrity="sha384-M6F1KRVM4BbJVostZnIIEAf3+9BPkuxToSCiD1I3bWiGFUml5eboGbGVXEvJ5mg3"></script>
 <script src="app/sprache/korrektur.js" integrity="sha384-Cqw978Mze6AqQQIO+UoKiqR4+D6uDH51yLwDSGPrIsP/dXouSoEoZb2LgHyvAXFK"></script>
@@ -426,17 +434,17 @@
 <script src="app/dienste/whisper.js" integrity="sha384-L9F7VGXXKCAjCfUuCE83LFwFsNNmQcKOlEv5NW76rzKIk+p08IOl1BV2w3g9u+B8"></script>
 <script src="app/dienste/karte.js" integrity="sha384-8uqd+k3uar66YGr0cSUK6MnOPI+hhUGLolcPRjldN8p9tN/DCo3tD5WYbARXKqfd"></script>
 <script src="app/dienste/lesen.js" integrity="sha384-CGBcjKNuj4qWEtXdjahzJStaGKHRyj1BBAoK5LRScDd5+knhPWWRbm+i6LcHarie"></script>
-<script src="app/bausteine/zeit.js" integrity="sha384-9XdZlVY9JQ/EzTQguXAA777O9VlqfABFD17SM4CjgGEfVh5KRs5eH/6KE3rvcNS+"></script>
+<script src="app/bausteine/zeit.js" integrity="sha384-n9Jucqi4RIhH6wksLVk+WYEiiATNxXdD39htc+LmLyyBSUlIjIM8/IGhJNi7/ZJm"></script>
 <script src="app/bausteine/reise.js" integrity="sha384-LCVXERlmzA0PP4sfdmq1qBvJa0e87SORW83PT7kpd4doILCvk3wSOUbcresRe/Za"></script>
 <script src="app/bausteine/plan.js" integrity="sha384-0L8wMHaYWOi6fFEUOPhaNcw+BbpMBb8Z/jgwm676bSL7f0SmhV5O+655LOtXOOEL"></script>
 <script src="app/bausteine/messwerte.js" integrity="sha384-dFIRedYjIseqG6iVfbfEfQlr53sFrFScbpNhr6BAC4Rb8Zjy4DfmBlsOu7IJoZiR"></script>
 <script src="app/bausteine/teile.js" integrity="sha384-zgNkXek8OJPMpjZczxMDbiHvMeROQP8YERJAM40wb1s3pi2kU3K63n6bkxQhMhr5"></script>
 <script src="app/oberflaeche/zustand.js" integrity="sha384-BoDGqd4hGlOtZk4GgAgqldzY8OOAu0WXZV7cUaJ2MBjMvppTuuwkDUfgaKBFbOty"></script>
-<script src="app/oberflaeche/sperre.js" integrity="sha384-FT5SHdk03ON0LmWmO9UrCrV0lCKR4XKaPc5ivEmCIH/Ew3qxJpSqvQ90qTk6TD1W"></script>
+<script src="app/oberflaeche/sperre.js" integrity="sha384-xy3MOawYXkGkgFus/4Q9idfnJA/X3pEpGUxbgGPibv4AEUWovB8TXKJLnUYu7EiO"></script>
 <script src="app/oberflaeche/word.js" integrity="sha384-GQUplcqKfAHdXxttV9pwzaX2lzmikovOGnfFYs8o5CbZhsR7fFflqMmftVvoe516"></script>
 <script src="app/oberflaeche/eingabe.js" integrity="sha384-ca5goFHaikq1U0gfRs6omyywvyxJiR6ljjA6W8nddUdFtjFqvp9HjDFoAzmDTlUz"></script>
 <script src="app/oberflaeche/ausgabe.js" integrity="sha384-VwxbdZzwRX70sp628u4YdKkx8nbQIVhiNCK9GTJaSH0jb88GDD6St7i6U7J5NrxF"></script>
-<script src="app/oberflaeche/auftrag.js" integrity="sha384-Byy3aJFVqY9O0WQ62IeRUx0DkA3A1jfcRbPgDEOc54LSM4koPQdAiKvXOk/WSLl2"></script>
+<script src="app/oberflaeche/auftrag.js" integrity="sha384-4Iklc5ZwKToJadbrU5qDSwZNZt2vskNjMK04ubp8ZBKO9pjbzNsvvJQeB7UIwqEB"></script>
 <script src="app/oberflaeche/uebersicht.js" integrity="sha384-WUq3SoHel1dguT2ASm2Hhztv3mg8ao1hGyZ1hHTBF/8LCSnVhN6Tpe46cUx4VZRT"></script>
 <script src="app/oberflaeche/ansicht.js" integrity="sha384-wXNEKcr1dFZRSmSOqRATm0xBKgpT+TkWLMKEGQFpjreVUys1slJGeM605pXVwq3L"></script>
 <script src="app/oberflaeche/mangel.js" integrity="sha384-LSabcg3uNu4199tlPfsGIfk/Z17PISBlwjbvT+Pme+7ggNmoph7wJcIKkFBxh7u0"></script>
@@ -444,9 +452,10 @@
 <script src="app/oberflaeche/wortdb.js" integrity="sha384-wkznJxKtRJSzo2Gh2E84okrPUC+HQ1kOCabbvPUux5pSHbNpcFLh3vIvF4fF4uIt"></script>
 <script src="app/oberflaeche/schutz.js" integrity="sha384-m0pTuwm3X7k3CzfrsQkMtXdJgv0dRqIP9f8DjCgxmMhMmklnnkzJ/y5jfmR/Atk3"></script>
 <script src="app/oberflaeche/akte.js" integrity="sha384-/jsBihLY+ZEg4zAEjODDQyZKrlGwj5kNFFCZCTKqKflgOqGZaaAf+AdEdERyf/tZ"></script>
-<script src="app/oberflaeche/abschluss.js" integrity="sha384-xwD10lhstXmnYnZfz6EOpP++2jpenKYkFy4qukk3J/yvP1/g29/cjFw3G9KxUd2K"></script>
-<script src="app/oberflaeche/zugang.js" integrity="sha384-H1NV88hLvxYsiW2bV15lkv9CNKpv2ctI5Ivj6HhKcG/13wNqOm7oQg1QDaPq1EHQ"></script>
+<script src="app/oberflaeche/abschluss.js" integrity="sha384-WKLFwzsqqxCrPlgC6SOtvb+XZXr5Tk6eI88K2KDykPBMfyz+k1fNbSwxOpCt4690"></script>
+<script src="app/oberflaeche/zugang.js" integrity="sha384-ur9G2MtcnjBvZu3m/PTkTlgIP76Vv99qEbtXSA6s0fVoQWGH0o/Qr3bUfL62bVvD"></script>
 <script src="app/oberflaeche/archiv.js" integrity="sha384-5gGwegb5/3PU7uMNb0Do5Bm+zzvMzO++JZkVoSQ3dSkT54SpO2BySp1alMx1vtnG"></script>
-<script src="app/oberflaeche/app.js" integrity="sha384-UFb/UKKfxgwn293ZG1EQdH0/4ZhYH1gA1ZjWwuvvHJFLP+TyitsqZUgH0cvO5evU"></script>
+<script src="app/oberflaeche/datenschutz.js" integrity="sha384-AGYckwOmDLhcU84RzdxAwZDrvUXDMvjedy7gJ3AL4kcrB8ELYJFbXb6lhjDn1q8J"></script>
+<script src="app/oberflaeche/app.js" integrity="sha384-8rap2Dlwow6Yr7pfxMGXsb+msdHzPtmsJNOrR1UcMm0Sv2zfygKe0GF4IBoC5We5"></script>
 </body>
 </html>

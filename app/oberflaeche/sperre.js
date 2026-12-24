@@ -1,6 +1,7 @@
 /* IMS IBN & Bericht 2.19 – Sperre: abschließen, alles Sichtbare leeren, entsperren */
 // ---------- Sperre ----------
-const PW_MIN = 12;
+// Wahr, wenn das Passwort gerade von Face ID kommt
+let fidOk = false;
 async function showLock(msg) {
   // In eine fremde Seite eingebettet: gesperrt bleiben und nichts anbieten, worauf jemand getäuscht tippen könnte
   if (WA.fremd) {
@@ -39,7 +40,7 @@ async function showLock(msg) {
   $('hT').textContent = 'IMS IBN & Bericht';
   $('tplLine').textContent = '';
   document.body.style.removeProperty('--an');
-  for (const i of ['nxCard', 'bakNote', 'boxCard', 'altCard', 'heuteCard', 'mehrA', 'side', 'doneBox', 'bauL', 'grpBar'])
+  for (const i of ['nxCard', 'bakNote', 'altNote', 'boxCard', 'altCard', 'heuteCard', 'mehrA', 'side', 'doneBox', 'bauL', 'grpBar'])
     $(i).innerHTML = '';
   $('bauT').value = '';
   sigOn = false;
@@ -117,6 +118,7 @@ async function showLock(msg) {
   $('pw1').autocomplete = neu ? 'new-password' : 'current-password';
   $('pw1').value = '';
   $('pw2').value = '';
+  for (const b of document.querySelectorAll('[data-pwz="pw1 pw2"]')) if (b.getAttribute('aria-pressed') === 'true') b.click();
   $('lockErr').textContent = msg || '';
   if (!window.crypto?.subtle || !window.indexedDB)
     $('lockErr').textContent =
@@ -174,8 +176,11 @@ $('lockForm').onsubmit = async ev => {
   try {
     await fenHol();
     const salt = await kget('salt');
+    // Face ID ist selbst begrenzt und darf auch während der Wartezeit
+    if (salt && !fidOk) IMSPasswort.frei();
     if (!salt) {
-      if (pw.length < PW_MIN) throw new IMSFehler('Mindestens ' + PW_MIN + ' Zeichen.');
+      const zuLeicht = IMSPasswort.pruefe(pw);
+      if (zuLeicht) throw new IMSFehler(zuLeicht);
       if (pw !== $('pw2').value) throw new IMSFehler('Passwörter stimmen nicht überein.');
       const s = KR.zufall(16);
       KEY = await derive(pw, s);
@@ -191,8 +196,11 @@ $('lockForm').onsubmit = async ev => {
       try {
         m = await decB('meta', o, k, true);
       } catch (e) {
+        IMSPasswort.falsch();
+        IMSPasswort.frei();
         throw new IMSFehler('Falsches Passwort.');
       }
+      IMSPasswort.richtig();
       // Marke vorhanden: ab jetzt gilt nur noch das neue Format
       if (fm) {
         await decB('fmt', fm, k, false);
@@ -242,6 +250,7 @@ $('lockForm').onsubmit = async ev => {
   } catch (e) {
     err.textContent = fehlerText(e);
   }
+  fidOk = false;
   $('lockBtn').disabled = false;
 };
 function poke() {

@@ -665,7 +665,7 @@ Iran:isfahan,ahvaz,mobarakeh`;
     })
     .join('')}<tr><th>Summe</th><td></td><td></td><td></td><td><b>${hm(a)}</b></td><td><b>${hm(r)}</b></td></tr></table>
   <label for="kdN" style="margin-top:12px">Name in Druckbuchstaben</label><input id="kdN" autocomplete="off" autocapitalize="words" value="${esc(kdOk(e) ? e.kd.name : v.kontakt || '')}">
-  <label style="margin-top:12px">Mit der Unterschrift bestätige ich die oben aufgeführten Zeiten. Sie können danach nicht mehr geändert werden.</label><canvas id="kdC" class="pad" width="640" height="240" role="img" aria-label="Unterschriftenfeld"></canvas><button class="ghost sm" id="kdX" style="margin-top:8px">Feld leeren</button><div class="msg" id="kdM" role="status"></div>`,
+  <label style="margin-top:12px">Mit der Unterschrift bestätige ich die oben aufgeführten Zeiten. Sie können danach nicht mehr geändert werden.</label><canvas id="kdC" class="pad" width="640" height="240" role="img" aria-label="Unterschriftenfeld"></canvas><button class="ghost sm" id="kdX" style="margin-top:8px">Feld leeren</button><p class="mut" style="margin:8px 0 0">Name und Unterschrift stehen nur in diesem Dokument. Es wird verschlüsselt gespeichert und nur für diesen Einsatz verwendet.</p><div class="msg" id="kdM" role="status"></div>`,
       [
         ['Abbrechen', '', () => H.closeFull()],
         [
