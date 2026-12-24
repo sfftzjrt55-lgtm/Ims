@@ -990,6 +990,10 @@ Lade …	Loading …
 Sicherung geladen. Entsperre mit dem Passwort der Sicherung.	Backup loaded. Unlock with the password of the backup.
 Dieses Gerät gibt den Schlüssel nicht frei.	This device does not release the key.
 Abgebrochen. Du kannst auch das Passwort eingeben.	Cancelled. You can also enter the password.
+Abgebrochen. Tippe noch einmal oder gib das Passwort ein.	Cancelled. Tap again or enter the password.
+Face ID passt nicht mehr zu deinem Passwort. Gib es ein und schalte Face ID unter „Mehr“ neu ein.	Face ID no longer matches your password. Enter the password and switch Face ID on again under “More”.
+Noch nicht bestätigt. Tippe noch einmal auf „Einschalten“.	Not confirmed yet. Tap “Switch on” once more.
+Es läuft schon eine Abfrage.	A request is already running.
 Das hat nicht geklappt. Bitte gib das Passwort ein.	That did not work. Please enter the password.
 Entsperren mit Face ID ist aus.	Unlocking with Face ID is off.
 Face ID einschalten	Switch on Face ID

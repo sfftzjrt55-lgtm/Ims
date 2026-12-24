@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.16.3 – Aufträge: Dokumente, Rückfragen, Übersicht, Sammelmappe, letzter Stand der Anlage */
+/* IMS IBN & Bericht 2.17 – Aufträge: Dokumente, Rückfragen, Übersicht, Sammelmappe, letzter Stand der Anlage */
 // ---------- Aufträge: mehrere Dokumente (IBN, Service, Wartung, Bereitschaft) und Arbeitsnachweise in einem Auftrag ----------
 // „wsp“ hält die Liste, „doc:<id>“ den Stand eines Dokuments, „dt:<id>“ dessen Word-Datei. Das geöffnete Dokument steht wie bisher in S („meta“).
 let W_=null,add=null,LIB={items:{},profil:null};
@@ -90,7 +90,7 @@ async function pickKind(k){if(S.did&&S.points.length&&!S.job.kind&&isForm(k)){se
 async function makeDocs(lang){const a=add;add=null;const L=a.kind==='bereit'?[null]:a.eins.length?a.eins:[null];let first=null;
   for(const id of L){const k=a.mixed?artKind(ZT.ein(id))||'service':a.kind,ls=langsOf(k);await newDoc({kind:k,lang:ls.includes(lang)?lang:ls[0]||lang,eid:id});first=first||S.did}
   if(L.length>1)await openDoc(first);if(ZT){ZT.autofill();if(S.eid)ZT.setAct(S.eid)}renderAll();
-  if(a.kind==='bereit'){const i=S.points.findIndex(isZeitraum);if(i>=0)go(i)}else if(a.kind==='wartung'){setFocus(false);if(!S.eid)$('tplMsg').textContent='Lade jetzt den Arbeitsnachweis (XFDF und PDF), dann werden Kunde und Nummern eingetragen.'}else{setFocus(false);window.scrollTo({top:0})}}
+  if(a.kind==='bereit'){const i=S.points.findIndex(isZeitraum);if(i>=0)go(i)}else if(a.kind==='wartung'){setFocus(false);if(!S.eid)$('tplMsg').textContent='Lade jetzt den Arbeitsnachweis (XFDF und PDF), dann werden Kunde und Nummern eingetragen.'}else{setFocus(false);rollZu(0)}}
 // Geladene Arbeitsnachweise zuordnen: erst dem offenen Dokument ohne Einsatz, dann je Einsatz ein eigenes Dokument
 const artKind=e=>{const t=ZT.src(e).art;return/wartung|maintenance/i.test(t)?'wartung':/inbetrieb|commission|\bibn\b/i.test(t)?'ibn':/service|störung|reparatur|repair/i.test(t)?'service':null};
 async function assign(ids){
@@ -177,7 +177,7 @@ async function slGo(){const t=trip(),L=slots(t).filter(s=>s.eid||s.kind),nr=s=>t
   const f=L.filter(s=>!langsOf(s.kind).length);if(f.length){slMsg='Für Auftrag '+f.map(nr).join(', ')+' fehlt die Vorlage. Lade zuerst das Vorlagenpaket.';renderTrip();return}
   const m=L.filter(s=>!s.eid||!ZT.ein(s.eid));if(m.length&&await ask('Arbeitsnachweis fehlt',`<p>Bei Auftrag ${m.map(nr).join(', ')} ist noch kein Arbeitsnachweis geladen.</p>`,[['nein','Zurück','pri'],['ja','Weiter und später laden']])!=='ja')return;if(!KEY||trip()!==t||!t.sl)return;
   const P=L.map(s=>({kind:s.kind,lang:slLang(s),eid:s.eid&&ZT.ein(s.eid)?s.eid:null}));delete t.sl;slMsg='';add=null;let first=null;for(const p of P){await newDoc(p);first=first||S.did}
-  if(P.length>1)await openDoc(first);if(ZT){ZT.autofill();if(S.eid)ZT.setAct(S.eid)}saveW();renderAll();setFocus(false);window.scrollTo({top:0})}
+  if(P.length>1)await openDoc(first);if(ZT){ZT.autofill();if(S.eid)ZT.setAct(S.eid)}saveW();renderAll();setFocus(false);rollZu(0)}
 // Bei „Eine Anlage“ ist nur ein Arbeitsnachweis möglich
 async function vorLaden(files){const t=trip();if(!t||t.docs.length||t.n!==1||files.filter(isX).length<2)return true;
   if(await ask('Mehrere Arbeitsnachweise',`<p>Du hast „Eine Anlage“ gewählt, aber ${files.filter(isX).length} Arbeitsnachweise ausgesucht.</p>`,[['m','Zu „Mehrere Anlagen“ wechseln','pri'],['x','Abbrechen']])!=='m'||!KEY)return false;setAnl(2);return true}
@@ -206,7 +206,7 @@ function renderTrip(){const t=trip();if(!t)return;const n=t.docs.length,ask=!n||
   if(!n&&!(add&&add.eins&&add.eins.length)&&ZT){const used=new Set(W_.list.flatMap(x=>[...x.docs,...(x.sl||[])]).map(d=>d.eid)),L=ZT.aktiv().filter(e=>!used.has(e.id)&&Object.keys(e.fields).length);
     if(L.length)h+='<div class="orph"><b>Noch geladen</b>'+L.map(e=>`<div class="mh"><span>${esc(e.name)}</span><span class="row"><button class="sm" data-use="${esc(e.id)}">Verwenden</button><button class="sm ghost" data-rm="${esc(e.id)}">Löschen</button></span></div>`).join('')+'</div>'}
   $('addBox').innerHTML=h;renderNx();renderBox();renderAltC();renderBakN();$('ctx').classList.toggle('nodoc',!n);$('ctx').classList.toggle('aus',wahl||viele);$('zHint').textContent=n?'Arbeitsnachweise als XFDF und PDF, auch mehrere auf einmal. Kunde und Nummern werden übernommen.':'Ein Arbeitsnachweis: XFDF und PDF zusammen auswählen. Kunde und Nummern werden übernommen.'}
-$('docs').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.plus){add={kind:null};renderTrip();return}await openDoc(b.dataset.d);if(S.points.length){setFocus(true);const j=openFrom(0);if(!isOpen(cur())&&j>=0)S.idx=j;renderAll();window.scrollTo({top:0})}};
+$('docs').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.plus){add={kind:null};renderTrip();return}await openDoc(b.dataset.d);if(S.points.length){setFocus(true);const j=openFrom(0);if(!isOpen(cur())&&j>=0)S.idx=j;renderAll();rollZu(0)}};
 $('addBox').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
   const T=trip(),D=b.dataset,sv=()=>{slMsg='';saveW();renderTrip()};
   if(D.anl!=null){const n=+D.anl;if(!n&&T.sl&&slEins(T).length&&await ask('Zurück zur Auswahl?','<p>Die Aufteilung auf die Aufträge geht verloren. Die Arbeitsnachweise bleiben unter „Noch geladen“.</p>',[['nein','Hier bleiben','pri'],['ja','Zurück zur Auswahl']])!=='ja')return;if(KEY)setAnl(n);return}
@@ -254,7 +254,7 @@ async function bereitPdf(){const L=PDFLib,b=await libGet('bereit_pdf');if(!b){co
 
 // ---------- Übersicht und Schreibseite ----------
 const COL=['#0a65ab','#c26a00','#6b4fbb','#2e7d32','#b3365b','#50616b'],AN=window.IMSAna;
-function setFocus(v){v=!!v&&S.points.length>0;if(document.body.classList.contains('schreib')===v)return;document.body.classList.toggle('schreib',v);if(!v){closeSheet();stopRec();window.scrollTo({top:0});if(W_)renderTrip()}}
+function setFocus(v){v=!!v&&S.points.length>0;if(document.body.classList.contains('schreib')===v)return;document.body.classList.toggle('schreib',v);pgBau();if(!v){closeSheet();stopRec();rollZu(0);if(W_)renderTrip()}}
 $('toOv').onclick=()=>{clearTimeout(normT);applyNorm(true);setFocus(false)};$('toDoc').onclick=()=>{clearTimeout(normT);applyNorm(true);view('doc')};$('docBack').onclick=()=>view('fill');
 // Kopfzeile: Kunde und Anlage statt Dateiname, dazu bei mehreren Dokumenten eine Farbe je Anlage
 function kopf(){const t=trip(),i=t?t.docs.findIndex(d=>d.id===S.did):-1,e=S.eid&&ZT?ZT.ein(S.eid):null,x=e&&ZT.src(e),has=S.points.length>0;$('hT').textContent=has?(x&&x.firma)||!e&&S.vk&&S.vk.split('|')[0]||KN[S.job.kind]||'Bericht':'IMS IBN & Bericht';
@@ -289,7 +289,7 @@ $('heuteCard').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.
 const LAP=matchMedia('(min-width:1150px) and (min-height:560px) and (hover:hover) and (pointer:fine)'),TI={time:['Zeiten','Stempeln, nachtragen und unterschreiben lassen'],mw:['Messwerte','Jede Messung geprüft, mit Linearität und Tabelle'],abl:['Archiv','Alle Einsätze, Berichte, Nachweise und Messwerte'],plan:['Planung','Einsätze, Urlaub, Gleitzeit und das ganze Jahr'],rk:['Reisekosten','Abrechnung und Belege'],out:['Abschluss','Prüfen, speichern und senden'],set:['Mehr','Angaben, Vorlagen und Sicherheit'],akte:['Anlagen und Weltkarte','Alle Standorte und Besuche'],anl:['Anleitung','Die App Schritt für Schritt']};
 // Überschrift und Unterzeile einer Seite
 function kopfText(v,s){const h=new Date().getHours(),x=TI[v],nm=(mich().voll||'').split(' ')[0];return x||(s?[$('hT').textContent,$('tplLine').textContent]:[(h<11?'Guten Morgen':h<18?'Guten Tag':'Guten Abend')+(nm?', '+nm:''),new Date().toLocaleDateString(IMSSprache.loc,{weekday:'long',day:'numeric',month:'long',year:'numeric'})])}
-function lapKopf(){const nx=$('nxCard'),hc=$('heuteCard'),su=$('sideU');if(LAP.matches!==(hc.parentNode===su))LAP.matches?su.append(hc):nx.before(hc);if(!KEY||!W_)return;const t=kopfText(document.body.dataset.view,document.body.classList.contains('schreib')),o=$('lapH');o.firstElementChild.textContent=t[0];lapKarten();o.lastElementChild.textContent=t[1];lapSeite()}
+function lapKopf(){const nx=$('nxCard'),hc=$('heuteCard'),su=$('sideU');if(LAP.matches!==(hc.parentNode===su))LAP.matches?su.append(hc):nx.before(hc);if(!KEY||!W_)return;const t=kopfText(document.body.dataset.view,document.body.classList.contains('schreib')),o=$('lapH');o.firstElementChild.textContent=t[0];lapKarten();o.lastElementChild.textContent=t[1];pgKopf();lapSeite()}
 function lapSeite(){const t=trip();if(!LAP.matches||!t)return;const L=W_.list.filter(x=>x!==t&&!x.fertig&&x.docs.length);
   $('side').innerHTML=(t.docs.length&&(document.body.dataset.view!=='fill'||document.body.classList.contains('schreib'))?`<h3>Dieser Auftrag</h3>${t.docs.map(d=>`<button data-d="${esc(d.id)}" aria-current="${d.id===S.did}">${esc(docNm(d))}<small>${d.d||0} von ${d.n||0} Punkten</small></button>`).join('')}`:'')+(L.length?`<h3 style="margin-top:14px">Weitere Aufträge</h3>${L.map(x=>`<button data-t="${esc(x.id)}">${esc(tripName(x))}</button>`).join('')}`:'')}
 // Woche in Balken, nächste Einsätze, Suche und Vorschau: nur am Laptop

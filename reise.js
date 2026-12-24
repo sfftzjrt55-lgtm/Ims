@@ -113,7 +113,7 @@ function tail(c,bel){const{t,g,r,a}=c,s=$('rkSum');if(s)s.textContent=eur(r.q.re
 
 // ---------- Eingaben ----------
 function ctx(){const t=H.trip(),g=groups(t).find(x=>x.key===sel);return g?{t,g,r:edit(t,g),a:auto(t,g)}:null}
-const done=re=>{{const c=ctx();if(c)merk(c.r)}H.saveW();if(re){const y=window.scrollY;render();window.scrollTo(0,y)}};
+const done=re=>{{const c=ctx();if(c)merk(c.r)}H.saveW();if(re){const y=rollY();render();rollZu(y)}};
 const newQ=()=>({id:H.uid(),a:'',b:'',w:'EUR',k:'',n:null,fk:null,files:[],ers:null});
 const newF=(t,g,r,a,back)=>{const f=r.fl[0],p=H.profil()||{},S=p.start||'';if(back&&f)return{...f,d:val(r,a,'ed'),v:f.z,z:f.v};const kz=H.trip()&&lastKz(),m=H.mem(),z=val(r,a,'ziel');return{d:val(r,a,'bd'),v:S,z,a:'PKW',kz:kz||m.kz||'',km:m.km&&m.km[S+'|'+z]||''}};
 let kzMem='';const lastKz=()=>{const t=H.trip();for(const k in t.rk)for(const f of t.rk[k].fl)if(f.kz)kzMem=f.kz;return kzMem};

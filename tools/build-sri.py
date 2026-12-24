@@ -34,5 +34,5 @@ open(ix, 'w', encoding='utf-8').write(h)
 ver = hashlib.sha256(b''.join(rd(f) for f in ('index.html', 'laptop.css', 'plan.css', 'stil.css', 'plan.js', 'woerter-en.js', 'sprache.js', 'satz.js', 'kern.js', 'word.js', 'eingabe.js', 'ausgabe.js', 'auftrag.js', 'mangel.js', 'schritt.js', 'wortdb.js', 'schutz.js', 'app.js', 'zeit.js', 'reise.js', 'korrektur.js', 'analyse.js', 'karte.js', 'sync.js', 'pruefen.js', 'mess.js', 'blech.js', 'begriffe.js', 'lesen.js', 'accuracy.js', 'messwerte.js', 'teile.js', 'whisper.js'))).hexdigest()[:10]
 sw = os.path.join(ROOT, 'sw.js')
 w = open(sw, encoding='utf-8').read()
-open(sw, 'w', encoding='utf-8').write(re.sub(r"const CACHE = '[^']*';", f"const CACHE = 'ims-ibn-2.16.3-{ver}';", re.sub(r"const ANL = '[^']*', ANLF = \[[^\]]*\];", f"const ANL = 'ims-anleitung-{av}', ANLF = [{', '.join(repr(f) for f in al)}];", w)))
+open(sw, 'w', encoding='utf-8').write(re.sub(r"const CACHE = '[^']*';", f"const CACHE = 'ims-ibn-2.17-{ver}';", re.sub(r"const ANL = '[^']*', ANLF = \[[^\]]*\];", f"const ANL = 'ims-anleitung-{av}', ANLF = [{', '.join(repr(f) for f in al)}];", w)))
 print(ver)

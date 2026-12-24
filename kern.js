@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.16.3 – Grundlagen: verschlüsselter Speicher, Zustand, Sperre */
+/* IMS IBN & Bericht 2.17 – Grundlagen: verschlüsselter Speicher, Zustand, Sperre */
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const xe=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
@@ -44,9 +44,10 @@ async function showLock(msg){
   logoZeigen();$('lockTitle').textContent=neu?'Passwort festlegen':'Gesperrt';
   $('lockText').textContent=neu?'Lege ein Passwort fest (mindestens 8 Zeichen). Damit wird alles auf diesem Gerät verschlüsselt. Ein vergessenes Passwort lässt sich nicht wiederherstellen.':'Gib dein Passwort ein, um deine Formulare zu entschlüsseln.';
   $('pw2wrap').hidden=!neu;$('lockBtn').textContent=neu?'Festlegen & starten':'Entsperren';
-  $('lockBak').hidden=!neu;fidLock(neu);$('pw1').autocomplete=neu?'new-password':'current-password';$('pw1').value='';$('pw2').value='';$('lockErr').textContent=msg||'';
+  $('lockBak').hidden=!neu;const fid=fidLock(neu);$('pw1').autocomplete=neu?'new-password':'current-password';$('pw1').value='';$('pw2').value='';$('lockErr').textContent=msg||'';
   if(!window.crypto?.subtle||!window.indexedDB)$('lockErr').textContent='Dieser Browser bietet hier keine Verschlüsselung oder keinen Speicher. Bitte in Chrome, Edge, Firefox oder Safari öffnen.';
-  setTimeout(()=>{if(!$('sprW').hidden)return;if(document.activeElement===document.body||document.activeElement===$('lockBtn'))$('pw1').focus()},50);
+  // Mit Face ID bleibt das Passwortfeld in Ruhe. Sonst fragt das iPhone gleichzeitig nach dem gespeicherten Passwort
+  fid.then(f=>f||setTimeout(()=>{if(!$('sprW').hidden||KEY)return;if(document.activeElement===document.body||document.activeElement===$('lockBtn'))$('pw1').focus()},50));
 }
 // Sprache der App: gespeichert ohne Passwort, damit schon die Sperrseite stimmt. Nach dem Wechsel startet die App neu
 function sprSetz(l){if(!IMSSprache.setz(l))return false;location.reload();return true}
@@ -63,7 +64,7 @@ $('lockForm').onsubmit=async ev=>{ev.preventDefault();const pw=$('pw1').value,er
     $('pw1').value='';$('pw2').value='';err.textContent='';if(window.IMSWhisper)IMSWhisper.unlock({getB,putB});if(ZT)try{await ZT.unlock()}catch(e){ZT.lock();$('secMsg').textContent='Die Arbeitszeiten konnten nicht gelesen werden. Der Bericht funktioniert weiter, gespeicherte Zeiten wurden nicht verändert.'}document.body.classList.remove('locked');renderAll();neuZeig();poke();if(window.IMSWhisper)whRefresh();setTimeout(loadKorr,1200);setTimeout(()=>KEY&&logoAus(),2500);setTimeout(async()=>{if(!KEY||!PL)return;await PL.erinnern();setTimeout(vorFrage,300)},1800);ordLaden();synStart();
   }catch(e){err.textContent=e.message}
   $('lockBtn').disabled=false};
-function poke(){clearTimeout(lockT);if(KEY)lockT=setTimeout(()=>{saveMeta();saveQ.then(()=>showLock('Nach 15 Minuten ohne Eingabe automatisch gesperrt.'))},15*60000)}
+function poke(){clearTimeout(lockT);if(KEY)lockT=setTimeout(()=>{saveMeta();appSperre('Nach 15 Minuten ohne Eingabe automatisch gesperrt.')},15*60000)}
 for(const x of['pointerdown','keydown'])addEventListener(x,poke,true);
 $('bLock').onclick=()=>{clearTimeout(mt);if(KEY){const snap=snapS();queue(()=>putJ('meta',snap))}saveQ.then(()=>showLock())};
 

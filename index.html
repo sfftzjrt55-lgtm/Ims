@@ -307,7 +307,7 @@ html.gross .app,html.gross .tabbar,html.gross #dlgIn,html.gross #fuIn,html.gross
  body.schreib[data-view=fill] .view[data-view=list] .card+.card{display:none}}
 @media (min-width:1150px) and (min-height:560px){body.schreib[data-view=fill] .app{grid-template-columns:minmax(230px,270px) minmax(0,1fr) minmax(0,1.05fr)}body.schreib[data-view=fill] .view[data-view=doc]{display:block;position:sticky;top:70px}body.schreib[data-view=fill] #toDoc,body.schreib[data-view=fill] #docBack{display:none}}
 /* Übersicht und Schreibseite */
-body.schreib .view[data-view=fill]:not(.wik)>section:not(#secStep){display:none!important}body:not(.schreib) .view[data-view=fill]>#secStep{display:none}
+body.schreib .view[data-view=fill]:not(.pgK)>section:not(#secStep){display:none!important}body:not(.schreib) .view[data-view=fill]>#secStep{display:none}
 .appbar{border-bottom:4px solid var(--an,transparent)}#bCam{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;margin:0;flex:none}body.has .appbar img{display:none}.oc{display:block!important;border:1px solid var(--line)!important;border-radius:12px;padding:12px!important;margin-bottom:10px;font-size:16px!important;color:var(--ink)!important}.ob{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.ob button{min-width:0;min-height:44px;font-size:14px}.ob .send{grid-column:1/-1;font-size:16px}.oc>p{margin:8px 0 0}#heuteCard .hb button{background:light-dark(#0b2430,#1f5268);border-color:light-dark(#0b2430,#2f6d88);color:#fff;width:100%;min-height:54px;font-size:18px}#heuteCard .hz{color:var(--ink);font-size:16px}#heuteCard .hm{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}#bCam input,.lkb input{position:absolute;inset:0;opacity:0;font-size:0}
 .fh{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:-2px 0 10px}.fh button{white-space:nowrap;padding-left:10px;padding-right:10px}html.gross .fh button.sm{font-size:12px;padding-left:7px;padding-right:7px}#docSheet #toOv,#docSheet #toDoc{display:none}#secList .grp{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));grid-auto-columns:auto}#secList .grp button{font-size:12px}#stepChap:empty{display:none}#stepChap{margin:-4px 0 6px;font-size:14px}.nio{border-left:4px solid var(--bad);padding:8px 0 4px 12px;margin-top:8px}.nio .row{margin-top:8px}.nio .drop,.nio .row button{flex:1 1 80px;min-height:46px}.nio p{margin:0 0 6px}#nioT{min-height:72px}
 .grp{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-bottom:8px}.grp button{flex-direction:column;gap:0;min-height:44px;min-width:0;padding:4px 2px;font-size:14px}.grp small{font-size:12px;font-weight:500;color:inherit;opacity:.75}.grp .ok{border-color:var(--ok)}
@@ -368,11 +368,11 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
   <img src="icon-192.png" alt="" width="64" height="64" style="border-radius:16px;display:block;margin-bottom:14px"><h1 id="lockTitle">Gesperrt</h1>
   <div id="sprW" data-nt="1" hidden><p id="sprT">Sprache wählen · Choose your language</p><div class="yn" role="group" aria-labelledby="sprT"><button type="button" data-spr="de" lang="de">Deutsch</button><button type="button" data-spr="en" lang="en">English</button></div><p class="mut" id="sprH"></p></div>
   <p class="mut" id="lockText"></p>
+  <button type="button" id="fidBtn" hidden style="width:100%;margin:4px 0 14px;min-height:52px">Mit Face ID oder Fingerabdruck</button>
   <label for="pw1">Passwort</label><input id="pw1" type="password">
   <div id="pw2wrap" hidden><label for="pw2" style="margin-top:10px">Passwort wiederholen</label><input id="pw2" type="password"></div>
   <div id="lockErr" role="alert"></div>
   <button class="pri" id="lockBtn" style="width:100%;margin-top:6px;min-height:52px">Entsperren</button>
-  <button type="button" id="fidBtn" hidden style="width:100%;margin-top:8px;min-height:48px">Mit Face ID oder Fingerabdruck</button>
   <button type="button" class="lkb" id="sprB" data-nt="1" hidden></button>
   <label class="lkb" id="lockBak" hidden>Sicherung laden<input type="file" id="lockBakF"></label>
 </form></div>
@@ -742,24 +742,23 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <div id="wegP" role="status" hidden><span></span><button>Rückgängig</button></div>
 <div id="okP" role="status"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span></span></div>
 <div id="full" hidden role="dialog" aria-modal="true" aria-labelledby="fuT"><div class="fuh"><b id="fuT"></b><button id="fuX" class="sm">Schließen</button></div><div id="fuIn"></div><div id="fuB" class="row"></div></div>
-<div id="wiP" hidden aria-hidden="true"></div>
 <div id="vbK" hidden role="dialog" aria-modal="true" aria-label="Zeitraum auswählen"></div>
 <div id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT"><div id="dlgIn"></div></div>
 <div id="updBar" hidden role="dialog" aria-label="Update"><span>Eine neue Version der App ist bereit.</span><button class="pri" id="updGo">Jetzt aktualisieren</button></div>
 
-<script src="woerter-en.js" integrity="sha384-zF0QxC+SeMRoMR8qIpqBinuZtJWiIMOv4Jf9VMRMd/WtJrSWw8tIm27ym6+gC9De"></script>
+<script src="woerter-en.js" integrity="sha384-D8oGPjcjXh/ICZ/H0v8bz15CoqGKTtTfYr/zJ4oLk39NcZotaHyYuLe3ootzBXlF"></script>
 <script src="sprache.js" integrity="sha384-OVpfhXJooUGRoDCta23NpFKdLIW5fF5zJIPKpZ57zDZy6a70ejCGJQev8kEwVCY9"></script>
 <script src="satz.js" integrity="sha384-nGwFNVwULhfOZ5ZRUMYDqS83pltmn2ezJRlrP2ccVgJe3A3Ne4CbEkdbhxXExhrM"></script>
 <script src="jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG"></script>
 <script src="pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"></script>
 <script src="whisper.js" integrity="sha384-zrVApv9KYL/b0JVQoZfIx5LAWGsGnqb6zQV5VEbtmClj3NLiuSz6i9EfmofhwAWa"></script>
 <script src="zeit.js" integrity="sha384-7vtt1bBeiRpLD/Na7rF09YPwcYTwtNE+QTk1NwiqlmrHwESuTTMGcuA2QJhWfJOO"></script>
-<script src="reise.js" integrity="sha384-OArneKtoCDy9HMJ7oiDc/aZuCB+HQ67Rfo3cMGID761PaLvz8hicYCAqLBVG5SJ9"></script>
+<script src="reise.js" integrity="sha384-ZAe3lcrei8OaVZEUcA+lItKnN6tABEt7Jj234DfPQzFR1aBbFAjnvnvPxpyrAOCg"></script>
 <script src="korrektur.js" integrity="sha384-vfWdKYKBJvz9z9Sqc3fAEuPyTScQVeYyX60LElg9ZyCgMNMSBKpXY5381ccfelbO"></script>
 <script src="karte.js" integrity="sha384-+QWTrvENXYx2VFGTPVjAYQdIZMoW15RGIQba6XuM8bc7bp/9q2gEuoXNsi1cohP9"></script>
 <script src="plan.js" integrity="sha384-fAB9cbYcTZl473K2g8eOZEq0x5sdma8QhMWivtK+6V9dmUVX9AdyQ5+BM4dmxr6D"></script>
 <script src="analyse.js" integrity="sha384-qbDYfjCD5SvZxIWeRv/ngM1NNA48vIzsRaeHNV1wDQ6Vs5b7y4RVMCcEXjpz9IlL"></script>
-<script src="pruefen.js" integrity="sha384-ZtOY9fElrRqB3RQpKaG7ev36CtygZNPEn3c3p0ihbo2cKiujkOm4eKGYeiMHWbnT"></script>
+<script src="pruefen.js" integrity="sha384-ZOF99IFQ6O1ix1iDpVNhTkAcefDPb9g48dIrNHB4mMMGuAkxmZycNr+UdnAVrmeE"></script>
 <script src="mess.js" integrity="sha384-vjmz0ffZTX+TqtLk6zPLg+UaANES9vCYkfxnkie0mfplMx0a0ArHR4BRa864EpJS"></script>
 <script src="blech.js" integrity="sha384-MZ4k8fk6tEr7EXfs8+FgpBL9VT2oEyF9RkjXscF685Q/VVoEaEfAd/bkctaXl11S"></script>
 <script src="begriffe.js" integrity="sha384-JvHACz8hi5y1XaagaFJ9lH+Y4pCkn2BcAxTrOC8U+sPaRSPTW1A+dZVOg6vOaicu"></script>
@@ -768,15 +767,15 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 <script src="messwerte.js" integrity="sha384-jdLcoNJyxIwkXYdLwFVEEO2BAYpLRqddV0quSuMAeW3zV3cwSOCGa+FmE9HDEZLR"></script>
 <script src="teile.js" integrity="sha384-2lQHJL9b4N7tZkZs1UUFI2F2N4WuWBYm96ESdATSguZkYFYuoXb6Lo1kmwyGHSKa"></script>
 <script src="sync.js" integrity="sha384-6SdFiN0oz061Gbmws4oKbrB4RuS7NPwSRfCeXCZn8nS4OsFDmf+NIY0NgrVGcinF"></script>
-<script src="kern.js" integrity="sha384-mlX0Fn60dkBRtBRp++xX7HHYSj8x9HhtZsn0xWupvdy0eQ8pvXLTr+qADIglUnj2"></script>
-<script src="word.js" integrity="sha384-p7gSgwezPSJ17lBSidymNXOqV64yg+noZYBRIeKssDaW1v3Kgkg1wwp/xINF+y2v"></script>
-<script src="eingabe.js" integrity="sha384-2hql/YjqDOvvA0z3pGEGPwdRtwn+UY7JqYyYvFsfnB3x24VVMcbH2vbxulQyXN/f"></script>
-<script src="ausgabe.js" integrity="sha384-rFkPDD9FNKVHMb4mj4SxE3YMYy9NYuRbsq/Nq2OWPlW/0MPIXDiZq+kOdl4nA/sA"></script>
-<script src="auftrag.js" integrity="sha384-Hv2yiWYTfLAlcFQdKGaNZ7clkCtr/ndumGFtJn8tOfgExUNXsQFyakhGXPOWFjX4"></script>
-<script src="mangel.js" integrity="sha384-BGRujMh60pQ9+WE3ouN/iDN2CwdYqEg/dfMvfzgDxAija2XF07NFCqq7W8KnlgK9"></script>
-<script src="schritt.js" integrity="sha384-Os+rxKzOy6OQzwXlKifcX3KwNhekyLeN+yg7oBWVw7aVXHj0fnh6Iq6E5kpOCe2y"></script>
-<script src="wortdb.js" integrity="sha384-jyggLIQOZjyZzi5k8mi5s3/qaJxJozLkwGeZDyGQ/6lOhwq8hzGpM5F6s9jduU0e"></script>
-<script src="schutz.js" integrity="sha384-myWunO9I/HY/ngJSzxyKyk1m/OYJnLRKrcE4hlhi2gitpn8FIgrgRvcKT/3yPu8z"></script>
-<script src="app.js" integrity="sha384-LzV2PvGinJdOaOYoEGMF22pdwzfIefFHdXnmyl0Ul2bL0Y5wmxoxX5rJF02/OBjv"></script>
+<script src="kern.js" integrity="sha384-zz42VkUCnTiOCcEiU1EZlzMBR+aDMkKpejBtrfWoU0jaEEWVng1IW6Z0kJrL9Chz"></script>
+<script src="word.js" integrity="sha384-5yCNFvwyUpobL4TCOhb5bGQKPHA34gUoQDSIB1crjwuwFUGazxLn/JL+Q3kkmfaY"></script>
+<script src="eingabe.js" integrity="sha384-uqAqUi18m5SnwQqTJ7c2d1CciPOmXgT5xoTEu+SGDan8Bx09nKOAtWm+eo5G6I/J"></script>
+<script src="ausgabe.js" integrity="sha384-/cWQKRP/kHTbYhdLEs3NjaRf6cJXjgAmMIV1yQFOJ84DNYD31rknNqMnHWfqnbDP"></script>
+<script src="auftrag.js" integrity="sha384-YI8+SRaMkCmjcepSxyb1HcL2R/3JzM4kwxZkxV4bKLdNIkAUVqah39PQDEuKlWtp"></script>
+<script src="mangel.js" integrity="sha384-TB2izDR0vbMqmkAQb6OPwCOl2c/12uTmQ9n2NxvwKtzIbZYlk7+JgahAZGM8YlWX"></script>
+<script src="schritt.js" integrity="sha384-ZwXLQaq3gFmXQSwjkXm/o7vjxcc7XDGTZ+T/BiUug/nit4yAyK03lAAfpbzvbIMx"></script>
+<script src="wortdb.js" integrity="sha384-oSpgmPo2FBuAhUryROC85w69N/sxT+LK7w5+Zsko98pHcWxQUxEYgToITk/NBDcn"></script>
+<script src="schutz.js" integrity="sha384-udgikq1V2bkCyIBw35eHGYdrUNpGMlxM10lEdYanuI7oy65HDYKhFFm2IHlH6FtV"></script>
+<script src="app.js" integrity="sha384-/ZI+E7/wqrmEf2Y4VIggKveLOBsishU7OL47lKNHaNkrhOhP5QzzW334+42R+RJ9"></script>
 </body>
 </html>
