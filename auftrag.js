@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.16.2 – Aufträge: Dokumente, Rückfragen, Übersicht, Sammelmappe, letzter Stand der Anlage */
+/* IMS IBN & Bericht 2.16.3 – Aufträge: Dokumente, Rückfragen, Übersicht, Sammelmappe, letzter Stand der Anlage */
 // ---------- Aufträge: mehrere Dokumente (IBN, Service, Wartung, Bereitschaft) und Arbeitsnachweise in einem Auftrag ----------
 // „wsp“ hält die Liste, „doc:<id>“ den Stand eines Dokuments, „dt:<id>“ dessen Word-Datei. Das geöffnete Dokument steht wie bisher in S („meta“).
 let W_=null,add=null,LIB={items:{},profil:null};
