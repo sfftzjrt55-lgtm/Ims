@@ -639,6 +639,16 @@ window.IMSMess = (() => {
     }
     return b && b.n >= Math.max(2, S.size * 0.7) ? b.c : null;
   }
+  // Zwei Kanäle, nur einer liegt daneben und der andere deutlich in der Toleranz? Liefert den auffälligen Kanal
+  function einKanal(E) {
+    const r = E.KN.map(k => {
+      const g = E.G.filter(x => x.k === k && x.l && x.s > 0);
+      return g.length ? { k, m: med(g.map(x => Math.abs(x.d) / x.l)) } : null;
+    });
+    if (r.some(x => !x)) return null;
+    const [a, b] = r[0].m > r[1].m ? r : [r[1], r[0]];
+    return a.m > 1 && b.m < 0.5 ? a.k : null;
+  }
   function pruef(E) {
     const { o, M, G, KA, KN, SW, Z, N } = E,
       A = [],
@@ -647,6 +657,7 @@ window.IMSMess = (() => {
     const add = (st, id, t, w, te, ja, nein) => A.push({ st, id, t, w, te, ja, nein }),
       lm = s => grenz(s, o),
       viele = KN.length >= 5,
+      paar = KN.length === 2 ? einKanal(E) : null,
       wo = k => (KN.length > 1 ? k : ''),
       kl = L =>
         E.n && L.every(k => /^Kanal \d+$/.test(k))
@@ -853,7 +864,7 @@ window.IMSMess = (() => {
         um = Q(() => 1),
         pc = pz.r >= um.r;
       const q = pc ? pz : um;
-      if (q.r > 0.85 && Math.abs(vb) > (pc ? 0.5 : 0.2) && q.m > 0.5) {
+      if (!paar && q.r > 0.85 && Math.abs(vb) > (pc ? 0.5 : 0.2) && q.m > 0.5) {
         vers = true;
         pc
           ? add(
@@ -895,8 +906,9 @@ window.IMSMess = (() => {
         );
     }
     // Kanäle untereinander: gemeinsame Abweichung abziehen
-    if (viele && opt.kanal) {
-      const gem = new Map(V.map(v => [v.s, v.d])),
+    // Bei zwei Kanälen gibt es keine Mehrheit: Dann zählt der Kanal, der allein neben dem Sollwert liegt
+    if ((KN.length >= 3 || paar) && opt.kanal) {
+      const gem = new Map(V.map(v => [v.s, paar ? 0 : v.d])),
         bad = [],
         un = [];
       for (const k of KN) {
@@ -997,6 +1009,21 @@ window.IMSMess = (() => {
           'Die Streuung wird deutlich kleiner: Messzeit verlängern und das Fenster auf Schmutz prüfen.',
           'Die Streuung bleibt: Kontakt, Kabel und Elektronik prüfen.'
         );
+    }
+    // Sicherheitsnetz: Liegt etwas außerhalb, sagt die App nie „nichts Auffälliges“
+    if (E.aus && !A.some(a => a.st === 'warn')) {
+      const L = M.filter(m => m.aus),
+        K = [...new Set(L.map(m => m.k))],
+        D = [...new Set(L.map(m => m.s))].sort((a, b) => a - b);
+      add(
+        'warn',
+        'offen',
+        (E.aus === 1 ? 'Eine Messung liegt' : E.aus + ' Messungen liegen') + ' außerhalb, ein klares Muster gibt es nicht',
+        (KN.length > 1 ? kl(K) + ' bei ' : 'Betroffen: ') + D.slice(0, 6).map(s => f(s, 3) + ' mm').join(', ') + (D.length > 6 ? ' und weitere' : '') + '.',
+        'Die betroffenen Dicken noch dreimal messen, ohne etwas zu verändern.',
+        'Der Fehler ist weg: einmalige Störung. Im Bericht erwähnen.',
+        'Der Fehler bleibt: Stapel, Fenster und Abgleich an dieser Dicke prüfen.'
+      );
     }
     return A;
   }

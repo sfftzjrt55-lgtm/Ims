@@ -594,7 +594,9 @@ Iran:isfahan,ahvaz,mobarakeh`;
   // ---------- Unterschrift des Kunden ----------
   // Sie gilt nur für genau die Zeiten, die der Kunde gesehen hat (kd.n). Diese Zeiten sind danach gesperrt; nur die Abreise kann noch dazukommen.
   const kdTeil = e => (e.kd && e.kd.n ? { ...e, days: Object.fromEntries(e.kd.n.filter(k => e.days[k]).map(k => [k, e.days[k]])) } : e),
-    kdH = e => JSON.stringify(rowValues(kdTeil(e))),
+    // Zur Unterschrift gehören seit 2.23 auch Kunde, Anlage und Nummern. Ältere Unterschriften (ohne v) behalten ihre Prüfung
+    wer = f => ['SESERVICEEINSATZ', 'ANLFIRMA', 'AUFTRAG', 'AUFTRAGLIEFERAUFTRAGSNUMMER'].map(n => String((f || {})[n] || '').trim()),
+    kdH = (e, v = (e.kd || {}).v) => JSON.stringify(v === 2 ? [wer(e.fields), rowValues(kdTeil(e))] : rowValues(kdTeil(e))),
     kdNeu = e => (e.kd.n ? Object.keys(e.days).length - e.kd.n.length : 0),
     fest = (e, k) => kdOk(e) && (!e.kd.n || e.kd.n.includes(k));
   const ZU = 'Der Kunde hat schon unterschrieben. Die Zeiten sind gesperrt, nur die Abreise geht noch.',
@@ -627,9 +629,48 @@ Iran:isfahan,ahvaz,mobarakeh`;
         .map(n => [n, kdWert(e, n)])
         .filter(x => x[1])
     );
+  // Ein Tag ist vollständig, wenn Beginn und Ende da sind und die Zeiten aufeinander folgen
+  const luecke = d => {
+    const t = [d.s, d.k, d.x, d.e].map(mins).filter(v => v != null);
+    if (t.some((v, i) => i && v < t[i - 1])) return 'Reihenfolge der Zeiten stimmt nicht';
+    if (d.k && !d.x) return 'Ende beim Kunden fehlt';
+    if (!d.k && d.x) return 'Ankunft beim Kunden fehlt';
+    if (!d.k && !(d.s && d.e)) return d.s ? 'Ende fehlt' : 'Beginn fehlt';
+    return '';
+  };
+  const luecken = e =>
+    e
+      ? daysOf(e)
+          .map(([k, d]) => [k, luecke(d)])
+          .filter(x => x[1] && x[0] !== cur(e))
+      : [];
+  // Zeiten, die sich mit einem anderen Einsatz überschneiden: Dieselben Stunden würden doppelt zählen
+  function doppelZeit(e) {
+    const iv = q =>
+      daysOf(q)
+        .map(([k, d]) => ({ k: dk(k), a: mins(d.s || d.k), b: mins(d.e || d.x) }))
+        .filter(x => x.a != null && x.b != null && x.b > x.a);
+    const L = iv(e),
+      o = new Map();
+    for (const q of Z.list)
+      if (q !== e && L.length)
+        for (const y of iv(q))
+          for (const x of L)
+            if (x.k === y.k && Math.min(x.b, y.b) - Math.max(x.a, y.a) > 0)
+              o.set(x.k + q.id, deD(x.k).slice(0, 6) + ' ' + hhmm(Math.max(x.a, y.a)) + ' bis ' + hhmm(Math.min(x.b, y.b)) + ' mit ' + (q.nr || q.name));
+    return [...o.values()];
+  }
   function kunde(id) {
     const e = ein(id) || act();
     if (!e) return;
+    const lu = luecken(e);
+    if (lu.length && !cur(e)) {
+      Z.act = e.id;
+      render();
+      $('zWarn').textContent = 'Der Kunde kann noch nicht unterschreiben. ' + lu.map(([k, t]) => deD(k).slice(0, 6) + ' ' + t).join('. ') + '.';
+      openEdit(e.id, lu[0][0]);
+      return;
+    }
     if (cur(e) || askKey(e)) {
       Z.act = e.id;
       render();
@@ -693,7 +734,8 @@ Iran:isfahan,ahvaz,mobarakeh`;
               d: deD(ymd(new Date())),
               t: nowRaw(),
               sig: { w: pad.w, h: pad.h, s: pad.s },
-              h: kdH(e),
+              v: 2,
+              h: kdH(e, 2),
               n: Object.keys(e.days)
             };
             undo = null;
@@ -1355,6 +1397,20 @@ Iran:isfahan,ahvaz,mobarakeh`;
     );
   }
 
+  // Was unterscheidet eine neu geladene Einsatzdatei von der bisherigen?
+  const anders = (a, b) =>
+    [
+      ['ANLFIRMA', 'Kunde'],
+      ['ANLSTRASSE', 'Straße'],
+      ['ANLPLZORT', 'Ort'],
+      ['AUFTRAG', 'Auftragsnummer'],
+      ['AUFTRAGLIEFERAUFTRAGSNUMMER', 'Projekt und Anlage'],
+      ['AUFTRAGSART', 'Auftragsart'],
+      ['AUFTRAGANLAGENTYP_TXT', 'Anlagentyp'],
+      ['ANP_BEMERKUNG', 'Servicegrund']
+    ]
+      .filter(([n]) => String(a[n] || '').trim() !== String(b[n] || '').trim())
+      .map(x => x[1]);
   async function importFiles(files) {
     const msg = $('zMsg');
     if (!(await H.vorLaden([...files]))) {
@@ -1365,7 +1421,8 @@ Iran:isfahan,ahvaz,mobarakeh`;
     let e = null,
       out = '';
     const got = [],
-      voll = [];
+      voll = [],
+      neuD = [];
     const fs = [...files].sort((a, b) => /\.pdf$/i.test(a.name) - /\.pdf$/i.test(b.name));
     try {
       for (const f of fs) {
@@ -1400,6 +1457,24 @@ Iran:isfahan,ahvaz,mobarakeh`;
             Z.list.unshift(e);
             if (Object.keys(days).length) voll.push(e);
           }
+          // Andere Kundendaten passen nicht mehr zur Unterschrift
+          if (kdOk(e) && JSON.stringify(wer(e.fields)) !== JSON.stringify(wer(base))) {
+            const v = await H.ask(
+              'Der Kunde hat schon unterschrieben',
+              `<p>In „${esc(f.name)}“ stehen andere Angaben zu Kunde, Anlage oder Auftrag. Die Unterschrift von ${esc(e.kd.name)} gilt dafür nicht.</p>`,
+              [
+                ['x', 'Bisherige Daten behalten', 'pri'],
+                ['ok', 'Neue Daten laden, Unterschrift löschen']
+              ]
+            );
+            if (!Z) return;
+            if (v !== 'ok') {
+              if (!got.includes(e)) got.push(e);
+              continue;
+            }
+            delete e.kd;
+          }
+          if (Object.keys(e.fields || {}).length) neuD.push(...anders(e.fields, base));
           delete e.arch;
           e.fields = base;
           e.href = x.href;
@@ -1460,7 +1535,7 @@ Iran:isfahan,ahvaz,mobarakeh`;
         r.n = filled();
         H.saveMeta();
         H.renderAll();
-        $('zMsg').textContent = out + (got.length > 1 ? got.length + ' Arbeitsnachweise geladen. ' : '') + applyMsg(r);
+        $('zMsg').textContent = out + (got.length > 1 ? got.length + ' Arbeitsnachweise geladen. ' : '') + applyMsg(r) + (neuD.length ? ' Geändert gegenüber vorher: ' + [...new Set(neuD)].join(', ') + '.' : '');
         await H.askOld(got.map(q => q.id));
       }
     } catch (x) {
@@ -2396,6 +2471,12 @@ Iran:isfahan,ahvaz,mobarakeh`;
           ov.join(' ') +
           ' Die Reisezeit zählt dort doppelt. Tippe den Arbeitstag an und setze die Fahrzeit auf 0, falls die Anreise die Fahrt schon enthält.'
       );
+    {
+      const l = luecken(e),
+        q = doppelZeit(e);
+      if (l.length) w.unshift('Unvollständig: ' + l.map(([k, t]) => deD(k).slice(0, 6) + ' ' + t).join(', ') + '.');
+      if (q.length) w.unshift('Doppelte Zeit am ' + q.slice(0, 4).join(', ') + '.');
+    }
     $('zWarn').textContent = w.join(' ');
     $('zAlle').hidden = ds.length < 2 || kdOk(e);
     $('zX').disabled = !ds.length || !Object.keys(e.fields).length;
@@ -3418,6 +3499,9 @@ Iran:isfahan,ahvaz,mobarakeh`;
     laeuft: e => !!cur(e),
     pauseOffen: e => !!askKey(e),
     kdOk,
+    luecken,
+    doppelZeit,
+    ueberschn: e => (e ? overlap(e) : []),
     kunde,
     pdfOf,
     scOpen() {

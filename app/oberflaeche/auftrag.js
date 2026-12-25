@@ -866,6 +866,9 @@ function missing() {
       else {
         if (!Object.keys(e.days).length) add('Im Arbeitsnachweis sind keine Zeiten eingetragen', 'time', 'r');
         else {
+          for (const [k, q] of ZT.luecken(e)) add(isoDe(ZT.dk(k)).slice(0, 6) + ' ' + q, 'time', 'r');
+          for (const q of ZT.doppelZeit(e)) add('Doppelte Zeit am ' + q, 'time', 'r');
+          for (const q of ZT.ueberschn(e)) add('Zeilen überschneiden sich am ' + q, 'time', 'r');
           if (ZT.laeuft(e)) add('Die Stempeluhr läuft noch', 'time', 'r');
           else if (!e.fin) add('Deine Unterschrift im Arbeitsnachweis fehlt', 'time', 'r');
           if (ZT.scDue(e)) add('Sicherheitscheck ist noch offen', 'time', 'r');
@@ -887,7 +890,10 @@ function missing() {
       if (d.pics === 0) add('Keine Bilder hinzugefügt', 'fill');
       if (d.mess === 0) add('Keine Messwerte hinzugefügt', 'fill');
       else if (d.mu) {
-        if (d.mu.u === 'aus') add('Messwerte liegen außerhalb der Toleranz', 'mw');
+        if (d.mu.u === 'aus')
+          d.mu.g
+            ? add('Messwerte liegen außerhalb der Toleranz, die Maßnahme ist eingetragen', 'mw')
+            : add('Messwerte liegen außerhalb der Toleranz: Maßnahme eintragen', 'mw', 'r');
         else if (d.mu.u === 'prüf') add('Messwerte bitte prüfen: ' + d.mu.t, 'mw');
         if (!d.mu.b) add('Das Ergebnis der Messwerte steht noch nicht im Bericht', 'mw');
       }

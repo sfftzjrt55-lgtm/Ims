@@ -264,6 +264,19 @@ async function ablegen(t, ids, auto) {
         histOn = false;
       }
       if (!p || !KEY) continue;
+      if (p.fehl.length) {
+        // Von selbst wird nie etwas Unvollständiges abgelegt
+        if (auto) {
+          sag('Nicht abgelegt: ' + p.fehl.map(x => x.n).join(', ') + ' fehlt.');
+          return false;
+        }
+        const wie = await fehltFrage(p.fehl);
+        if (!KEY) return false;
+        if (wie !== true) {
+          sag('Nicht abgelegt. Es fehlen noch Dateien.');
+          return false;
+        }
+      }
       const P = abPfad(t, d),
         F = p.files.map(f => ({ p: f.dir ? [...P, ...f.dir.split('/')] : P, n: f.name, b: f.data }));
       if (d.eid) {
@@ -403,6 +416,7 @@ async function bakAblegen() {
   if (W_.ablB && Date.now() - W_.ablB < 7 * 864e5) return;
   const b = await bakBlob();
   if (!KEY) return;
+  await bakProbe(b);
   await ordSchreib([TX('Sicherungskopien')], TX('IMS Sicherung ') + new Date().toLocaleDateString('sv') + '.imsb', b);
   W_.ablB = W_.bak = Date.now();
   saveW();

@@ -231,7 +231,8 @@ window.IMSMessUI = (() => {
         w = L.flatMap(x => x.E.P.filter(p => p.st === 'warn').map(p => (L.length > 1 ? x.n + ': ' : '') + p.t))[0] || 'nicht lesbare Werte',
         t = satz(X, S().lang === 'en'),
         p = m && m.txt === t && S().points.some(p => ((S().ans[p.id] || {}).text || '').includes(t));
-      u = { u: a.includes('aus') ? 'aus' : a.includes('prüf') ? 'prüf' : 'ok', t: w, b: !!p };
+      const g = a.includes('aus') && m && (m.mas || '').trim() ? 1 : undefined;
+      u = { g, u: a.includes('aus') ? 'aus' : a.includes('prüf') ? 'prüf' : 'ok', t: w, b: !!p };
     }
     const mm = m || (u ? M() : null);
     if (mm && JSON.stringify(mm.u || null) !== JSON.stringify(u)) {
@@ -631,7 +632,7 @@ window.IMSMessUI = (() => {
   ${
     E.M.length
       ? `<div class="mwk">${E.KN.length > 1 && zd ? kf(E.multi ? 'Mittendicke' : 'Dicke', sg(zd.p, 3) + ' %', (E.multi ? 'Kanal ' + E.mv + ' bis ' + E.mb + ', ' : 'über alle Kammern, ') + 'bei ' + f(zd.s, 3) + ' mm', E.Z.some(z => z.aus) ? 'rot' : '', E.multi ? 'mitte' : 'soll') : ''}${kf('Größte Abweichung', E.w.p == null ? sg(E.w.d, 2) + ' µm' : sg(E.w.p, 3) + ' %', esc(E.w.k) + ', Soll ' + f(E.w.s, 3) + ' mm', E.w.aus ? 'rot' : '', 'abw')}${kf('Linearitätsfehler', E.lw ? f(E.lw.l.nlp, 3) + ' %' : '–', E.lw ? esc(E.lw.k) : 'braucht drei Dicken', '', 'lin')}${kf('Größte Streuung', E.sd ? f(E.sd.v, 3) + ' %' : '–', E.sd ? esc(E.sd.g.k) + ', Soll ' + f(E.sd.g.s, 3) + ' mm' : 'braucht Wiederholungen', '', 'streu')}${E.KN.length > 1 && zd ? '' : kf('Außerhalb', E.aus + ' von ' + E.M.length, E.aus ? 'Messungen' : 'keine Messung', E.aus ? 'rot' : '', 'tol')}</div>
-  <div class="mwz"><button class="pri" data-m="txt">${mehr ? 'Alle Ergebnisse' : 'Ergebnis'} in den Bericht</button><button data-m="pdf">PDF für den Kunden</button><button data-m="xl">Tabelle in Excel</button></div><details class="mwm" data-o="mehr"><summary>Weitere Ausgaben und Hilfe</summary><div class="mwz2"><button data-m="int">Komplette Auswertung, nur intern</button><button data-m="acc">Accuracy-Tabelle füllen (.xlsm)</button><button data-h="alle">Fachbegriffe kurz erklärt</button></div></details>`
+  ${X.L.some(x => x.E.aus) ? `<div class="mas${(X.m.mas || '').trim() ? '' : ' fe'}"><label for="mwMas">Begründung oder Maßnahme</label><textarea id="mwMas" rows="2" maxlength="600" placeholder="zum Beispiel: Kanal 3 neu abgeglichen">${esc(X.m.mas || '')}</textarea><p class="mut">Pflicht, solange Messwerte außerhalb liegen. Der Text kommt mit in den Bericht.</p></div>` : ''}<div class="mwz"><button class="pri" data-m="txt">${mehr ? 'Alle Ergebnisse' : 'Ergebnis'} in den Bericht</button><button data-m="pdf">PDF für den Kunden</button><button data-m="xl">Tabelle in Excel</button></div><details class="mwm" data-o="mehr"><summary>Weitere Ausgaben und Hilfe</summary><div class="mwz2"><button data-m="int">Komplette Auswertung, nur intern</button><button data-m="acc">Accuracy-Tabelle füllen (.xlsm)</button><button data-h="alle">Fachbegriffe kurz erklärt</button></div></details>`
       : ''
   }<div class="msg" id="mwM" role="status"></div>`;
   }
@@ -931,7 +932,15 @@ window.IMSMessUI = (() => {
   <div class="scroll mwx" tabindex="0" role="region" aria-label="Messwerttabelle"><table><thead><tr>${K.map(([k, n]) => `<th class="${/^(b|aus|z|kn)$/.test(k) ? 't' : ''}" aria-sort="${sort && sort[0] === k ? (sort[1] > 0 ? 'ascending' : 'descending') : 'none'}"><button data-so="${k}">${n}<i>${sort && sort[0] === k ? (sort[1] > 0 ? '▲' : '▼') : ''}</i></button></th>`).join('')}</tr></thead><tbody>${(TL = L.slice(0, 600)).map((x, j) => `<tr data-mk="${j}" class="${x.aus ? 'aus' : ''}${mark && mark.x === x ? ' mk' : ''}">${t === 'kan' ? z(esc(x.k), 't') + z(x.aus + ' von ' + x.n, 't') + z(sg(x.lo, 3)) + z(sg(x.hi, 3)) + z(sg(x.mi, 3)) + z(f(x.alt, 5)) + z(f(x.neu, 5)) + z(f(x.rest, 3)) + z(x.z, 't s') : t === 'mit' ? z(MW.mm(x.s)) + z(esc(x.k), 't') + z(x.n) + z(MW.mm(x.m)) + z(sg(x.d, 2)) + bal(x.p, 'w') + z(f(x.sd, 2)) + z(sg(x.mx, 3)) : z(MW.mm(x.s)) + z(esc(x.k), 't') + (hatB ? z(esc(x.b), 't') : '') + z(x.n) + z(MW.mm(x.i)) + z(sg(x.d, 2)) + bal(x.p, 'w') + z(x.l == null ? '–' : f(x.l, 2)) + z(x.l == null ? 'nicht bewertet' : x.aus ? '✕ außerhalb' : x.out ? '! Ausreißer' : '✓ in Ordnung', 't s')}</tr>`).join('')}</tbody></table></div>${L.length > 600 ? `<p class="mut">Hier stehen die ersten 600 von ${L.length} Zeilen. In der Excel-Datei stehen alle.</p>` : ''}`;
   }
   // ---------- Ausgaben ----------
-  const kopfEn = { Kunde: 'Customer', Anlage: 'Plant', Projekt: 'Project', Auftrag: 'Order', Anlagentyp: 'Type', Datum: 'Date' };
+  const kopfEn = { Kunde: 'Customer', Anlage: 'Plant', Projekt: 'Project', Auftrag: 'Order', Anlagentyp: 'Type', Einsatz: 'Service order', 'Gemessen am': 'Measured on', 'Erstellt am': 'Created on' };
+  // Messtag aus den Dateien; steht dort keiner, bleibt nur der Tag der Erstellung
+  const tagDe = t => new Date(t).toISOString().slice(0, 10).split('-').reverse().join('.');
+  const kopfM = L => {
+    const k = H.kopf(),
+      E = L.map(x => x.E).filter(e => e.M.length),
+      t = E.length && E.every(e => e.mitT) ? [Math.min(...E.map(e => e.t0)), Math.max(...E.map(e => e.t1))].map(tagDe) : null;
+    return { ...k, kopf: [...k.kopf, ...(t ? [['Gemessen am', t[0] === t[1] ? t[0] : t[0] + ' bis ' + t[1]]] : []), ['Erstellt am', H.heute()]] };
+  };
   const dName = (x, art) => {
     const k = H.kopf().x;
     return H.safeName([TX(art), k.projekt, k.anlage, x && x.n].filter(Boolean).join(' '));
@@ -939,7 +948,7 @@ window.IMSMessUI = (() => {
   const mappe = x =>
     H.mappe(
       MW.xl(x.E, {
-        kopf: x.hand ? [...H.kopf().kopf, ['Hinweis', 'Von Hand eingetragen, vorläufig']] : H.kopf().kopf,
+        kopf: x.hand ? [...kopfM([x]).kopf, ['Hinweis', 'Von Hand eingetragen, vorläufig']] : kopfM([x]).kopf,
         sys: x.n,
         plan: x.plan,
         roh: X.Q.filter(q => q.sy === x.i && !q.aus && !q.ruht),
@@ -963,7 +972,8 @@ window.IMSMessUI = (() => {
   const vorl = en => (en ? ' Values entered by hand, preliminary.' : ' Werte von Hand eingetragen, vorläufig.');
   const satz = (R, en) => {
     const L = R.L.filter(x => x.E.M.length),
-      v = L.length > 1;
+      v = L.length > 1,
+      mas = L.some(x => x.E.aus) ? ((R.m || {}).mas || '').trim() : '';
     return [
       ...L.map(x => {
         const t = MW.text(x.E, v ? x.n : x.y.n, en) + (x.hand ? vorl(en) : '');
@@ -979,7 +989,8 @@ window.IMSMessUI = (() => {
                 ? `Systems compared, ${g.str}: largest difference ${N(z.sp, 3)} % at ${N(z.s, 3)} mm.`
                 : `Systeme zueinander, ${g.str}: größter Unterschied ${N(z.sp, 3)} % bei ${N(z.s, 3)} mm.`;
             })
-        : [])
+        : []),
+      ...(mas ? [(en ? 'Reason or action: ' : 'Begründung oder Maßnahme: ') + mas] : [])
     ].join('\n');
   };
   // Für den Word-Bericht: statt vieler Rohdaten je System eine kurze Tabelle und Diagramme. null = Rohdaten einfügen
@@ -1099,7 +1110,7 @@ window.IMSMessUI = (() => {
         try {
           lo = localStorage.getItem('ims-logo') || '';
         } catch (e) {}
-        const k = H.kopf(),
+        const k = kopfM(X.L),
           kunde = D === 'pdf',
           e2 = en && kunde,
           y = await MW.pdf(
@@ -1223,7 +1234,7 @@ window.IMSMessUI = (() => {
               try {
                 lo = localStorage.getItem('ims-logo') || '';
               } catch (e) {}
-              const k = H.kopf(),
+              const k = kopfM(X.L),
                 tz = zahl(n.temp),
                 y = await MW.pdf(
                   X.L.filter(q => q.E.M.length),
@@ -1949,6 +1960,10 @@ window.IMSMessUI = (() => {
       const fs = [...x.files];
       x.value = '';
       return einlesen(fs, D.mu);
+    }
+    if (x.id === 'mwMas') {
+      m.mas = x.value.trim();
+      return speich();
     }
     if (x.id === 'mwVn') {
       if (x.checked) y.vn = 1;

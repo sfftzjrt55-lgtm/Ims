@@ -498,9 +498,9 @@ const mwKopf = () => {
       ['Kunde', x.firma],
       ['Anlage', x.anlage],
       ['Projekt', x.projekt],
-      ['Auftrag', x.einsatz],
-      ['Anlagentyp', x.typ],
-      ['Datum', deT()]
+      ['Auftrag', x.auftrag],
+      ['Einsatz', x.einsatz],
+      ['Anlagentyp', x.typ]
     ],
     titel: [x.firma, x.anlage && 'Anlage ' + x.anlage].filter(Boolean).join(', ')
   };

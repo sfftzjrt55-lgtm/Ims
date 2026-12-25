@@ -48,15 +48,34 @@ async function bakBlob() {
   new DataView(n.buffer).setUint32(0, h.length);
   return new Blob([MAG, n, h, ...P], { type: 'application/octet-stream' });
 }
+// Probe: Kopf lesen, Länge vergleichen und einen Eintrag aus der fertigen Datei wirklich entschlüsseln
+async function bakProbe(b) {
+  const a = new Uint8Array(await b.slice(0, MAG.length + 4).arrayBuffer()),
+    n = new DataView(a.buffer).getUint32(MAG.length),
+    off = MAG.length + 4 + n,
+    kf = WA.json(new Uint8Array(await b.slice(MAG.length + 4, off).arrayBuffer()), { streng: true });
+  if (off + kf.k.reduce((s, x) => s + 12 + x[1], 0) !== b.size) throw new IMSFehler('Die Sicherung ist unvollständig. Bitte noch einmal versuchen.');
+  let p = off;
+  for (const [k, l, v] of kf.k) {
+    if (k === 'wsp') {
+      const q = new Uint8Array(await b.slice(p, p + 12 + l).arrayBuffer());
+      await decB(k, { iv: q.slice(0, 12), ct: q.slice(12), ...(v > 1 ? { v } : {}) });
+      return;
+    }
+    p += 12 + l;
+  }
+}
 $('bakS').onclick = async () => {
   const m = $('bakM');
   $('bakS').disabled = true;
   m.textContent = 'Sicherung wird erstellt …';
   try {
+    const b = await bakBlob();
+    await bakProbe(b);
+    download('IMS Sicherung ' + today() + '.imsb', b);
+    // Erst jetzt gilt die Sicherung als gemacht: Bricht sie vorher ab, erinnert die App weiter
     W_.bak = Date.now();
     saveW();
-    const b = await bakBlob();
-    download('IMS Sicherung ' + today() + '.imsb', b);
     m.textContent = 'Fertig, ' + (b.size / 1048576).toFixed(1).replace('.', ',') + ' MB. Zum Öffnen brauchst du dein jetziges Passwort.';
     renderBakN();
   } catch (e) {

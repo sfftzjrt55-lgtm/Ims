@@ -3322,4 +3322,38 @@ Die Daten liegen danach verschlüsselt bei Dropbox, einem Anbieter aus den USA. 
 Meine Firma erlaubt das für Kunden- und Einsatzdaten	My company allows this for customer and job data
 Ohne Erlaubnis nutze die Sicherungskopie, um Daten auf ein anderes Gerät zu bringen.	Without permission, use the backup copy to move data to another device.
 Setz zuerst den Haken, dass deine Firma das erlaubt.	First tick that your company allows this.
-Name und Unterschrift stehen nur in diesem Dokument. Es wird verschlüsselt gespeichert und nur für diesen Einsatz verwendet.	Name and signature appear only in this document. It is stored encrypted and used only for this job.`;
+Name und Unterschrift stehen nur in diesem Dokument. Es wird verschlüsselt gespeichert und nur für diesen Einsatz verwendet.	Name and signature appear only in this document. It is stored encrypted and used only for this job.
+Reihenfolge der Zeiten stimmt nicht	The order of the times is wrong
+Ende beim Kunden fehlt	Departure from the customer is missing
+Ankunft beim Kunden fehlt	Arrival at the customer is missing
+Ende fehlt	End is missing
+Beginn fehlt	Start is missing
+Erstellt am	Created on
+Der Kunde hat schon unterschrieben	The customer has already signed
+Bisherige Daten behalten	Keep the existing data
+Neue Daten laden, Unterschrift löschen	Load new data, delete signature
+Messwerte liegen außerhalb der Toleranz, die Maßnahme ist eingetragen	Readings are outside the tolerance, the action has been entered
+Messwerte liegen außerhalb der Toleranz: Maßnahme eintragen	Readings are outside the tolerance: enter an action
+Die Sicherung ist unvollständig. Bitte noch einmal versuchen.	The backup is incomplete. Please try again.
+Eine Datei fehlt	A file is missing
+{0} Dateien fehlen	{0} files are missing
+Diese Dateien ließen sich nicht lesen oder nicht erstellen. Ohne sie ist der Ordner unvollständig.	These files could not be read or created. Without them the folder is incomplete.
+Nicht speichern	Do not save
+Noch einmal versuchen	Try again
+Unvollständig speichern	Save incomplete
+Nicht gespeichert.	Not saved.
+Nicht abgelegt. Es fehlen noch Dateien.	Not filed. Files are still missing.
+Nicht abgelegt: {0} fehlt.	Not filed: {0} is missing.
+Begründung oder Maßnahme	Reason or action
+zum Beispiel: Kanal 3 neu abgeglichen	for example: channel 3 recalibrated
+Pflicht, solange Messwerte außerhalb liegen. Der Text kommt mit in den Bericht.	Required while readings are outside. The text goes into the report.
+Der Kunde kann noch nicht unterschreiben. {0}	The customer cannot sign yet. {0}
+Doppelte Zeit am {0}	Double time on {0}
+Zeilen überschneiden sich am {0}	Rows overlap on {0}
+Unvollständig: {0}	Incomplete: {0}
+Geändert gegenüber vorher: {0}.	Changed compared to before: {0}.
+{0} Messungen liegen außerhalb, ein klares Muster gibt es nicht	{0} readings are outside, there is no clear pattern
+Eine Messung liegt außerhalb, ein klares Muster gibt es nicht	One reading is outside, there is no clear pattern
+Die betroffenen Dicken noch dreimal messen, ohne etwas zu verändern.	Measure the affected thicknesses three more times without changing anything.
+Der Fehler ist weg: einmalige Störung. Im Bericht erwähnen.	The error is gone: one-off disturbance. Mention it in the report.
+Der Fehler bleibt: Stapel, Fenster und Abgleich an dieser Dicke prüfen.	The error remains: check stack, window and calibration at this thickness.`;

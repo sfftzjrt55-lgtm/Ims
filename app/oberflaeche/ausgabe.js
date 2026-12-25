@@ -2048,7 +2048,8 @@ async function plan() {
   const { blob, z, xml, rels } = await buildDocx();
   if (histOn) await histSave(blob);
   const n = folderName();
-  const files = [];
+  const files = [],
+    fehl = [];
   const used = {};
   const uniq = (dir, name) => {
     name = safeName(name.replace(/\.[^.]+$/, '')) + extOf(name).toLowerCase();
@@ -2076,6 +2077,7 @@ async function plan() {
       if (f.kind === 'img') {
         const b = await getB('f:' + f.id);
         if (b) files.push({ dir, name: uniq(dir, pad(i + 1) + ' ' + f.name.replace(/\.[^.]+$/, '') + '.jpg'), data: b });
+        else fehl.push({ n: f.name, w: p.label, pid: p.id });
       } else {
         const o = await getB('o:' + f.id);
         const vn = MW && MW.vorher && MW.vorher(f.id) ? TX('vor Abgleich') + ' ' : '';
@@ -2083,13 +2085,16 @@ async function plan() {
         else {
           const rows = await getJ('f:' + f.id);
           if (rows) files.push({ dir: D.mess, name: uniq(D.mess, f.name.replace(/\.[^.]+$/, '') + '.csv'), data: csvOf(rows) });
+          else fehl.push({ n: f.name, w: p.label, pid: p.id });
         }
       }
     }
   if (MW && PL && files.some(f => f.dir === D.mess))
     try {
       for (const q of await MW.fuerOrdner()) files.push({ dir: D.mess, name: uniq(D.mess, q.name), data: q.data });
-    } catch (e) {}
+    } catch (e) {
+      fehl.push({ n: TX('Messwerttabelle'), w: fehlerText(e) });
+    }
   const dl = S.job.kind === 'bereit' ? [] : [D.pic, D.mess];
   if (S.job.kind === 'ibn') {
     dl.push(D.fa, D.ec);
@@ -2100,6 +2105,7 @@ async function plan() {
       for (const f of S.extra[key]) {
         const b = await getB('x:' + f.id);
         if (b) files.push({ dir, name: uniq(dir, f.name), data: b });
+        else fehl.push({ n: f.name, w: dir });
       }
   }
   if (ZT)
@@ -2108,7 +2114,23 @@ async function plan() {
       if (!dl.includes(dir)) dl.push(dir);
       files.push({ dir, name: f.name, data: f.data });
     }
-  return { n, dirs: dl, files };
+  return { n, dirs: dl, files, fehl };
+}
+// Fehlt eine Datei, erfährt es der Benutzer vor dem Speichern und entscheidet selbst. true = trotzdem speichern
+async function fehltFrage(L) {
+  if (!L.length) return true;
+  const v = await ask(
+    L.length === 1 ? 'Eine Datei fehlt' : L.length + ' Dateien fehlen',
+    `<p>Diese Dateien ließen sich nicht lesen oder nicht erstellen. Ohne sie ist der Ordner unvollständig.</p><ul class="lö">${L.slice(0, 12)
+      .map(x => `<li><b>${esc(x.n)}</b><br><span class="mut">${esc(x.w)}</span></li>`)
+      .join('')}${L.length > 12 ? `<li>und ${L.length - 12} weitere</li>` : ''}</ul>`,
+    [
+      ['x', 'Nicht speichern', 'pri'],
+      ['neu', 'Noch einmal versuchen'],
+      ['ok', 'Unvollständig speichern']
+    ]
+  );
+  return v === 'ok' ? true : v === 'neu' ? 'neu' : false;
 }
 async function writeZip({ n, dirs, files }) {
   zipTime();
@@ -2131,6 +2153,7 @@ async function planTrip(say, nur) {
     if (p) parts.push(p);
   }
   if (!parts.length) throw new IMSFehler('Es ist noch kein Dokument geladen.');
+  const fehl = parts.flatMap(p => p.fehl || []);
   let out = parts[0];
   if (t.docs.length > 1) {
     out = { n: tripName(t), dirs: [], files: [] };
@@ -2159,6 +2182,7 @@ async function planTrip(say, nur) {
     for (const f of R) out.files.push({ ...f, dir: TX('Reisekosten') + (f.dir ? '/' + f.dir : '') });
     if (R.length) out.dirs.push(TX('Reisekosten'));
   }
+  out.fehl = fehl;
   return out;
 }
 // ZIP kennt keine Zeitzone: Ortszeit eintragen, sonst zeigt das iPhone eine Stunde zu wenig
@@ -2230,6 +2254,14 @@ async function speichern(nur, zip) {
       pl = await planTrip(t => (msg.textContent = t), nur);
     } finally {
       histOn = false;
+    }
+    const wie = await fehltFrage(pl.fehl);
+    if (!KEY) return;
+    if (wie !== true) {
+      msg.textContent = 'Nicht gespeichert.';
+      $('bTeil').disabled = false;
+      renderOut();
+      return wie === 'neu' ? speichern(nur, zip) : undefined;
     }
     msg.textContent = 'Packe ZIP-Datei …';
     const w = await writeZip(pl),
