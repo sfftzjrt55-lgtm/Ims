@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.19 – Übersicht, Startseite, Laptop-Menü und Schnellsuche */
+/* Service Tool 2.19 – Übersicht, Startseite, Laptop-Menü und Schnellsuche */
 // ---------- Übersicht und Schreibseite ----------
 const COL = ['#0a65ab', '#c26a00', '#6b4fbb', '#2e7d32', '#b3365b', '#50616b'],
   AN = window.IMSAna;
@@ -32,7 +32,7 @@ function kopf() {
     e = S.eid && ZT ? ZT.ein(S.eid) : null,
     x = e && ZT.src(e),
     has = S.points.length > 0;
-  $('hT').textContent = has ? (x && x.firma) || (!e && S.vk && S.vk.split('|')[0]) || KN[S.job.kind] || 'Bericht' : 'IMS IBN & Bericht';
+  $('hT').textContent = has ? (x && x.firma) || (!e && S.vk && S.vk.split('|')[0]) || KN[S.job.kind] || 'Bericht' : 'Service Tool';
   $('tplLine').textContent = has
     ? [KN[S.job.kind], x ? (x.anlage ? 'Anlage ' + x.anlage : x.einsatz) : S.vk && S.vk.split('|')[2] && 'Anlage ' + S.vk.split('|')[2]]
         .filter(Boolean)

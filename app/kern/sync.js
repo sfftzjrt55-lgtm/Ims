@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht – Abgleich zwischen Handy und Laptop über den eigenen App-Ordner in Dropbox.
+/* Service Tool – Abgleich zwischen Handy und Laptop über den eigenen App-Ordner in Dropbox.
    Standardmäßig aus. Alles wird auf dem Gerät mit AES-256-GCM verschlüsselt, auch die Dateinamen sind nur Prüfwerte.
    Verschlüsselung und Paketformat: krypto.js, Regeln: sicherheit/THREAT-MODEL.md. Diese Datei kennt keine Oberfläche, sie bekommt alles über attach().
    Je Speicherschlüssel eine Datei; geänderte Einträge werden mit dem letzten gemeinsamen Stand (Basis) zusammengeführt. */

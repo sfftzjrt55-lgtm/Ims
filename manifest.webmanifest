@@ -1,6 +1,6 @@
 {
-  "name": "IMS IBN & Bericht",
-  "short_name": "IMS IBN & Bericht",
+  "name": "Service Tool",
+  "short_name": "Service Tool",
   "description": "Offline-App zum Ausfüllen von IBN- und Serviceberichten",
   "lang": "de",
   "id": "./",

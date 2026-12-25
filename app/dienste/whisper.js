@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht – Offline-Spracherkennung mit Whisper
+/* Service Tool – Offline-Spracherkennung mit Whisper
    - Alle Dateien kommen nur von der eigenen Adresse (gleiche Herkunft wie die App).
    - Jeder Teil wird vor dem Speichern per SHA-256 gegen die hier fest eingetragenen Prüfsummen geprüft,
      jede zusammengesetzte Datei vor dem Laden noch einmal.

@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht – Reisekostenabrechnung: füllt die IMS-Excel-Vorlage aus den Arbeitsnachweisen, dazu PDF-Kopie, Belege und Ersatzbeleg.
+/* Service Tool – Reisekostenabrechnung: füllt die IMS-Excel-Vorlage aus den Arbeitsnachweisen, dazu PDF-Kopie, Belege und Ersatzbeleg.
    Vorlagen, Name und Personalnummer stammen aus dem Vorlagenpaket auf dem Gerät und stehen nicht in diesem (öffentlichen) Code. */
 window.IMSReise = (() => {
   'use strict';

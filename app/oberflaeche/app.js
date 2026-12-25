@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.19 – Abgleich, Fenster, Messwerte-Seite, Anleitung, Fehlerbericht, Start */
+/* Service Tool 2.19 – Abgleich, Fenster, Messwerte-Seite, Anleitung, Fehlerbericht, Start */
 // ---------- Abgleich zwischen Handy und Laptop (sync.js), nur wenn eingeschaltet ----------
 const SYN = { zuletzt: '', busyT: 0 };
 for (const x of ['input', 'keydown'])
@@ -667,7 +667,7 @@ $('anPdf').onclick = async e => {
   try {
     const r = await fetch(AN_D + 'Anleitung.pdf');
     if (!r.ok) throw 0;
-    download('IMS IBN und Bericht Anleitung.pdf', new Blob([await r.arrayBuffer()], { type: 'application/pdf' }));
+    download('Service Tool Anleitung.pdf', new Blob([await r.arrayBuffer()], { type: 'application/pdf' }));
     m.textContent = '';
   } catch (x) {
     m.textContent = 'Die PDF konnte nicht geladen werden. Bitte mit Internet noch einmal versuchen.';
@@ -692,7 +692,7 @@ addEventListener('unhandledrejection', e => {
 });
 $('bFehl').onclick = () => {
   const t = [
-    'IMS IBN & Bericht 2.20',
+    'Service Tool 2.21',
     navigator.userAgent,
     'Bildschirm ' + innerWidth + ' x ' + innerHeight,
     ...(FEHL.length ? FEHL.map(x => `${x.t} Seite ${x.v}: ${x.m} (${x.s})`) : ['Kein Fehler seit dem Öffnen der App.'])

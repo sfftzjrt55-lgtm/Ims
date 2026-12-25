@@ -6,7 +6,7 @@
   "component": {
    "type": "application",
    "bom-ref": "app",
-   "name": "IMS IBN & Bericht",
+   "name": "Service Tool",
    "version": "2.19.2"
   }
  },

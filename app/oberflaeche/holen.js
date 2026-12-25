@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht – Ordner-Assistent (nur Laptop): einen Quellordner nach einer gelernten Regel ablaufen, die passenden alten
+/* Service Tool – Ordner-Assistent (nur Laptop): einen Quellordner nach einer gelernten Regel ablaufen, die passenden alten
    Berichte, Checklisten und Messwerttabellen finden, in einer Liste zur Bestätigung zeigen und die ausgewählten direkt in die
    Auswertung geben (offene Punkte übernehmen, alte und neue Messwerte vergleichen). Danach werden die Quelldateien restlos verworfen:
    Die Rohdaten liegen nur im Arbeitsspeicher, nichts wird auf die Platte oder in die App-Daten geschrieben, abgeglichen oder exportiert,

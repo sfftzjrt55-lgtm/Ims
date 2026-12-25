@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht – Ordner-Assistent, Kern: einen Ordnerbaum nach einer gelernten Regel ablaufen und die passenden Dateien sammeln.
+/* Service Tool – Ordner-Assistent, Kern: einen Ordnerbaum nach einer gelernten Regel ablaufen und die passenden Dateien sammeln.
    Rein rechnend, ohne Browser und ohne Netz. Liest nur, was ihm als Baum übergeben wird. Alle Testdaten sind erfunden. */
 window.IMSHolen = (() => {
   'use strict';

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Baut die Whisper-Dateien für IMS IBN & Bericht.
+"""Baut die Whisper-Dateien für Service Tool.
 
 Aufruf:  python3 tools/build-whisper.py QUELLE
 QUELLE enthält:

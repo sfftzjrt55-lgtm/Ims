@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht – Planung kommender Einsätze (Balkenplan) und Jahresübersicht 01.01. bis 31.12. mit Excel-Datei.
+/* Service Tool – Planung kommender Einsätze (Balkenplan) und Jahresübersicht 01.01. bis 31.12. mit Excel-Datei.
    Geplante Einsätze liegen verschlüsselt in „wsp“ (W.plan), gestempelte Tage kommen aus zeit.js. */
 window.IMSPlan = (() => {
   'use strict';
@@ -543,7 +543,7 @@ window.IMSPlan = (() => {
           [
             'BEGIN:VCALENDAR',
             'VERSION:2.0',
-            'PRODID:-//IMS IBN Bericht//DE',
+            'PRODID:-//Service Tool//DE',
             'BEGIN:VEVENT',
             'UID:monatsabschluss-ueberstunden@ims',
             'DTSTAMP:' + new Date().toISOString().replace(/[-:]|\.\d+/g, ''),
@@ -551,7 +551,7 @@ window.IMSPlan = (() => {
             'DTEND:' + L + 'T161000',
             'RRULE:FREQ=MONTHLY;BYMONTHDAY=-1',
             'SUMMARY:Überstunden eintragen',
-            'DESCRIPTION:IMS IBN & Bericht öffnen\\, Planung\\, Monat fest eintragen',
+            'DESCRIPTION:Service Tool öffnen\\, Planung\\, Monat fest eintragen',
             'BEGIN:VALARM',
             'ACTION:DISPLAY',
             'DESCRIPTION:Überstunden eintragen',

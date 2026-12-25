@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.19 – Sicherung, Face ID, Passwort, Einstellungen, Sperre im Hintergrund, Updates */
+/* Service Tool 2.19 – Sicherung, Face ID, Passwort, Einstellungen, Sperre im Hintergrund, Updates */
 // ---------- Sicherungskopie: die verschlüsselten Einträge unverändert in einer Datei ----------
 const MAG = 'IMSBAK1\n';
 function renderBakN() {
@@ -333,8 +333,8 @@ $('sFid').onchange = async e => {
                 c = await navigator.credentials.create({
                   publicKey: {
                     challenge: rnd(32),
-                    rp: { name: 'IMS IBN & Bericht' },
-                    user: { id: fidUser(), name: 'IMS IBN & Bericht', displayName: 'IMS IBN & Bericht' },
+                    rp: { name: 'Service Tool' },
+                    user: { id: fidUser(), name: 'Service Tool', displayName: 'Service Tool' },
                     pubKeyCredParams: [
                       { type: 'public-key', alg: -7 },
                       { type: 'public-key', alg: -257 }

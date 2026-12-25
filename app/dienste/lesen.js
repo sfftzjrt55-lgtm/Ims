@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht – Texterkennung auf dem Gerät: Belege und Blechlisten vom Foto lesen (Tesseract.js 7, ocr/; eine Zeile geändert: Sprachdaten aus dem Speicher statt aus dem Netz).
+/* Service Tool – Texterkennung auf dem Gerät: Belege und Blechlisten vom Foto lesen (Tesseract.js 7, ocr/; eine Zeile geändert: Sprachdaten aus dem Speicher statt aus dem Netz).
    Die Dateien kommen nur von der eigenen Adresse, werden einmal geladen und vor jedem Start gegen die Prüfsummen hier geprüft.
    Fotos verlassen das Gerät nie: Die Erkennung läuft in einem Blob-Worker unter den Sicherheitsregeln der Seite, ohne fremde Adressen. */
 window.IMSLesen = (() => {

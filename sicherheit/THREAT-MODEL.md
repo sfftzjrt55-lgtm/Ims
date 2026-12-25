@@ -1,4 +1,4 @@
-# Threat Model – IMS IBN & Bericht
+# Threat Model – Service Tool
 
 Stand: Version 2.19. Methode: STRIDE (Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege).
 Dieses Dokument beschreibt, was geschützt wird, gegen wen, womit, und was **nicht** geschützt werden kann.

@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht – Messwerte: jede einzelne Messung aller Kanäle prüfen, Auffälligkeiten mit Tests, Diagramme, Excel und PDF. Rechnet nur, zeigt nichts an. */
+/* Service Tool – Messwerte: jede einzelne Messung aller Kanäle prüfen, Auffälligkeiten mit Tests, Diagramme, Excel und PDF. Rechnet nur, zeigt nichts an. */
 window.IMSMess = (() => {
   'use strict';
   const AN = window.IMSAna,

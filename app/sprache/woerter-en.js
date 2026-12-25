@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht – englische Texte der App: deutscher Text, Tabulator, englischer Text. {0} ist ein Platzhalter. */
+/* Service Tool – englische Texte der App: deutscher Text, Tabulator, englischer Text. {0} ist ein Platzhalter. */
 window.IMSWoerterEN=`Speichern fehlgeschlagen: {0}	Saving failed: {0}
 Speichern fehlgeschlagen	Saving failed
 Der Speicher des Handys ist voll. Gib Platz frei oder lösche fertige Aufträge.	The phone storage is full. Free up space or delete finished orders.
@@ -1188,7 +1188,7 @@ Im Kalender erinnern	Remind me in the calendar
 Alte Unterlagen	Old files
 Ausblenden	Hide
 {5} vom {6}. {7}	{5} of {6}. {7}
-IMS IBN & Bericht öffnen. Die App fragt dann, ob sie das Dokument mit den offenen Punkten vorbereiten soll.	Open IMS IBN & Bericht. The app then asks whether it should prepare the document with the open items.
+Service Tool öffnen. Die App fragt dann, ob sie das Dokument mit den offenen Punkten vorbereiten soll.	Open Service Tool. The app then asks whether it should prepare the document with the open items.
 DESCRIPTION:Dokument vorbereiten	DESCRIPTION:Prepare document
 Morgen geht es los	It starts tomorrow
 Heute geht es los	It starts today
@@ -1266,7 +1266,7 @@ Kopiere diesen Code und füge ihn in der App auf deinem Home-Bildschirm ein:	Cop
 Die App ist jetzt in einem anderen Fenster offen. Entsperre, um hier weiterzumachen.	The app is now open in another window. Unlock to continue here.
 Die Anleitung konnte nicht geladen werden. Verbinde dich einmal mit dem Internet und öffne die Seite noch einmal.	The guide could not be loaded. Connect to the internet once and open the page again.
 PDF wird geladen …	Loading PDF …
-IMS IBN und Bericht Anleitung.pdf	IMS IBN und Bericht Guide.pdf
+Service Tool Anleitung.pdf	Service Tool Guide.pdf
 Die PDF konnte nicht geladen werden. Bitte mit Internet noch einmal versuchen.	The PDF could not be loaded. Please try again with internet access.
 {0} Seite {1}: {2} ({3})	{0} page {1}: {2} ({3})
 Kein Fehler seit dem Öffnen der App.	No error since the app was opened.
@@ -1784,7 +1784,7 @@ Bitte ein Datum eintragen, zum Beispiel 01.01.2027.	Please enter a date, for exa
 Das Datum darf nicht in der Zukunft liegen.	The date must not be in the future.
 Monatsabschluss Überstunden.ics	Month end overtime.ics
 SUMMARY:Überstunden eintragen	SUMMARY:Enter overtime
-DESCRIPTION:IMS IBN & Bericht öffnen\\, Planung\\, Monat fest eintragen	DESCRIPTION:Open IMS IBN & Bericht\\, Planning\\, enter month permanently
+DESCRIPTION:Service Tool öffnen\\, Planung\\, Monat fest eintragen	DESCRIPTION:Open Service Tool\\, Planning\\, enter month permanently
 DESCRIPTION:Überstunden eintragen	DESCRIPTION:Enter overtime
 in deiner Arbeit {0} {1} Stunden eintragen	enter {0} {1} hours at your work
 nichts einzutragen	nothing to enter
@@ -2721,7 +2721,10 @@ Alte Einsätze, Berichte, Nachweise, Messwerte	Old jobs, reports, timesheets, me
 Auswerten, Linearität, Messwerttabelle	Evaluate, linearity, measurement table
 Besuche, Standorte, Messverlauf, Kalibrierung	Visits, locations, measurement history, calibration
 Alle Schritte mit Bildern, auch als PDF	All steps with pictures, also as PDF
-Ich und meine Vorlagen	Me and my templates
+Meine Daten und Vorlagen	My data and templates
+Einrichtung · Schritt 1 von 3	Setup · Step 1 of 3
+Wird abgelegt …	Filing …
+Danach: Vorlagen laden und, wenn du magst, Handy und Laptop abgleichen.	Then: load templates and, if you like, sync phone and laptop.
 Meine Angaben	My details
 Damit stempelst du Sicherheitscheck und Arbeitsnachweis. Name und Personalnummer stehen auch in Bericht, Bereitschaft und Reisekosten.	You use this to stamp the safety check and the timesheet. Name and personnel number also appear in report, standby form and travel expenses.
 Vorname	First name
@@ -2735,7 +2738,8 @@ Einmal laden, danach sind sie fest in der App. Nur der Arbeitsnachweis kommt jed
 Vorlagenpaket oder Bericht laden	Load template package or report
 Sätze, die du oft brauchst. Beim Ausfüllen fügst du sie über „Text einfügen“ ein.	Sentences you need often. When filling in, you insert them with “Insert text”.
 Baustein speichern	Save block
-Geräte und Sicherheit	Devices and security
+Aktionen	Actions
+Sicherheit und Datenschutz	Security and privacy
 Handy und Laptop abgleichen	Sync phone and laptop
 Sicherungskopie	Backup
 Eine Datei mit allen Aufträgen, Vorlagen, Bildern und Zeiten, verschlüsselt mit deinem jetzigen Passwort. Bewahre sie außerhalb des Handys auf.	One file with all orders, templates, pictures and times, encrypted with your current password. Keep it outside the phone.

@@ -48,6 +48,6 @@ o += ['```', '', 'Die Sprachmodelle (`whisper/base`, `whisper/small`) prüft `wh
 open(os.path.join(R, 'sicherheit/BIBLIOTHEKEN.md'), 'w', encoding='utf-8').write('\n'.join(o))
 V = open(os.path.join(R, 'tools/build-sri.py'), encoding='utf-8').read().split("VERSION = '")[1].split("'")[0]
 json.dump({'bomFormat': 'CycloneDX', 'specVersion': '1.6', 'version': 1,
-           'metadata': {'component': {'type': 'application', 'bom-ref': 'app', 'name': 'IMS IBN & Bericht', 'version': V}}, 'components': K},
+           'metadata': {'component': {'type': 'application', 'bom-ref': 'app', 'name': 'Service Tool', 'version': V}}, 'components': K},
           open(os.path.join(R, 'sicherheit/stueckliste.cdx.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print(len(K), 'Bestandteile')

@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.19 – Wache: prüft alles, was von außen oder aus dem Speicher kommt, bevor die App es benutzt.
+/* Service Tool 2.19 – Wache: prüft alles, was von außen oder aus dem Speicher kommt, bevor die App es benutzt.
    Keine Oberfläche, keine Verschlüsselung. Wird als Erstes geladen. Regeln: sicherheit/SECURITY-CONTRACT.md */
 // Eigene, verständliche Fehler. Alles andere (Browser, Bibliotheken) bekommt der Nutzer nur als kurze Nummer zu sehen
 class IMSFehler extends Error {

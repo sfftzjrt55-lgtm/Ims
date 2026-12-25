@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.19 – Datenschutz: Auskunft über gespeicherte Daten, Suche nach Personen, Aufbewahrung und Aufräumen */
+/* Service Tool 2.19 – Datenschutz: Auskunft über gespeicherte Daten, Suche nach Personen, Aufbewahrung und Aufräumen */
 // ---------- Seite „Datenschutz“, auch ohne Anmeldung lesbar ----------
 const DS_ABGLEICH = () => !!(SY && KEY && SY.an());
 function dsZeig() {

@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht – Weltkarte, Ortsverzeichnis und Standortmessung. Karte und Orte liegen in der App, es werden keine Kartendienste abgefragt. */
+/* Service Tool – Weltkarte, Ortsverzeichnis und Standortmessung. Karte und Orte liegen in der App, es werden keine Kartendienste abgefragt. */
 window.IMSKarte = (() => {
   'use strict';
   const SUM = {

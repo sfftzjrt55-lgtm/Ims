@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.19 – Speicher auf dem Gerät: jeder Eintrag verschlüsselt und an seinen Namen gebunden. Ohne Oberfläche */
+/* Service Tool 2.19 – Speicher auf dem Gerät: jeder Eintrag verschlüsselt und an seinen Namen gebunden. Ohne Oberfläche */
 // ---------- verschlüsselter Speicher (IndexedDB) ----------
 let _db;
 function idb() {

@@ -1,9 +1,38 @@
-/* IMS IBN & Bericht 2.19 – Ablage in Ordner, Archiv, Vorbereitung aus der Planung */
+/* Service Tool 2.19 – Ablage in Ordner, Archiv, Vorbereitung aus der Planung */
 // ---------- Ablage: Aufträge als Ordner ansehen (überall) und am Laptop automatisch in einen echten Ordner speichern ----------
 // Der gewählte Ordner steht in einer eigenen kleinen Datenbank, was dort liegt in W_.abl (je Dokument) und W_.ablS (Jahres- und Monatsdateien).
 const OR = { h: null, ok: false, lauf: false, msg: '' },
   ORD = 'showDirectoryPicker' in window,
   ALT = 'Frühere Fassungen';
+// Einheitliche Statuszeile für längere Vorgänge, überall sichtbar
+window.IMSStat = (() => {
+  let t;
+  const bar = () => document.getElementById('statBar'),
+    txt = () => document.getElementById('statTxt');
+  return {
+    zeige(s) {
+      clearTimeout(t);
+      const b = bar();
+      if (!b) return;
+      txt().textContent = s;
+      b.classList.add('lauf');
+      b.hidden = false;
+    },
+    fertig(s) {
+      const b = bar();
+      if (!b) return;
+      if (s) txt().textContent = s;
+      b.classList.remove('lauf');
+      clearTimeout(t);
+      t = setTimeout(() => (b.hidden = true), 2800);
+    },
+    weg() {
+      clearTimeout(t);
+      const b = bar();
+      if (b) b.hidden = true;
+    }
+  };
+})();
 const ordDb = (m, f) =>
   new Promise((r, j) => {
     const o = indexedDB.open('ims-ordner', 1);
@@ -208,6 +237,7 @@ async function ablegen(t, ids, auto) {
     abKopf();
     const m = $('outMsg');
     if (m && document.body.dataset.view === 'out') m.textContent = x;
+    if (OR.lauf) IMSStat.zeige(x);
   };
   if (!(await ordRecht())) {
     sag('Der Browser hat den Zugriff auf den Ordner nicht erlaubt. Unter „Archiv“, „Ordner“ kannst du ihn wieder erlauben.');
@@ -215,6 +245,7 @@ async function ablegen(t, ids, auto) {
   }
   OR.lauf = true;
   abKopf();
+  IMSStat.zeige('Wird abgelegt …');
   try {
     flushMeta();
     await saveQ;
@@ -340,6 +371,7 @@ async function ablegen(t, ids, auto) {
     return false;
   } finally {
     OR.lauf = false;
+    IMSStat.fertig();
     if (KEY) {
       abKopf();
       if (document.body.dataset.view === 'abl') renderAbl();
@@ -1407,14 +1439,14 @@ function vKal(p) {
         [
           'BEGIN:VCALENDAR',
           'VERSION:2.0',
-          'PRODID:-//IMS IBN Bericht//DE',
+          'PRODID:-//Service Tool//DE',
           'BEGIN:VEVENT',
           'UID:vor-' + p.id + '@ims',
           'DTSTAMP:' + new Date().toISOString().replace(/[-:]|\.\d+/g, ''),
           'DTSTART:' + z + 'T170000',
           'DTEND:' + z + 'T171000',
           'SUMMARY:' + s('Morgen ' + p.art + ' bei ' + p.n + ': Dokument vorbereiten'),
-          'DESCRIPTION:' + s('IMS IBN & Bericht öffnen. Die App fragt dann, ob sie das Dokument mit den offenen Punkten vorbereiten soll.'),
+          'DESCRIPTION:' + s('Service Tool öffnen. Die App fragt dann, ob sie das Dokument mit den offenen Punkten vorbereiten soll.'),
           'BEGIN:VALARM',
           'ACTION:DISPLAY',
           'DESCRIPTION:Dokument vorbereiten',

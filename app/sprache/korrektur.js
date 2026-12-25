@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht – Autokorrektur Deutsch/Englisch und strenge Prüfung von Datum und Uhrzeit. Läuft ganz auf dem Gerät.
+/* Service Tool – Autokorrektur Deutsch/Englisch und strenge Prüfung von Datum und Uhrzeit. Läuft ganz auf dem Gerät.
    Wortlisten: korrektur/de.txt, korrektur/en.txt (Wortform + Häufigkeit 0–7, sortiert), nur von der eigenen Adresse, per Prüfsumme geprüft. */
 window.IMSKorr = (() => {
   'use strict';

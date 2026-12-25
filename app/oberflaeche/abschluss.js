@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.19 – Abschluss: Vorschau und Versand */
+/* Service Tool 2.19 – Abschluss: Vorschau und Versand */
 // ---------- Abschluss: Vorschau und Versand ----------
 function renderSend() {
   const t = trip(),

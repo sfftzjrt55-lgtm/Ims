@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht – Ersatzteilliste je Auftrag: erfassen, Bestellliste, in den Bericht, verbaute Teile je Anlage. */
+/* Service Tool – Ersatzteilliste je Auftrag: erfassen, Bestellliste, in den Bericht, verbaute Teile je Anlage. */
 window.IMSTeile = (() => {
   'use strict';
   const $ = i => document.getElementById(i),

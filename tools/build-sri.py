@@ -4,7 +4,7 @@ Quellen: Reihenfolge der Skripte und Stile steht nur in index.html, die Versions
 import base64, hashlib, os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-VERSION = '2.20'
+VERSION = '2.21'
 # Dateien, die nicht in index.html stehen, aber ohne Internet da sein müssen
 OFFLINE = ['bilder/giessen-m.jpg', 'bilder/walzen-m.jpg', 'bilder/strang-m.jpg',
            'schrift/barlow-400.woff2', 'schrift/barlow-500.woff2', 'schrift/barlow-600.woff2', 'schrift/barlow-700.woff2',
@@ -53,7 +53,7 @@ for f, (name, D) in SUMMEN.items():
     schreib(f, ersetz(r'const %s\s*=\s*\{[^}]*\}' % name, 'const %s = {\n%s\n  }' % (name, inhalt), text(f), f))
 schreib('app/kern/wache.js', ersetz(r"const PDFLIB_SUM\s*=\s*'[^']*'", "const PDFLIB_SUM = '%s'" % sri('pdf-lib.min.js'), text('app/kern/wache.js'), 'wache.js'))
 
-schreib('app/oberflaeche/app.js', ersetz(r"'IMS IBN & Bericht [\d.]+'", f"'IMS IBN & Bericht {VERSION}'", text('app/oberflaeche/app.js'), 'app.js'))
+schreib('app/oberflaeche/app.js', ersetz(r"'Service Tool [\d.]+'", f"'Service Tool {VERSION}'", text('app/oberflaeche/app.js'), 'app.js'))
 
 h = text('index.html')
 CSS = re.findall(r'<link rel="stylesheet" href="([^"]+)"', h)

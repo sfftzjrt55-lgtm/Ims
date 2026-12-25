@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht – Whisper-Worker (läuft komplett auf dem Gerät).
+/* Service Tool – Whisper-Worker (läuft komplett auf dem Gerät).
    Wird nicht direkt geladen: whisper.js prüft diese Datei per SHA-256 und startet sie aus dem Speicher.
    Der Worker hat keinen Netzzugang: Alle Dateien bekommt er geprüft und entschlüsselt von der App. */
 const block = () => Promise.reject(new Error('Netzzugriff im Sprach-Worker gesperrt'));

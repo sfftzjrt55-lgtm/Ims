@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht – Seite „Messwerte“: Ergebnis, Auffälligkeiten, Diagramme, Messplan mit Blechen, Dateien, Toleranz, Vergleich, Tabelle. */
+/* Service Tool – Seite „Messwerte“: Ergebnis, Auffälligkeiten, Diagramme, Messplan mit Blechen, Dateien, Toleranz, Vergleich, Tabelle. */
 window.IMSMessUI = (() => {
   'use strict';
   const HF = window.IMSBegriffe.HILFE,
@@ -250,6 +250,11 @@ window.IMSMessUI = (() => {
       mp = S().points.some(p => p.type === 'mess'),
       v = L.length > 1;
     document.querySelector('.view[data-view=mw]').classList.toggle('leer', !E.M.length);
+    {
+      const st = !E.M.length ? 1 : L.some(x => x.V) || (a.V && a.V.length) ? 3 : 2,
+        ss = $('mwSteps');
+      if (ss) ss.dataset.step = st;
+    }
     {
       const k = L.map(x => (x.C && !x.C.ok ? x.C.key : '')).join();
       if (k !== prfK) {

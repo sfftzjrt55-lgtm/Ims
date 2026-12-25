@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht – Stempeluhr, Einsatzdaten (XFDF/PDF) und Monatsübersicht.
+/* Service Tool – Stempeluhr, Einsatzdaten (XFDF/PDF) und Monatsübersicht.
    Alle Daten liegen im selben verschlüsselten Speicher wie der Bericht (Schlüssel „zeit“, PDF unter „zp:<id>“). */
 window.IMSZeit = (() => {
   'use strict';
@@ -1553,7 +1553,7 @@ Iran:isfahan,ahvaz,mobarakeh`;
           [
             'BEGIN:VCALENDAR',
             'VERSION:2.0',
-            'PRODID:-//IMS IBN Bericht//DE',
+            'PRODID:-//Service Tool//DE',
             'BEGIN:VEVENT',
             'UID:' + e.id + '-' + k + '@ims',
             'DTSTAMP:' + f(new Date()),

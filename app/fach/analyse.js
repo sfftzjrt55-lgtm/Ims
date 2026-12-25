@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht – Auswertung alter Berichte und Checklisten, Messwertvergleich und eigener Kurzbericht. Läuft vollständig auf dem Gerät. */
+/* Service Tool – Auswertung alter Berichte und Checklisten, Messwertvergleich und eigener Kurzbericht. Läuft vollständig auf dem Gerät. */
 window.IMSAna = (() => {
   'use strict';
   const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';

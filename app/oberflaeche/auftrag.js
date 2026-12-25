@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.19 – Aufträge: Dokumente, Vorlagen, eigene Angaben, Rückfragen, mehrere Anlagen */
+/* Service Tool 2.19 – Aufträge: Dokumente, Vorlagen, eigene Angaben, Rückfragen, mehrere Anlagen */
 // ---------- Aufträge: mehrere Dokumente (IBN, Service, Wartung, Bereitschaft) und Arbeitsnachweise in einem Auftrag ----------
 // „wsp“ hält die Liste, „doc:<id>“ den Stand eines Dokuments, „dt:<id>“ dessen Word-Datei. Das geöffnete Dokument steht wie bisher in S („meta“).
 let W_ = null,

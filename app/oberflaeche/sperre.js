@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.19 – Sperre: abschließen, alles Sichtbare leeren, entsperren */
+/* Service Tool 2.19 – Sperre: abschließen, alles Sichtbare leeren, entsperren */
 // ---------- Sperre ----------
 // Wahr, wenn das Passwort gerade von Face ID kommt
 let fidOk = false;
@@ -38,7 +38,7 @@ async function showLock(msg) {
   $('akS').value = '';
   closeFull();
   document.body.classList.remove('schreib', 'has');
-  $('hT').textContent = 'IMS IBN & Bericht';
+  $('hT').textContent = 'Service Tool';
   $('tplLine').textContent = '';
   document.body.style.removeProperty('--an');
   for (const i of ['nxCard', 'bakNote', 'altNote', 'boxCard', 'altCard', 'heuteCard', 'mehrA', 'side', 'doneBox', 'bauL', 'grpBar'])

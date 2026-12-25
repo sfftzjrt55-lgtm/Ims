@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.19 – Regeln für neue Passwörter und Bremse bei falschen Versuchen. Ohne Oberfläche, ohne Internet */
+/* Service Tool 2.19 – Regeln für neue Passwörter und Bremse bei falschen Versuchen. Ohne Oberfläche, ohne Internet */
 const PW_MIN = 12;
 window.IMSPasswort = (() => {
   // Wörter und Tastenfolgen, die beim Raten zuerst probiert werden

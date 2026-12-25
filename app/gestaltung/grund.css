@@ -1,5 +1,11 @@
 /* Grundgestaltung: Farben, Schrift, Knöpfe, Karten, Felder */
-:root{color-scheme:light dark;--night:#0b2430;--night2:#12384a;--pulse:#6fe6f2;--go:#ffc21a;--go-ink:#1d1600;--bg:light-dark(#e9eff1,#071318);--ink:light-dark(#0b2430,#e6f0f3);--card:light-dark(#ffffff,#0e222b);--card2:light-dark(#f0f5f6,#152f3a);--line:light-dark(#d5e0e4,#214250);--mut:light-dark(#4d6772,#93b0bb);--acc:light-dark(#0a6780,#6fdcea);--acc-s:light-dark(#dff0f4,#133a47);--ok:light-dark(#0b7a55,#45d6a0);--bad:light-dark(#b9301a,#ff8a73);--r:14px;--tab:54px}
+:root{color-scheme:light dark;--night:#0b2440;--night2:#143a5e;--pulse:#6fe6f2;
+--go:#f58a1f;--go2:#ffb04a;--go-ink:#fff;--go-edge:light-dark(#c66f0a,#9a5406);--go-glow:light-dark(rgba(245,138,31,.32),rgba(255,176,74,.22));
+--bg:light-dark(#eef2f7,#071318);--ink:light-dark(#13263c,#e6f0f3);--card:light-dark(#ffffff,#0e222b);--card2:light-dark(#f1f5f9,#152f3a);--line:light-dark(#e6ecf3,#214250);--mut:light-dark(#657a8c,#93b0bb);
+--acc:light-dark(#0a6780,#6fdcea);--acc-s:light-dark(#dff0f4,#133a47);
+--ok:light-dark(#1f8a4c,#45d6a0);--ok-s:light-dark(#e6f4ec,#113a2a);--bad:light-dark(#c23a22,#ff8a73);--amb:light-dark(#b7791f,#f0b454);
+--edge:light-dark(#d7e0ea,#06182a);--sh:light-dark(rgba(13,43,71,.08),rgba(0,0,0,.42));
+--r:16px;--tab:54px}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{scroll-padding-top:64px;-webkit-text-size-adjust:100%}
@@ -9,13 +15,33 @@ h2{font-size:18px;margin-bottom:8px}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 button,input,select,textarea{font:inherit;color:inherit}
 input,textarea,select{font-size:16px}
-button{min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);cursor:pointer;font-weight:600;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .08s,background .15s,box-shadow .15s;-webkit-tap-highlight-color:transparent}
-button:active{transform:scale(.97)}
-button.pri{background:var(--go);border-color:var(--go);color:var(--go-ink)}
-button.ghost{background:transparent}
-button.sm{min-height:32px;padding:0 10px;font-size:14px;border-radius:12px}
-button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-button:disabled{opacity:.4;cursor:default;transform:none}
+button{min-height:42px;padding:0 16px;border-radius:13px;border:1px solid var(--line);background:var(--card2);cursor:pointer;font-weight:600;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .08s,background .15s,box-shadow .12s;-webkit-tap-highlight-color:transparent;box-shadow:0 1px 0 var(--edge),0 2px 6px var(--sh)}
+button:active{transform:translateY(1px);box-shadow:0 0 0 var(--edge),0 1px 3px var(--sh)}
+button.pri{border:0;color:var(--go-ink);background:linear-gradient(180deg,var(--go2),var(--go));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 3px 0 var(--go-edge),0 8px 16px var(--go-glow)}
+button.pri:active{transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 var(--go-edge),0 3px 8px var(--go-glow)}
+button.ghost{background:transparent;border-color:var(--line);box-shadow:none}
+button.ghost:active{transform:translateY(1px);box-shadow:none}
+button.del{background:transparent;border-color:color-mix(in srgb,var(--bad) 45%,var(--line));color:var(--bad);box-shadow:none}
+button.del:active{transform:translateY(1px);box-shadow:none}
+button.del svg{stroke:var(--bad)}
+body:not(.akmap) #akMapCard{display:none}
+body.akmap #akListCard{display:none}
+.mwsteps{display:flex;gap:6px;margin:0 0 10px}
+.mwsteps span{flex:1;text-align:center;font-size:12px;font-weight:600;color:var(--mut);background:var(--card2);padding:8px 4px;border-radius:10px;white-space:nowrap}
+.mwsteps[data-step="1"] span[data-s="1"],.mwsteps[data-step="2"] span[data-s="2"],.mwsteps[data-step="3"] span[data-s="3"]{background:var(--go);color:var(--go-ink)}
+.mwsteps[data-step="2"] span[data-s="1"],.mwsteps[data-step="3"] span[data-s="1"],.mwsteps[data-step="3"] span[data-s="2"]{background:var(--ok-s);color:var(--ok)}
+.estep{font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--go);margin:0 0 4px}
+#statBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tab) + 12px + env(safe-area-inset-bottom));z-index:21;max-width:calc(100% - 24px);display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.3);font-size:14px;font-weight:600}
+#statBar[hidden]{display:none}
+#statBar .spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:statspin .8s linear infinite;flex:none}
+#statBar:not(.lauf) .spin{display:none}
+@keyframes statspin{to{transform:rotate(360deg)}}
+button.sm{min-height:34px;padding:0 12px;font-size:14px;border-radius:11px}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg);box-shadow:none}
+button:disabled{opacity:.4;cursor:default;transform:none;box-shadow:none}
+/* Flache Knopf-Familien ohne Tiefe, damit dichte Seiten ruhig bleiben */
+.seg button,.tabbar button,.iconbtn,.ttl button,.appbar button,#saveBar button,#updBar button,.xl button,.note button{box-shadow:none}
+.seg button:active,.tabbar button:active,.iconbtn:active,.ttl button:active{transform:none}
 input,select,textarea{min-height:44px;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);width:100%}
 input:focus,textarea:focus{border-color:var(--acc);outline:none;box-shadow:0 0 0 3px var(--acc-s)}
 input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--acc);flex:none;margin-top:1px}
@@ -26,8 +52,8 @@ label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px;font-weigh
 .mut{color:var(--mut);font-size:14px}
 .msg{margin-top:8px;font-weight:600;font-size:14px}
 .msg:empty,.mut:empty{display:none}
-.card{background:var(--card);border-radius:var(--r);padding:12px}
-.card+.card,section+section{margin-top:8px}
+.card{background:var(--card);border-radius:var(--r);padding:14px}
+.card+.card,section+section{margin-top:10px}
 
 .drop{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border:1px solid var(--line);background:var(--card2);border-radius:12px;padding:8px 14px;text-align:center;cursor:pointer;color:var(--ink);font-weight:600;font-size:16px;margin:0}
 .drop input{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer;font-size:16px}
@@ -331,4 +357,4 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 .ask2.miss span:first-child::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#f5a623;margin-right:8px}
 .rsum{display:flex;justify-content:space-between;font-weight:700;font-size:16px;padding:10px 0;border-top:1px solid var(--line)}
 @media (max-width:380px){.tabbar button{font-size:12px}}
-#side,#sideU,#lockLogo,#walz,#wocheCard,#miniCard,#outPrev,#rkPrev,#zmCal,.lapb,#ordHin,body:not(.sucht) #suche{display:none}
+#side,#sideU,#lockLogo,#walz,#wocheCard,#miniCard,#outPrev,#rkPrev,#zmCal,.lapb,.navsec,#ordHin,body:not(.sucht) #suche{display:none}

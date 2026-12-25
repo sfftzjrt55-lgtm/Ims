@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.19 – Zustand des geöffneten Auftrags und die Warteschlange zum Speichern */
+/* Service Tool 2.19 – Zustand des geöffneten Auftrags und die Warteschlange zum Speichern */
 const SY = window.IMSSync || null;
 SPEICHER.geaendert = k => {
   if (SY) SY.mark(k);

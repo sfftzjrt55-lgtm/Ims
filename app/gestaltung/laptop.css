@@ -45,10 +45,13 @@ body:not(.locked) #walz *{animation:none}
 @media (max-height:760px){#walz{margin-top:12px;margin-bottom:18px}#lockLogo[src]{width:220px}}
 @media (prefers-reduced-motion:reduce){#walz *,#lockLogo[src]{animation:none!important}}
 /* Menü links */
-.tabbar{top:0;right:auto;bottom:0;width:var(--seite);flex-direction:column;justify-content:flex-start;gap:4px;padding:88px 14px 14px;background:#03233d;border:0;border-right:1px solid rgba(255,255,255,.09)}
-.tabbar::before{content:"IMS IBN & Bericht";position:absolute;left:66px;top:29px;color:#fff;font-weight:700;font-size:16px;white-space:nowrap}
+.tabbar{top:0;right:auto;bottom:0;width:var(--seite);flex-direction:column;justify-content:flex-start;gap:2px;padding:84px 14px 14px;background:#03233d;border:0;border-right:1px solid rgba(255,255,255,.09);overflow-y:auto;scrollbar-width:none}
+.tabbar::before{content:"Service Tool";position:absolute;left:66px;top:29px;color:#fff;font-weight:700;font-size:16px;white-space:nowrap}
 .tabbar::after{content:"";position:absolute;left:22px;top:22px;width:34px;height:34px;border-radius:8px;background:url(../../icon-180.png) center/cover}
-.tabbar button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;min-height:44px;padding:0 14px;font-size:16px;color:#b9ccd4;border-radius:12px}
+.tabbar button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;min-height:36px;padding:0 14px;font-size:16px;color:#b9ccd4;border-radius:12px}
+.tabbar .navsec{display:block;flex:none;color:#7f97a4;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;padding:8px 14px 3px;margin:0}
+.tabbar .navsec:first-child{display:none}
+.tabbar .navsec:not(:first-child){border-top:1px solid rgba(255,255,255,.1);margin-top:5px}
 .tabbar button:hover{background:rgba(255,255,255,.08);color:#fff}.tabbar .lapb{display:flex}
 .tabbar button[aria-current=page]{background:#0a5a99;color:#fff}
 .tabbar .tz{position:static;margin-left:auto}
@@ -139,6 +142,8 @@ body[data-view=out] .view[data-view=out]{display:grid;grid-template-columns:minm
 #outPrev canvas,#rkPrev canvas{display:block;margin:0 auto 18px;max-width:100%;box-shadow:0 2px 14px rgba(4,24,42,.22)}
 /* Karte, Fenster, Hinweise */
 #akMap{height:calc(100dvh - 250px)}
+.akseg{display:none}
+body .view[data-view=akte] #akMapCard,body .view[data-view=akte] #akListCard{display:block}
 #dlg{align-items:center}
 #dlgIn{padding:24px;box-shadow:0 24px 70px rgba(0,0,0,.5)}
 #full{inset:4vh max(4vw,calc(50vw - 480px));border-radius:16px;overflow:hidden;box-shadow:0 0 0 100vmax rgba(3,14,20,.62),0 24px 70px rgba(0,0,0,.6)}

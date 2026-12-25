@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht – Satzvorschläge: macht aus schnell geschriebenen Sätzen fachliche Berichtssprache, auf Deutsch und Englisch.
+/* Service Tool – Satzvorschläge: macht aus schnell geschriebenen Sätzen fachliche Berichtssprache, auf Deutsch und Englisch.
    Arbeitet nur mit festen Regeln auf dem Gerät. Zahlen, Namen und Fachwörter bleiben stehen, es wird nichts dazuerfunden:
    Passt keine Regel sicher, gibt es keinen Vorschlag. */
 window.IMSSatz = (() => {

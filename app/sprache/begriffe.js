@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht – kurze Hilfe zu Fachbegriffen und feste Fachwortliste Deutsch/Englisch. */
+/* Service Tool – kurze Hilfe zu Fachbegriffen und feste Fachwortliste Deutsch/Englisch. */
 window.IMSBegriffe = (() => {
   'use strict';
   // Begriff: [Überschrift, Erklärung, Beispiel]

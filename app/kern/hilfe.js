@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.19 – Hilfen ohne eigenen Zustand: Elemente holen, Text entschärfen, Datum, Rollen */
+/* Service Tool 2.19 – Hilfen ohne eigenen Zustand: Elemente holen, Text entschärfen, Datum, Rollen */
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const xe = s =>

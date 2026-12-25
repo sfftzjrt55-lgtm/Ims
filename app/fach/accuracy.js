@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht – vorhandene Accuracy-Tabelle (Excel mit Makro) füllen. Nur Zellinhalte werden geändert; Format, Makro und Diagramme bleiben.
+/* Service Tool – vorhandene Accuracy-Tabelle (Excel mit Makro) füllen. Nur Zellinhalte werden geändert; Format, Makro und Diagramme bleiben.
    Aufbau: Kopf B4–B9, Faktor F8, Bleche D15:F46, Stapel A18:B38, Messwerte ab C88 (eine Spalte je Kanal). */
 window.IMSAcc = (() => {
   'use strict';

@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht 2.19 – Anzeige, Anlagenakte und Weltkarte, Fotos markieren */
+/* Service Tool 2.19 – Anzeige, Anlagenakte und Weltkarte, Fotos markieren */
 // ---------- Anzeige: Farben und Größe ----------
 let akK = null;
 function anzeige() {
@@ -199,9 +199,8 @@ $('kalCard').onclick = e => {
   const b = e.target.closest('[data-k]');
   if (b) openAk(b.dataset.k);
 };
-function akShow() {
-  akSync();
-  if (!akK)
+function akMake() {
+  if (!akK && $('akMap').offsetParent !== null)
     akK = KA.karte($('akMap'), {
       onPin: p => (p.length === 1 ? openAk(p[0].k) : akMehr(p)),
       onLand: L => {
@@ -213,6 +212,10 @@ function akShow() {
       },
       onErr: e => ($('akM').textContent = fehlerText(e))
     });
+}
+function akShow() {
+  akSync();
+  akMake();
   akDraw(true);
 }
 function akHide() {
@@ -294,6 +297,14 @@ $('akGo').onclick = () => view('akte');
 $('plGo').onclick = () => view('plan');
 $('plBack').onclick = () => view('set');
 $('akBack').onclick = () => view('set');
+$('akSeg').onclick = e => {
+  const b = e.target.closest('[data-ak]');
+  if (!b) return;
+  document.body.classList.toggle('akmap', b.dataset.ak === 'map');
+  for (const x of $('akSeg').children) x.setAttribute('aria-pressed', x === b);
+  akMake();
+  akDraw(true);
+};
 $('kPlus').onclick = () => akK && akK.zoom(2);
 $('kMin').onclick = () => akK && akK.zoom(0.5);
 $('kAll').onclick = () => akK && akK.alle();

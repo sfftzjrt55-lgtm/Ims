@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht – Prüfbleche: Blechliste lesen, Dicken und Stapel für Messbereich oder Wunschdicken suchen. Dicken der Bleche in µm. */
+/* Service Tool – Prüfbleche: Blechliste lesen, Dicken und Stapel für Messbereich oder Wunschdicken suchen. Dicken der Bleche in µm. */
 window.IMSBlech = (() => {
   'use strict';
   const num = s => {

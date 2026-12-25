@@ -1,6 +1,6 @@
 # Ims
 
-IMS IBN & Bericht – Offline-App zum Ausfüllen von IBN- und Serviceberichten: https://sfftzjrt55-lgtm.github.io/Ims/
+Service Tool – Offline-App zum Ausfüllen von IBN- und Serviceberichten: https://sfftzjrt55-lgtm.github.io/Ims/
 
 Aufbau des Codes: `ARCHITEKTUR.md`. Dateien stehen unten nur mit Namen, sie liegen in `app/<Schicht>/`.
 

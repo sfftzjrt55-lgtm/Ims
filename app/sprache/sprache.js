@@ -1,4 +1,4 @@
-/* IMS IBN & Bericht – Sprache der App (Deutsch oder Englisch). Die App ist auf Deutsch geschrieben; ist Englisch gewählt,
+/* Service Tool – Sprache der App (Deutsch oder Englisch). Die App ist auf Deutsch geschrieben; ist Englisch gewählt,
    ersetzt diese Datei jeden Text beim Anzeigen durch den englischen aus woerter-en.js. Dokumente holen ihre Texte mit t(). */
 window.IMSSprache = (() => {
   'use strict';
