@@ -78,7 +78,7 @@ function akSync() {
     if (da && da !== k) {
       const b = M[da].b.find(q => q.e === e.id);
       M[da].b = M[da].b.filter(q => q !== b);
-      if (!M[da].b.length && !M[da].gps && !M[da].man && !M[da].notiz && !M[da].kal) delete M[da];
+      if (!M[da].b.length && !M[da].gps && !M[da].man && !M[da].notiz && !M[da].kal && !M[da].str) delete M[da];
       (M[k] = M[k] || { b: [] }).b.push(b);
     }
     const a = (M[k] = M[k] || { b: [] }),
@@ -528,7 +528,8 @@ function openAk(k) {
   <section class="card" style="margin-top:10px"><h2>Standort</h2>${a.gps ? `<p><b>${a.gps.lat.toFixed(6)}, ${a.gps.lon.toFixed(6)}</b><br><span class="mut">${esc(a.gps.name || '')}${esc(', ' + akBy(a.gps) + ', gespeichert am ' + isoDe(a.gps.d))}</span></p>` : `<p class="mut">${p ? 'Bisher nur die Mitte von ' + esc(a.ort) + '. Miss den Standort, wenn du an der Anlage bist.' : 'Der Ort wurde nicht gefunden. Miss den Standort oder trag Koordinaten ein.'}</p>`}<div class="row"><button class="${a.gps ? '' : 'pri'}" data-q="gps" style="flex:1 1 150px">${a.gps ? 'Standort ändern' : 'Standort speichern'}</button>${p ? '<button class="ghost" data-q="map" style="flex:1 1 150px">In Karten-App öffnen</button>' : ''}</div>${p ? '<p class="mut" style="margin-top:6px">Die Karten-App bekommt dabei die Koordinaten.</p>' : ''}</section>
   <section class="card" style="margin-top:10px"><h2>Kalibrierung</h2>${n != null ? `<p class="${n <= 30 ? 'note' : ''}">${kalTxt(n)} (${kalAm(a).toLocaleDateString('de-DE')})</p>` : ''}<div class="rf"><div><label for="kaD">Zuletzt am</label><input id="kaD" type="date" value="${esc((a.kal && a.kal.d) || '')}"></div><div><label for="kaM">Alle … Monate</label><input id="kaM" type="number" min="1" max="120" inputmode="numeric" value="${esc((a.kal && a.kal.m) || 12)}"></div></div></section>
   <section class="card" style="margin-top:10px"><h2>Offen beim letzten Mal</h2>${lz ? (O.length ? '<ul>' + O.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '<p>Nichts offen.</p>') + `<p class="mut">Stand vom ${isoDe(lz.bis) || 'letzten Speichern'}</p>` : '<p class="mut">Wird beim Speichern eines Auftrags gemerkt.</p>'}</section>
-  <section class="card" style="margin-top:10px"><h2>Messverlauf</h2>${akVerlauf(a)}</section>
+  <section class="card" style="margin-top:10px"><h2>Messverlauf</h2>${akVerlauf(a)}${(h => (h ? '<h3>Trend</h3>' + h : ''))(trendHtml('', 0, a))}</section>
+  <section class="card" style="margin-top:10px"><h2>Strahler</h2>${strahlForm(a.str || {})}</section>
   <section class="card" style="margin-top:10px"><h2>Eingebaute Teile</h2>${TE ? TE.liste(a) : ''}</section>
   <section class="card" style="margin-top:10px"><h2>Einsätze (${a.b.length})</h2>${a.b.map(b => `<div class="bes"><b>${b.von ? isoDe(b.von) + (b.bis !== b.von ? ' bis ' + isoDe(b.bis) : '') : 'Noch keine Zeiten'}</b><span class="mut">${esc([b.art, b.nr && 'Einsatz ' + b.nr].filter(Boolean).join(', '))}</span></div>`).join('') || '<p class="mut">Keine.</p>'}</section>
   <section class="card" style="margin-top:10px"><h2>Notizen</h2><textarea id="kaN" aria-label="Notizen" placeholder="Zufahrt, Ansprechpartner, Besonderheiten" style="min-height:80px">${esc(a.notiz || '')}</textarea><button class="ghost sm" data-q="weg" style="margin-top:10px">Anlage aus der Akte löschen</button></section></div>`,
@@ -538,6 +539,10 @@ function openAk(k) {
   F.oninput = F.onchange = e => {
     const x = e.target;
     if (x.id === 'kaN') a.notiz = x.value;
+    else if (/^ks[IDMN]$/.test(x.id)) {
+      a.str = { iso: $('ksI').value, d: $('ksD').value, mv: $('ksM').value.trim(), ist: $('ksN').value.trim() };
+      $('ksE').innerHTML = strahlHtml(a.str);
+    }
     else if (x.id === 'kaD' || x.id === 'kaM') {
       const m = Math.max(1, Math.min(120, +$('kaM').value || 12));
       a.kal = $('kaD').value ? { d: $('kaD').value, m } : null;

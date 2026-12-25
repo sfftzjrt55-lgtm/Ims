@@ -737,7 +737,7 @@ window.IMSPlan = (() => {
     {
       // Am Handy zuerst die Liste, die Balken sind dort schmal
       const L = naechste();
-      $('plL').innerHTML = `<h2>Nächste Termine</h2>${L.length ? `<ul class="ve klk">${L.map(p => `<li><button data-pi="${esc(p.id)}"><span><b>${esc(p.n)}</b><small>${kz(p.v)} bis ${kz(p.b)}${tn(p.v) > tn(heute()) ? ', in ' + tage(tn(p.v) - tn(heute())).replace('Tage', 'Tagen') : ', läuft'}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></li>`).join('')}</ul>` : '<p class="mut">Noch nichts geplant. Trage deinen nächsten Einsatz ein.</p>'}`;
+      $('plL').innerHTML = `<h2>Nächste Termine</h2>${L.length ? `<ul class="ve klk">${L.map(p => `<li><button data-pi="${esc(p.id)}"><span><b>${esc(p.n)}</b><small>${esc(kz(p.v))} bis ${esc(kz(p.b))}${tn(p.v) > tn(heute()) ? ', in ' + tage(tn(p.v) - tn(heute())).replace('Tage', 'Tagen') : ', läuft'}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></li>`).join('')}</ul>` : '<p class="mut">Noch nichts geplant. Trage deinen nächsten Einsatz ein.</p>'}`;
       $('plL').onclick = e => {
         const b = e.target.closest('[data-pi]');
         if (b) form(b.dataset.pi);
@@ -754,7 +754,7 @@ window.IMSPlan = (() => {
       ['Feiertage', s.ft, p.ft]
     ];
     $('plJ').innerHTML =
-      `<div class="mh"><h2>Das Jahr ${y}</h2><span class="mut">01.01.${y} bis 31.12.${y}</span></div><dl class="kz7">${K.map(([n, a, b]) => `<div><dt>${n}</dt><dd>${a}</dd><small>${b ? '+ ' + b + ' geplant' : '\u00a0'}</small></div>`).join('')}</dl><div class="jz"><div>${monatsbild(J)}</div><div class="jt">${saetze(
+      `<div class="mh"><h2>Das Jahr ${y}</h2><span class="mut">01.01.${y} bis 31.12.${y}</span></div><dl class="kz7">${K.map(([n, a, b]) => `<div><dt>${n}</dt><dd>${a}<small>${b ? '+ ' + b + ' geplant' : '\u00a0'}</small></dd></div>`).join('')}</dl><div class="jz"><div>${monatsbild(J)}</div><div class="jt">${saetze(
         J
       )
         .map(t => `<p>${esc(t)}</p>`)

@@ -135,9 +135,9 @@ function pmForm(id) {
 }
 
 // ---------- Trend einer Anlage über die Besuche ----------
-function trendHtml(n, viele) {
+function trendHtml(n, viele, akte) {
   const G = window.IMSGuete,
-    a = akCur();
+    a = akte || akCur();
   if (!a || !G) return '';
   const B = (a.b || []).filter(b => b.mess && b.bis),
     // Der Name des Messsystems muss passen; bei nur einem System gilt das einzige
@@ -162,6 +162,20 @@ function trendHtml(n, viele) {
   for (const [k, r] of R.slice(0, 3)) o.push(satz('Kanal ' + k, r));
   return o.length ? o.join('') + `<p class="mut">Aus ${M.length} Besuchen. Eine Schätzung, kein Ersatz für die nächste Messung.</p>` : `<p class="mut">Über ${M.length} Besuche ist keine sichere Richtung zu erkennen.</p>`;
 }
+
+// ---------- Strahler der Anlage: Zerfall und erwartete Spannung ----------
+function strahlHtml(o) {
+  const r = window.IMSGuete && window.IMSGuete.strahler({ iso: o.iso, d: o.d, mv: zahlDe(o.mv), ist: zahlDe(o.ist) });
+  if (!r) return '<p class="mut">Mit Isotop und Datum rechnet die App aus, wie stark der Strahler noch ist.</p>';
+  const z = (v, n) => v.toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n });
+  return `<p>Noch <b>${z(r.a * 100, 1)} %</b> der Stärke von damals, etwa ${z(r.jahr * 100, 1)} % weniger im Jahr.</p>${r.soll ? `<p>Erwartete Spannung heute: <b>${z(r.soll, 0)} mV</b>${r.diff != null ? '. Gemessen sind ' + z(Math.abs(r.diff), 1) + ' % ' + (r.diff < 0 ? 'weniger' : 'mehr') + '.' : '.'}</p>` : ''}${r.diff != null && r.diff < -10 ? '<p class="note">Das ist mehr als der Zerfall erklärt. Prüfe Fenster, Schmutz und Detektor.</p>' : ''}`;
+}
+const zahlDe = x => {
+  const v = parseFloat(String(x || '').replace(',', '.'));
+  return v > 0 && isFinite(v) ? v : 0;
+};
+const strahlForm = o =>
+  `<div class="rf"><div><label for="ksI">Isotop</label><select id="ksI"><option value="">Nicht eingetragen</option>${Object.keys((window.IMSGuete || {}).ISO || {}).map(i => `<option${o.iso === i ? ' selected' : ''}>${i}</option>`).join('')}</select></div><div><label for="ksD">Gemessen am</label><input id="ksD" type="date" value="${esc(o.d || '')}"></div><div><label for="ksM">Spannung damals (mV)</label><input id="ksM" inputmode="decimal" value="${esc(o.mv || '')}"></div><div><label for="ksN">Spannung heute (mV)</label><input id="ksN" inputmode="decimal" value="${esc(o.ist || '')}"></div></div><div id="ksE" role="status" style="margin-top:10px">${strahlHtml(o)}</div>`;
 
 // ---------- Dateikontrolle: alles, was in den Ordner kommt, mit Größe und Prüfsumme ----------
 const grT = n => (n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB');

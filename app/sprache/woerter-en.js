@@ -3564,4 +3564,18 @@ Projekt speichern	Save project
 Vorlagen laden	Load templates
 Hell, dunkel, große Knöpfe	Light, dark, large buttons
 Liste	List
-Karte	Map`;
+Karte	Map
+Strahler	Source
+Trend	Trend
+Isotop	Isotope
+Nicht eingetragen	Not entered
+Spannung damals (mV)	Voltage then (mV)
+Spannung heute (mV)	Voltage today (mV)
+Mit Isotop und Datum rechnet die App aus, wie stark der Strahler noch ist.	With isotope and date the app calculates how strong the source still is.
+Noch	Still
+der Stärke von damals, etwa {0} % weniger im Jahr.	of the strength then, about {0} % less per year.
+Erwartete Spannung heute:	Expected voltage today:
+. Gemessen sind {0} % weniger.	. Measured is {0} % less.
+. Gemessen sind {0} % mehr.	. Measured is {0} % more.
+Das ist mehr als der Zerfall erklärt. Prüfe Fenster, Schmutz und Detektor.	This is more than the decay explains. Check window, dirt and detector.
+Diese Dateien sind schon geladen oder enthalten keine Messwerte.	These files are already loaded or contain no readings.`;

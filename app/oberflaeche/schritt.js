@@ -21,7 +21,7 @@ const scIgn = {
     (p[0] === 'ak' &&
       p.length > 1 &&
       !(p.length === 2 && b === undefined) &&
-      !(p.length > 2 && /^(gps|notiz|kal)$/.test(p[2])) &&
+      !(p.length > 2 && /^(gps|notiz|kal|str)$/.test(p[2])) &&
       p.length !== 2) ||
     (p[0] === 'ak' && p.length === 2 && a === undefined) ||
     (p[0] === 'list' && (p[2] === 'saved' || (p[2] === 'docs' && p.length > 4 && SC_D.test(p[4])))),

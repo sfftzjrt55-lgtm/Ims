@@ -118,7 +118,7 @@ async def main():
         await J("(()=>{window.__h=false;document.dispatchEvent(new Event('visibilitychange'))})()"); ok(await J("getComputedStyle($('deck')).display==='none'") and not await zu(), 'sofort wieder da')
 
         # ---- Wischen (vom Browser gerollt)
-        cdp = await c.new_cdp_session(g); T = ['fill', 'time', 'rk', 'out', 'set']
+        cdp = await c.new_cdp_session(g); T = ['fill', 'time', 'mw', 'out', 'set']
         async def wisch(r, ver=140, win=4, y=560, ms=12, n=7, ruhe=750):
             x, L, t0 = (300 if r < 0 else 80), [], time.time()
             ab = lambda t, q, k: L.append(asyncio.ensure_future(cdp.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': q, 'timestamp': t0 + k * ms / 1000})))
@@ -138,7 +138,7 @@ async def main():
                         await J("v=>{view(v);if(v==='fill')setFocus(false)}", T[a]); await warte(150); await wisch(r)
                     ok(await zwei(f, T[a - r]), 'Wischen %s nach %s' % (T[a], T[a - r]))
         async def f():
-            await J("view('rk')"); await warte(200); await J("window.IV=setInterval(()=>{renderAll();neuZeig()},90)"); await wisch(-1, 180, ruhe=1100); await J("clearInterval(IV)")
+            await J("view('mw')"); await warte(200); await J("window.IV=setInterval(()=>{renderAll();neuZeig()},90)"); await wisch(-1, 180, ruhe=1100); await J("clearInterval(IV)")
         ok(await zwei(f, 'out'), 'Wischen, während neu gezeichnet wird')
         await J("(()=>{view('fill');go(2)})()"); await warte(400); await wisch(-1, 180, y=300); ok(await J("S.idx") in (2, 3), 'Wischen im Bericht')
 

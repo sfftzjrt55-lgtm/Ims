@@ -590,6 +590,7 @@ if (MW) {
     oben: el => (el ? requestAnimationFrame(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' })) : rollZu(0)),
     pruefmittel: id => (id ? pmForm(id) : view('pm')),
     trend: trendHtml,
+    ver: () => APPV,
     alt: async () => {
       const o = await altLoad();
       return o.mess.length ? { mess: o.mess, d: o.d } : altHist();
@@ -619,6 +620,10 @@ const anHol = () =>
       const r = await fetch(AN_D + 'anleitung.html', { integrity: AN_SUM[IMSSprache.l] });
       if (!r.ok) throw 0;
       $('anB').innerHTML = await r.text();
+      for (const h of $('anB').querySelectorAll('header')) h.setAttribute('role', 'presentation');
+      for (const s of $('anB').querySelectorAll('.scroll')) s.tabIndex = 0;
+      const h1 = $('anB').querySelector('.ah');
+      if (h1) h1.setAttribute('aria-level', '2');
       anT = [...$('anB').querySelectorAll('article')].map(a => [a.id, a.querySelector('.ah').textContent]);
       if (IMSSprache.en) anVor();
       return true;
@@ -692,7 +697,7 @@ addEventListener('unhandledrejection', e => {
   const r = e.reason || {};
   fehl(r.message || r, ((r.stack || '').match(/[\w-]+\.js:\d+:\d+/) || [''])[0]);
 });
-const APPV = 'Service Tool 2.22';
+const APPV = 'Service Tool 2.23';
 $('bFehl').onclick = () => {
   const t = [
     APPV,

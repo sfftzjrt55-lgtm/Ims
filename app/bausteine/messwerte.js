@@ -272,6 +272,10 @@ window.IMSMessUI = (() => {
   // Reiter wechseln und dort zur gewünschten Karte gehen
   const zuReiter = (t, id) => {
     reiter(t);
+    if (t === 'plan') {
+      const d = document.querySelector('[data-o=plan]');
+      if (d) d.open = true;
+    }
     H.oben(id ? $(id) : null);
   };
   const akt = () => X.L[Math.min(X.m.ak || 0, X.L.length - 1)];
@@ -761,7 +765,9 @@ window.IMSMessUI = (() => {
       const fs = [...e.target.files];
       e.target.value = '';
       await einlesen(fs, 'g');
-      if (H.da() && $('dtE')) drehen();
+      if (!H.da() || !$('dtE')) return;
+      drehen();
+      if (!akt().D) $('dtE').textContent = msg || 'Diese Dateien sind schon geladen oder enthalten keine Messwerte.';
     };
   }
   function auff({ E, y }) {
@@ -1060,14 +1066,21 @@ window.IMSMessUI = (() => {
   <div class="scroll mwx" tabindex="0" role="region" aria-label="Messwerttabelle"><table><thead><tr>${K.map(([k, n]) => `<th class="${/^(b|aus|z|kn)$/.test(k) ? 't' : ''}" aria-sort="${sort && sort[0] === k ? (sort[1] > 0 ? 'ascending' : 'descending') : 'none'}"><button data-so="${k}">${n}<i>${sort && sort[0] === k ? (sort[1] > 0 ? '▲' : '▼') : ''}</i></button></th>`).join('')}</tr></thead><tbody>${(TL = L.slice(0, 600)).map((x, j) => `<tr data-mk="${j}" class="${x.aus ? 'aus' : ''}${mark && mark.x === x ? ' mk' : ''}">${t === 'kan' ? z(esc(x.k), 't') + z(x.aus + ' von ' + x.n, 't') + z(sg(x.lo, 3)) + z(sg(x.hi, 3)) + z(sg(x.mi, 3)) + z(f(x.alt, 5)) + z(f(x.neu, 5)) + z(f(x.rest, 3)) + z(x.z, 't s') : t === 'mit' ? z(MW.mm(x.s)) + z(esc(x.k), 't') + z(x.n) + z(MW.mm(x.m)) + z(sg(x.d, 2)) + bal(x.p, 'w') + z(f(x.sd, 2)) + z(sg(x.mx, 3)) : z(MW.mm(x.s)) + z(esc(x.k), 't') + (hatB ? z(esc(x.b), 't') : '') + z(x.n) + z(MW.mm(x.i)) + z(sg(x.d, 2)) + bal(x.p, 'w') + z(x.l == null ? '–' : f(x.l, 2)) + z(x.l == null ? 'nicht bewertet' : x.aus ? '✕ außerhalb' : x.out ? '! Ausreißer' : '✓ in Ordnung', 't s')}</tr>`).join('')}</tbody></table></div>${L.length > 600 ? `<p class="mut">Hier stehen die ersten 600 von ${L.length} Zeilen. In der Excel-Datei stehen alle.</p>` : ''}`;
   }
   // ---------- Ausgaben ----------
-  const kopfEn = { Kunde: 'Customer', Anlage: 'Plant', Projekt: 'Project', Auftrag: 'Order', Anlagentyp: 'Type', Einsatz: 'Service order', 'Gemessen am': 'Measured on', 'Erstellt am': 'Created on' };
+  const kopfEn = { Kunde: 'Customer', Anlage: 'Plant', Projekt: 'Project', Auftrag: 'Order', Anlagentyp: 'Type', Einsatz: 'Service order', 'Gemessen am': 'Measured on', 'Erstellt am': 'Created on', Messunsicherheit: 'Uncertainty', App: 'App' };
   // Messtag aus den Dateien; steht dort keiner, bleibt nur der Tag der Erstellung
   const tagDe = t => new Date(t).toISOString().slice(0, 10).split('-').reverse().join('.');
+  // Größte Unsicherheit im Verhältnis zur Toleranz, nur mit Zertifikat und nur bei einem Messsystem eindeutig
+  const unZeile = L => {
+    const x = L.filter(q => q.E.M.length);
+    if (x.length !== 1 || !x[0].cert || !x[0].U.length) return [];
+    const U = x[0].U.reduce((a, u) => (u.l && a.l && u.U / u.l > a.U / a.l ? u : a));
+    return [['Messunsicherheit', '±' + f(U.U / U.s / 10, 3) + ' %, ' + f(U.s, 3) + ' mm, 95 %']];
+  };
   const kopfM = L => {
     const k = H.kopf(),
       E = L.map(x => x.E).filter(e => e.M.length),
       t = E.length && E.every(e => e.mitT) ? [Math.min(...E.map(e => e.t0)), Math.max(...E.map(e => e.t1))].map(tagDe) : null;
-    return { ...k, kopf: [...k.kopf, ...(t ? [['Gemessen am', t[0] === t[1] ? t[0] : t[0] + ' bis ' + t[1]]] : []), ['Erstellt am', H.heute()]] };
+    return { ...k, kopf: [...k.kopf, ...(t ? [['Gemessen am', t[0] === t[1] ? t[0] : t[0] + ' bis ' + t[1]]] : []), ['Erstellt am', H.heute()], ...unZeile(L), ['App', H.ver()]] };
   };
   const dName = (x, art) => {
     const k = H.kopf().x;

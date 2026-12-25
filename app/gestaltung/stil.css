@@ -292,7 +292,7 @@ html.zu #deck{display:flex}#deck img{border-radius:22px}
 /* Kanäle ein-/ausblenden (nur Ansicht) */
 .mwkv{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:2px 0 10px}
 .mwkv>.mut{margin-right:2px;font-size:.85rem}
-.mwkv button{font-size:.8rem;padding:3px 9px;border-radius:999px;border:1px solid var(--rand,#c9d6de);background:var(--feld,#fff);color:inherit}
+.mwkv button{font-size:.8rem;padding:3px 9px;border-radius:999px;min-height:36px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .mwkv button[aria-pressed="false"]{opacity:.45;text-decoration:line-through}
 .mwkv button.ghost{text-decoration:none;opacity:1;font-weight:600}
 
@@ -342,7 +342,7 @@ body.handschuh #zBtns button,body.handschuh #zPause,body.handschuh .hb button,bo
 .urs{background:light-dark(#fff3e2,#33260f);border-radius:12px;padding:14px 16px;margin:14px 0}.urs small{display:block;color:var(--warn);font-weight:600;font-size:14px}.urs b{display:block;font-size:18px}.urs p{margin:4px 0 0}.urs button{margin-top:12px}
 .mas{border-radius:12px;padding:12px 14px;margin:0 0 14px;background:var(--card2)}.mas.fe{box-shadow:inset 0 0 0 2px var(--bad)}.mas label{margin-top:0}.mas textarea{min-height:64px;background:var(--card)}.mas p{margin:6px 0 0}
 .mwk .gelb b{color:var(--warn)}.mwk .lnk{min-height:32px;padding:0;border:0;background:none;color:var(--acc);font-size:14px;white-space:normal;text-align:left}
-.qb{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}.qb li{display:grid;grid-template-columns:1fr auto;gap:2px 12px}.qb i{grid-column:1/-1;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--mw-c1,#0a65ab) var(--w),var(--card2) var(--w))}
+.qb{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}.qb li{display:grid;grid-template-columns:1fr auto;gap:2px 12px}.qb b{grid-area:1/2}.qb i{grid-column:1/-1;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--mw-c1,#0a65ab) var(--w),var(--card2) var(--w))}
 #mwG details{border-top:1px solid var(--line)}#mwG details>summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer}#mwG details[open]{padding-bottom:12px}#mwG p{margin:0 0 8px}
 .dts{padding-left:22px;display:grid;gap:8px}
 @media (max-width:899px),(max-height:559px){
@@ -363,3 +363,4 @@ body[data-view=time] #hStat,#hStat:not(.live){display:none}
 }
 #meCard:not([hidden])~#nxCard>.pri{color:var(--ink);background:var(--card2);border:1px solid var(--line);box-shadow:none}
 @media (min-width:900px) and (min-height:560px){#plL{display:none}}
+.kind button[aria-pressed=true] small{color:inherit;opacity:1}

@@ -4,7 +4,7 @@ Quellen: Reihenfolge der Skripte und Stile steht nur in index.html, die Versions
 import base64, hashlib, os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-VERSION = '2.22'
+VERSION = '2.23'
 # Dateien, die nicht in index.html stehen, aber ohne Internet da sein müssen
 OFFLINE = ['bilder/giessen-m.jpg', 'bilder/walzen-m.jpg', 'bilder/strang-m.jpg',
            'schrift/barlow-400.woff2', 'schrift/barlow-500.woff2', 'schrift/barlow-600.woff2', 'schrift/barlow-700.woff2',
