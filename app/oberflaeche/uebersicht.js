@@ -608,16 +608,17 @@ function weg(t) {
 function wegHtml() {
   const t = trip();
   if (!t || !ZT) return '';
+  const W = weg(t),
+    done = W.filter(s => s[1]).length,
+    pct = Math.round((done / W.length) * 100),
+    i = W.findIndex(q => !q[1]);
+  const head = `<div class="wegtop"><div class="pring${pct === 100 ? ' full' : ''}" role="img" aria-label="${pct} Prozent vom Auftrag fertig"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="pt" cx="24" cy="24" r="20"/><circle class="pp" cx="24" cy="24" r="20" style="stroke-dasharray:125.66;stroke-dashoffset:${(125.66 * (1 - pct / 100)).toFixed(1)}"/></svg><span class="pnum">${pct}%</span></div><div class="wegtxt"><b>${i < 0 ? 'Auftrag fertig' : 'Schritt ' + (i + 1) + ' von 6'}</b><small>${i < 0 ? 'Alles erledigt' : W[i][0]}</small></div></div>`;
   let j = 0;
-  return `<ol class="weg">${weg(t)
-    .map(
-      ([n, ok, x, v]) =>
-        `<li class="${ok ? 'ok' : !j++ ? 'jetzt' : ''}"><button data-w="${v}" aria-label="${n}: ${x}"><i>${ok ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : ''}</i><b>${n}</b><small>${x}</small></button></li>`
-    )
-    .join('')}</ol>${(W => {
-    const i = W.findIndex(q => !q[1]);
-    return i < 0 ? '' : `<p class="wegt">Schritt ${i + 1} von 6: <b>${W[i][0]}</b></p>`;
-  })(weg(t))}`;
+  const ol = `<ol class="weg">${W.map(
+    ([n, ok, x, v]) =>
+      `<li class="${ok ? 'ok' : !j++ ? 'jetzt' : ''}"><button data-w="${v}" aria-label="${n}: ${x}"><i>${ok ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : ''}</i><b>${n}</b><small>${x}</small></button></li>`
+  ).join('')}</ol>`;
+  return head + ol;
 }
 function renderNx() {
   if (W_) renderMehrA();

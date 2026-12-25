@@ -268,6 +268,9 @@ html.gross .app{zoom:1}html.gross .app>.view>:not(.held){zoom:1.16}
 /* Abdeckung für die App-Vorschau: liegt über allem, solange die App im Hintergrund ist */
 #deck{position:fixed;inset:0;z-index:200;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#03233d;color:#fff;font-size:20px}
 html.zu #deck{display:flex}#deck img{border-radius:22px}
+#deck .deckring{position:relative;display:grid;place-items:center;width:124px;height:124px}
+#deck .deckring::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 28%,var(--go));-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,#0000 calc(100% - 5px),#000 calc(100% - 4px));animation:deckspin .9s linear infinite}
+@keyframes deckspin{to{transform:rotate(1turn)}}
 /* Datenschutz */
 .lkb.kl{border:0;background:none;width:100%;margin-top:2px;padding:8px;font-weight:400;font-size:14px;min-height:40px}
 .dsT h3{font-size:16px;margin:18px 0 4px}.dsT h3:first-child{margin-top:0}.dsT p{margin:0}

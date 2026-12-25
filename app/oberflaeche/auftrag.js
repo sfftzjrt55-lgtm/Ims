@@ -1156,7 +1156,7 @@ function renderTrip() {
   if (wahl)
     h +=
       `<label class="drop main schn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg><span>Arbeitsnachweis laden<small>XFDF und PDF zusammen auswählen. Mehrere Anlagen auch auf einmal.</small></span><input type="file" id="qFile" multiple></label>${slMsg ? `<p class="msg" role="status">${esc(slMsg)}</p>` : ''}<p class="oder"><span>oder ohne Datei anfangen</span></p>` +
-      '<div class="modes"><button data-anl="1">Eine Anlage<small>ein Arbeitsnachweis</small></button><button data-anl="2">Mehrere<small>je Anlage einer</small></button></div><button class="ghost" data-kind="bereit" style="width:100%;margin-top:8px">Nur Bereitschaft</button>';
+      '<div class="modes"><button data-anl="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4"/></svg>Eine Anlage<small>ein Arbeitsnachweis</small></button><button data-anl="2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5"/></svg>Mehrere<small>je Anlage einer</small></button></div><button class="ghost" data-kind="bereit" style="width:100%;margin-top:8px">Nur Bereitschaft</button>';
   else if (viele) h += slHtml(t);
   else if (ask) {
     const a = add || {};

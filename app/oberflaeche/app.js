@@ -692,7 +692,7 @@ addEventListener('unhandledrejection', e => {
 });
 $('bFehl').onclick = () => {
   const t = [
-    'Service Tool 2.21',
+    'Service Tool 2.22',
     navigator.userAgent,
     'Bildschirm ' + innerWidth + ' x ' + innerHeight,
     ...(FEHL.length ? FEHL.map(x => `${x.t} Seite ${x.v}: ${x.m} (${x.s})`) : ['Kein Fehler seit dem Öffnen der App.'])
