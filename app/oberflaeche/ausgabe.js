@@ -2114,7 +2114,8 @@ async function plan() {
       if (!dl.includes(dir)) dl.push(dir);
       files.push({ dir, name: f.name, data: f.data });
     }
-  return { n, dirs: dl, files, fehl };
+  // Leere Ordner werden nicht angelegt, in der Inhaltsliste steht dafür „keine“
+  return { n, dirs: dl.filter(d => files.some(f => f.dir === d)), files, fehl };
 }
 // Fehlt eine Datei, erfährt es der Benutzer vor dem Speichern und entscheidet selbst. true = trotzdem speichern
 async function fehltFrage(L) {
@@ -2183,6 +2184,7 @@ async function planTrip(say, nur) {
     if (R.length) out.dirs.push(TX('Reisekosten'));
   }
   out.fehl = fehl;
+  out.files.push(await inhalt(out.n, out.files, t.docs.length === 1 ? fassNr(t.docs[0]) : 0));
   return out;
 }
 // ZIP kennt keine Zeitzone: Ortszeit eintragen, sonst zeigt das iPhone eine Stunde zu wenig
@@ -2204,7 +2206,10 @@ $('okChk').onchange = e => {
     saveW();
   }
   renderOut();
-  if (e.target.checked) abAuto();
+  if (e.target.checked) {
+    merkLog('frei', tripName(t), t.id);
+    abAuto();
+  }
 };
 $('outDocs').onchange = e => {
   const i = e.target.dataset.fr,
@@ -2215,7 +2220,10 @@ $('outDocs').onchange = e => {
   d.ok = e.target.checked ? d.h || (d.h = '0') : '';
   saveW();
   renderOut();
-  if (e.target.checked) abAuto();
+  if (e.target.checked) {
+    merkLog('frei', docNm(d), t.id);
+    abAuto();
+  }
 };
 $('bTeil').onclick = () => {
   syncDoc();
@@ -2236,7 +2244,7 @@ async function speichern(nur, zip) {
   }
   msg.textContent = '';
   if (ordAn() && !zip) await ordRecht();
-  if (!(await checkSave(nur))) return;
+  if (!(await checkSave(nur)) || !KEY) return;
   if (ordAn() && !zip) {
     const t = trip();
     syncDoc();
@@ -2270,7 +2278,8 @@ async function speichern(nur, zip) {
       if (!nur) t.saved = Date.now();
       for (const d of t.docs) if (!nur || nur.includes(d.id)) fasse(d);
       fertigSperren(t, nur);
-      saveW();
+      datMerk(pl);
+      merkLog('sp', w, t.id);
     }
     msg.textContent =
       'Gespeichert: ' +

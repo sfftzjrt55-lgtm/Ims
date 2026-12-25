@@ -39,6 +39,13 @@ function kopf() {
         .join(' · ') || S.tplName
     : 'Noch kein Auftrag begonnen';
   document.body.style.setProperty('--an', t && t.docs.length > 1 && i >= 0 ? COL[i % COL.length] : 'transparent');
+  // Am Handy steht auf den übrigen Seiten der Seitenname in der Kopfzeile
+  const v = document.body.dataset.view;
+  if (TI[v] && !LAP.matches) {
+    if (has) $('tplLine').textContent = [$('hT').textContent, $('tplLine').textContent].join(' · ');
+    else $('tplLine').textContent = TI[v][1];
+    $('hT').textContent = TI[v][0];
+  }
   lapKopf();
 }
 // Vier Bereiche statt einer langen Zahlenreihe
@@ -193,7 +200,10 @@ const LAP = matchMedia('(min-width:1150px) and (min-height:560px) and (hover:hov
     out: ['Abschluss', 'Prüfen, speichern und senden'],
     set: ['Mehr', 'Angaben, Vorlagen und Sicherheit'],
     akte: ['Anlagen und Weltkarte', 'Alle Standorte und Besuche'],
-    anl: ['Anleitung', 'Die App Schritt für Schritt']
+    anl: ['Anleitung', 'Die App Schritt für Schritt'],
+    pm: ['Prüfmittel', 'Blechsätze und Geräte mit Zertifikat'],
+    zu: ['Zustand der App', 'Speicherplatz, Sicherung und Vorlagen'],
+    ve: ['Verlauf', 'Freigaben, Unterschriften, Speichern, Senden']
   };
 // Überschrift und Unterzeile einer Seite
 function kopfText(v, s) {
@@ -214,7 +224,7 @@ function lapKopf() {
   const nx = $('nxCard'),
     hc = $('heuteCard'),
     su = $('sideU');
-  if (LAP.matches !== (hc.parentNode === su)) LAP.matches ? su.append(hc) : nx.before(hc);
+  if (LAP.matches !== (hc.parentNode === su)) LAP.matches ? su.append(hc) : nx.after(hc);
   if (!KEY || !W_) return;
   const t = kopfText(document.body.dataset.view, document.body.classList.contains('schreib')),
     o = $('lapH');
@@ -366,6 +376,9 @@ function suAlle() {
     ['mw', 'Messwerte'],
     ['out', 'Abschluss'],
     ['akte', 'Anlagen und Weltkarte'],
+    ['pm', 'Prüfmittel'],
+    ['zu', 'Zustand der App'],
+    ['ve', 'Verlauf'],
     ['anl', 'Anleitung'],
     ['set', 'Mehr']
   ])
@@ -379,6 +392,25 @@ function suAlle() {
     p('Gleitzeit eintragen', 'Planung', () => PL.formNeu('g'));
     p('Überstundenkonto', 'Planung', () => view('plan'));
   }
+  const zuM = i => () => {
+    view('set');
+    $(i).open = true;
+    $(i).scrollIntoView({ block: 'center' });
+  };
+  p('Stempeln', 'Aktion', () => view('time'));
+  p('Neuer Auftrag', 'Aktion', () => newTrip());
+  p('Projekt speichern', 'Aktion', () => view('out'));
+  p('Prüfmittel hinzufügen', 'Aktion', () => {
+    view('pm');
+    pmForm();
+  });
+  if (kopfPunkte().length) p('Kopfdaten prüfen', 'Aktion', () => kopfSeite());
+  p('Sicherung speichern', 'Aktion', zuM('secBak'));
+  p('Meine Angaben', 'Einstellung', zuM('secMe'));
+  p('Vorlagen laden', 'Einstellung', zuM('secLib'));
+  p('Passwort ändern', 'Einstellung', zuM('secSec'));
+  p('Sprache der App', 'Einstellung', zuM('secSpr'));
+  p('Hell, dunkel, große Knöpfe', 'Einstellung', zuM('secAnz'));
   p('Sperren', 'Aktion', () => $('bLock').click());
   for (const [i, t] of anT) p(t, 'Anleitung', () => anZeig(i));
   S.points.forEach((q, i) => {
@@ -599,47 +631,45 @@ function weg(t) {
   return [
     ['Arbeitsnachweis', !nb.length || E.length >= nb.length, nb.length && E.length < nb.length ? 'fehlt' : 'geladen', 'fill'],
     ['Zeiten', z, z ? 'eingetragen' : 'offen', 'time'],
-    ['Ausfüllen', !of, of ? of + (of === 1 ? ' Punkt offen' : ' Punkte offen') : 'vollständig', 'punkt'],
+    ['Bericht', !of, of ? of + (of === 1 ? ' Punkt offen' : ' Punkte offen') : 'vollständig', 'punkt'],
     ['Unterschriften', u, u ? 'vorhanden' : 'offen', 'time'],
     ['Reisekosten', r, r ? 'vollständig' : 'offen', 'rk'],
     ['Speichern', !!t.saved, t.saved ? 'gespeichert' : 'offen', 'out']
   ];
 }
+const WEGK = ['Nachweis', 'Zeiten', 'Bericht', 'Kunde', 'Reise', 'Speichern'];
 function wegHtml() {
   const t = trip();
   if (!t || !ZT) return '';
-  const W = weg(t),
-    done = W.filter(s => s[1]).length,
-    pct = Math.round((done / W.length) * 100),
-    i = W.findIndex(q => !q[1]);
-  const head = `<div class="wegtop"><div class="pring${pct === 100 ? ' full' : ''}" role="img" aria-label="${pct} Prozent vom Auftrag fertig"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="pt" cx="24" cy="24" r="20"/><circle class="pp" cx="24" cy="24" r="20" style="stroke-dasharray:125.66;stroke-dashoffset:${(125.66 * (1 - pct / 100)).toFixed(1)}"/></svg><span class="pnum">${pct}%</span></div><div class="wegtxt"><b>${i < 0 ? 'Auftrag fertig' : 'Schritt ' + (i + 1) + ' von 6'}</b><small>${i < 0 ? 'Alles erledigt' : W[i][0]}</small></div></div>`;
   let j = 0;
-  const ol = `<ol class="weg">${W.map(
-    ([n, ok, x, v]) =>
-      `<li class="${ok ? 'ok' : !j++ ? 'jetzt' : ''}"><button data-w="${v}" aria-label="${n}: ${x}"><i>${ok ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : ''}</i><b>${n}</b><small>${x}</small></button></li>`
-  ).join('')}</ol>`;
-  return head + ol;
+  return `<ol class="weg">${weg(t)
+    .map(
+      ([n, ok, x, v], i) =>
+        `<li class="${ok ? 'ok' : !j++ ? 'jetzt' : ''}"><button data-w="${v}" aria-label="${n}: ${x}"><i>${ok ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : ''}</i><b><span class="lang">${n}</span><span class="kurz">${WEGK[i]}</span></b><small>${x}</small></button></li>`
+    )
+    .join('')}</ol>`;
 }
 function renderNx() {
   if (W_) renderMehrA();
   const L = naechstes(),
     b = $('nxCard');
   badges(L);
-  renderNoch(L);
+  renderNoch();
   renderFr();
   b.hidden = !L.length;
   if (!L.length) {
     b.innerHTML = '';
     return;
   }
-  b.innerHTML = `<p class="mut">Als Nächstes</p><button class="pri" data-n="0" style="width:100%;min-height:54px;font-size:18px">${esc(L[0][0])}</button>${
+  b.innerHTML = `<div class="jd"><p class="mut">Jetzt dran</p><h2>${esc(L[0][0])}</h2>${
     L.length > 1
-      ? `<small>${TX('Danach')}: ${L.slice(1, 4)
+      ? `<small class="mut">${TX('Danach')}: ${L.slice(1, 3)
           .map(x => esc(TX(x[0])))
-          .join(', ')}${L.length > 4 ? ' …' : ''}</small>`
+          .join(', ')}${L.length > 3 ? ' …' : ''}</small>`
       : ''
-  }${wegHtml()}`;
+  }</div><button class="pri" data-n="0">${JDK[L[0][1]] || 'Weiter'}</button>${wegHtml()}`;
 }
+const JDK = { stamp: 'Ende nachtragen', time: 'Zu den Zeiten', safe: 'Jetzt prüfen', load: 'Datei laden', bad: 'Korrigieren', fill: 'Weiter ausfüllen', wi: 'Ansehen', box: 'Zuordnen', gps: 'Standort speichern', kunde: 'Unterschreiben lassen', rk: 'Zu den Reisekosten', out: 'Zum Abschluss' };
 // Am Menüpunkt steht, wie viele Dinge dort fehlen
 function badges(L) {
   for (const [i, z, n] of [
@@ -656,24 +686,28 @@ function badges(L) {
   }
 }
 // Abschluss: zuerst nur das, was bis zum Versand noch fehlt
+// Dieselbe Liste wie in der Rückfrage vor dem Speichern
 let nochL = [];
-function renderNoch(L) {
+function renderNoch() {
   const b = $('noch'),
     t = trip();
   if (!b) return;
-  nochL = L.filter(x => x[1] !== 'out' && x[1] !== 'gps');
-  const n = nochL.length;
-  b.className = n ? '' : 'da';
+  nochL = t && t.docs.length ? missing().sort((x, y) => (x[3] === 'r' ? 0 : 1) - (y[3] === 'r' ? 0 : 1)) : [];
+  const n = nochL.length,
+    r = nochL.filter(x => x[3] === 'r').length,
+    li = (x, i) =>
+      `<li><button data-i="${i}"><i class="mkr ${x[3] === 'r' ? 'rot' : 'gelb'}"></i><span>${esc(x[0])}<small>${x[3] === 'r' ? '' : TX('Darf offen bleiben') + ', '}${esc(TX(x[4]))}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></li>`;
+  b.className = 'stp ' + (n ? '' : 'da');
   b.innerHTML =
     !t || !t.docs.length
       ? ''
       : n
-        ? `<h2>Noch ${n === 1 ? 'eine Sache' : n + ' Dinge'} bis zum Versand</h2><p class="mut">Tippe auf einen Punkt, um ihn zu erledigen.</p><ol>${nochL.map((x, i) => `<li><button data-i="${i}"><span>${esc(x[0])}${x[4] ? `<small>${x[4]}</small>` : ''}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></li>`).join('')}</ol>`
-        : `<h2><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>${t.saved ? 'Alles erledigt' : 'Bereit zum Speichern'}</h2>`;
+        ? `<h2><i>1</i>Fehlt noch</h2><p class="mut">${r ? r + (r === 1 ? ' Punkt muss' : ' Punkte müssen') + ' noch erledigt werden.' : 'Nichts Wichtiges mehr. Gelbe Punkte dürfen offen bleiben.'}</p><ul class="ve klk">${nochL.slice(0, 5).map(li).join('')}</ul>${n > 5 ? `<details class="more"><summary>${n - 5} weitere</summary><ul class="ve klk">${nochL.slice(5).map((x, i) => li(x, i + 5)).join('')}</ul></details>` : ''}`
+        : `<h2><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>${t.saved ? 'Alles erledigt' : 'Nichts fehlt'}</h2>`;
 }
 $('noch').onclick = e => {
   const b = e.target.closest('[data-i]');
-  if (b) schritt(nochL[+b.dataset.i]);
+  if (b) missZu(nochL[+b.dataset.i]);
 };
 $('nxCard').onclick = async e => {
   const w = e.target.closest('[data-w]');

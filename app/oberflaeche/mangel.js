@@ -566,7 +566,7 @@ async function zuAuf() {
   )
     return false;
   delete d.zu;
-  saveW();
+  merkLog('auf', docNm(d), trip().id);
   zuZeigen();
   renderAll();
   return true;
@@ -575,6 +575,7 @@ async function zuAuf() {
 // ---------- Werksmodus: nur der aktuelle Prüfpunkt, sehr große Knöpfe ----------
 function werk(an) {
   S.set.werk = !!an;
+  document.body.classList.toggle('handschuh', !!an);
   saveMeta();
   if ($('sWerk')) $('sWerk').checked = !!an;
   if (cur()) renderStep();

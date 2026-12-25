@@ -283,6 +283,11 @@ async function ablegen(t, ids, auto) {
         const k = await koordDatei(d.eid);
         if (k) F.push({ p: P, n: k.name, b: k.data });
       }
+      {
+        const L = F.map(f => ({ dir: f.p.slice(P.length).join('/'), name: f.n, data: f.b })),
+          I = await inhalt(p.n, L, fassNr(d));
+        F.push({ p: P, n: I.name, b: I.data });
+      }
       for (const x of p.dirs) await ordDir([...P, ...x.split('/')], true);
       A.push({ id: d.id, h: abSt(d), P, F });
     }
@@ -368,6 +373,7 @@ async function ablegen(t, ids, auto) {
     }
     if (!t.docs.some(d => d.sv !== d.h)) t.saved = jetzt;
     if (!auto) fertigSperren(t, ids);
+    if (A.length) merkLog('ab', tripName(t), t.id);
     saveW();
     const J = new Set(docs.map(d => abPfad(t, d)[0]));
     for (const j of J) await jahrAblegen(+j);

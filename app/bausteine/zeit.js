@@ -462,6 +462,7 @@ Iran:isfahan,ahvaz,mobarakeh`;
     }
     b.className = 'card open';
     if (scId !== e.id) {
+      scGel = false;
       scId = e.id;
       scQ = QC.map(() => false);
       scK = ['SC_Service_checkbox'];
@@ -470,11 +471,23 @@ Iran:isfahan,ahvaz,mobarakeh`;
       late = dk(k) < ymd(new Date()) || mins(nowRaw()) - mins(e.days[k].k) >= 60;
     b.innerHTML = `<h2>Sicherheitscheck</h2><p class="${late ? 'msg' : 'mut'}" style="margin:0 0 8px">${late ? 'Noch offen. ' : ''}Erster Arbeitstag beim Kunden: Geh die Punkte kurz durch und bestätige sie.</p><div class="row">${KIND.map(([f, n]) => `<button class="sm" data-k="${f}" aria-pressed="${scK.includes(f)}">${n}</button>`).join('')}</div>
   <div style="margin-top:6px">${QC.map((q, i) => `<label class="chk"><input type="checkbox" data-q="${i}"${scQ[i] ? ' checked' : ''}><span>${esc(q)}</span></label>`).join('')}</div>${andrer(e) ? `<p class="msg">${esc(andrer(e))}</p>` : ''}
-  <button data-c="all" style="width:100%;margin-top:10px">Alle Punkte geprüft und in Ordnung</button><button class="pri" data-c="ok" style="width:100%;margin-top:8px"${scQ.some(Boolean) ? '' : ' disabled'}>Bestätigen und stempeln</button><button class="ghost" data-c="later" style="width:100%;margin-top:8px">Später</button>`;
+  <div class="scf"><button data-c="all" style="width:100%"${scGel ? '' : ' disabled'}>${scGel ? 'Alle Punkte geprüft und in Ordnung' : 'Bitte bis zum Ende lesen'}</button><button class="pri" data-c="ok" style="width:100%;margin-top:8px"${scQ.some(Boolean) ? '' : ' disabled'}>Bestätigen und stempeln</button><button class="ghost" data-c="later" style="width:100%;margin-top:8px">Später</button></div>`;
+    requestAnimationFrame(scRoll);
   }
   const nowRaw = () => {
     const d = new Date();
     return pad(d.getHours()) + ':' + pad(d.getMinutes());
+  };
+  // Der Knopf geht erst, wenn die Liste bis zum Ende zu sehen war
+  const scRoll = () => {
+    const b = $('zSafe');
+    if (scGel || !b.classList.contains('open') || b.scrollHeight - b.clientHeight - b.scrollTop > 24) return;
+    scGel = true;
+    const q = b.querySelector('[data-c=all]');
+    if (q) {
+      q.disabled = false;
+      q.textContent = 'Alle Punkte geprüft und in Ordnung';
+    }
   };
   function safeClick(ev) {
     const e = act();
@@ -740,7 +753,9 @@ Iran:isfahan,ahvaz,mobarakeh`;
             };
             undo = null;
             save();
+            H.merk('kd', [v.firma || e.name, n].join(', '));
             H.renderAll();
+            if (await H.nachKunde(e.id)) return;
             if (!e.pdf) {
               H.closeFull();
               $('zWarn').textContent = 'Unterschrift gespeichert. Für das PDF fehlt noch die PDF-Datei des Arbeitsnachweises.';
@@ -2341,9 +2356,29 @@ Iran:isfahan,ahvaz,mobarakeh`;
     if (isTravel(d)) t.push(TR[d.t] || 'Reisetag');
     return t;
   };
+  // Reise hell, Arbeit dunkel, von 0 bis 24 Uhr. Wann die Pause war, weiß die App nicht, deshalb steht sie nur als Zahl da
+  function balken(d) {
+    const m = t => (/^\d\d?:\d\d$/.test(t || '') ? mins(t) : null),
+      P = [m(d.s), m(d.k), m(d.x), m(d.e)],
+      o = [],
+      s = (a, b, c) => {
+        if (a == null || b == null || a === b) return;
+        const w = b < a ? 1440 : b;
+        o.push(`<i class="${c}" style="left:${((a / 1440) * 100).toFixed(2)}%;width:${(((w - a) / 1440) * 100).toFixed(2)}%"></i>`);
+      };
+    if (P[1] == null && P[2] == null) s(P[0], P[3], calc(d).az ? 'a' : 'r');
+    else {
+      s(P[0], P[1], 'r');
+      s(P[1] ?? P[0], P[2] ?? P[3], 'a');
+      if (P[2] != null) s(P[2], P[3], 'r');
+    }
+    return o.length ? `<span class="tb" aria-hidden="true">${o.join('')}</span>` : '';
+  }
+  let zBear = false,
+    scGel = false;
   function dayRow(e, k, d, showE) {
     const c = calc(d);
-    const weg = !showE && !fest(e, k) && !kdOk(e);
+    const weg = !showE && zBear && !fest(e, k) && !kdOk(e);
     return `<li${weg ? ' class="mx"' : ''}><button data-e="${esc(e.id)}" data-d="${k}"><span class="wd">${WD[noon(k).getDay()]}<b>${+k.slice(8, 10)}.${+k.slice(5, 7)}.</b></span><span class="tm">${!d.k && !d.x ? esc((d.s || '–') + ' bis ' + (d.e || 'offen')) : [d.s, d.k, d.x, d.e].map(x => `<u>${esc(x || '–')}</u>`).join('')}${+d.p ? ` <span class="mut">Pause ${esc(d.p)}</span>` : ''}${tags(
       k,
       d
@@ -2351,7 +2386,7 @@ Iran:isfahan,ahvaz,mobarakeh`;
       .map(t => `<i class="tag">${esc(t)}</i>`)
       .join(
         ''
-      )}${showE ? `<span class="mut">${esc(e.name)}</span>` : ''}${d.n ? `<span class="mut">${esc(d.n)}</span>` : ''}${fest(e, k) ? '<i class="tag">gesperrt</i>' : ''}</span><span class="hr${c.az > 600 ? ' over' : ''}"><b>${hm(c.az)}</b><span class="mut">R ${hm(c.rz)}</span></span></button>${weg ? `<button class="x" data-zw="${k}" aria-label="${deD(dk(k))} löschen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg></button>` : ''}</li>`;
+      )}${showE ? `<span class="mut">${esc(e.name)}</span>` : ''}${d.n ? `<span class="mut">${esc(d.n)}</span>` : ''}${fest(e, k) ? '<i class="tag">gesperrt</i>' : ''}${balken(d)}</span><span class="hr${c.az > 600 ? ' over' : ''}"><b>${hm(c.az)}</b><span class="mut">R ${hm(c.rz)}</span></span></button>${weg ? `<button class="x" data-zw="${k}" aria-label="${deD(dk(k))} löschen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg></button>` : ''}</li>`;
   }
   function renderLand() {
     const e = act(),
@@ -2478,7 +2513,10 @@ Iran:isfahan,ahvaz,mobarakeh`;
       if (q.length) w.unshift('Doppelte Zeit am ' + q.slice(0, 4).join(', ') + '.');
     }
     $('zWarn').textContent = w.join(' ');
-    $('zAlle').hidden = ds.length < 2 || kdOk(e);
+    $('zAlle').hidden = !zBear || ds.length < 2 || kdOk(e);
+    $('zBea').hidden = !ds.length || kdOk(e);
+    $('zBea').textContent = zBear ? 'Fertig' : 'Bearbeiten';
+    $('zBea').setAttribute('aria-pressed', zBear);
     $('zX').disabled = !ds.length || !Object.keys(e.fields).length;
     $('zX').className = e.fin ? 'pri' : '';
     $('zHow').textContent = !Object.keys(e.fields).length
@@ -3077,6 +3115,11 @@ Iran:isfahan,ahvaz,mobarakeh`;
     $('zErin').onclick = erinnern;
     $('zPause').onclick = pause;
     $('zSafe').onclick = safeClick;
+    $('zSafe').addEventListener('scroll', scRoll, { passive: true });
+    $('zBea').onclick = () => {
+      zBear = !zBear;
+      renderDays();
+    };
     $('zSafe').onchange = ev => {
       const q = ev.target.dataset.q;
       if (q != null) {

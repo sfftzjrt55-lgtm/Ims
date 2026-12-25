@@ -10,6 +10,7 @@ function anzeige() {
   for (const b of $('thSeg').children) b.setAttribute('aria-pressed', b.dataset.th === t);
   if (akK) akK.farben();
   $('sGross').checked = g;
+  document.body.classList.toggle('handschuh', !!S.set.werk);
   schutzZeig();
 }
 $('thSeg').onclick = e => {

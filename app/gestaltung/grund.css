@@ -26,10 +26,6 @@ button.del:active{transform:translateY(1px);box-shadow:none}
 button.del svg{stroke:var(--bad)}
 body:not(.akmap) #akMapCard{display:none}
 body.akmap #akListCard{display:none}
-.mwsteps{display:flex;gap:6px;margin:0 0 10px}
-.mwsteps span{flex:1;text-align:center;font-size:12px;font-weight:600;color:var(--mut);background:var(--card2);padding:8px 4px;border-radius:10px;white-space:nowrap}
-.mwsteps[data-step="1"] span[data-s="1"],.mwsteps[data-step="2"] span[data-s="2"],.mwsteps[data-step="3"] span[data-s="3"]{background:var(--go);color:var(--go-ink)}
-.mwsteps[data-step="2"] span[data-s="1"],.mwsteps[data-step="3"] span[data-s="1"],.mwsteps[data-step="3"] span[data-s="2"]{background:var(--ok-s);color:var(--ok)}
 .estep{font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--go);margin:0 0 4px}
 #statBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tab) + 12px + env(safe-area-inset-bottom));z-index:21;max-width:calc(100% - 24px);display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.3);font-size:14px;font-weight:600}
 #statBar[hidden]{display:none}
@@ -39,15 +35,6 @@ body.akmap #akListCard{display:none}
 .app>.view>*:not(.held){animation:viewin .3s ease both}
 @keyframes viewin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.app>.view>*:not(.held){animation:none}}
-.wegtop{display:flex;align-items:center;gap:14px;margin:0 0 12px}
-.pring{position:relative;width:54px;height:54px;flex:none}
-.pring svg{width:54px;height:54px;transform:rotate(-90deg)}
-.pring .pt{fill:none;stroke:var(--line);stroke-width:5}
-.pring .pp{fill:none;stroke:var(--go);stroke-width:5;stroke-linecap:round;transition:stroke-dashoffset .6s ease}
-.pring.full .pp{stroke:var(--ok)}
-.pring .pnum{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-weight:700;color:var(--ink)}
-.wegtxt b{display:block;font-size:15px;line-height:1.2}
-.wegtxt small{color:var(--mut);font-size:13px}
 button.sm{min-height:34px;padding:0 12px;font-size:14px;border-radius:11px}
 button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg);box-shadow:none}
 button:disabled{opacity:.4;cursor:default;transform:none;box-shadow:none}
@@ -95,7 +82,7 @@ body:not(.locked) #lock{display:none}
 .iconbtn{width:36px;min-height:36px;padding:0;border-radius:50%}
 .app{max-width:720px;margin:0 auto;padding:8px max(10px,env(safe-area-inset-right)) calc(var(--tab) + 18px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
 .view{display:none}
-body[data-view=fill] .view[data-view=fill],body[data-view=akte] .view[data-view=akte],body[data-view=doc] .view[data-view=doc],body[data-view=list] .view[data-view=list],body[data-view=out] .view[data-view=out],body[data-view=time] .view[data-view=time],body[data-view=set] .view[data-view=set],body[data-view=rk] .view[data-view=rk],body[data-view=mw] .view[data-view=mw]{display:block}
+body[data-view=fill] .view[data-view=fill],body[data-view=akte] .view[data-view=akte],body[data-view=doc] .view[data-view=doc],body[data-view=list] .view[data-view=list],body[data-view=out] .view[data-view=out],body[data-view=time] .view[data-view=time],body[data-view=set] .view[data-view=set],body[data-view=rk] .view[data-view=rk],body[data-view=mw] .view[data-view=mw],body[data-view=pm] .view[data-view=pm],body[data-view=zu] .view[data-view=zu],body[data-view=ve] .view[data-view=ve]{display:block}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;justify-content:space-around;padding:4px max(6px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));background:var(--card);border-top:1px solid var(--line)}
 .tabbar button{flex:1;flex-direction:column;gap:1px;min-height:46px;padding:2px;border:0;background:transparent;font-size:12px;font-weight:600;color:var(--mut);border-radius:12px;position:relative}
 .tabbar button[aria-current=page]{color:var(--acc)}

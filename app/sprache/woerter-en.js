@@ -3356,4 +3356,212 @@ Geändert gegenüber vorher: {0}.	Changed compared to before: {0}.
 Eine Messung liegt außerhalb, ein klares Muster gibt es nicht	One reading is outside, there is no clear pattern
 Die betroffenen Dicken noch dreimal messen, ohne etwas zu verändern.	Measure the affected thicknesses three more times without changing anything.
 Der Fehler ist weg: einmalige Störung. Im Bericht erwähnen.	The error is gone: one-off disturbance. Mention it in the report.
-Der Fehler bleibt: Stapel, Fenster und Abgleich an dieser Dicke prüfen.	The error remains: check stack, window and calibration at this thickness.`;
+Der Fehler bleibt: Stapel, Fenster und Abgleich an dieser Dicke prüfen.	The error remains: check stack, window and calibration at this thickness.
+Diagramme	Charts
+Messen	Measure
+Bereich der Messwerte	Measurement sections
+Wahrscheinliche Ursache	Likely cause
+Drehtest	Rotation test
+Drehtest ansehen	View rotation test
+Drehtest starten	Start rotation test
+Drehtest löschen	Delete rotation test
+Drehtest gelöscht	Rotation test deleted
+sicher in der Toleranz, bei {0} mm	reliably within tolerance, at {0} mm
+grenzwertig, bei {0} mm	borderline, at {0} mm
+sicher außerhalb, bei {0} mm	reliably outside, at {0} mm
+bei {0} mm	at {0} mm
+{0}, bei {1} mm	{0}, at {1} mm
+Unsicherheit	Uncertainty
+Zertifikat eintragen	Enter certificate
+Linearität vom Messwert	Linearity of reading
+Linearität vom Endwert	Linearity of full scale
+Rechnung geprüft, beide Rechenwege stimmen überein	Calculation checked, both methods agree
+Unterschied der Kanäle	Difference between channels
+Dicken und Stapel	Thicknesses and stacks
+Kennlinie einzelner Kanäle	Curve of single channels
+Vor allem die Kanäle unterscheiden sich. Ein neuer BS-Faktor hilft.	Mainly the channels differ. A new BS factor helps.
+Vor allem einzelne Dicken fallen auf. Prüfe zuerst Stapel und Bleche.	Mainly single thicknesses stand out. Check stacks and plates first.
+Einzelne Kanäle verhalten sich je nach Dicke anders. Prüfe deren Kennlinie.	Some channels behave differently depending on thickness. Check their curve.
+Es bleibt fast nur die normale Streuung beim Wiederholen.	Almost only the normal scatter of repeated readings remains.
+Messunsicherheit je Dicke	Measurement uncertainty per thickness
+Woher kommt die Streuung?	Where does the scatter come from?
+Querprofil	Cross profile
+Messzeit	Measuring time
+Güte der Messung	Quality of the measurement
+Mit Wiederholungen und mehreren Dicken kann die App hier mehr sagen.	With repeated readings and several thicknesses the app can tell more here.
+Trend dieser Anlage	Trend of this system
+So sähe es nach neuen BS-Faktoren aus	What it would look like with new BS factors
+Vorschau nach dem Abgleich	Preview after calibration
+Nur eine Rechnung. Nach dem Abgleich immer neu messen.	Only a calculation. Always measure again after calibration.
+Alle Messungen lägen in der Toleranz. Die Faktoren stehen unter „Diagramme“ in der Tabelle „Je Kanal“.	All readings would be within tolerance. The factors are under “Charts” in the table “Per channel”.
+{0} von {1} Messungen blieben außerhalb. Die Faktoren stehen unter „Diagramme“ in der Tabelle „Je Kanal“.	{0} of {1} readings would stay outside. The factors are under “Charts” in the table “Per channel”.
+Die Messzeit reicht. Das Rauschen ist klein gegen die Toleranz.	The measuring time is sufficient. The noise is small compared with the tolerance.
+Empfohlen sind etwa {0} ms statt {1} ms, gerechnet für {2} mm. Vierfache Zeit halbiert das Rauschen.	About {0} ms instead of {1} ms is recommended, calculated for {2} mm. Four times the time halves the noise.
+Miss etwa {0}-mal so lange, gerechnet für {1} mm. Vierfache Zeit halbiert das Rauschen.	Measure about {0} times as long, calculated for {1} mm. Four times the time halves the noise.
+Kein Keil und kein Bogen über die Breite.	No wedge and no crown across the width.
+Die Werte laufen quer über die Breite schräg: {0} % vom ersten bis zum letzten Kanal. Entweder liegt das Blech schräg oder ein Rand ist verschoben. Der Drehtest zeigt, was es ist.	The readings slope across the width: {0} % from the first to the last channel. Either the plate lies at an angle or one edge is shifted. The rotation test shows which it is.
+Die Mitte liegt {0} % über dem Rand. Das kann das Blech sein oder der Abgleich der Ränder.	The centre is {0} % above the edge. This can be the plate or the calibration of the edges.
+Die Mitte liegt {0} % unter dem Rand. Das kann das Blech sein oder der Abgleich der Ränder.	The centre is {0} % below the edge. This can be the plate or the calibration of the edges.
+Etwa 95 % sicher, aus Streuung, Blechen und Anzeige. Der Faktor richtet sich nach der Zahl der Messungen.	About 95 % confidence, from scatter, plates and display. The factor depends on the number of readings.
+Etwa 95 % sicher, für die Mittendicke, aus Streuung, Blechen und Anzeige. Der Faktor richtet sich nach der Zahl der Messungen.	About 95 % confidence, for the centre thickness, from scatter, plates and display. The factor depends on the number of readings.
+Etwa 95 % sicher, für die Dicke über alle Kammern, aus Streuung, Blechen und Anzeige. Der Faktor richtet sich nach der Zahl der Messungen.	About 95 % confidence, for the thickness over all chambers, from scatter, plates and display. The factor depends on the number of readings.
+liegt am Kanal	is caused by the channel
+Kanal {0} liegt am Kanal	Channel {0}: the channel is the cause
+Kanal {0} liegt am Blech	Channel {0}: the plate is the cause
+Kanal {0} ist verschwunden	Channel {0}: the error is gone
+Kanal {0} nicht eindeutig	Channel {0}: not clear
+Kanal {0} mit Drehen nicht zu klären	Channel {0}: cannot be settled by rotating
+Der Fehler blieb nach dem Drehen beim Kanal. BS-Faktor anpassen und zur Kontrolle neu messen.	After rotating, the error stayed with the channel. Adjust the BS factor and measure again as a check.
+Der Fehler ist mit dem Blech auf die andere Seite gewandert. Den Faktor nicht ändern, das Blech tauschen.	The error moved to the other side with the plate. Do not change the factor, replace the plate.
+Nach dem Drehen war der Fehler weg. Es war wohl Schmutz oder Luft im Stapel. Alle Dicken neu messen.	After rotating, the error was gone. It was probably dirt or air in the stack. Measure all thicknesses again.
+Kanal und Blech tragen beide bei. Miss noch einmal mit einem anderen Blech.	Channel and plate both contribute. Measure again with another plate.
+Dieser Kanal liegt in der Mitte und misst nach dem Drehen dieselbe Stelle. Verschiebe das Blech quer um einige Zentimeter.	This channel is in the centre and measures the same spot after rotating. Shift the plate sideways by a few centimetres.
+Der Drehtest passt nicht zu den Messdateien. Er braucht dieselben Kanäle und mindestens eine gleiche Dicke.	The rotation test does not match the measurement files. It needs the same channels and at least one identical thickness.
+Kein Kanal liegt gegenüber den anderen außerhalb. Der Drehtest ist unauffällig.	No channel is outside compared with the others. The rotation test shows nothing unusual.
+Abweichung im Vergleich zur Toleranz: vorher {0} %, gedreht {1} %, gegenüber Kanal {2} {3} %.	Deviation compared with the tolerance: before {0} %, rotated {1} %, opposite channel {2} {3} %.
+So findest du heraus, ob der Fehler am Kanal oder am Blech liegt.	This shows you whether the channel or the plate causes the error.
+Nimm eine Dicke, bei der der Fehler deutlich ist.	Take a thickness where the error is clear.
+Drehe das Blech um 180°, ohne sonst etwas zu ändern.	Rotate the plate by 180° without changing anything else.
+Miss dreimal und speichere die Dateien.	Measure three times and save the files.
+Lade sie hier.	Load them here.
+Arbeiten an Strahler und Detektoren nur nach den Strahlenschutzregeln der Anlage.	Work on source and detectors only according to the radiation protection rules of the site.
+Messdateien mit gedrehtem Blech laden	Load measurement files with rotated plate
+Sie zählen nicht zum Ergebnis	They do not count towards the result
+Besser beim Blechsatz unter „Prüfmittel“ eintragen, dann gilt es für jeden Auftrag.	Better enter it with the plate set under “Test equipment”, then it applies to every job.
+{0}. Bitte unter „Dateien“ prüfen.	{0}. Please check under “Files”.
+„Vom Endwert“ ist der größte Abstand zu dieser Geraden, in Prozent der größten Dicke.	“Full scale” is the largest distance to this line, in percent of the largest thickness.
+„Vom Messwert“ bezieht den Abstand auf die gemessene Dicke selbst.	“Reading” relates the distance to the measured thickness itself.
+Das ist strenger und zeigt Fehler bei dünnen Blechen.	This is stricter and shows errors with thin plates.
+Prüfmittel	Test equipment
+Zustand	Status
+Zustand der App	App status
+Verlauf	History
+App	App
+Blechsätze und Geräte mit Zertifikat	Plate sets and devices with certificate
+Speicherplatz, Sicherung, Vorlagen	Storage, backup, templates
+Speicherplatz, Sicherung und Vorlagen	Storage, backup and templates
+Freigaben, Unterschriften, Speichern, Senden	Approvals, signatures, saving, sending
+Speichern und senden	Save and send
+Weitere Aktionen	More actions
+Kopfdaten prüfen	Check header data
+Nicht gespeichert. Die letzte Eingabe ist noch nicht gesichert.	Not saved. The last entry is not secured yet.
+Einrichtung starten	Start setup
+Zeigt nur den aktuellen Prüfpunkt mit sehr großen Knöpfen. Auch Stempeln und Stapelplan bekommen große Knöpfe.	Shows only the current check item with very large buttons. Clocking and the stack plan also get large buttons.
+Freigegeben	Approved
+Zeiten vom Kunden unterschrieben	Times signed by the customer
+Bericht vom Kunden unterschrieben	Report signed by the customer
+Im Ordner abgelegt	Filed in the folder
+Zum Senden geöffnet	Opened for sending
+Wieder geöffnet	Reopened
+Abgeschlossen	Completed
+Sicherung erstellt	Backup created
+Noch kein Verlauf	No history yet
+Ab jetzt merkt sich die App hier Freigaben, Unterschriften, Speichern und Senden.	From now on the app records approvals, signatures, saving and sending here.
+Reisekosten, {0} Dateien	Travel expenses, {0} files
+Reisekosten, {0} Datei	Travel expenses, {0} file
+Version	Version
+Speicherplatz	Storage
+Schutz vor dem Aufräumen	Protection from clean-up
+Letzte Sicherung	Last backup
+{0} von {1}, {2} %	{0} of {1}, {2} %
+{0} von {1}, {2} %. Der Platz wird knapp. Räume alte Aufträge auf.	{0} of {1}, {2} %. Space is running low. Clean up old jobs.
+nicht abfragbar	not available
+dauerhaft gespeichert	stored permanently
+nicht zugesagt. Der Browser darf Daten bei Platzmangel löschen. Mach regelmäßig eine Sicherung.	not granted. The browser may delete data when space is low. Make a backup regularly.
+noch keine	none yet
+vor {0} Tagen	{0} days ago
+eingeschaltet	on
+aus	off
+{0} von {1} geladen	{0} of {1} loaded
+{0} von {1} geladen. Lade das Vorlagenpaket unter „Mehr“, „Vorlagen“.	{0} of {1} loaded. Load the template package under “More”, “Templates”.
+{0} mit abgelaufenem Zertifikat	{0} with expired certificate
+nichts abgelaufen	nothing expired
+Die letzte Eingabe wurde nicht gespeichert	The last entry was not saved
+Kein Kalibrierdatum	No calibration date
+Abgelaufen am {0}	Expired on {0}
+Läuft in {0} Tagen ab	Expires in {0} days
+Läuft in {0} Tag ab	Expires in {0} day
+Gültig bis {0}	Valid until {0}
+Blechsätze	Plate sets
+Noch kein Blechsatz. Du lädst ihn unter „Messwerte“, „Plan“ als Liste oder Foto.	No plate set yet. Load it under “Measurements”, “Plan” as a list or photo.
+Weitere Prüfmittel	Other test equipment
+Zum Beispiel Multimeter, Dosisleistungsmessgerät oder Messschieber.	For example multimeter, dose rate meter or calliper.
+Prüfmittel hinzufügen	Add test equipment
+Prüfmittel gelöscht	Test equipment deleted
+{0} Bleche, {1} bis {2} mm	{0} plates, {1} to {2} mm
+{0} Bleche, {1} bis {2} mm · Zertifikat {3}	{0} plates, {1} to {2} mm · Certificate {3}
+Typ oder Hersteller	Type or manufacturer
+Gültig für Monate	Valid for months
+Genauigkeit laut Zertifikat	Accuracy according to certificate
+Daraus rechnet die App die Messunsicherheit. Füll nur ein Feld aus. Steht im Zertifikat ein Wert je Blech, nimm das linke.	The app calculates the measurement uncertainty from this. Fill in only one field. If the certificate states a value per plate, use the left one.
+± µm je Blech	± µm per plate
+oder ± % der Dicke	or ± % of thickness
+Bitte eine Bezeichnung eintragen.	Please enter a name.
+Die Gültigkeit muss zwischen 1 und 120 Monaten liegen.	Validity must be between 1 and 120 months.
+Das Kalibrierdatum liegt in der Zukunft.	The calibration date is in the future.
+Bitte nur eines der beiden Felder zur Genauigkeit ausfüllen.	Please fill in only one of the two accuracy fields.
+Die Dicke wandert um etwa {0} % im Jahr.	The thickness drifts by about {0} % per year.
+Die Dicke	The thickness
+wandert um etwa {0} % im Jahr. Die Toleranz ist schon überschritten.	drifts by about {0} % per year. The tolerance is already exceeded.
+wandert um etwa {0} % im Jahr. Die Toleranzgrenze könnte schon erreicht sein.	drifts by about {0} % per year. The tolerance limit may already be reached.
+wandert um etwa {0} % im Jahr. Die Toleranzgrenze wird voraussichtlich im {1} erreicht.	drifts by about {0} % per year. The tolerance limit will probably be reached in {1}.
+wandert um etwa {0} % im Jahr. Die Toleranz bleibt noch lange eingehalten.	drifts by about {0} % per year. The tolerance will still be met for a long time.
+Aus {0} Besuchen. Eine Schätzung, kein Ersatz für die nächste Messung.	From {0} visits. An estimate, no substitute for the next measurement.
+Über {0} Besuche ist keine sichere Richtung zu erkennen.	No reliable direction can be seen over {0} visits.
+Inhalt des Ordners	Contents of the folder
+Fassung	Version
+Größe in Byte	Size in bytes
+{0} fehlen	{0} missing
+{0} geprüft, nichts fehlt	{0} checked, nothing missing
+fehlt: {0}	missing: {0}
+Hauptordner	Main folder
+Die App stellt alle Dateien probeweise zusammen und zeigt, ob etwas fehlt. Gespeichert wird dabei nichts.	The app puts all files together as a test and shows whether anything is missing. Nothing is saved.
+Dateien prüfen	Check files
+Noch einmal prüfen	Check again
+Einrichtung, Schritt {0} von 3	Setup, step {0} of 3
+Deine Angaben	Your details
+Sichern und abgleichen	Back up and sync
+Damit stempelst du Sicherheitscheck und Arbeitsnachweis. Personalnummer und Startort gehen in die Reisekosten.	You use this to stamp the safety check and work record. Employee number and starting point go into the travel expenses.
+Bericht, Checkliste, Bereitschaft und Reisekosten. Du lädst sie nur einmal.	Report, checklist, on-call and travel expenses. You load them only once.
+{0} von {1} Vorlagen sind geladen.	{0} of {1} templates are loaded.
+Noch keine Vorlage geladen.	No template loaded yet.
+Vorlagenpaket laden	Load template package
+Ohne Sicherung oder Abgleich sind alle Daten weg, wenn das Gerät verloren geht.	Without a backup or sync all data is gone if the device is lost.
+Den Abgleich kannst du auch später unter „Mehr“ einrichten.	You can also set up sync later under “More”.
+Bitte Vor- und Nachnamen eintragen.	Please enter first and last name.
+Alles aus dem Arbeitsnachweis auf einen Blick. Ändere, was nicht stimmt.	Everything from the work record at a glance. Change what is wrong.
+Alles richtig	All correct
+Kopfdaten bestätigt	Header data confirmed
+Jetzt dran	Up next
+Ende nachtragen	Add end time
+Zu den Zeiten	Go to times
+Datei laden	Load file
+Korrigieren	Correct
+Weiter ausfüllen	Continue filling in
+Zuordnen	Assign
+Unterschreiben lassen	Get signature
+Zu den Reisekosten	Go to travel expenses
+Nachweis	Record
+Fehlt noch	Still missing
+Darf offen bleiben	May stay open
+{0} Punkt muss noch erledigt werden.	{0} item still has to be done.
+{0} Punkte müssen noch erledigt werden.	{0} items still have to be done.
+Nichts Wichtiges mehr. Gelbe Punkte dürfen offen bleiben.	Nothing important left. Yellow items may stay open.
+Nichts fehlt	Nothing missing
+Zuletzt gesendet am {0}, {1} Uhr	Last sent on {0}, {1}
+Noch nicht gesendet	Not sent yet
+{0}, an den Kunden	{0}, to the customer
+{0}, Formular	{0}, form
+Reisekosten, ans Büro	Travel expenses, to the office
+Senden	Send
+Bitte bis zum Ende lesen	Please read to the end
+Auch gleich den Bericht unterschreiben?	Sign the report right away too?
+Die Zeiten sind unterschrieben. Der Bericht ist vollständig ausgefüllt und kann direkt danach unterschrieben werden.	The times are signed. The report is completely filled in and can be signed right after.
+Bericht unterschreiben	Sign report
+Nur die Zeiten	Only the times
+Noch nichts geplant. Trage deinen nächsten Einsatz ein.	Nothing planned yet. Enter your next job.
+Projekt speichern	Save project
+Vorlagen laden	Load templates
+Hell, dunkel, große Knöpfe	Light, dark, large buttons
+Liste	List
+Karte	Map`;

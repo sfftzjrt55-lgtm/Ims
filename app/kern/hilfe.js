@@ -25,7 +25,7 @@ const today = () => {
 
 // ---------- Rollen: am Handy rollt jede Seite für sich, sonst das ganze Fenster ----------
 const PGM = matchMedia('(max-width:899px),(max-height:559px)'),
-  PGT = ['fill', 'time', 'rk', 'out', 'set'];
+  PGT = ['fill', 'time', 'mw', 'out', 'set'];
 function rollEl() {
   return (PGM.matches && document.querySelector('.app>.view[data-view="' + document.body.dataset.view + '"]')) || document.scrollingElement;
 }

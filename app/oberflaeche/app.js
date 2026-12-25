@@ -545,8 +545,6 @@ if (TE)
     }
   });
 if (MW) {
-  $('mwGo').onclick = () => view('mw');
-  $('mwBack').onclick = () => view('set');
   MW.attach({
     cacheWeg: id => {
       delete rowsCache[id];
@@ -588,6 +586,10 @@ if (MW) {
       return akCur();
     },
     weg: widerruf,
+    // Nach oben oder zu einer Karte rollen, ohne unter der Kopfzeile zu verschwinden
+    oben: el => (el ? requestAnimationFrame(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' })) : rollZu(0)),
+    pruefmittel: id => (id ? pmForm(id) : view('pm')),
+    trend: trendHtml,
     alt: async () => {
       const o = await altLoad();
       return o.mess.length ? { mess: o.mess, d: o.d } : altHist();
@@ -690,9 +692,10 @@ addEventListener('unhandledrejection', e => {
   const r = e.reason || {};
   fehl(r.message || r, ((r.stack || '').match(/[\w-]+\.js:\d+:\d+/) || [''])[0]);
 });
+const APPV = 'Service Tool 2.22';
 $('bFehl').onclick = () => {
   const t = [
-    'Service Tool 2.22',
+    APPV,
     navigator.userAgent,
     'Bildschirm ' + innerWidth + ' x ' + innerHeight,
     ...(FEHL.length ? FEHL.map(x => `${x.t} Seite ${x.v}: ${x.m} (${x.s})`) : ['Kein Fehler seit dem Öffnen der App.'])
@@ -840,6 +843,8 @@ if (ZT)
     sigPad,
     zeigePdf,
     ankunft: id => ankunft(id),
+    merk: (a, n) => merkLog(a, n, trip() && trip().id),
+    nachKunde: id => nachKunde(id),
     heute: o => heute(o),
     belegt: () => !$('dlg').hidden || !$('full').hidden,
     neben: () => (trip() ? tripEins(trip()) : []),

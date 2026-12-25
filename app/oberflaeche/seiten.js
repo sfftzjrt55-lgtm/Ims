@@ -1,0 +1,355 @@
+/* Service Tool – Prüfmittel, Zustand der App, Verlauf, Dateikontrolle, Trend und Einrichtung */
+// ---------- Verlauf: Was wurde wann freigegeben, unterschrieben, gespeichert, gesendet? ----------
+const LOGN = { frei: 'Freigegeben', kd: 'Zeiten vom Kunden unterschrieben', kb: 'Bericht vom Kunden unterschrieben', sp: 'Gespeichert', ab: 'Im Ordner abgelegt', se: 'Zum Senden geöffnet', auf: 'Wieder geöffnet', fe: 'Abgeschlossen', si: 'Sicherung erstellt' },
+  LOGI = { frei: 'ok', kd: 'ok', kb: 'ok', sp: 'ok', ab: 'ok', se: '', auf: 'gelb', fe: 'ok', si: '' };
+function merkLog(a, n, t) {
+  if (!W_) return;
+  const L = (W_.log = Array.isArray(W_.log) ? W_.log : []);
+  L.push({ id: uid(), t: Date.now(), a, n: String(n || '').slice(0, 160), ...(t ? { i: t } : {}) });
+  if (L.length > 400) L.splice(0, L.length - 400);
+  saveW();
+}
+// Mit einem Auftrag verschwindet auch sein Verlauf
+const logWeg = id => {
+  if (W_ && Array.isArray(W_.log)) W_.log = W_.log.filter(x => x.i !== id);
+};
+function renderVerl() {
+  const L = [...(W_.log || [])].reverse();
+  let tag = '';
+  $('veB').innerHTML = L.length
+    ? `<section class="card"><ul class="ve">${L.slice(0, 200)
+        .map(x => {
+          const d = new Date(x.t).toLocaleDateString(IMSSprache.loc, { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }),
+            k = d !== tag ? `<li class="vt0">${esc(d)}</li>` : '';
+          tag = d;
+          return `${k}<li><i class="mkr ${LOGI[x.a] || ''}"></i><span><b>${LOGN[x.a] || ''}</b><small>${esc(x.n)}</small></span><time>${new Date(x.t).toTimeString().slice(0, 5)}</time></li>`;
+        })
+        .join('')}</ul></section>`
+    : '<section class="card leerS"><h2>Noch kein Verlauf</h2><p class="mut">Ab jetzt merkt sich die App hier Freigaben, Unterschriften, Speichern und Senden.</p></section>';
+}
+
+// ---------- Zustand der App ----------
+const mbT = n => (n >= 1e9 ? (n / 1e9).toFixed(1).replace('.', ',') + ' GB' : Math.max(1, Math.round(n / 1e6)) + ' MB');
+async function speicher() {
+  try {
+    const s = await navigator.storage.estimate(),
+      q = s.quota || 0,
+      u = s.usage || 0;
+    return { u, q, p: q ? u / q : 0, fest: navigator.storage.persisted ? await navigator.storage.persisted() : false };
+  } catch (e) {
+    return null;
+  }
+}
+async function renderZust() {
+  const s = await speicher();
+  if (!KEY || !W_ || document.body.dataset.view !== 'zu') return;
+  const tg = W_.bak ? Math.floor((Date.now() - W_.bak) / 864e5) : null,
+    vo = Object.keys(LIB.items).length,
+    vn = Object.keys(LN).length,
+    pm = pmListe().filter(x => x.st === 'aus'),
+    L = [
+      ['Version', APPV, '', ''],
+      s
+        ? [
+            'Speicherplatz',
+            mbT(s.u) + (s.q ? ' von ' + mbT(s.q) + ', ' + Math.round(s.p * 100) + ' %' : ''),
+            s.p > 0.8 ? 'rot' : 'ok',
+            s.p > 0.8 ? 'Der Platz wird knapp. Räume alte Aufträge auf.' : ''
+          ]
+        : ['Speicherplatz', 'nicht abfragbar', '', ''],
+      s ? ['Schutz vor dem Aufräumen', s.fest ? 'dauerhaft gespeichert' : 'nicht zugesagt', s.fest ? 'ok' : 'gelb', s.fest ? '' : 'Der Browser darf Daten bei Platzmangel löschen. Mach regelmäßig eine Sicherung.'] : null,
+      ['Letzte Sicherung', tg == null ? 'noch keine' : tg === 0 ? 'heute' : tg === 1 ? 'gestern' : 'vor ' + tg + ' Tagen', tg == null || tg >= 14 ? 'gelb' : 'ok', ''],
+      ['Abgleich', $('syB') && !$('syB').hidden ? 'eingeschaltet' : 'aus', '', ''],
+      ['Vorlagen', vo + ' von ' + vn + ' geladen', vo ? 'ok' : 'gelb', vo ? '' : 'Lade das Vorlagenpaket unter „Mehr“, „Vorlagen“.'],
+      ['Prüfmittel', pm.length ? pm.length + ' mit abgelaufenem Zertifikat' : 'nichts abgelaufen', pm.length ? 'rot' : 'ok', ''],
+      ['Speichern', saveBad ? 'Die letzte Eingabe wurde nicht gespeichert' : 'in Ordnung', saveBad ? 'rot' : 'ok', '']
+    ].filter(Boolean);
+  $('zuB').innerHTML = `<section class="card"><ul class="ve">${L.map(([n, v, c, h]) => `<li><i class="mkr ${c}"></i><span><b>${n}</b><small>${esc(v)}${h ? '. ' + h : ''}</small></span></li>`).join('')}</ul><div class="row" style="margin-top:14px"><button class="pri" data-z="bak">Jetzt sichern</button><button data-z="alt">Alte Aufträge aufräumen</button></div></section>`;
+}
+
+// ---------- Prüfmittel: Blechsätze und Geräte mit Zertifikat ----------
+// st: ok, bald (30 Tage), aus (abgelaufen), leer (kein Datum)
+function pmStand(x) {
+  if (!/^\d{4}-\d\d-\d\d$/.test(x.kal || '')) return { st: 'leer', t: null };
+  const d = new Date(x.kal + 'T12:00:00');
+  d.setMonth(d.getMonth() + (x.mon > 0 ? +x.mon : 12));
+  const t = Math.ceil((d - Date.now()) / 864e5);
+  return { st: t < 0 ? 'aus' : t <= 30 ? 'bald' : 'ok', t, bis: d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) };
+}
+const pmListe = () => [...((W_ && W_.bleche) || []).map(x => ({ x, art: 'b', ...pmStand(x) })), ...((W_ && W_.pm) || []).map(x => ({ x, art: 'g', ...pmStand(x) }))];
+const pmTxt = q => (q.st === 'leer' ? 'Kein Kalibrierdatum' : q.st === 'aus' ? 'Abgelaufen am ' + q.bis : q.st === 'bald' ? 'Läuft in ' + q.t + (q.t === 1 ? ' Tag ab' : ' Tagen ab') : 'Gültig bis ' + q.bis),
+  PMF = { ok: 'ok', bald: 'gelb', aus: 'rot', leer: '' };
+function renderPm() {
+  const L = pmListe(),
+    li = q => {
+      const x = q.x,
+        s = q.art === 'b' ? `${x.p.length} Bleche, ${(Math.min(...x.p.map(p => p[1])) / 1000).toLocaleString('de-DE', { maximumFractionDigits: 3 })} bis ${(Math.max(...x.p.map(p => p[1])) / 1000).toLocaleString('de-DE', { maximumFractionDigits: 3 })} mm` : [x.typ, x.nr && 'Nr. ' + x.nr].filter(Boolean).join(', ');
+      return `<li><button data-pm="${esc(x.id)}"><i class="mkr ${PMF[q.st]}"></i><span><b>${esc(x.n)}</b><small>${esc([s, x.zert && 'Zertifikat ' + x.zert].filter(Boolean).join(' · '))}</small><small class="${PMF[q.st]}">${esc(pmTxt(q))}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></li>`;
+    },
+    g = a => L.filter(q => q.art === a);
+  $('pmB').innerHTML =
+    `<section class="card"><h2>Blechsätze</h2>${g('b').length ? `<ul class="ve klk">${g('b').map(li).join('')}</ul>` : '<p class="mut">Noch kein Blechsatz. Du lädst ihn unter „Messwerte“, „Plan“ als Liste oder Foto.</p>'}</section>` +
+    `<section class="card"><h2>Weitere Prüfmittel</h2>${g('g').length ? `<ul class="ve klk">${g('g').map(li).join('')}</ul>` : '<p class="mut">Zum Beispiel Multimeter, Dosisleistungsmessgerät oder Messschieber.</p>'}<button data-pmn="1" style="width:100%;margin-top:10px">Prüfmittel hinzufügen</button></section>`;
+}
+function pmForm(id) {
+  const b = (W_.bleche || []).find(x => x.id === id),
+    x = b || (W_.pm || []).find(x => x.id === id) || {},
+    neu = !x.id,
+    z = v => esc(v == null || v === '' ? '' : String(v).replace('.', ',')),
+    zahlE = i => {
+      const v = parseFloat($(i).value.trim().replace(',', '.'));
+      return v > 0 && isFinite(v) ? v : '';
+    };
+  full(
+    neu ? 'Prüfmittel hinzufügen' : x.n,
+    `<div class="rf">${b ? '' : `<div class="w"><label for="pfN">Bezeichnung</label><input id="pfN" value="${esc(x.n || '')}" autocomplete="off" maxlength="80"></div><div><label for="pfT">Typ oder Hersteller</label><input id="pfT" value="${esc(x.typ || '')}" autocomplete="off" maxlength="80"></div><div><label for="pfS">Seriennummer</label><input id="pfS" value="${esc(x.nr || '')}" autocomplete="off" maxlength="60"></div>`}<div><label for="pfZ">Zertifikat Nr.</label><input id="pfZ" value="${esc(x.zert || '')}" autocomplete="off" maxlength="60"></div><div><label for="pfK">Kalibriert am</label><input id="pfK" type="date" value="${esc(x.kal || '')}"></div><div><label for="pfM">Gültig für Monate</label><input id="pfM" inputmode="numeric" value="${esc(x.mon || 12)}"></div></div>${
+      b
+        ? `<h2 style="margin-top:18px">Genauigkeit laut Zertifikat</h2><p class="mut">Daraus rechnet die App die Messunsicherheit. Füll nur ein Feld aus. Steht im Zertifikat ein Wert je Blech, nimm das linke.</p><div class="rf"><div><label for="pfUm">± µm je Blech</label><input id="pfUm" inputmode="decimal" value="${z(x.um)}" placeholder="0,3"></div><div><label for="pfU">oder ± % der Dicke</label><input id="pfU" inputmode="decimal" value="${z(x.u)}" placeholder="0,03"></div></div>`
+        : ''
+    }<div class="msg" id="pfMs" role="status"></div>`,
+    [
+      ...(neu || b ? [] : [['Löschen', 'del', () => { const alt = W_.pm; W_.pm = alt.filter(q => q !== x); saveW(); closeFull(); renderPm(); widerruf('Prüfmittel gelöscht', () => { W_.pm = alt; saveW(); renderPm(); }); }]]),
+      ['Abbrechen', '', () => closeFull()],
+      [
+        'Speichern',
+        'pri',
+        () => {
+          const m = Math.round(+$('pfM').value);
+          if (!b && !$('pfN').value.trim()) return ($('pfMs').textContent = 'Bitte eine Bezeichnung eintragen.');
+          if (!(m >= 1 && m <= 120)) return ($('pfMs').textContent = 'Die Gültigkeit muss zwischen 1 und 120 Monaten liegen.');
+          if ($('pfK').value > today()) return ($('pfMs').textContent = 'Das Kalibrierdatum liegt in der Zukunft.');
+          if (b && zahlE('pfUm') && zahlE('pfU')) return ($('pfMs').textContent = 'Bitte nur eines der beiden Felder zur Genauigkeit ausfüllen.');
+          Object.assign(x, { zert: $('pfZ').value.trim(), kal: $('pfK').value, mon: m });
+          if (b) Object.assign(x, { um: zahlE('pfUm'), u: zahlE('pfU') });
+          else Object.assign(x, { n: $('pfN').value.trim(), typ: $('pfT').value.trim(), nr: $('pfS').value.trim() });
+          if (neu) (W_.pm = W_.pm || []).push(Object.assign(x, { id: 'p' + uid().slice(0, 8) }));
+          saveW();
+          closeFull();
+          renderPm();
+          if (MW && document.body.dataset.view === 'mw') MW.zeig();
+          haken('Gespeichert');
+        }
+      ]
+    ]
+  );
+}
+
+// ---------- Trend einer Anlage über die Besuche ----------
+function trendHtml(n, viele) {
+  const G = window.IMSGuete,
+    a = akCur();
+  if (!a || !G) return '';
+  const B = (a.b || []).filter(b => b.mess && b.bis),
+    // Der Name des Messsystems muss passen; bei nur einem System gilt das einzige
+    M = B.map(b => ({ t: Date.parse(b.bis), m: b.mess.find(m => (m.n || '') === (n || '')) || (!viele || viele < 2 ? b.mess[0] : null) })).filter(x => x.m && isFinite(x.t));
+  if (M.length < 3) return '';
+  const lim = (S.mw && +S.mw.tol) || 0.1,
+    z = v => (v > 0 ? '+' : '−') + Math.abs(v).toLocaleString('de-DE', { minimumFractionDigits: 3, maximumFractionDigits: 3 }),
+    satz = (w, r) => {
+      const d = r.wann && new Date(r.wann).toLocaleDateString(IMSSprache.loc, { month: 'long', year: 'numeric' });
+      return `<p><b>${esc(w)}</b> wandert um etwa ${z(r.b)} % im Jahr. ${r.schon ? 'Die Toleranz ist schon überschritten.' : r.wann ? (r.wann < Date.now() ? 'Die Toleranzgrenze könnte schon erreicht sein.' : 'Die Toleranzgrenze wird voraussichtlich im ' + esc(d) + ' erreicht.') : 'Die Toleranz bleibt noch lange eingehalten.'}</p>`;
+    },
+    o = [],
+    g = G.trend(M.filter(x => x.m.mi != null).map(x => ({ t: x.t, v: x.m.mi })), lim);
+  if (g && g.sicher) o.push(satz('Die Dicke', g));
+  const K = new Set(M.flatMap(x => Object.keys(x.m.c || {}))),
+    R = [];
+  for (const k of K) {
+    const r = G.trend(M.filter(x => x.m.c && x.m.c[k] != null).map(x => ({ t: x.t, v: x.m.c[k] })), lim);
+    if (r && r.sicher) R.push([k, r]);
+  }
+  R.sort((p, q) => (p[1].wann || 9e15) - (q[1].wann || 9e15));
+  for (const [k, r] of R.slice(0, 3)) o.push(satz('Kanal ' + k, r));
+  return o.length ? o.join('') + `<p class="mut">Aus ${M.length} Besuchen. Eine Schätzung, kein Ersatz für die nächste Messung.</p>` : `<p class="mut">Über ${M.length} Besuche ist keine sichere Richtung zu erkennen.</p>`;
+}
+
+// ---------- Dateikontrolle: alles, was in den Ordner kommt, mit Größe und Prüfsumme ----------
+const grT = n => (n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB');
+const bytesVon = async d => (d instanceof Blob ? new Uint8Array(await d.arrayBuffer()) : d);
+async function inhalt(n, files, fass) {
+  const Z = [];
+  for (const f of files) {
+    const b = await bytesVon(f.data);
+    Z.push([(f.dir ? f.dir + '/' : '') + f.name, b.length, KR.hex(await KR.hash(b))]);
+  }
+  Z.sort((a, b) => a[0].localeCompare(b[0]));
+  const D = dirs(),
+    o = [TX('Inhalt des Ordners') + ': ' + n, ...(fass ? [TX('Fassung') + ': ' + fass] : []), TX('Dateien') + ': ' + Z.length, ''];
+  for (const [d, t] of [
+    [D.pic, 'Bilder'],
+    [D.mess, 'Messwerte']
+  ])
+    if (!Z.some(z => z[0].split('/').includes(d))) o.push(TX(t) + ': ' + TX('keine'));
+  if (o[o.length - 1] !== '') o.push('');
+  o.push(TX('Datei') + ' | ' + TX('Größe in Byte') + ' | SHA-256', ...Z.map(z => z.join(' | ')), '');
+  return { dir: '', name: TX('Inhalt') + '.txt', data: te.encode('\uFEFF' + o.join('\r\n')) };
+}
+const fassNr = d => {
+  const F = d && d.fs,
+    l = F && F[F.length - 1];
+  return !l ? 1 : l.h === d.h ? l.v : l.v + 1;
+};
+let datL = null;
+function datZeig() {
+  const b = $('datCard'),
+    t = trip();
+  if (!b) return;
+  b.hidden = !t || !t.docs.some(d => d.tpl);
+  if (b.hidden) {
+    b.innerHTML = '';
+    datL = null;
+    return;
+  }
+  if (datL && datL.t !== t.id) datL = null;
+  const G = new Map();
+  if (datL)
+    for (const f of datL.files) {
+      const k = f.dir || '';
+      G.set(k, [...(G.get(k) || []), f]);
+    }
+  b.innerHTML = `<div class="mh"><h2>Dateien</h2>${datL ? `<small class="mut">${datL.fehl.length ? datL.fehl.length + ' fehlen' : datL.files.length + ' geprüft, nichts fehlt'}</small>` : ''}</div>${
+    datL
+      ? `<ul class="ve">${datL.fehl.map(f => `<li><i class="mkr rot"></i><span><b>${esc(f.n)}</b><small class="rot">fehlt: ${esc(f.w)}</small></span></li>`).join('')}${[...G]
+          .map(([k, L]) => `<li><i class="mkr ok"></i><span><b>${esc(k || TX('Hauptordner'))}</b><small>${esc(L.map(f => f.name).slice(0, 4).join(', '))}${L.length > 4 ? ' und ' + (L.length - 4) + ' weitere' : ''}</small></span><time>${grT(L.reduce((a, f) => a + f.g, 0))}</time></li>`)
+          .join('')}</ul>`
+      : '<p class="mut">Die App stellt alle Dateien probeweise zusammen und zeigt, ob etwas fehlt. Gespeichert wird dabei nichts.</p>'
+  }<button data-dp="1" style="width:100%;margin-top:10px">${datL ? 'Noch einmal prüfen' : 'Dateien prüfen'}</button><div class="msg" id="datM" role="status"></div>`;
+}
+async function datPruef() {
+  const t = trip(),
+    m = $('datM'),
+    k = $('datCard').querySelector('[data-dp]');
+  k.disabled = true;
+  try {
+    flushMeta();
+    await saveQ;
+    const p = await planTrip(x => {
+      if (m.isConnected) m.textContent = x;
+    }, null);
+    if (!KEY || trip() !== t) return;
+    datMerk(p);
+  } catch (e) {
+    if (m.isConnected) m.textContent = 'Fehler: ' + fehlerText(e);
+  }
+  k.disabled = false;
+}
+function datMerk(p) {
+  datL = { t: trip().id, fehl: p.fehl || [], files: p.files.map(f => ({ dir: f.dir, name: f.name, g: f.data.size ?? f.data.byteLength ?? f.data.length })) };
+  datZeig();
+}
+
+// ---------- Einrichtung: drei Schritte nacheinander ----------
+function einricht(i = me0()) {
+  const T = ['Deine Angaben', 'Vorlagen', 'Sichern und abgleichen'],
+    da = Object.keys(LIB.items).length,
+    feld = [
+      ['V', 'Vorname'],
+      ['N', 'Nachname'],
+      ['P', 'Personalnummer'],
+      ['S', 'Startort']
+    ];
+  full(
+    'Einrichtung, Schritt ' + (i + 1) + ' von 3',
+    `<ol class="eis">${T.map((t, j) => `<li class="${j < i ? 'ok' : j === i ? 'da' : ''}">${t}</li>`).join('')}</ol><h2>${T[i]}</h2>${
+      i === 0
+        ? `<p class="mut">Damit stempelst du Sicherheitscheck und Arbeitsnachweis. Personalnummer und Startort gehen in die Reisekosten.</p><div class="rf">${feld.map(([k, n]) => `<div><label for="ei${k}">${n}</label><input id="ei${k}" value="${esc($('me' + k).value)}" autocomplete="off" maxlength="40"${k === 'P' ? ' inputmode="numeric"' : ''}></div>`).join('')}</div>`
+        : i === 1
+          ? `<p class="mut">Bericht, Checkliste, Bereitschaft und Reisekosten. Du lädst sie nur einmal.</p><p>${da ? '<b>' + da + ' von ' + Object.keys(LN).length + ' Vorlagen sind geladen.</b>' : 'Noch keine Vorlage geladen.'}</p><label class="drop${da ? '' : ' main'}">Vorlagenpaket laden<input type="file" id="eiF"></label>`
+          : '<p class="mut">Ohne Sicherung oder Abgleich sind alle Daten weg, wenn das Gerät verloren geht.</p><button data-ei="sy" style="width:100%">Handy und Laptop abgleichen</button><p class="mut" style="margin-top:10px">Den Abgleich kannst du auch später unter „Mehr“ einrichten.</p>'
+    }<div class="msg" id="eiM" role="status"></div>`,
+    [
+      [i ? 'Zurück' : 'Später', '', () => (i ? einricht(i - 1) : closeFull())],
+      [
+        i < 2 ? 'Weiter' : 'Fertig',
+        'pri',
+        () => {
+          if (i === 0) {
+            if (!$('eiV').value.trim() || !$('eiN').value.trim()) return ($('eiM').textContent = 'Bitte Vor- und Nachnamen eintragen.');
+            for (const [k] of feld) {
+              const x = $('me' + k);
+              if (x.value === $('ei' + k).value) continue;
+              x.value = $('ei' + k).value;
+              x.dispatchEvent(new Event('input', { bubbles: true }));
+              x.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+          }
+          if (i < 2) return einricht(i + 1);
+          closeFull();
+          renderAll();
+        }
+      ]
+    ]
+  );
+  if ($('eiF'))
+    $('eiF').onchange = async e => {
+      const f = e.target.files[0];
+      e.target.value = '';
+      if (!f) return;
+      const m = $('eiM');
+      m.textContent = 'Lese …';
+      try {
+        await loadPack(f);
+        if ($('eiF')) einricht(1);
+      } catch (x) {
+        if (m.isConnected) m.textContent = fehlerText(x);
+      }
+    };
+  $('fuIn').onclick = e => {
+    if (!e.target.closest('[data-ei]')) return;
+    closeFull();
+    view('set');
+    $('secSy').open = true;
+    $('secSy').scrollIntoView({ block: 'center' });
+  };
+}
+const me0 = () => (!mich().voll ? 0 : !Object.keys(LIB.items).length ? 1 : 2);
+
+// ---------- Kopfdaten auf einer Seite ----------
+const kopfPunkte = () => S.points.filter(p => !isDel(p) && p.type === 'text' && !p.cols && p.lay !== 'n' && !p.chap);
+function kopfSeite() {
+  const L = kopfPunkte();
+  if (!L.length) return;
+  full(
+    'Kopfdaten',
+    `<p class="mut">Alles aus dem Arbeitsnachweis auf einen Blick. Ändere, was nicht stimmt.</p><div class="rf">${L.map((p, i) => `<div class="w"><label for="kf${i}">${esc(p.label)}</label><input id="kf${i}" value="${esc(A(p.id).text || '')}"${istZu() ? ' readonly' : ''} autocomplete="off"></div>`).join('')}</div>`,
+    [
+      ['Abbrechen', '', () => closeFull()],
+      [
+        'Alles richtig',
+        'pri',
+        () => {
+          if (!istZu()) L.forEach((p, i) => $('kf' + i).value !== (A(p.id).text || '') && setAns(p, $('kf' + i).value));
+          closeFull();
+          saveMeta();
+          renderAll();
+          haken('Kopfdaten bestätigt');
+        }
+      ]
+    ]
+  );
+}
+
+$('bKopf').onclick = () => kopfSeite();
+$('pmB').onclick = e => {
+  const b = e.target.closest('button');
+  if (b) pmForm(b.dataset.pm);
+};
+$('zuB').onclick = e => {
+  const b = e.target.closest('[data-z]');
+  if (!b) return;
+  if (b.dataset.z === 'alt') return $('bDsA').click();
+  view('set');
+  $('secBak').open = true;
+  $('secBak').scrollIntoView({ block: 'center' });
+};
+$('datCard').onclick = e => {
+  if (e.target.closest('[data-dp]')) datPruef();
+};
+for (const [i, v] of [
+  ['rkGo', 'rk'],
+  ['pmGo', 'pm'],
+  ['zuGo', 'zu'],
+  ['veGo', 've']
+])
+  $(i).onclick = () => view(v);
+for (const b of document.querySelectorAll('[data-zset]')) b.onclick = () => view('set');

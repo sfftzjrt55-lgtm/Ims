@@ -125,7 +125,7 @@ window.IMSMess = (() => {
         s = fi(/^\W*nom/i),
         mc = fi(/^meas\.? channel/i),
         v = mc >= 0 ? [...new Set(T.cols[mc].v)] : [];
-      Object.assign(x, { sd: fi(/^std/i), mm: fi(/^max-?\s*min/i), mv: fi(/^MM\b/i), bs: fi(/^bs customer/i), hd: fi(/^meas\.? head/i) });
+      Object.assign(x, { sd: fi(/^std/i), mm: fi(/^max-?\s*min/i), mv: fi(/^MM\b/i), bs: fi(/^bs customer/i), hd: fi(/^meas\.? head/i), it: fi(/^int\.?\s*time/i) });
       return {
         s,
         k: ls.length
@@ -294,7 +294,8 @@ window.IMSMess = (() => {
             st: 10 ** -dz * eI * 1000,
             sd: hol(x.sd),
             mm: hol(x.mm),
-            mv: hol(x.mv)
+            mv: hol(x.mv),
+            it: hol(x.it)
           });
           if (x.bs >= 0) {
             const y = hol(x.bs);
@@ -445,6 +446,7 @@ window.IMSMess = (() => {
       t1,
       ok: M.length > 0 && !aus && !W.length && !fehlS && !ohneP
     };
+    E.lg = window.IMSGuete ? window.IMSGuete.linear(E) : null;
     E.naht = o.ab ? null : naht(E);
     E.P = pruef(E);
     E.warn = E.P.filter(p => p.st === 'warn').length;
@@ -1209,6 +1211,9 @@ window.IMSMess = (() => {
           X(E.lw.l.nlp, 3) +
           T(' % vom größten Sollwert', ' % of the largest nominal value') +
           (E.KN.length > 1 ? ' (' + kn(E.lw.k) + ')' : '') +
+          (E.lg
+            ? T(', vom Messwert höchstens ', ', of the reading at most ') + X(E.lg.mx, 3) + T(' % bei ', ' % at ') + N(E.lg.s) + ' mm'
+            : '') +
           '.'
       );
     if (E.aus) {
@@ -1269,7 +1274,8 @@ window.IMSMess = (() => {
   const sx = (S, en) =>
     S.map(s => [s, en ? String(+s.toFixed(3)) : f(s, s % 1 ? (+(s * 10).toFixed(4) % 1 ? (+(s * 100).toFixed(4) % 1 ? 3 : 2) : 1) : 0)]);
   const wfarbe = E => {
-    const viel = E.KN.length > 3,
+    const nr = E.KA.filter(k => k.aus).length,
+      viel = E.KN.length > 3 || (E.KN.length > 1 && nr > 0 && nr < E.KN.length),
       wk = E.KN.length
         ? E.KA.reduce((a, k) => (Math.abs(k.w.l ? k.w.d / k.w.l : k.w.p || 0) > Math.abs(a.w.l ? a.w.d / a.w.l : a.w.p || 0) ? k : a)).k
         : '';

@@ -734,6 +734,15 @@ window.IMSPlan = (() => {
     $('plY').textContent = y;
     for (const b of $('plZ').children) b.setAttribute('aria-pressed', b.dataset.z === zoom);
     gantt();
+    {
+      // Am Handy zuerst die Liste, die Balken sind dort schmal
+      const L = naechste();
+      $('plL').innerHTML = `<h2>Nächste Termine</h2>${L.length ? `<ul class="ve klk">${L.map(p => `<li><button data-pi="${esc(p.id)}"><span><b>${esc(p.n)}</b><small>${kz(p.v)} bis ${kz(p.b)}${tn(p.v) > tn(heute()) ? ', in ' + tage(tn(p.v) - tn(heute())).replace('Tage', 'Tagen') : ', läuft'}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></li>`).join('')}</ul>` : '<p class="mut">Noch nichts geplant. Trage deinen nächsten Einsatz ein.</p>'}`;
+      $('plL').onclick = e => {
+        const b = e.target.closest('[data-pi]');
+        if (b) form(b.dataset.pi);
+      };
+    }
     renderKonto();
     const K = [
       ['Einsatztage', s.t, p.t],
@@ -1863,7 +1872,7 @@ window.IMSPlan = (() => {
     },
     lock() {
       pos = null;
-      for (const i of ['plG', 'plJ', 'plK', 'kontoNote']) $(i).innerHTML = '';
+      for (const i of ['plG', 'plL', 'plJ', 'plK', 'kontoNote']) $(i).innerHTML = '';
       $('kontoNote').hidden = true;
       $('plH').textContent = '';
     }

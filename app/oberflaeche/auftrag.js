@@ -269,6 +269,7 @@ async function delTrip() {
   if (RK) for (const f of RK.fileIds(t)) queue(() => kdel('x:' + f));
   for (const f of t.box || []) queue(() => kdel('x:' + f.id));
   W_.list = W_.list.filter(x => x !== t);
+  logWeg(t.id);
   if (!W_.list.length) W_.list.push(mkTrip());
   await openTrip(W_.list[0].id);
 }
@@ -385,9 +386,7 @@ for (const [i, k] of [
   };
 }
 $('meGo').onclick = () => {
-  view('set');
-  $('secMe').open = true;
-  $('meV').focus();
+  einricht(0);
 };
 $('meSigB').onclick = () => {
   if (!sigOn) setMe({ sig: null });
@@ -937,6 +936,10 @@ async function checkSave(nur) {
   if (v === 'ok') return true;
   const m = L[+v];
   if (v == null || v === 'x' || !m) return false;
+  return missZu(m);
+}
+// Zu der Stelle gehen, an der sich ein fehlender Punkt erledigen lässt
+async function missZu(m) {
   if (m[1] === 'box') {
     setFocus(false);
     view('fill');
@@ -984,7 +987,7 @@ let slAt = null,
   slOk = false,
   slMsg = '';
 const leerS = () => ({ eid: null, kind: null, lang: null }),
-  slots = t => t.sl || (t.sl = [leerS(), leerS(), leerS()]);
+  slots = t => t.sl || (t.sl = [leerS()]);
 const slEins = t => (t.sl || []).map(s => s.eid).filter(id => id && ZT && ZT.ein(id)),
   isX = f => /\.xfdf$/i.test(f.name) || /xfdf|xml/.test(f.type);
 const setAnl = n => {
@@ -1028,7 +1031,7 @@ function slHtml(t) {
       const e = s.eid && ZT.ein(s.eid),
         l = s.kind ? langsOf(s.kind) : [],
         g = e ? L.findIndex(x => x.eid === s.eid) : i;
-      return `<div class="slot${e && s.kind ? ' ok' : ''}"><div class="mh"><b>Auftrag ${i + 1}</b>${s.eid || s.kind || L.length > 3 ? `<button class="ghost sm" data-sx="${i}">${L.length > 3 ? 'Entfernen' : 'Leeren'}</button>` : ''}</div>
+      return `<div class="slot${e && s.kind ? ' ok' : ''}"><div class="mh"><b>Auftrag ${i + 1}</b>${s.eid || s.kind || L.length > 1 ? `<button class="ghost sm" data-sx="${i}">${L.length > 1 ? 'Entfernen' : 'Leeren'}</button>` : ''}</div>
     ${e ? `<div class="sle"><span><b>${esc(e.name)}</b><small>${e.pdf ? 'XFDF und PDF geladen' : 'XFDF geladen, PDF fehlt noch'}${g < i ? '. Gleicher Nachweis wie Auftrag ' + (g + 1) + ', gemeinsame Zeiten' : ''}</small></span></div>` : ''}
     <label class="drop${e ? '' : ' main'}">${e ? (e.pdf ? 'Anderen Arbeitsnachweis laden' : 'PDF nachladen') : 'Arbeitsnachweis laden'}<input type="file" data-sf="${i}" multiple></label>
     <div class="slk" role="group" aria-label="Art von Auftrag ${i + 1}">${KBTN.slice(0, 3)
@@ -1553,7 +1556,7 @@ function renderOut() {
           be = d.kind === 'bereit',
           T = `<span><b>${esc(docNm(d))}${x && x.firma ? ', ' + esc(x.firma) : ''}</b><small>${vi ? (frei(d) ? (d.sv === d.h ? 'freigegeben und gespeichert' : 'freigegeben') : 'noch nicht freigegeben') : (d.d || 0) + ' von ' + (d.n || 0) + ' Punkten'}${fassT(d) ? '<br>' + esc(fassT(d)) : ''}</small></span>`,
           un = d.sg ? (d.sg === d.h ? 1 : 2) : 0;
-        return `<li class="oc">${vi ? `<label class="frl"><input type="checkbox" data-fr="${esc(d.id)}"${frei(d) ? ' checked' : ''}>${T}</label>` : `<div class="frl">${T}</div>`}<div class="ob">${o > 0 ? `<button class="sm" data-o="${esc(d.id)}">${o === 1 ? '1 Punkt' : o + ' Punkte'} offen</button>` : ''}${d.tpl ? `<button class="sm" data-p="d,${esc(d.id)}">${be ? 'Formular' : d.kind === 'wartung' ? 'Checkliste' : 'Bericht'} ansehen</button>` : ''}${e && e.pdf && Object.keys(e.days).length ? `<button class="sm" data-p="z,${esc(d.eid)}">Zeiten ansehen</button>` : ''}${isForm(d.kind) && d.tpl ? `<button class="sm" data-k="${esc(d.id)}">${un === 1 ? 'Bericht unterschrieben' : un ? 'Neu unterschreiben' : 'Kunde unterschreibt'}</button>` : ''}<button class="send" data-s="${be ? 'bereit' : 'kunde'},${esc(d.id)}"${an(d) && d.tpl ? '' : ' disabled'}>${be ? 'Formular senden' : 'An den Kunden senden'}</button></div>${un === 2 ? '<p class="mut">Der Bericht wurde nach der Unterschrift geändert.</p>' : ''}</li>`;
+        return `<li class="oc">${vi ? `<label class="frl"><input type="checkbox" data-fr="${esc(d.id)}"${frei(d) ? ' checked' : ''}>${T}</label>` : `<div class="frl">${T}</div>`}<div class="ob">${o > 0 ? `<button class="sm" data-o="${esc(d.id)}">${o === 1 ? '1 Punkt' : o + ' Punkte'} offen</button>` : ''}${d.tpl ? `<button class="sm" data-p="d,${esc(d.id)}">${be ? 'Formular' : d.kind === 'wartung' ? 'Checkliste' : 'Bericht'} ansehen</button>` : ''}${e && e.pdf && Object.keys(e.days).length ? `<button class="sm" data-p="z,${esc(d.eid)}">Zeiten ansehen</button>` : ''}${isForm(d.kind) && d.tpl ? `<button class="sm" data-k="${esc(d.id)}">${un === 1 ? 'Bericht unterschrieben' : un ? 'Neu unterschreiben' : 'Kunde unterschreibt'}</button>` : ''}</div>${un === 2 ? '<p class="mut">Der Bericht wurde nach der Unterschrift geändert.</p>' : ''}</li>`;
       })
       .join('') +
     (RK && tripEins(t).length
@@ -1561,10 +1564,19 @@ function renderOut() {
           RK.started(t)
             ? RK.keys(t)
                 .map(([k, n]) => `<button class="sm" data-p="r,${esc(k)}">Ansehen${esc(n)}</button>`)
-                .join('') + `<button class="send" data-s="buero"${go1 ? '' : ' disabled'}>Ans Büro senden</button>`
+                .join('')
             : '<button class="sm" data-rk="1">Jetzt ausfüllen</button>'
         }</div></li>`
       : '');
+  // Gesendet wird erst, wenn freigegeben ist. Das Datum erinnert daran, was schon raus ist
+  const am = x => (x ? `<small>Zuletzt gesendet am ${new Date(x).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}, ${new Date(x).toTimeString().slice(0, 5)} Uhr</small>` : '<small>Noch nicht gesendet</small>'),
+    sl = (n, s, w) => `<li><span><b>${n}</b>${am(w)}</span><button class="send" data-s="${s}">Senden</button></li>`;
+  $('outSend').innerHTML =
+    t.docs
+      .filter(d => d.tpl && an(d))
+      .map(d => sl(esc(docNm(d)) + ', ' + (d.kind === 'bereit' ? 'Formular' : 'an den Kunden'), (d.kind === 'bereit' ? 'bereit' : 'kunde') + ',' + esc(d.id), d.se))
+      .join('') + (go1 && RK && tripEins(t).length && RK.started(t) ? sl('Reisekosten, ans Büro', 'buero', t.rkSe) : '');
+  datZeig();
   renderSend();
 }
 // ---------- Bereitschaft als PDF auf dem Originalformular ----------

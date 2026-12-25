@@ -75,7 +75,7 @@ $('bakS').onclick = async () => {
     download('IMS Sicherung ' + today() + '.imsb', b);
     // Erst jetzt gilt die Sicherung als gemacht: Bricht sie vorher ab, erinnert die App weiter
     W_.bak = Date.now();
-    saveW();
+    merkLog('si', (b.size / 1048576).toFixed(1).replace('.', ',') + ' MB');
     m.textContent = 'Fertig, ' + (b.size / 1048576).toFixed(1).replace('.', ',') + ' MB. Zum Öffnen brauchst du dein jetziges Passwort.';
     renderBakN();
   } catch (e) {
@@ -602,6 +602,7 @@ function renderAll() {
   renderMe();
   renderBau();
   renderHol();
+  renderPm();
   if (document.body.dataset.view === 'akte' && !akK) akShow();
   schedPrev();
 }

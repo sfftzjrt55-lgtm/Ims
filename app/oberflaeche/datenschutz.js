@@ -258,6 +258,8 @@ document.addEventListener('click', e => {
   if (!b) return;
   const an = b.getAttribute('aria-pressed') !== 'true';
   b.setAttribute('aria-pressed', an);
-  b.textContent = an ? 'Passwort verbergen' : 'Passwort anzeigen';
+  const n = TX(an ? 'Passwort verbergen' : 'Passwort anzeigen');
+  if (b.querySelector('svg')) b.setAttribute('aria-label', n);
+  else b.textContent = n;
   for (const i of b.dataset.pwz.split(' ')) if ($(i)) $(i).type = an ? 'text' : 'password';
 });

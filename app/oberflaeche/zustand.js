@@ -4,9 +4,21 @@ SPEICHER.geaendert = k => {
   if (SY) SY.mark(k);
 };
 let saveQ = Promise.resolve();
-let saveErr = 0;
+let saveErr = 0,
+  saveBad = false;
+// Solange nicht gespeichert werden kann, bleibt das oben sichtbar stehen
+const saveZeig = b => {
+  if (saveBad === b) return;
+  saveBad = b;
+  $('nichtS').hidden = !b;
+};
 const queue = fn =>
-  (saveQ = saveQ.then(fn).catch(e => {
+  (saveQ = saveQ.then(async () => {
+    const r = await fn();
+    saveZeig(false);
+    return r;
+  }).catch(e => {
+    saveZeig(true);
     $('secMsg').textContent = 'Speichern fehlgeschlagen: ' + fehlerText(e);
     if (KEY && Date.now() - saveErr > 60000) {
       saveErr = Date.now();

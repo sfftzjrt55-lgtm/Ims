@@ -13,11 +13,11 @@ const SC_S = ['tplName', 'points', 'ans', 'lang', 'chaps', 'del', 'job', 'extra'
     return o;
   };
 // Was die App selbst mitschreibt, ist kein eigener Schritt
-const SC_D = /^(n|d|bad|pics|mess|kind|eid|lang|tpl|name|zr|h|sg|wi|mg|mu|zu|fs|sv|ok)$/;
+const SC_D = /^(n|d|bad|pics|mess|kind|eid|lang|tpl|name|zr|h|sg|wi|mg|mu|zu|fs|sv|ok|se)$/;
 const scIgn = {
   S: p => p[0] === 'set' || p[0] === 'idx' || p[0] === 'did' || (p[0] === 'mw' && p[1] === 'u') || (p[0] === 'ans' && p[2] === 'nl'),
   W: (p, a, b) =>
-    /^(act|hist|bak|bakX|abl[A-Z]|abl|ablAus|verl|csvf|geo|anl|wz|v)$/.test(p[0]) ||
+    /^(act|hist|bak|bakX|abl[A-Z]|abl|ablAus|verl|csvf|geo|anl|wz|v|log)$/.test(p[0]) ||
     (p[0] === 'ak' &&
       p.length > 1 &&
       !(p.length === 2 && b === undefined) &&
@@ -139,6 +139,7 @@ function scName(st) {
       {
         plan: 'Planung',
         bleche: 'Blechsatz',
+        pm: 'Prüfmittel',
         regel: 'Wortdatenbank',
         wort: 'Wortdatenbank',
         fach: 'Wortdatenbank',
@@ -480,6 +481,14 @@ function fussZeig() {
   $('bOhne').hidden = zu || !!S.set.werk || !p.chap || isDel(p) || kapFest(p.chap);
   b.hidden = $('bLeer').hidden && $('bOhne').hidden;
 }
+// Seltene Aktionen liegen hinter dem Punkte-Menü
+const mnu = an => {
+  $('stMnu').hidden = !an;
+  $('bKopf').hidden = !kopfPunkte().length;
+  $('bMnu').setAttribute('aria-expanded', !!an);
+};
+$('bMnu').onclick = () => mnu($('stMnu').hidden);
+$('stMnu').addEventListener('click', e => e.target.closest('button') && mnu(false));
 async function seiteLeeren() {
   const p = cur();
   if (!p || istZu()) return;

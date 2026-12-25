@@ -20,13 +20,14 @@ $('doneBox').onclick = async e => {
   syncDoc();
   const t = trip();
   t.fertig = Date.now();
+  merkLog('fe', tripName(t), t.id);
   for (const d of t.docs) if (d.tpl && !d.zu) sperre(d);
   saveW();
   const n = W_.list.find(x => !x.fertig);
   if (n) await openTrip(n.id);
   else await newTrip();
 };
-$('outDocs').onclick = async e => {
+$('outDocs').onclick = $('outSend').onclick = async e => {
   const q = e.target.closest('button');
   if (!q) return;
   const D = q.dataset;
@@ -80,7 +81,7 @@ async function kundeBer(id) {
           };
           saveMeta();
           syncDoc();
-          saveW();
+          merkLog('kb', [x.firma || folderName(), n].join(', '), trip().id);
           renderOut();
           try {
             await berZeigen();
@@ -102,6 +103,20 @@ async function kundeBer(id) {
       $('kbM').textContent = fehlerText(q);
     }
   };
+}
+// Sind die Zeiten unterschrieben und ist der Bericht fertig, geht es ohne Umweg mit dem Bericht weiter
+async function nachKunde(eid) {
+  const t = trip(),
+    d = t && t.docs.find(q => q.eid === eid && q.tpl && isForm(q.kind) && !((q.n || 0) - (q.d || 0)) && !q.bad && q.sg !== q.h);
+  if (!d) return false;
+  const v = await ask('Auch gleich den Bericht unterschreiben?', '<p>Die Zeiten sind unterschrieben. Der Bericht ist vollständig ausgefüllt und kann direkt danach unterschrieben werden.</p>', [
+    ['ja', 'Bericht unterschreiben', 'pri'],
+    ['x', 'Nur die Zeiten']
+  ]);
+  if (v !== 'ja' || !KEY) return false;
+  closeFull();
+  await kundeBer(d.id);
+  return true;
 }
 async function berZeigen(T) {
   const q = await buildDocx(),
@@ -189,6 +204,9 @@ async function senden(b) {
       x[0] = n;
     }
     downloadAll(L, true);
+    if (dd[0]) dd[0].se = Date.now();
+    if (k === 'buero') t.rkSe = Date.now();
+    merkLog('se', (k === 'buero' ? 'Reisekosten' : docNm(dd[0])) + ', ' + L.length + (L.length === 1 ? ' Datei' : ' Dateien'), t.id);
     m.textContent = L.length + (L.length === 1 ? ' Datei ist' : ' Dateien sind') + ' bereit.';
   } catch (q) {
     m.textContent = 'Fehler: ' + fehlerText(q);

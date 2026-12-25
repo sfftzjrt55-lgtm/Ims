@@ -25,7 +25,7 @@ window.IMSBegriffe = (() => {
     ],
     lin: [
       'Linearität',
-      'Zeigt, ob die Anlage bei dünnen und dicken Blechen gleich gut misst. Die App legt eine Gerade durch alle Mittelwerte. Der Linearitätsfehler ist der größte Abstand zu dieser Geraden, in Prozent der größten Dicke.',
+      'Zeigt, ob die Anlage bei dünnen und dicken Blechen gleich gut misst. Die App legt eine Gerade durch alle Mittelwerte. „Vom Endwert“ ist der größte Abstand zu dieser Geraden, in Prozent der größten Dicke. „Vom Messwert“ bezieht den Abstand auf die gemessene Dicke selbst. Das ist strenger und zeigt Fehler bei dünnen Blechen.',
       'Dünn und dick passen, nur die Mitte liegt daneben: Die Kurve ist krumm, der Linearitätsfehler wird groß.'
     ],
     streu: [

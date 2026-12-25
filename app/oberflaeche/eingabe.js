@@ -1308,7 +1308,7 @@ function view(v) {
   for (const b of document.querySelectorAll('.tabbar [data-v]'))
     b.setAttribute(
       'aria-current',
-      b.dataset.v === (v === 'list' || v === 'doc' ? 'fill' : !LAP.matches && /^(akte|plan|abl|mw|anl)$/.test(v) ? 'set' : v)
+      b.dataset.v === (v === 'list' || v === 'doc' ? 'fill' : !LAP.matches && /^(akte|plan|abl|rk|anl|pm|zu|ve)$/.test(v) ? 'set' : v === 've' ? 'zu' : v)
         ? 'page'
         : 'false'
     );
@@ -1343,6 +1343,11 @@ function view(v) {
     }
     if (v === 'abl') renderAbl();
     if (v === 'mw' && MW) MW.zeig();
+    // Beim Wischen soll die Nachbarseite schon gefüllt sein
+    if ((v === 'time' || v === 'out') && MW && PGM.matches) setTimeout(() => KEY && document.body.dataset.view === v && MW.zeig(), 500);
+    if (v === 'pm') renderPm();
+    if (v === 'zu') renderZust();
+    if (v === 've') renderVerl();
   }
   if (v === 'anl') anZeig();
   kopf();
