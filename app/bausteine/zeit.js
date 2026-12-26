@@ -2177,7 +2177,13 @@ Iran:isfahan,ahvaz,mobarakeh`;
     b.hidden = !e;
     if (!e) return;
     b.classList.toggle('live', !!d);
-    b.lastElementChild.textContent = d ? status(d).replace('Beim Kunden', 'Kunde').replace(' seit', '').replace(/ h$/, '') : 'Stempeln';
+    // Am Handy reicht neben dem Seitentitel die Zeit, das Wort davor steht nur bei genug Platz
+    {
+      const t = d ? status(d).replace('Beim Kunden', 'Kunde').replace(' seit', '').replace(/ h$/, '') : 'Stempeln',
+        m = /^(.*) (\d+:\d\d)$/.exec(t);
+      b.lastElementChild.innerHTML = m ? `<span class="hsW">${esc(TX(m[1]))} </span>${m[2]}` : esc(t);
+      b.setAttribute('aria-label', TX(t));
+    }
   }
   // Jeder Einsatz hat seine eigene Uhr. Reiter: Einsätze des geöffneten Auftrags und alle, bei denen gerade eine Uhr läuft
   function renderTabs() {
