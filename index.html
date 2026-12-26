@@ -55,6 +55,7 @@
 <div class="app" role="main">
 <div id="lapH"><h1></h1><p></p></div>
 <div class="view" data-view="fill">
+<section class="card neuK" id="neuKa" data-nt="1" hidden></section>
 <section class="card" id="meCard" hidden><p class="mut estep">Einrichtung · Schritt 1 von 3</p><h2>Zuerst deine Angaben</h2><p class="mut">Trag einmal deinen Namen ein. Die App stempelt damit Sicherheitscheck und Arbeitsnachweis.</p><p class="mut">Danach: Vorlagen laden und, wenn du magst, Handy und Laptop abgleichen.</p><button class="pri" id="meGo" style="width:100%">Einrichtung starten</button></section>
 <section class="card nx" id="nxCard" hidden></section>
 <section class="card" id="heuteCard" hidden></section>
@@ -335,6 +336,8 @@
 <div class="gr lst"><h2 class="gruppe">App</h2>
 <button class="card kbtn" id="zuGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span><b>Zustand der App</b><small>Speicherplatz, Sicherung, Vorlagen</small></span></button>
 <button class="card kbtn" id="veGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2"/></svg><span><b>Verlauf</b><small>Freigaben, Unterschriften, Speichern, Senden</small></span></button>
+<button class="card kbtn" id="tourGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM10 8.500l6 3.500-6 3.500z"/></svg><span><b>Einführung</b><small>Das Wichtigste in einer Minute</small></span></button>
+<button class="card kbtn" id="neuGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.300 5.700L20 11l-5.700 2.300L12 19l-2.300-5.700L4 11l5.700-2.300zM19 16v4M17 18h4"/></svg><span><b>Was ist neu</b><small>Änderungen der letzten Versionen</small></span></button>
 <button class="card kbtn" id="anGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.500c3-1 5.500-.6 8 1.200 2.500-1.800 5-2.200 8-1.200v13c-3-1-5.500-.6-8 1.200-2.500-1.800-5-2.200-8-1.200zM12 6.700v13"/></svg><span><b>Anleitung</b><small>Alle Schritte mit Bildern, auch als PDF</small></span></button>
 </div>
 <div class="gr lst"><h2 class="gruppe">Meine Daten und Vorlagen</h2>
@@ -456,6 +459,7 @@
 <div id="vbK" hidden role="dialog" aria-modal="true" aria-label="Zeitraum auswählen"></div>
 <div id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT"><div id="dlgIn"></div></div>
 <div id="imB" role="status" data-nt="1" hidden><span id="imT"></span><button id="imX" class="sm"></button></div>
+<dialog id="tour" data-nt="1" aria-labelledby="toT" aria-describedby="toX"><div id="toK" aria-hidden="true"></div><div id="toC"><p class="mut" id="toN"></p><h2 id="toT" tabindex="-1"></h2><p id="toX"></p><div class="row"><button id="toE" class="ghost sm"></button><button id="toZ" class="sm"></button><button id="toW" class="pri sm"></button></div></div></dialog>
 <dialog id="inf" data-nt="1" aria-labelledby="inT"><div class="inH"><i aria-hidden="true">i</i><h2 id="inT" tabindex="-1"></h2><button id="inX" class="iconbtn" aria-label="✕"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="inI"></div><div id="inB"></div></dialog>
 <div id="updBar" hidden role="dialog" aria-label="Update"><span>Eine neue Version der App ist bereit.</span><button class="pri" id="updGo">Jetzt aktualisieren</button></div>
 
@@ -466,9 +470,10 @@
 <script src="app/kern/hilfe.js" integrity="sha384-R9/rX1odYhebyXskMOeVzgIMBJcEVNXUxyfgnIWE22+5Wz3Pxa5PbmBdDPcLE7bU"></script>
 <script src="app/kern/speicher.js" integrity="sha384-PNJFqhHKas8VBauVemAf92kqJIro3HLaLDiaITJRhkfqzuOZuH1vuiyFn6hlUlmE"></script>
 <script src="app/kern/sync.js" integrity="sha384-KgW7+7ojkj/qs9WqKTW3qS0VKG44f6s/eUfAI+gyETBchcxmG4n3/TEtTzKFSIZH"></script>
-<script src="app/sprache/woerter-en.js" integrity="sha384-g7IcvDacIFmykb8rnQQZQWqlxl5zeO5xJVHmEoeXH9tevYkDM1c892AH7ZMv5NQ+"></script>
+<script src="app/sprache/woerter-en.js" integrity="sha384-tB/rwY1fGH7E1X7O9NS3+BCo6Xfmgb5qTemCCrs6ldovP3ogZrqBpSLvVcp40tE1"></script>
 <script src="app/sprache/sprache.js" integrity="sha384-RnH6RWAcNJrzDVkMUN2nultFo3iXUq8W1U/O/fbIS1ZzHYUKngfuSEAvKsccqnVW"></script>
-<script src="app/sprache/infos.js" integrity="sha384-b230j+xpu92FRCh3mKXyysVXp48aQUpEz7ffeWOS62YaAUcmy0+bLr53cVDPG4xf"></script>
+<script src="app/sprache/neues.js" integrity="sha384-K4LYcZQmNp1F7Tx+rkuvJlGXYPGCVjQUsqGanE7x88cNDWrNvGOOqoiItq+4i0i7"></script>
+<script src="app/sprache/infos.js" integrity="sha384-EsS2u+VbybsYtUYHvq+uqbnhXT53x1dcVcWrj1iEDEMrbQxtDuIikCptJOXwPJ91"></script>
 <script src="app/sprache/satz.js" integrity="sha384-Th4xiFSyuAj23M17Wq0d2QX9Oj9LPRPK5VoL7kt9TxT82yCjk1qSs52/4FMQ2s68"></script>
 <script src="app/sprache/korrektur.js" integrity="sha384-Dunm3Cgqdd0SqynLdVj201hse5yAbJ2sZD1W+L3w6drN6q65mBbdPCIv8TjOI29T"></script>
 <script src="app/sprache/begriffe.js" integrity="sha384-NBwGvnmGeqBxIgoVAEYLrqj7xFYUOKpdi5U6Lf1PrAF6jDMRXJnrZdtc2AhTTHKQ"></script>
@@ -495,8 +500,8 @@
 <script src="app/oberflaeche/eingabe.js" integrity="sha384-ExAczRryU/CZZ8SVj8Foa3syvwv85efd/gfeqIM5tY0yhzBanZUkceQ4nw9P4F3o"></script>
 <script src="app/oberflaeche/ausgabe.js" integrity="sha384-akCFclX2RxTNOAejN+JzSu7yU/FaUrjeicuNdPROwi1QehLKaiaLb4WvVvS41WdE"></script>
 <script src="app/oberflaeche/auftrag.js" integrity="sha384-N4hB7dHsBuBY+O/VrBe2c5qeFEQafjfCUvxgKrdM2oA4MLJ51gqjGhUFMg7HqpTA"></script>
-<script src="app/oberflaeche/uebersicht.js" integrity="sha384-ocf0+QK7MLk1IPXE1ELI7A090HPXzK/zv5Z1SRoHX5blTE+3KWpgPb/AwPOP7ABq"></script>
-<script src="app/oberflaeche/ansicht.js" integrity="sha384-zOzUnwuSuGb5LZfu59ACjeTaRW79XFCuv/GQ3GguzcposkV74NQuhu0dLznhevla"></script>
+<script src="app/oberflaeche/uebersicht.js" integrity="sha384-qG6OI+rp3B0bQyVk289GM9qu62RoLiAp5HMzuFHOPkpmD/unvF0ZNN9vMV6zELPa"></script>
+<script src="app/oberflaeche/ansicht.js" integrity="sha384-9Yg5D9XhsjVZIX83oiPE7HZxHj0mB5BWvQBeWfG70pVXKQppw8GttMHEW9BIU99p"></script>
 <script src="app/oberflaeche/mangel.js" integrity="sha384-+/7Ka3Ud6RucacDNgaZ3D6dU0b9kIY1Bf+9xaBAM+nLxCeLW2l41L6HJKshEQ5hz"></script>
 <script src="app/oberflaeche/schritt.js" integrity="sha384-kyboS5ST0clag8HXIWCyZ6Yx5XJU4vqhehiVJxof4wNcTzOSBbAvuHZR4VpKxgr4"></script>
 <script src="app/oberflaeche/wortdb.js" integrity="sha384-YmcYbMZnvlYJIymRcIHj0q6OLQV7cOOipf9S9w2w4KtLqmViL5QkwWKQtaO59OCo"></script>
@@ -508,7 +513,8 @@
 <script src="app/oberflaeche/holen.js" integrity="sha384-6PMjlfNzt2u8YO5f90RgkaplucRmlgSz+c9+A5irryiSRcH3+Thpb7TFMocMb62E"></script>
 <script src="app/oberflaeche/datenschutz.js" integrity="sha384-jutXnGOUrRABBB4UVGt2r/a1LjUhvKyyE202ASKaefjJ0ZtJTr9ApWKBf//QYqYP"></script>
 <script src="app/oberflaeche/seiten.js" integrity="sha384-mP7BwErJO1VmmBuFqlqVnu4Y3sHeLcNm9tlGVktNzwyOnMxtx0JE9jYoP2KksbRo"></script>
-<script src="app/oberflaeche/app.js" integrity="sha384-b7JzXH+VIf9KiZcw9cmIzSHdb2TNq3+CBGABIQ7c6Ybauy3yQAn9Zd7iFAyXYk9B"></script>
-<script src="app/oberflaeche/info.js" integrity="sha384-KW9/c6Fa9FoD5CDeDxyyw5vdJoZ9GgfxqbBqFCEB5kEwNTPEK+bTXMI0p7xBEinJ"></script>
+<script src="app/oberflaeche/app.js" integrity="sha384-VsJxO0TqWzT2CuHMsDyUcfFMPLsQwMCaHKR0Vonpidn42LPrhuGzVp23uhPwv8PB"></script>
+<script src="app/oberflaeche/einfuehrung.js" integrity="sha384-xFi2nNPTkPJOVPeqVRbVWsE6ILq5+Q5sywDFJoONOBakFZiBFVIQZNl0tlQY8/PD"></script>
+<script src="app/oberflaeche/info.js" integrity="sha384-c20a2nqU29E00hIhkQgaH9H7QLtF0ZdslLxCL9nJ6hC2LsuT95K+TF6EWa1gKC2b"></script>
 </body>
 </html>

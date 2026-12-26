@@ -19,7 +19,7 @@ function full(title, html, btns, zu) {
   fuZu = zu || null;
   $('fuB').onclick = null;
   $('fuT').textContent = title;
-  $('fuT').dataset.de = title;
+  $('fuT').dataset.de = $('full').dataset.t = title;
   $('fuIn').innerHTML = html;
   $('fuIn').onclick = $('fuIn').onchange = $('fuIn').oninput = null;
   $('fuB').innerHTML = '';
@@ -27,6 +27,7 @@ function full(title, html, btns, zu) {
     const b = document.createElement('button');
     b.textContent = l;
     b.className = c || '';
+    b.dataset.fb = l;
     b.onclick = fn;
     $('fuB').append(b);
   }

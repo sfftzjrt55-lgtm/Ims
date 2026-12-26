@@ -58,6 +58,11 @@ Zum Gegenlesen: `sicherheit/CHECKLISTE.md`.
 - `sprache/infos.js` – alle Erklärungen zu Knöpfen, Seiten und Fenstern, Deutsch und Englisch nebeneinander. Neuer Knopf: dort einen Eintrag ergänzen, sonst schlägt `tests/browser/info.py` fehl.
 - `oberflaeche/info.js` – das „i“ in den Knöpfen, das Fenster, die Info zur Seite und der Info-Modus. Das Zeichen malt die Gestaltung über `data-inf`, im Knopf selbst steht nichts Zusätzliches.
 
+## Was ist neu und Einführung
+
+- `sprache/neues.js` – je Version kurze Punkte und die sieben Schritte der Einführung. Neue Version: oben einen Eintrag ergänzen, sonst schlägt `tests/neues.test.js` fehl. `oberflaeche/einfuehrung.js` zeigt beides.
+- `tests/browser/safari.py` – prüft die App in WebKit, der Browser-Technik von Safari (`apt install webkit2gtk-driver xvfb`).
+
 ## Tests
 
 `for t in tests/*.test.js; do node "$t"; done` – nur künstliche Daten. Browser-Tests mit Angriffen: `python3 tests/browser/sicherheit.py`. GitHub führt sie bei jedem Push aus (`.github/workflows/tests.yml`).

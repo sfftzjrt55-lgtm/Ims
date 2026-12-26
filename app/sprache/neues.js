@@ -1,0 +1,66 @@
+/* Service Tool – Was ist neu? Je Version kurze Punkte, Deutsch und Englisch nebeneinander. Die neueste steht oben.
+   Bei jeder neuen Version hier einen Eintrag ergänzen, sonst schlägt tests/neues.test.js fehl.
+   Einführung: [Auswahl des Ziels, Titel, Text] je Schritt, ohne Ziel steht der Hinweis in der Mitte. */
+window.IMSNeues = (() => {
+  'use strict';
+  const V = [
+    [
+      '2.32',
+      '26.12.2026',
+      ['Kurze Einführung in sieben Schritten, jederzeit wieder aufrufbar.', '„Was ist neu“ nach jedem Update und unter „Mehr“.', 'Auch in den Fenstern ist jetzt jeder Knopf erklärt, dazu wichtige Felder.'],
+      ['Short introduction in seven steps, available again at any time.', '“What’s new” after every update and under “More”.', 'Every button in the windows is now explained, too, plus important fields.']
+    ],
+    [
+      '2.31',
+      '26.12.2026',
+      ['Das kleine „i“ in den Knöpfen erklärt, was der Knopf macht.', 'Info zu jeder Seite und Info-Modus über das „i“ oben.'],
+      ['The small “i” in the buttons explains what the button does.', 'Info about every page and info mode through the “i” at the top.']
+    ],
+    ['2.30', '26.12.2026', ['Neues Hintergrundbild auf der Anmeldung.'], ['New background picture on the sign-in page.']],
+    [
+      '2.29',
+      '26.12.2026',
+      ['Alle Dicken stehen überall in µm.', 'Die Zahl der Kanäle stellst du mit Plus und Minus ein oder tippst sie direkt.'],
+      ['All thicknesses are shown in µm everywhere.', 'Set the number of channels with plus and minus or type it directly.']
+    ],
+    ['2.28', '26.12.2026', ['Ersatzteile aus Lieferschein, Angebot, Teileliste oder Foto übernehmen.'], ['Take over spare parts from a delivery note, quotation, parts list or photo.']]
+  ];
+  const E = [
+    [
+      '',
+      ['Willkommen im Service Tool', 'Die App begleitet dich vom Arbeitsnachweis bis zum fertigen Projektordner. Diese Einführung dauert etwa eine Minute.'],
+      ['Welcome to the Service Tool', 'The app guides you from the timesheet to the finished project folder. This introduction takes about one minute.']
+    ],
+    [
+      '#nxCard,#meCard,#addBox',
+      ['Hier geht es weiter', 'Oben auf „Heute“ steht immer der nächste Schritt. Folge dem orangen Knopf, dann vergisst du nichts.'],
+      ['This is where you continue', 'The top of “Today” always shows the next step. Follow the orange button and you will not forget anything.']
+    ],
+    [
+      '.tabbar',
+      ['Deine Bereiche', 'Hier wechselst du zwischen Heute, Zeiten, Messwerten und Abschluss. Eine Zahl zeigt, wie viel dort noch offen ist.'],
+      ['Your areas', 'Here you switch between today, times, measurements and completion. A number shows how much is still open there.']
+    ],
+    [
+      '#bInf',
+      ['Fragen? Tippe auf das i', 'Das i oben erklärt die ganze Seite, das kleine i in einem Knopf genau diesen Knopf. Es wird dabei nichts ausgelöst.'],
+      ['Questions? Tap the i', 'The i at the top explains the whole page, the small i in a button exactly that button. Nothing is triggered.']
+    ],
+    [
+      '#bZur',
+      ['Vertippt? Kein Problem', '„Schritt zurück“ nimmt deine letzten Eingaben zurück, auch gelöschte Dateien. Gespeichert wird immer von selbst.'],
+      ['Made a mistake? No problem', '“Step back” takes back your last entries, including deleted files. Everything is always saved automatically.']
+    ],
+    [
+      '#bLock',
+      ['Deine Daten sind verschlüsselt', 'Das Schloss sperrt die App sofort. Ein vergessenes Passwort kann niemand wiederherstellen, bewahre es also sicher auf.'],
+      ['Your data is encrypted', 'The lock closes the app immediately. Nobody can restore a forgotten password, so keep it in a safe place.']
+    ],
+    [
+      '',
+      ['Das Wichtigste zum Schluss', 'Speichere nach jedem Einsatz eine Sicherung unter „Mehr“ oder richte den Abgleich mit deinem Laptop ein. Sonst sind die Daten weg, wenn das Gerät verloren geht.'],
+      ['The most important thing', 'Save a backup under “More” after every job or set up synchronisation with your laptop. Otherwise the data is gone if the device is lost.']
+    ]
+  ];
+  return { V, E };
+})();

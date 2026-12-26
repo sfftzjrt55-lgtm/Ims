@@ -419,6 +419,8 @@ function suAlle() {
   p('Hell, dunkel, große Knöpfe', 'Einstellung', zuM('secAnz'));
   p('Sperren', 'Aktion', () => $('bLock').click());
   for (const [i, t] of anT) p(t, 'Anleitung', () => anZeig(i));
+  p('Was ist neu', 'Aktion', () => EF.fenster());
+  p('Einführung', 'Aktion', () => EF.los());
   for (const [t, f] of IN.themen()) p(t, 'Erklärung', f);
   S.points.forEach((q, i) => {
     if (isDel(q)) return;

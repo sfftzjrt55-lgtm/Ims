@@ -3697,4 +3697,8 @@ Info zu diesem Fenster	Info about this window
 Hilfe zur Anmeldung	Help with signing in
 Info-Zeichen in den Knöpfen	Info signs in the buttons
 Das kleine i erklärt den Knopf. Die Info zur Seite steht immer oben.	The small i explains the button. The page info is always at the top.
-Erklärung	Explanation`;
+Erklärung	Explanation
+Was ist neu	What’s new
+Änderungen der letzten Versionen	Changes of the latest versions
+Einführung	Introduction
+Das Wichtigste in einer Minute	The essentials in one minute`;

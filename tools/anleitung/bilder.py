@@ -30,7 +30,7 @@ async def anmelden(x, bild):
     if bild: await x.foto('s_wahl', (1, '[data-spr=en]'))
     await g.click('[data-spr=' + L + ']'); await x.w(1500)
     if bild: await x.foto('p_lock', (1, '#pw1'), (2, '#lockBtn'))
-    await g.fill('#pw1', PW); await g.fill('#pw2', PW); await g.click('#lockBtn'); await g.wait_for_selector('body:not(.locked)', state='attached'); await x.w(900); await x.J("window.appSperre=window.zuMit=()=>{};W_.bakX=Date.now();saveW();renderAll()")
+    await g.fill('#pw1', PW); await g.fill('#pw2', PW); await g.click('#lockBtn'); await g.wait_for_selector('body:not(.locked)', state='attached'); await x.w(900); await x.J("window.appSperre=window.zuMit=()=>{};W_.bakX=Date.now();W_.neuV=EF.jetzt;saveW();renderAll()")
 async def auf(x, i): await x.J("i=>{view('set');for(const d of document.querySelectorAll('.view[data-view=set] details'))d.open=false;$(i).open=true}", i); await x.zu('#' + i, 70)
 async def laden(x): await x.g.set_input_files('#zFile', [I + '/Arbeitsnachweis SE-10234.xfdf', I + '/Arbeitsnachweis SE-10234.pdf']); await x.w(2000)
 P7 = "S.points.findIndex((p,i)=>i>5&&p.type==='text'&&!p.cols&&!A(p.id).text)"

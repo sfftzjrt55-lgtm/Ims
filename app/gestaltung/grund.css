@@ -394,3 +394,16 @@ button[data-inf]:disabled{pointer-events:none}
 .infm button,.infm summary,.infm label{cursor:help}
 .infm #bInf{background:#fff!important;color:#03233d!important}
 @media (min-width:700px){#inf{inset:0;margin:auto;height:fit-content;border-radius:18px}#imB{bottom:28px}}
+
+/* ---------- Was ist neu und Einführung ---------- */
+.neuK{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;border-left:4px solid var(--acc)}.neuK[hidden]{display:none}.neuK>div:first-child{flex:1 1 200px}.neuK p{margin:2px 0 0}.neuK .row{flex:0 0 auto;margin:0}
+.neuV{margin-top:12px}.neuV h2{margin:0}.neuV ul{margin:8px 0 0;padding-left:20px}.neuV li{margin:0 0 6px}
+#tour{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;color:var(--ink);overflow:hidden}
+#tour::backdrop{background:transparent}#tour.mitte{background:rgba(3,18,31,.72)}
+#toK{position:absolute;border-radius:16px;box-shadow:0 0 0 200vmax rgba(3,18,31,.72);outline:3px solid #f39200;outline-offset:0;transition:top .22s,left .22s,width .22s,height .22s}#toK[hidden]{display:none}
+#toC{position:absolute;box-sizing:border-box;width:min(360px,calc(100vw - 24px));padding:18px 18px 16px;border-radius:18px;background:var(--card);box-shadow:0 12px 44px rgba(0,0,0,.45)}
+#tour.mitte #toC{top:50%;left:50%;transform:translate(-50%,-50%)}
+#toC h2{margin:2px 0 6px;font-size:20px;line-height:1.25;outline:0}#toC p{margin:0;font-size:16px;line-height:1.5}#toN{font-size:14px!important}
+#toC .row{margin-top:16px;justify-content:flex-end}#toC .row button{min-height:44px}#toE{margin-right:auto}
+/* In Fenstern darf der Balken die Knöpfe unten nicht verdecken */
+body:has(#full:not([hidden])) #imB{bottom:calc(104px + env(safe-area-inset-bottom))}

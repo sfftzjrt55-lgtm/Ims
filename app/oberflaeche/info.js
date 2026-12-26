@@ -4,7 +4,9 @@ const IN = (() => {
   'use strict';
   const { K, S: SEITE, F } = window.IMSInfos,
     ZONE = 44,
-    ZIEL = 'button,summary,label,select,a[href],[role=button]',
+    ZIEL = 'button,summary,label,select,input:not([type=checkbox],[type=file]),textarea,a[href],[role=button]',
+    // Auffang-Einträge stehen nicht in der Liste, sie sagen dort nichts Neues
+    REST = ['f-datum', 'f-ok', 'f-zu', 'f-ab', 'f-feldx'],
     MIT_I = K.filter(k => k[2])
       .map(k => k[1])
       .join(','),
@@ -97,10 +99,12 @@ const IN = (() => {
   dlg.addEventListener('click', e => e.target === dlg && zu());
   $('inX').onclick = zu;
   const fertig = () => [T('Verstanden', 'Got it'), 'pri', zu],
-    alle = () => [T('Alle Infos dieser Seite', 'All info on this page'), '', zeigSeite];
+    alle = () => (fenster() ? [T('Alle Infos dieses Fensters', 'All info on this window'), '', zeigFenster] : [T('Alle Infos dieser Seite', 'All info on this page'), '', zeigSeite]);
   function zeigKnopf(k, e) {
     const x = X(k),
       aus = e && e.disabled ? `<p class="inA">${T('Dieser Knopf ist gerade nicht aktiv. Es fehlt noch ein Schritt davor, oder es gibt nichts zu tun.', 'This button is not active right now. A step before it is missing, or there is nothing to do.')}</p>` : '';
+    // Ohne eigene Erklärung steht wenigstens der Name des Felds in der Überschrift
+    const f = k[0] === 'f-feldx' && e && ((e.labels && e.labels[0]) || (e.tagName === 'LABEL' && e));
     const kn = [alle()];
     if (modus && e && !e.disabled && k[3] === 'k')
       kn.unshift([
@@ -117,27 +121,38 @@ const IN = (() => {
           }
         }
       ]);
-    auf(x[0], aus + absatz(x) + marke(k), [...kn, fertig()]);
+    auf((f && f.textContent.trim().slice(0, 60)) || x[0], aus + absatz(x) + marke(k), [...kn, fertig()]);
   }
+  // Alle Funktionen in einem Bereich, jede einmal, als aufklappbare Liste
+  const funde = wo => {
+      const da = new Set();
+      for (const e of wo.querySelectorAll(ZIEL)) {
+        if (e.closest('[hidden]')) continue;
+        const k = eintrag(e);
+        if (k && !REST.includes(k[0])) da.add(k);
+      }
+      return da;
+    },
+    liste = (da, t) =>
+      da.size
+        ? `<h3>${t}</h3><div class="inL">${[...da]
+            .map(k => [k, X(k)])
+            .map(([k, d]) => `<details><summary>${esc(d[0])}</summary><div>${absatz(d)}${marke(k)}</div></details>`)
+            .join('')}</div>`
+        : '',
+    modusKnopf = () =>
+      `<button class="inG" id="inMo"><b>${T('Info-Modus einschalten', 'Switch on info mode')}</b><span>${T('Danach erklärt sich jeder Knopf, den du antippst, statt etwas auszuführen.', 'Every button you tap then explains itself instead of doing something.')}</span></button>`,
+    modusAn = () => $('inMo') && ($('inMo').onclick = () => (zu(), an_()));
   function zeigSeite() {
     const s = seite(),
       x = SEITE[s][en() ? 1 : 0],
       wo = s === 'lock' ? $('lock') : document.querySelector('.app .view[data-view="' + document.body.dataset.view + '"]'),
-      da = new Set();
-    for (const e of (wo || document.body).querySelectorAll(ZIEL)) {
-      if (e.closest('[hidden]')) continue;
-      const k = eintrag(e);
-      if (k) da.add(k);
-    }
+      da = funde(wo || document.body);
     if (s !== 'lock')
       for (const e of document.querySelectorAll('.appbar button,.appbar label')) {
         const k = sicht(e) && eintrag(e);
         if (k) da.add(k);
       }
-    const liste = [...da]
-      .map(k => [k, X(k)])
-      .map(([k, d]) => `<details><summary>${esc(d[0])}</summary><div>${absatz(d)}${marke(k)}</div></details>`)
-      .join('');
     const kn = [];
     if (x[4] && s !== 'lock')
       kn.push([
@@ -152,17 +167,17 @@ const IN = (() => {
     auf(
       x[0],
       absatz(x) +
-        (s === 'lock'
-          ? ''
-          : `<button class="inG" id="inMo"><b>${T('Info-Modus einschalten', 'Switch on info mode')}</b><span>${T('Danach erklärt sich jeder Knopf, den du antippst, statt etwas auszuführen.', 'Every button you tap then explains itself instead of doing something.')}</span></button>`) +
-        (liste ? `<h3>${T('Funktionen auf dieser Seite', 'Functions on this page')}</h3><div class="inL">${liste}</div>` : ''),
+        (s === 'lock' ? '' : modusKnopf()) +
+        liste(da, T('Funktionen auf dieser Seite', 'Functions on this page')),
       [...kn, fertig()]
     );
-    if ($('inMo')) $('inMo').onclick = () => (zu(), an_());
+    modusAn();
   }
   const zeigFenster = () => {
     const x = fenster();
-    if (x) auf(x[0], absatz(x), [fertig()]);
+    if (!x) return;
+    auf(x[0], absatz(x) + modusKnopf() + liste(funde($('full')), T('Funktionen in diesem Fenster', 'Functions in this window')), [fertig()]);
+    modusAn();
   };
   // ---------- Info-Modus ----------
   function an_() {
@@ -201,12 +216,13 @@ const IN = (() => {
   addEventListener(
     'click',
     e => {
-      if (durch || dlg.open || (e.target.closest && e.target.closest('#imB,#bInf,#lockI,#fuI,#dlg'))) return;
+      if (durch || dlg.open || (e.target.closest && e.target.closest('#imB,#bInf,#lockI,#fuI,#fuX,#dlg,#tour'))) return;
       const b = unter(e);
       if (modus) {
-        if (!b || (b.tagName === 'LABEL' && b.htmlFor)) return;
-        halt(e);
+        if (!b) return;
         const k = eintrag(b);
+        if (!k && (/^(INPUT|TEXTAREA)$/.test(b.tagName) || (b.tagName === 'LABEL' && b.htmlFor))) return;
+        halt(e);
         if (k) zeigKnopf(k, b);
         else if (fenster()) zeigFenster();
         else zeigSeite();
@@ -225,6 +241,15 @@ const IN = (() => {
     e => {
       const b = !dlg.open && e.target.closest && e.target.closest('[data-inf],.iconbtn');
       if (b && (modus || imZeichen(b, { detail: 1, clientX: e.clientX, clientY: e.clientY }))) e.stopImmediatePropagation();
+    },
+    true
+  );
+  // Im Info-Modus bekommt ein erklärtes Feld auch keinen Schreibzeiger
+  addEventListener(
+    'mousedown',
+    e => {
+      const b = modus && !dlg.open && e.target.closest && e.target.closest('#full input,#full textarea,#full select');
+      if (b) e.preventDefault();
     },
     true
   );

@@ -83,7 +83,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 body[data-view=fill].has:not(.schreib) .view[data-view=fill]{display:flow-root}
 .view[data-view=fill]>section{margin:0 0 20px!important}
 body.has:not(.schreib) .view[data-view=fill]>section:not(#nxCard){float:left;clear:left;width:calc(100% - 400px)}
-body.has:not(.schreib) .view[data-view=fill]>:is(section#vorCard,section#meCard){float:none;width:auto}
+body.has:not(.schreib) .view[data-view=fill]>:is(section#vorCard,section#meCard,section#neuKa){float:none;width:auto}
 body.has:not(.schreib) .view[data-view=fill]>section#heuteCard,body.has:not(.schreib) .view[data-view=fill]>section#altCard{float:right;clear:right;width:380px}
 body:not(.has) .view[data-view=fill]>section{max-width:680px}
 #mehrA{display:none}
