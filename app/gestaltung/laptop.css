@@ -258,7 +258,7 @@ body[data-view=out] #secOut{grid-area:1/1}body[data-view=out] #etCard{grid-area:
 body[data-view=set]::before{background-image:linear-gradient(rgba(3,18,31,.3),rgba(3,18,31,.72) 70%),url(../../bilder/strang.jpg)}
 .mwz{grid-template-columns:repeat(3,auto);justify-content:start}.mwz .pri{grid-column:auto;font-size:16px;min-height:48px}.mwz button{padding:0 24px;min-height:48px}.mwz2{display:flex;flex-wrap:wrap}.mwz2 button{padding:0 20px}#sideU #heuteCard .hb .pri,#sideU #heuteCard .pri{font-size:15px;white-space:nowrap;padding-left:8px;padding-right:8px;letter-spacing:-.01em}
 body[data-view=anl]::before{background-image:url(../../bilder/giessen.jpg);background-position:50% 60%}
-#anGo,#anBack{display:none}body[data-view=anl] .app .view[data-view=anl]{max-width:1240px!important;margin:0}#anKopf .dochead{display:none}#anKopf{display:flex;align-items:center;gap:20px}#anKopf p{margin:0;flex:1}#anPdf{width:auto;flex:none}.an{top:0;margin:0;padding-left:0}#anB article,#anB .ak{scroll-margin-top:74px}
+#anGo,#anBack{display:none}body[data-view=anl] .app .view[data-view=anl]{max-width:1240px!important;margin:0}#anKopf .dochead{display:none}#anKopf{display:flex;align-items:center;gap:20px}#anKopf p{margin:0;flex:1}#anPdf{width:auto;flex:none}.an:not(#okP,#svOk){top:0;margin:0;padding-left:0}#anB article,#anB .ak{scroll-margin-top:74px}
 
 /* Dokument: Leiste auf ruhiger Fläche statt auf dem Foto */
 body[data-view=doc] .view[data-view=doc] .dochead{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 12px;justify-content:space-between}

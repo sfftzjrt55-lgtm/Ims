@@ -50,6 +50,9 @@ async def main():
         ok(await J("fassNr({h:'a'})===1&&fassNr({h:'a',fs:[{h:'a',v:3}]})===3&&fassNr({h:'b',fs:[{h:'a',v:3}]})===4"), 'Fassung')
         await J("datMerk({files:[{dir:'Bilder',name:'a.jpg',data:new Blob(['abc'])}],fehl:[{n:'weg.jpg',w:'Bilder'}]})"); ok('weg.jpg' in await J("$('datCard').textContent"), 'Fehlende Datei wird genannt')
 
+        # ---- Bestätigung unten: eine Zeile, kein Balken über die ganze Seite
+        await J("haken('Gespeichert')"); await W(300); h = await J("$('okP').getBoundingClientRect().height"); ok(20 < h < 80, 'Höhe der Bestätigung', h)
+
         # ---- Prüfmittel
         ok(await J("pmStand({kal:'2020-01-01',mon:12}).st==='aus'&&pmStand({kal:today(),mon:12}).st==='ok'&&pmStand({kal:today(),mon:0}).t>300&&pmStand({}).st==='leer'"), 'Gültigkeit der Zertifikate')
         await J("view('pm');pmForm()"); await g.fill('#pfN', '<img src=x onerror=window.boese=1>'); await g.locator('#fuB .pri').click(); await W(400)

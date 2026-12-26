@@ -258,7 +258,7 @@ body.schreib .app>.pgK.pkt>#secStep{display:flex}
 body.pgT .app:not(:has(#zSafe.open))>.view{contain:strict}
 .app:has(#zSafe.open){z-index:55;overflow-x:hidden}body.auswahl .app{z-index:55}
 /* Innerhalb der Seite zählt ihr eigener Innenabstand schon mit */
-.app>.view .nav{bottom:-18px}.app>.view .an{top:0}
+.app>.view .nav{bottom:-18px}.app>.view .an:not(#okP,#svOk){top:0}
 body.schreib .app>.view[data-view=fill] #secStep{min-height:calc(100dvh - var(--tab) - var(--ab,54px) - 26px - env(safe-area-inset-bottom))}
 html.gross .app{zoom:1}html.gross .app>.view>:not(.held){zoom:1.16}
 }
@@ -302,7 +302,6 @@ html.zu #deck{display:flex}#deck img{border-radius:22px}
 /* Vier Sorten Knöpfe: einer in Orange je Seite, umrandet, nur Text, rot zum Löschen. Tiefe hat nur der wichtigste */
 button:not(.pri):not(.blau),label.drop:not(.main){box-shadow:none}
 button.sm{min-height:40px}
-#svOk{position:static;background:none;padding:0;margin:0 0 0 auto}
 .iconbtn{width:44px;min-height:44px}
 /* Jetzt dran */
 .jd h2{font-size:24px;margin:2px 0 4px}.jd p{margin:0}.jd small{display:block;font-size:14px}

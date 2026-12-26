@@ -112,7 +112,7 @@
 /* Anleitung */
 .view[data-view=anl]{display:none}body[data-view=anl] .view[data-view=anl]{display:block}
 #anKopf p{margin:0 0 12px}#anPdf{width:100%;min-height:48px}
-.an{position:sticky;top:calc(56px + env(safe-area-inset-top));z-index:5;display:flex;gap:8px;overflow-x:auto;padding:12px 12px 10px;margin:0 -12px;background:var(--bg);scrollbar-width:none}.an button{flex:none;min-height:40px;background:var(--card);box-shadow:0 2px 8px rgba(3,30,52,.12);font-weight:600;font-size:14px}
+.an:not(#okP,#svOk){position:sticky;top:calc(56px + env(safe-area-inset-top));z-index:5;display:flex;gap:8px;overflow-x:auto;padding:12px 12px 10px;margin:0 -12px;background:var(--bg);scrollbar-width:none}.an:not(#okP,#svOk) button{flex:none;min-height:40px;background:var(--card);box-shadow:0 2px 8px rgba(3,30,52,.12);font-weight:600;font-size:14px}
 #anB article,#anB .ak{scroll-margin-top:calc(124px + env(safe-area-inset-top))}
 .ak{margin:26px 0 12px;padding:22px 20px;border-radius:var(--r);background:#06243c;color:#fff;border-left:6px solid #f39200}.ak small{color:#ffb74a;font-weight:600;font-size:14px}.ak h2{font-size:26px;margin:4px 0 6px}.ak p{margin:0;color:#d3e0eb}
 .as{margin:0 0 12px!important;padding:18px}.at>small{color:var(--mut);font-size:13px;font-weight:600}.ah{font-size:21px;margin:2px 0 14px}.as h3:not(.ah){font-size:16px;margin:0 0 3px;letter-spacing:0}.as p{margin:0 0 12px}
