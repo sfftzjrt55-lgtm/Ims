@@ -4,9 +4,9 @@ Quellen: Reihenfolge der Skripte und Stile steht nur in index.html, die Versions
 import base64, hashlib, os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-VERSION = '2.29'
+VERSION = '2.30'
 # Dateien, die nicht in index.html stehen, aber ohne Internet da sein müssen
-OFFLINE = ['bilder/giessen-m.jpg', 'bilder/walzen-m.jpg', 'bilder/strang-m.jpg',
+OFFLINE = ['bilder/start.jpg', 'bilder/giessen-m.jpg', 'bilder/walzen-m.jpg', 'bilder/strang-m.jpg',
            'schrift/barlow-400.woff2', 'schrift/barlow-500.woff2', 'schrift/barlow-600.woff2', 'schrift/barlow-700.woff2',
            'karte/welt.json', 'karte/orte.txt', 'pdfjs/pdf.min.mjs', 'pdfjs/pdf.worker.min.mjs', 'pdfjs/openjpeg.wasm', 'pdfjs/jbig2.wasm',
            'pdf-lib.min.js', 'korrektur/de.txt', 'korrektur/en.txt', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']

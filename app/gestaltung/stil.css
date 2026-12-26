@@ -87,15 +87,17 @@ body.schreib[data-view=fill] #secStep{display:flex;flex-direction:column;min-hei
 
 .mb button{min-height:48px}
 /* Anmeldung */
-#lock{background:#03233d url(../../bilder/walzen-m.jpg) 50% 0/auto 62dvh no-repeat;align-items:flex-end;padding:0}
-#lock::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,20,34,.1) 20%,#03233d 62%)}
-#lock form{position:relative;width:min(480px,100%);margin:0 auto;border-radius:16px 16px 0 0;padding:24px 20px calc(24px + env(safe-area-inset-bottom))}
+/* Das Bild füllt die ganze Seite, das Feld darüber ist durchscheinendes dunkles Glas. Farben fest dunkel, egal ob das Gerät hell oder dunkel steht */
+#lock{color-scheme:dark;color:var(--ink);background:#1a1512 url(../../bilder/start.jpg) 51% 50%/cover no-repeat;display:block;overflow:hidden auto;padding:0}
+#lock form{position:relative;width:min(440px,100% - 24px);margin:max(calc(env(safe-area-inset-top) + 20px),24dvh) auto calc(12px + env(safe-area-inset-bottom));border-radius:20px;padding:20px 18px 12px;background:rgba(7,20,31,.76);border:1px solid rgba(255,255,255,.18);box-shadow:0 18px 50px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#lock .mut,#lock label,#lock .lkb{color:#dbe6ee}#lock input,#lock button:not(.pri,.lkb,.auge,#fidBtn){background:rgba(7,20,31,.55);border-color:rgba(255,255,255,.34)}#lockErr{color:#ffb4a4}#lockErr:empty{min-height:0;margin:0}#lock .lkb{margin-top:4px;padding:8px}
+@media (max-height:740px){#lock form{margin-top:calc(env(safe-area-inset-top) + 20px)}}
 #lockLogo[src]{display:block;width:210px;max-width:70%;height:auto;margin:0 0 16px;background:#fff;border-radius:8px;padding:8px 10px}#lockLogo[src]~img{display:none!important}
 .weg button small{display:none}.weg .lang{display:none}
 }
 @media (min-width:700px) and (max-width:1149px),(min-width:700px) and (pointer:coarse){
 #lapH{max-width:760px;margin:0 auto}body[data-view=akte] #lapH,body[data-view=plan] #lapH,body[data-view=abl] #lapH{max-width:none}
-#lock{background-size:100% auto;align-items:center}#lock form{border-radius:16px;padding:28px}
+#lock form{padding:28px}
 }
 
 @media (prefers-reduced-motion:reduce){#okP svg{stroke-dashoffset:0}}

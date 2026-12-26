@@ -12,24 +12,21 @@ body[data-view=rk]::before,body[data-view=set]::before{background-image:url(../.
 body::after{content:"";position:absolute;top:0;left:var(--seite);right:0;height:var(--held);z-index:-1;background:linear-gradient(90deg,rgba(6,15,21,.86) 0,rgba(6,15,21,.5) 32%,rgba(6,15,21,0) 62%)}
 body.schreib[data-view=fill],body[data-view=akte]{--held:78px}
 body.schreib[data-view=fill]::after,body[data-view=akte]::after{background:linear-gradient(90deg,rgba(6,15,21,.92) 0,rgba(6,15,21,.55) 60%,rgba(6,15,21,.35))}
-/* Anmeldung: links ruhig das Formular, rechts das ganze Bild */
+/* Anmeldung: das Bild auf der ganzen Seite, links darüber das Formular */
 body.locked{overflow:hidden}
-body.locked::before{position:fixed;inset:0 0 0 max(420px,36vw);height:auto;background:#0a151b url(../../bilder/walzen.jpg) 50% 50%/cover no-repeat}
-body.locked::after{display:none}
+body.locked::before,body.locked::after{display:none}
 body.locked .app,body.locked .tabbar,body.locked .appbar{visibility:hidden}
-#lock{right:auto;width:max(420px,36vw);background:var(--card);padding:32px 40px;overflow:auto}
-#lock form{width:min(340px,100%);padding:0;border-radius:0;background:none}
+#lock{color-scheme:dark;color:var(--ink);background:#1a1512 url(../../bilder/start.jpg) 50% 50%/cover no-repeat;display:flex;justify-content:flex-start;padding:24px 5vw;overflow:hidden auto}
+#lock form{width:420px;margin:auto 0;padding:32px 40px;overflow:hidden;flex:none;border-radius:20px;background:rgba(7,20,31,.8);border:1px solid rgba(255,255,255,.18);box-shadow:0 18px 60px rgba(0,0,0,.5);backdrop-filter:blur(3px)}
+#lock .mut,#lock label,#lock .lkb{color:#dbe6ee}#lock input,#lock button:not(.pri,.lkb,.auge,#fidBtn){background:rgba(7,20,31,.55);border-color:rgba(255,255,255,.34)}#lockErr{color:#ffb4a4}#lock .lkb{margin-top:4px;padding:8px}
 #lock h1{font-size:24px}
-#lockLogo[src]{display:block;width:280px;height:auto;margin:0;background:#fff;border-radius:8px;padding:12px;box-sizing:content-box;margin-left:-12px;animation:logo .9s cubic-bezier(.2,.8,.3,1) both}
+#lockLogo[src]{display:block;width:230px;height:auto;margin:0;background:#fff;border-radius:8px;padding:12px;box-sizing:content-box;animation:logo .9s cubic-bezier(.2,.8,.3,1) both}
 #lockLogo[src]~img{display:none!important}
 @keyframes logo{from{opacity:0;clip-path:inset(0 100% 0 0 round 8px)}to{opacity:1;clip-path:inset(0 0 0 0 round 8px)}}
 /* Bewegte Walzstraße unter dem Logo */
-#walz{display:block;width:calc(100% + 80px);margin:22px -40px 34px;height:auto;aspect-ratio:520/192}
-#lock{align-items:center;justify-content:center;overflow-x:hidden}
-#lock form{width:100%;max-width:none}
-#lock form>:not(#walz,#lockLogo,h1){max-width:360px}
+#walz{display:block;width:calc(100% + 80px);margin:14px -40px 20px;height:auto;aspect-ratio:520/192}
 #walz *{stroke:none}
-#walz .st{fill:#1d3a4a}#walz .sf{fill:#0f2430}
+#walz .st{fill:#2c4c5e}#walz .sf{fill:#173241}
 #walz .bo{stroke:light-dark(#c3d0d6,#2b4654);stroke-width:2}
 #walz .rt{fill:url(#w2)}
 #walz .gl{fill:#ff7a18;opacity:.75;animation:glut 2.6s ease-in-out infinite alternate}
@@ -42,7 +39,7 @@ body.locked .app,body.locked .tabbar,body.locked .appbar{visibility:hidden}
 @keyframes dreh{to{transform:rotate(360deg)}}
 @keyframes funke{0%{transform:none;opacity:1}100%{transform:translate(var(--x),calc(var(--y) + 14px));opacity:0}}
 body:not(.locked) #walz *{animation:none}
-@media (max-height:760px){#walz{margin-top:12px;margin-bottom:18px}#lockLogo[src]{width:220px}}
+@media (max-height:860px){#lock form{padding:22px 40px 14px}#lockLogo[src]{width:180px}}@media (max-height:700px){#walz{display:none}#lockLogo[src]{margin-bottom:16px}}
 @media (prefers-reduced-motion:reduce){#walz *,#lockLogo[src]{animation:none!important}}
 /* Menü links */
 .tabbar{top:0;right:auto;bottom:0;width:var(--seite);flex-direction:column;justify-content:flex-start;gap:2px;padding:84px 14px 14px;background:#03233d;border:0;border-right:1px solid rgba(255,255,255,.09);overflow-y:auto;scrollbar-width:none}

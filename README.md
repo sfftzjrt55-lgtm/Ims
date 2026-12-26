@@ -10,7 +10,7 @@ Aufbau des Codes: `ARCHITEKTUR.md`. Dateien stehen unten nur mit Namen, sie lieg
 - Wartungscheckliste (DE/EN) und Bereitschaft werden am Inhalt erkannt (`docMode` in `app.js`). Die Anlagen-Fragen (`ANL`) setzen fehlende Teile auf „nicht vorhanden“.
 - `reise.js` – Reisekostenabrechnung aus den Arbeitsnachweisen: füllt die Excel-Vorlage (auch die ActiveX-Auswahllisten), PDF-Kopie, Belege, Ersatzbeleg.
 - `korrektur.js`, `korrektur/` – Autokorrektur Deutsch/Englisch (offline, Wortlisten siehe dortige Lizenzen, gebaut mit `tools/build-korrektur.py`) und strenge Prüfung von Datum (01.01.2027) und Uhrzeit (19:00).
-- `laptop.css`, `bilder/` – eigenes Laptop-Design (nur breite Fenster mit Maus). Die drei Stahlwerk-Bilder sind selbst mit Blender gerendert, keine Fremdrechte. Handy und Tablet laden sie nicht.
+- `laptop.css`, `bilder/` – eigenes Laptop-Design (nur breite Fenster mit Maus). Die drei Stahlwerk-Bilder sind selbst mit Blender gerendert, keine Fremdrechte. Handy und Tablet laden sie nicht. `start.jpg` ist der Hintergrund der Sperrseite auf allen Geräten.
 - `plan.js`, `plan.css` – Planung kommender Einsätze (Balkenplan) und Jahresübersicht mit Excel-Datei. `schrift/` – Schrift Barlow (SIL Open Font License), nur am Laptop geladen.
 - **Firmenvorlagen und persönliche Angaben gehören nicht in dieses öffentliche Repo.** `tools/build-vorlagen.py` baut daraus „IMS Vorlagen.zip“, das einmal in der App geladen wird.
 
