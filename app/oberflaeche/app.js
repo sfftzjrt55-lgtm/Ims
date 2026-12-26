@@ -601,6 +601,7 @@ if (MW) {
     oben: el => (el ? requestAnimationFrame(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' })) : rollZu(0)),
     pruefmittel: id => (id ? pmForm(id) : view('pm')),
     trend: trendHtml,
+    signal: signalHtml,
     ver: () => APPV,
     alt: async () => {
       const o = await altLoad();
@@ -708,7 +709,7 @@ addEventListener('unhandledrejection', e => {
   const r = e.reason || {};
   fehl(r.message || r, ((r.stack || '').match(/[\w-]+\.js:\d+:\d+/) || [''])[0]);
 });
-const APPV = 'Service Tool 2.34';
+const APPV = 'Service Tool 2.35';
 $('bFehl').onclick = () => {
   const t = [
     APPV,

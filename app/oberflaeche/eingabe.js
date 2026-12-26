@@ -1438,6 +1438,11 @@ async function toJpeg(file) {
   return { bytes: new Uint8Array(await blob.arrayBuffer()), w: c.width, h: c.height };
 }
 function decodeText(buf) {
+  // Excel speichert „Unicode-Text“ als UTF-16: am Anfangszeichen erkennbar, sonst an den vielen Nullen
+  const k = new Uint8Array(buf.buffer || buf, buf.byteOffset || 0, Math.min(400, buf.byteLength)),
+    n0 = k.reduce((a, x, i) => (x === 0 ? (a[i % 2]++, a) : a), [0, 0]),
+    u = k[0] === 0xff && k[1] === 0xfe ? 'utf-16le' : k[0] === 0xfe && k[1] === 0xff ? 'utf-16be' : n0[1] > k.length * 0.3 ? 'utf-16le' : n0[0] > k.length * 0.3 ? 'utf-16be' : '';
+  if (u) return new TextDecoder(u).decode(buf).replace(/^\uFEFF/, '');
   let t = new TextDecoder('utf-8').decode(buf);
   if (t.includes('\uFFFD'))
     try {

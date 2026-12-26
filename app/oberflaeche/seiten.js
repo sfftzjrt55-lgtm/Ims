@@ -169,6 +169,30 @@ function trendHtml(n, viele, akte) {
   return o.length ? o.join('') + `<p class="mut">Aus ${M.length} Besuchen. Eine Schätzung, kein Ersatz für die nächste Messung.</p>` : `<p class="mut">Über ${M.length} Besuche ist keine sichere Richtung zu erkennen.</p>`;
 }
 
+// ---------- Signal in mV: heute gegen frühere Besuche, bei derselben Dicke. Der Zerfall des Strahlers ist herausgerechnet, wenn er eingetragen ist ----------
+function signalHtml(n, viele, jetzt) {
+  const a = akCur(),
+    G = window.IMSGuete;
+  if (!a || !G) return '';
+  const B = (a.b || [])
+    .filter(b => b.mess && b.bis && b.e !== S.eid)
+    .map(b => ({ t: b.bis, m: b.mess.find(m => (m.n || '') === (n || '')) || (viele < 2 ? b.mess[0] : null) }))
+    .filter(x => x.m && x.m.mv)
+    .sort((p, q) => p.t.localeCompare(q.t));
+  const nah = (o, s) => Object.keys(o).find(k => Math.abs(k - s) <= s * 0.005),
+    l = [...B].reverse().find(x => Object.keys(jetzt).some(s => nah(x.m.mv, +s)));
+  if (!l) return '';
+  const S2 = Object.keys(jetzt).filter(s => nah(l.m.mv, +s)),
+    p = S2.map(s => (jetzt[s] / l.m.mv[nah(l.m.mv, +s)] - 1) * 100).sort((x, y) => x - y),
+    d = p[p.length >> 1],
+    j = (Date.now() - Date.parse(l.t)) / 864e5 / 365.25,
+    h = a.str && G.ISO[a.str.iso],
+    er = h ? (0.5 ** (j / h) - 1) * 100 : null,
+    z = (v, k) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString('de-DE', { minimumFractionDigits: k, maximumFractionDigits: k }),
+    ab = d - (er || 0);
+  return `<p>Seit dem ${esc(l.t.split('-').reverse().join('.'))} hat sich die Spannung um <b>${z(d, 1)} %</b> geändert, verglichen bei ${S2.length === 1 ? 'einer Dicke' : S2.length + ' gleichen Dicken'}.${er != null ? ' Der Zerfall des Strahlers erklärt ' + z(er, 1) + ' %.' : ''}</p>${ab < -5 ? '<p class="note">Das Signal ist deutlich schwächer geworden. Fenster, Schmutz und Detektor prüfen, bevor die Dicke falsch wird.</p>' : ab > 5 ? '<p class="note">Das Signal ist stärker als früher. Wurde etwas getauscht oder verstellt?</p>' : ''}${er == null ? '<p class="mut">Trägst du in der Akte der Anlage den Strahler ein, rechnet die App den Zerfall heraus.</p>' : ''}`;
+}
+
 // ---------- Strahler der Anlage: Zerfall und erwartete Spannung ----------
 function strahlHtml(o) {
   const r = window.IMSGuete && window.IMSGuete.strahler({ iso: o.iso, d: o.d, mv: zahlDe(o.mv), ist: zahlDe(o.ist) });

@@ -56,6 +56,22 @@ async def main():
             # ---------- Bogen bei nur einem Durchgang: nicht als Kennlinie behaupten ----------
             await leer(); await lade(F('M_K1.csv', ims(1, S=(500, 850, 1250, 1700, 2250, 3000, 3750, 4500), w=1, weg=lambda i, n, s: .3 * i / (n - 1)))); await tab('erg'); t = await text('#mwE') + await text('#mwA')
             ok('Kennlinie ist gekrümmt' not in t, wo + 'Drift nicht als Kennlinie', t[:600])
+            ok('Drift-Test starten' in t, wo + 'Drift-Test wird angeboten', t[:500])
+            await g.locator('#mwE [data-df]').first.click(); await W(500)
+            await g.set_input_files('#dfF', [F('R_K1.csv', ims(1, S=(4500, 3750, 3000, 2250, 1700, 1250, 850, 500), w=1, start=16, weg=lambda i, n, s: .3 * (n + i) / (n - 1)))]); await W(1500); t = await text('#dfE')
+            ok('Es ist Drift' in t and '+0,6' in t, wo + 'Drift-Test nennt Drift', t[:300]); await J("closeFull()"); await W(400)
+            ok('von 500 bis 4500' in await text('#mwE'), wo + 'Rückweg zählt nicht zum Ergebnis'); ok('Drift-Test ansehen' in await text('#mwE'), wo + 'Ergebnis bleibt abrufbar')
+            await J("document.querySelector('[data-m=txt]').click()"); await W(900); await J("()=>{const b=$('dlg').hidden?null:document.querySelector('#dlgIn .pri');b&&b.click()}"); await W(500)
+            ok(await J("S.points.some(p=>(A(p.id).text||'').includes('Drift-Test: die Anzeige wandert'))"), wo + 'Drift-Test im Bericht')
+            # Gesunde Messung: kein Zusatztest
+            await leer(); await lade(F('M_K1.csv', ims(1, w=1, seed=4))); await tab('erg'); ok('Drift-Test' not in await text('#mwE'), wo + 'Drift-Test nur bei Anlass')
+            # ---------- ZIP mit allen Kanälen und UTF-16 ----------
+            z = io.BytesIO(); q = zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED); [q.writestr('Ordner/M_K%d.csv' % k, ims(k)) for k in (1, 2, 3)]; q.writestr('Ordner/Lies mich.pdf', 'x'); q.close()
+            await leer(); await lade(F('alles.zip', z.getvalue())); await tab('erg'); t = await text('#mwE'); ok('3 Kanäle, 5 Dicken' in t, wo + 'ZIP', t[:200])
+            await leer(); await lade(F('Unicode_K1.csv', ims(1, seed=6).encode('utf-16'))); await tab('erg'); t = await text('#mwE'); ok('5 Dicken von 500 bis 3000' in t, wo + 'UTF-16', t[:200])
+            await leer(); await lade(F('nichts.zip', zipfile_leer())); ok('keine passende Datei' in await text('#mwUm') + await text('#mwQ'), wo + 'ZIP ohne Messdateien', (await text('#mwQ'))[:300])
+            # ---------- Drei Dicken, unklare Ursache: zwei weitere vorschlagen ----------
+            await leer(); await lade(F('M_K1.csv', ims(1, S=(500, 1500, 3000), w=3, weg=lambda i, n, s: .25 if s == 1500 else 0))); await tab('erg'); ok('weiteren Dicken wird die Ursache klarer' in await text('#mwE'), wo + 'zwei weitere Dicken', (await text('#mwE'))[:600])
             # ---------- Ordner-Assistent, nur am Laptop ----------
             if not handy:
                 await J("()=>{view('fill');setFocus(false)}"); D = 'Kunden/Anlage 4711/'
@@ -65,6 +81,8 @@ async def main():
             ok(not g.L, wo + 'Fehler in der Konsole', g.L); await g.close()
         await b.close()
     print(N, 'Prüfungen,', X, 'falsch'); sys.exit(1 if X else 0)
+def zipfile_leer():
+    z = io.BytesIO(); q = zipfile.ZipFile(z, 'w'); q.writestr('a.pdf', 'x'); q.close(); return z.getvalue()
 async def ASSI(g, ok):
     J = g.evaluate; W = g.wait_for_timeout; text = lambda: J("document.getElementById('holBox').innerText")
     await g.locator('#holBox [data-q]').first.click(); await W(500); await g.fill('#holBox [data-wert]', 'Kunden'); await g.locator('#holBox [data-typ=mess]').check(); await W(200)

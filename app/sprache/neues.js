@@ -5,6 +5,12 @@ window.IMSNeues = (() => {
   'use strict';
   const V = [
     [
+      '2.35',
+      '26.12.2026',
+      ['Drift-Test: Fällt etwas auf, bietet die App eine Zusatzmessung von dick nach dünn an und sagt, ob es Drift ist.', 'Alle Kanäle auf einmal als ZIP laden.', 'Neuer BS-Faktor nur noch, wenn er sicher hilft.', 'Ist die Ursache unklar, nennt die App zwei weitere Dicken für den Messplan.', 'Signal in mV im Vergleich zum letzten Besuch.'],
+      ['Drift test: if something is unusual, the app offers an additional measurement from thick to thin and tells you whether it is drift.', 'Load all channels at once as a ZIP file.', 'New BS factor only if it is sure to help.', 'If the cause is unclear, the app names two more thicknesses for the measurement plan.', 'Signal in mV compared with the last visit.']
+    ],
+    [
       '2.34',
       '26.12.2026',
       ['Der Ordner-Assistent findet und übernimmt Dateien wieder, auch alle Kanäle.', '„Letztes Mal und heute“ rechnet jetzt wie die Seite „Messwerte“ und nimmt alle Kanäle auf einmal.', '„Sicher in der Toleranz“ gibt es nur noch, wenn jede Dicke mindestens zweimal gemessen ist.', 'Drift und krumme Kennlinie werden nicht mehr verwechselt.', 'Fehlt die Einheit in der Datei, erkennt die App µm an der Größe der Werte.'],

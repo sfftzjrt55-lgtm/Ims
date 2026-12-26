@@ -1,5 +1,5 @@
 /* Service Tool – Offline-Speicher der App-Dateien (keine Nutzerdaten). Das Sprachmodell liegt nicht hier, sondern verschlüsselt in der App (whisper.js). */
-const CACHE = 'ims-ibn-2.34-fb2eb66b9a';
+const CACHE = 'ims-ibn-2.35-010bb196fd';
 // Hintergrundbilder lädt nur das Laptop-Design; danach sind sie dort auch offline da
 const BILDER = 'ims-bilder-1',
   LESEN = 'ims-ocr-1'; // Texterkennung: lädt und prüft lesen.js selbst
@@ -126,6 +126,7 @@ const ASSETS = [
   'app/fach/holen.js',
   'app/dienste/whisper.js',
   'app/dienste/karte.js',
+  'app/dienste/auspacken.js',
   'app/dienste/lesen.js',
   'app/bausteine/zeit.js',
   'app/bausteine/reise.js',

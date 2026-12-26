@@ -148,7 +148,8 @@ window.IMSMessUI = (() => {
       Q = await dateien(),
       L = m.sy.map((y, i) => {
         const dr = Q.filter(q => q.sy === i && !q.aus && q.c.ph === 'g'),
-          da = Q.filter(q => q.sy === i && !q.aus && q.c.ph !== 'g'),
+          rue = Q.filter(q => q.sy === i && !q.aus && q.c.ph === 'd'),
+          da = Q.filter(q => q.sy === i && !q.aus && !/^[gd]$/.test(q.c.ph || '')),
           HA = da.filter(q => q.hand),
           dt = da.some(q => !q.hand);
         if (dt) for (const q of HA) q.ruht = true;
@@ -170,6 +171,10 @@ window.IMSMessUI = (() => {
         if (dr.length) {
           const d = MW.rechne(dr, k);
           if (d.M.length) x.D = d;
+        }
+        if (rue.length) {
+          const d = MW.rechne(rue, k);
+          if (d.M.length) x.R = d;
         }
         // Unsicherheit mit dem Zertifikat des Blechsatzes, sonst mit dem von Hand eingetragenen Wert
         {
@@ -750,7 +755,29 @@ window.IMSMessUI = (() => {
   function ursache(x) {
     const p = x.E.P.find(p => p.st === 'warn');
     if (!p) return '';
-    return `<div class="urs"><small>Wahrscheinliche Ursache</small><b>${esc(p.t)}</b><p>${esc(opt(X.m, 'test') ? p.te : p.w)}</p>${DREH.test(p.id) || x.D ? `<button data-dt="1">${x.D ? 'Drehtest ansehen' : 'Drehtest starten'}</button>` : ''}</div>`;
+    return `<div class="urs"><small>Wahrscheinliche Ursache</small><b>${esc(p.t)}</b><p>${esc(opt(X.m, 'test') ? p.te : p.w)}</p>${DREH.test(p.id) || x.D ? `<button data-dt="1">${x.D ? 'Drehtest ansehen' : 'Drehtest starten'}</button>` : ''}${driftKnopf(x)}</div>${klarHtml(x)}`;
+  }
+  // Der Drift-Test ist eine Zusatzmessung. Angeboten wird er nur, wenn etwas auffällt und Drift noch nicht geklärt ist
+  const driftKnopf = x => (x.R || MW.driftFrage(x.E) ? `<button data-df="1">${x.R ? 'Drift-Test ansehen' : 'Drift-Test starten'}</button>` : '');
+  const klarHtml = x => {
+    const K = MW.klar(x.E);
+    return K.length ? `<div class="note klar"><p>Mit ${K.length === 1 ? 'einer weiteren Dicke' : 'zwei weiteren Dicken'} wird die Ursache klarer: etwa ${K.map(s => us(s) + ' µm').join(' und ')}.</p>${satzVon(x.y) ? '<button class="sm" data-kl="1">In den Messplan aufnehmen</button>' : ''}</div>` : '';
+  };
+  function klarPlan() {
+    const x = akt(),
+      y = M().sy[M().ak],
+      s = satzVon(y),
+      K = MW.klar(x.E);
+    if (!s || !K.length) return;
+    const p = y.pl && y.pl.m ? y.pl.m : [],
+      neu = K.map(w => BL.wunsch(s.p, w)).filter(r => r && !p.some(q => q.b.join() === r.b.join()));
+    if (!neu.length) return;
+    y.pl = { ...(y.pl || {}), satz: s.id, m: [...p, ...neu.map(r => ({ t: r.t, b: r.b }))].sort((a, b) => a.t - b.t) };
+    bmsg = neu.length === 1 ? 'Eine Dicke ergänzt.' : neu.length + ' Dicken ergänzt.';
+    H.saveMeta();
+    offen.add('plan');
+    zeig();
+    zuReiter('plan', 'mwP');
   }
   const UU = { gut: ['sicher in der Toleranz', ''], grenz: ['grenzwertig', 'gelb'], aus: ['sicher außerhalb', 'rot'] };
   const unKf = (x, kf) => {
@@ -770,6 +797,16 @@ window.IMSMessUI = (() => {
       kenn: 'Einzelne Kanäle verhalten sich je nach Dicke anders. Prüfe deren Kennlinie.',
       wdh: 'Es bleibt fast nur die normale Streuung beim Wiederholen.'
     };
+  // Mittlere Spannung je Dicke in mV, so wie sie in den Dateien des Messsystems steht
+  const signal = E => {
+    if (!E.ims) return null;
+    const o = {};
+    for (const s of E.SW.filter(s => s > 0)) {
+      const v = E.M.filter(m => Math.abs(m.s - s) < 1e-4 && m.mv > 0).map(m => m.mv);
+      if (v.length) o[+s.toFixed(1)] = +MW.med(v).toFixed(2);
+    }
+    return Object.keys(o).length ? o : null;
+  };
   function guete(x) {
     const b = $('mwG'),
       E = x.E;
@@ -789,6 +826,14 @@ window.IMSMessUI = (() => {
       o.push(
         `<details data-o="gq"><summary>Woher kommt die Streuung?</summary><p>${QT[q.top]}</p><ul class="qb">${q.A.map(a => `<li><span>${QN[a.k]}</span><i style="--w:${(a.a * 100).toFixed(1)}%"></i><b>${f(a.a * 100, 0)} %</b></li>`).join('')}</ul></details>`
       );
+    const ra = GU.rauschen(E);
+    if (ra && ra.art)
+      o.push(
+        `<details data-o="gr"><summary>Woher kommt das Rauschen?</summary><p>${{ strahler: 'Das Rauschen steigt mit der Dicke stark an. Das passt zur Statistik des Strahlers: längere Messzeit hilft, zusätzlich Strahleralter prüfen.', elektronik: 'Das Rauschen ist bei allen Dicken in µm etwa gleich. Das passt eher zu Elektronik oder Nullpunkt als zum Strahler. Längere Messzeit hilft dann wenig.', auflage: 'Das Rauschen wächst im gleichen Maß wie die Dicke. Das passt eher zu Auflage, Schwingung oder Bandlage als zum Strahler.' }[ra.art]}</p><ul class="qb">${ra.P.map(p => `<li><span>${us(p.s)} µm</span><i style="--w:${((p.v / Math.max(...ra.P.map(x => x.v))) * 100).toFixed(1)}%"></i><b>${f(p.v, 2)} µm</b></li>`).join('')}</ul></details>`
+      );
+    const sm = signal(E),
+      si = sm && H.signal && H.signal(x.n, X.L.length, sm);
+    if (si) o.push(`<details data-o="gs" open><summary>Signal im Vergleich zu früher</summary>${si}</details>`);
     const p = E.multi && GU.quer(E);
     if (p)
       o.push(
@@ -799,7 +844,7 @@ window.IMSMessUI = (() => {
       o.push(
         `<details data-o="gz"${z.gut ? '' : ' open'}><summary>Messzeit</summary><p>${z.gut ? 'Die Messzeit reicht. Das Rauschen ist klein gegen die Toleranz.' : (z.soll ? 'Empfohlen sind etwa ' + f(z.soll, 0) + ' ms statt ' + f(z.ist, 0) + ' ms' : 'Miss etwa ' + f(z.f, 1) + '-mal so lange') + ', gerechnet für ' + us(z.s) + ' µm. Vierfache Zeit halbiert das Rauschen.'}</p></details>`
       );
-    if (E.KA.some(k => Math.abs(k.mi) > 0.005 && k.alt))
+    if (E.KA.some(k => k.lohnt && k.alt))
       o.push(
         `<details data-o="gn"><summary>So sähe es nach neuen BS-Faktoren aus</summary>${(() => {
           const n = GU.nach(E),
@@ -829,7 +874,7 @@ window.IMSMessUI = (() => {
     const x = akt();
     H.full(
       'Drehtest',
-      `<p>So findest du heraus, ob der Fehler am Kanal oder am Blech liegt.</p><ol class="dts"><li>Nimm eine Dicke, bei der der Fehler deutlich ist.</li><li>Drehe das Blech um 180°, ohne sonst etwas zu ändern.</li><li>Miss dreimal und speichere die Dateien.</li><li>Lade sie hier.</li></ol><p class="mut">Arbeiten an Strahler und Detektoren nur nach den Strahlenschutzregeln der Anlage.</p><label class="drop main">Messdateien mit gedrehtem Blech laden<small>${x.D ? 'geladen, ' + viel(x.D.M.length, 'Messung', 'Messungen') : 'Sie zählen nicht zum Ergebnis'}</small><input type="file" id="dtF" multiple accept=".csv,.txt,.tsv,.xlsx,.xlsm,text/csv,text/plain"></label><div id="dtE" style="margin-top:14px">${x.D ? dGramm(x) : ''}</div>`,
+      `<p>So findest du heraus, ob der Fehler am Kanal oder am Blech liegt.</p><ol class="dts"><li>Nimm eine Dicke, bei der der Fehler deutlich ist.</li><li>Drehe das Blech um 180°, ohne sonst etwas zu ändern.</li><li>Miss dreimal und speichere die Dateien.</li><li>Lade sie hier.</li></ol><p class="mut">Arbeiten an Strahler und Detektoren nur nach den Strahlenschutzregeln der Anlage.</p><label class="drop main">Messdateien mit gedrehtem Blech laden<small>${x.D ? 'geladen, ' + viel(x.D.M.length, 'Messung', 'Messungen') : 'Sie zählen nicht zum Ergebnis'}</small><input type="file" id="dtF" multiple accept=".csv,.txt,.tsv,.xlsx,.xlsm,.zip,text/csv,text/plain"></label><div id="dtE" style="margin-top:14px">${x.D ? dGramm(x) : ''}</div>`,
       x.D ? [['Drehtest löschen', '', async () => { const zr = await dateiWeg(X.Q.filter(q => q.c.ph === 'g' && q.sy === x.i)); H.closeFull(); await zeig(); H.weg('Drehtest gelöscht', zr); }], ['Fertig', 'pri', () => H.closeFull()]] : []
     );
     $('dtF').onchange = async e => {
@@ -839,6 +884,42 @@ window.IMSMessUI = (() => {
       if (!H.da() || !$('dtE')) return;
       drehen();
       if (!akt().D) $('dtE').textContent = msg || 'Diese Dateien sind schon geladen oder enthalten keine Messwerte.';
+    };
+  }
+  // ---------- Drift-Test: alle Dicken noch einmal, von dick nach dünn ----------
+  const DA = {
+      drift: ['Es ist Drift', 'Die Anzeige wandert während der Messung. Die Kennlinie ist in Ordnung.', 'Aufwärmzeit, Temperatur und Nullabgleich prüfen. Danach alle Dicken neu messen. Nicht linearisieren.'],
+      beides: ['Drift und eine bleibende Abweichung', 'Die Anzeige wandert, und auch ohne Drift liegt etwas außerhalb der Toleranz.', 'Zuerst die Drift beheben, dann neu messen. Erst danach abgleichen oder linearisieren.'],
+      fest: ['Keine Drift', 'Hin und zurück kommt dasselbe heraus. Die Abweichung gehört zur Anlage oder zu den Blechen.', 'Kennlinie, Abgleich und Blechsatz prüfen. Drift ist ausgeschlossen.'],
+      sprung: ['Zwischen den Durchgängen hat sich etwas geändert', 'Alle Werte sind um etwa denselben Betrag verschoben.', 'Wurde dazwischen abgeglichen oder etwas gereinigt? Wenn nicht, beide Durchgänge wiederholen.'],
+      nichts: ['Alles in Ordnung', 'Keine Drift, und im Mittel liegen alle Dicken in der Toleranz.', 'Die Auffälligkeit kam nicht wieder. Im Bericht als einmalige Störung erwähnen.'],
+      folge: ['Nicht auswertbar', 'Die zweite Messung hat dieselbe Reihenfolge wie die erste.', 'Von dick nach dünn messen, dann hier laden.']
+    },
+    drRes = x => (x.R && GU ? GU.drifttest(x.E, x.R) : null);
+  function drErg(x) {
+    const r = drRes(x);
+    if (!r) return '<p class="note">Der Drift-Test passt nicht zu den Messdateien. Er braucht dieselben Kanäle und mindestens drei gleiche Dicken.</p>';
+    const [t, w, te] = DA[r.art];
+    return `<div class="urs"><b>${t}${r.art === 'drift' || r.art === 'beides' ? ': ' + sg(r.b, 3) + ' %' + (r.min ? ' in ' + f(r.min, 0) + ' Minuten' : ' vom Anfang bis zum Ende') : ''}</b><p>${w}</p><p>${te}</p></div>${
+      r.art === 'folge' ? '' : `<div class="scroll mwx" tabindex="0" role="region" aria-label="Drift-Test"><table><thead><tr><th>Soll µm</th><th>Hin %</th><th>Zurück %</th><th>${/^(drift|beides)$/.test(r.art) ? 'Ohne Drift %' : 'Mittel %'}</th></tr></thead><tbody>${r.P.map(p => `<tr><td>${us(p.s)}</td><td>${sg(p.h, 3)}</td><td>${sg(p.r, 3)}</td><td class="${Math.abs(p.m) > p.l ? 'bad' : ''}">${sg(p.m, 3)}</td></tr>`).join('')}</tbody></table></div><p class="mut">Die letzte Spalte zeigt, was ohne Drift übrig bleibt. Das gehört zur Kennlinie oder zu den Blechen.</p>`
+    }`;
+  }
+  function driften() {
+    const x = akt(),
+      plan = x.plan.length > 2;
+    H.full(
+      'Drift-Test',
+      `<p>So findest du heraus, ob die Werte wandern oder ob die Kennlinie krumm ist. Du misst dieselben Dicken noch einmal, nur rückwärts.</p><ol class="dts"><li>Nichts abgleichen und nichts verstellen.</li><li>Gleich weitermessen, von dick nach dünn.</li><li>Diese Messung als eigene Dateien speichern.</li><li>Hier laden.</li></ol>${plan ? '<button id="dfP" style="width:100%;margin-bottom:10px">Stapelplan rückwärts</button>' : `<p class="mut">Reihenfolge: ${[...x.E.SW].filter(s => s > 0).reverse().slice(0, 12).map(us).join(', ')} µm</p>`}<label class="drop main">Messdateien vom Rückweg laden<small>${x.R ? 'geladen, ' + viel(x.R.M.length, 'Messung', 'Messungen') : 'Sie zählen nicht zum Ergebnis'}</small><input type="file" id="dfF" multiple accept=".csv,.txt,.tsv,.xlsx,.xlsm,.zip,text/csv,text/plain"></label><div id="dfE" style="margin-top:14px">${x.R ? drErg(x) : ''}</div>`,
+      x.R ? [['Drift-Test löschen', '', async () => { const zr = await dateiWeg(X.Q.filter(q => q.c.ph === 'd' && q.sy === x.i)); H.closeFull(); await zeig(); H.weg('Drift-Test gelöscht', zr); }], ['Fertig', 'pri', () => H.closeFull()]] : []
+    );
+    if (plan) $('dfP').onclick = () => live(true);
+    $('dfF').onchange = async e => {
+      const fs = [...e.target.files];
+      e.target.value = '';
+      await einlesen(fs, 'd');
+      if (!H.da() || !$('dfE')) return;
+      driften();
+      if (!akt().R) $('dfE').textContent = msg || 'Diese Dateien sind schon geladen oder enthalten keine Messwerte.';
     };
   }
   function auff({ E, y }) {
@@ -967,7 +1048,7 @@ window.IMSMessUI = (() => {
         ['mm', 'mm'],
         ['µm', 'µm (my)']
       ],
-      D = Q.map((q, k) => [q, k]).filter(([q]) => q.sy === i && !q.hand && q.c.ph !== 'g'),
+      D = Q.map((q, k) => [q, k]).filter(([q]) => q.sy === i && !q.hand && !/^[gd]$/.test(q.c.ph || '')),
       ims = D.length > 2 && D.every(([q]) => q.T.ims),
       vn = !!(y.vn || y.ab),
       vo = D.filter(([q]) => q.c.ph === 'v').length,
@@ -1010,11 +1091,11 @@ window.IMSMessUI = (() => {
           ]
             .map(
               ([p, t, s, z]) =>
-                `<label class="drop${z ? '' : ' main'}">${t} laden<small>${z ? viel(z, 'Datei', 'Dateien') + ' geladen' : s}</small><input type="file" data-mu="${p}" multiple accept=".csv,.txt,.tsv,.xlsx,.xlsm,text/csv,text/plain"></label>`
+                `<label class="drop${z ? '' : ' main'}">${t} laden<small>${z ? viel(z, 'Datei', 'Dateien') + ' geladen' : s}</small><input type="file" data-mu="${p}" multiple accept=".csv,.txt,.tsv,.xlsx,.xlsm,.zip,text/csv,text/plain"></label>`
             )
             .join('')}</div>`
         : mp
-          ? `<label class="drop${Q.length ? '' : ' main'}">${D.length ? 'Weitere Messdateien laden' : 'Messdateien laden (CSV, TXT, Excel)'}<small>Eine Datei je Kanal oder alle Kanäle in einer Datei</small><input type="file" id="mwU" multiple accept=".csv,.txt,.tsv,.xlsx,.xlsm,text/csv,text/plain"></label>`
+          ? `<label class="drop${Q.length ? '' : ' main'}">${D.length ? 'Weitere Messdateien laden' : 'Messdateien laden (CSV, TXT, Excel, ZIP)'}<small>Eine Datei je Kanal oder alle Kanäle in einer Datei</small><input type="file" id="mwU" multiple accept=".csv,.txt,.tsv,.xlsx,.xlsm,.zip,text/csv,text/plain"></label>`
           : ''
     }<div class="msg" id="mwUm" role="status">${esc(msg)}</div>${erkannt}${mp && !vn ? chk : ''}${mp ? `${vn && !vo && (zt || y.ab) ? `<div class="rf"><div><label for="mwAd">Abgleich am</label><input id="mwAd" type="date" value="${ta.slice(0, 10)}"></div><div><label for="mwAu">um</label><input id="mwAu" type="time" value="${ta.slice(11, 16)}"></div></div><p class="mut">Nur ausfüllen, wenn beide Reihen in denselben Dateien stehen.</p>` : ''}` : ''}${ims ? `<details data-o="fl" class="mwfl"><summary>${D.length} Dateien geladen, je Kanal eine</summary>${D.map(eins).join('')}</details>` : D.map(eins).join('')}${D.length > 1 ? `<button class="ghost sm" data-lw="1">Alle ${D.length} Dateien${L > 1 ? ' dieses Systems' : ''} entfernen</button>` : ''}`;
   }
@@ -1059,7 +1140,10 @@ window.IMSMessUI = (() => {
       k = (t, w, n, a) =>
         `<div class="${n ? 'rot' : 'gut'}"><small>${t}</small><b>${w.p == null ? sg(w.d, 2) + ' µm' : sg(w.p, 3) + ' %'}</b><span>${n} von ${a} außerhalb</span></div>`,
       r = (q, p) => (q.l && Math.abs((p * q.s) / 100) > q.l + 1e-6 ? ' class="bad"' : '');
-    b.innerHTML = `<h2>Vor und nach dem Abgleich</h2><div class="mwk vn">${k('Vorher', d.a, d.aa, d.an)}${k('Nachher', d.n, d.na, d.nn)}</div>${d.V.D.length ? `<div class="scroll mwx" tabindex="0" role="region" aria-label="Vor und nach dem Abgleich"><table><thead><tr><th>Soll µm</th><th>Vorher %</th><th>Nachher %</th><th>Änderung</th></tr></thead><tbody>${d.V.D.map(q => `<tr><td>${us(q.s)}</td><td${r(q, q.a)}>${sg(q.a, 3)}</td><td${r(q, q.n)}>${sg(q.n, 3)}</td><td class="w">${sg(q.df, 3)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mut">Keine Dicke kommt in beiden Messreihen vor. Miss nach dem Abgleich dieselben Dicken noch einmal.</p>'}<p class="mut">Für das Urteil zählt die Messung nach dem Abgleich.</p>`;
+    b.innerHTML = `<h2>Vor und nach dem Abgleich</h2><div class="mwk vn">${k('Vorher', d.a, d.aa, d.an)}${k('Nachher', d.n, d.na, d.nn)}</div>${d.V.D.length ? `<div class="scroll mwx" tabindex="0" role="region" aria-label="Vor und nach dem Abgleich"><table><thead><tr><th>Soll µm</th><th>Vorher %</th><th>Nachher %</th><th>Änderung</th></tr></thead><tbody>${d.V.D.map(q => `<tr><td>${us(q.s)}</td><td${r(q, q.a)}>${sg(q.a, 3)}</td><td${r(q, q.n)}>${sg(q.n, 3)}</td><td class="w">${sg(q.df, 3)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mut">Keine Dicke kommt in beiden Messreihen vor. Miss nach dem Abgleich dieselben Dicken noch einmal.</p>'}${(() => {
+      const v = MW.abglSicher(E, B);
+      return v == null ? '' : v ? '<p>Die Verbesserung ist größer als die Streuung der Messung.</p>' : '<p class="note">Der Unterschied ist nicht größer als die Streuung. Ob der Abgleich geholfen hat, zeigt erst eine Messung mit mehr Wiederholungen.</p>';
+    })()}<p class="mut">Für das Urteil zählt die Messung nach dem Abgleich.</p>`;
   }
   function vergleich({ V, Vd, VA, E }) {
     const b = $('mwV');
@@ -1141,8 +1225,8 @@ window.IMSMessUI = (() => {
         p == null
           ? z('–', c)
           : `<td class="${c || ''} bal"><i class="${p < 0 ? 'n' : ''}" style="--w:${Math.min(50, (Math.abs(p) / mx) * 50).toFixed(1)}%"></i><span>${sg(p, 3)}</span></td>`;
-    b.innerHTML = `<div class="mh"><h2>Messwerttabelle</h2>${H.LAP.matches && E.Z.length ? '<small class="mut">Zeile anklicken: Punkt im Diagramm hervorheben</small>' : ''}</div><div class="seg" role="group" aria-label="Tabelle">${[['alle', 'Einzelmessungen'], ['mit', 'Je Dicke'], ...(E.KN.length > 1 ? [['kan', 'Je Kanal']] : []), ...(E.aus ? [['aus', 'Nur außerhalb']] : [])].map(([k, n]) => `<button data-f="${k}" aria-pressed="${tab === k}">${n}</button>`).join('')}</div>${t === 'kan' ? `<p class="mut">BS neu ist ein Vorschlag: Er bringt die größte Abweichung nach oben und unten auf denselben Betrag. ${hq('bs')}</p>` : `<label for="mwFi" class="flt">Anzeigen</label><select id="mwFi"><option value="">alles</option>${E.KN.length > 1 ? `<optgroup label="Kanal">${E.KN.map(k => `<option value="k|${esc(k)}"${filt === 'k|' + k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</optgroup>` : ''}<optgroup label="Dicke">${E.SW.map(s => `<option value="s|${s}"${filt === 's|' + s ? ' selected' : ''}>${us(s)} µm</option>`).join('')}</optgroup></select>`}
-  <div class="scroll mwx" tabindex="0" role="region" aria-label="Messwerttabelle"><table><thead><tr>${K.map(([k, n]) => `<th class="${/^(b|aus|z|kn)$/.test(k) ? 't' : ''}" aria-sort="${sort && sort[0] === k ? (sort[1] > 0 ? 'ascending' : 'descending') : 'none'}"><button data-so="${k}">${n}<i>${sort && sort[0] === k ? (sort[1] > 0 ? '▲' : '▼') : ''}</i></button></th>`).join('')}</tr></thead><tbody>${(TL = L.slice(0, 600)).map((x, j) => `<tr data-mk="${j}" class="${x.aus ? 'aus' : ''}${mark && mark.x === x ? ' mk' : ''}">${t === 'kan' ? z(esc(x.k), 't') + z(x.aus + ' von ' + x.n, 't') + z(sg(x.lo, 3)) + z(sg(x.hi, 3)) + z(sg(x.mi, 3)) + z(f(x.alt, 5)) + z(f(x.neu, 5)) + z(f(x.rest, 3)) + z(x.z, 't s') : t === 'mit' ? z(um(x.s)) + z(esc(x.k), 't') + z(x.n) + z(um(x.m)) + z(sg(x.d, 2)) + bal(x.p, 'w') + z(f(x.sd, 2)) + z(sg(x.mx, 3)) : z(um(x.s)) + z(esc(x.k), 't') + (hatB ? z(esc(x.b), 't') : '') + z(x.n) + z(um(x.i)) + z(sg(x.d, 2)) + bal(x.p, 'w') + z(x.l == null ? '–' : f(x.l, 2)) + z(x.l == null ? 'nicht bewertet' : x.aus ? '✕ außerhalb' : x.out ? '! Ausreißer' : '✓ in Ordnung', 't s')}</tr>`).join('')}</tbody></table></div>${L.length > 600 ? `<p class="mut">Hier stehen die ersten 600 von ${L.length} Zeilen. In der Excel-Datei stehen alle.</p>` : ''}`;
+    b.innerHTML = `<div class="mh"><h2>Messwerttabelle</h2>${H.LAP.matches && E.Z.length ? '<small class="mut">Zeile anklicken: Punkt im Diagramm hervorheben</small>' : ''}</div><div class="seg" role="group" aria-label="Tabelle">${[['alle', 'Einzelmessungen'], ['mit', 'Je Dicke'], ...(E.KN.length > 1 ? [['kan', 'Je Kanal']] : []), ...(E.aus ? [['aus', 'Nur außerhalb']] : [])].map(([k, n]) => `<button data-f="${k}" aria-pressed="${tab === k}">${n}</button>`).join('')}</div>${t === 'kan' ? `<p class="mut">BS neu ist ein Vorschlag: Er bringt die größte Abweichung nach oben und unten auf denselben Betrag. „bleibt“ heißt: Der Versatz ist kleiner als die Streuung, ein neuer Faktor würde nicht sicher helfen. ${hq('bs')}</p>` : `<label for="mwFi" class="flt">Anzeigen</label><select id="mwFi"><option value="">alles</option>${E.KN.length > 1 ? `<optgroup label="Kanal">${E.KN.map(k => `<option value="k|${esc(k)}"${filt === 'k|' + k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</optgroup>` : ''}<optgroup label="Dicke">${E.SW.map(s => `<option value="s|${s}"${filt === 's|' + s ? ' selected' : ''}>${us(s)} µm</option>`).join('')}</optgroup></select>`}
+  <div class="scroll mwx" tabindex="0" role="region" aria-label="Messwerttabelle"><table><thead><tr>${K.map(([k, n]) => `<th class="${/^(b|aus|z|kn)$/.test(k) ? 't' : ''}" aria-sort="${sort && sort[0] === k ? (sort[1] > 0 ? 'ascending' : 'descending') : 'none'}"><button data-so="${k}">${n}<i>${sort && sort[0] === k ? (sort[1] > 0 ? '▲' : '▼') : ''}</i></button></th>`).join('')}</tr></thead><tbody>${(TL = L.slice(0, 600)).map((x, j) => `<tr data-mk="${j}" class="${x.aus ? 'aus' : ''}${mark && mark.x === x ? ' mk' : ''}">${t === 'kan' ? z(esc(x.k), 't') + z(x.aus + ' von ' + x.n, 't') + z(sg(x.lo, 3)) + z(sg(x.hi, 3)) + z(sg(x.mi, 3)) + z(f(x.alt, 5)) + z(x.neu == null ? 'bleibt' : f(x.neu, 5)) + z(f(x.rest, 3)) + z(x.z, 't s') : t === 'mit' ? z(um(x.s)) + z(esc(x.k), 't') + z(x.n) + z(um(x.m)) + z(sg(x.d, 2)) + bal(x.p, 'w') + z(f(x.sd, 2)) + z(sg(x.mx, 3)) : z(um(x.s)) + z(esc(x.k), 't') + (hatB ? z(esc(x.b), 't') : '') + z(x.n) + z(um(x.i)) + z(sg(x.d, 2)) + bal(x.p, 'w') + z(x.l == null ? '–' : f(x.l, 2)) + z(x.l == null ? 'nicht bewertet' : x.aus ? '✕ außerhalb' : x.out ? '! Ausreißer' : '✓ in Ordnung', 't s')}</tr>`).join('')}</tbody></table></div>${L.length > 600 ? `<p class="mut">Hier stehen die ersten 600 von ${L.length} Zeilen. In der Excel-Datei stehen alle.</p>` : ''}`;
   }
   // ---------- Ausgaben ----------
   const kopfEn = { Kunde: 'Customer', Anlage: 'Plant', Projekt: 'Project', Auftrag: 'Order', Anlagentyp: 'Type', Einsatz: 'Service order', 'Gemessen am': 'Measured on', 'Erstellt am': 'Created on', Messunsicherheit: 'Uncertainty', App: 'App', Dokument: 'Document' };
@@ -1195,6 +1279,7 @@ window.IMSMessUI = (() => {
       grenz: ['Mit Messunsicherheit (95 %) grenzwertig.', 'Borderline when measurement uncertainty (95 %) is included.'],
       aus: ['Auch mit Messunsicherheit (95 %) außerhalb der Toleranz.', 'Outside tolerance even with measurement uncertainty (95 %).']
     },
+    DB = { drift: ['die Anzeige wandert, die Kennlinie ist in Ordnung', 'the reading drifts, the characteristic is fine'], beides: ['die Anzeige wandert, zusätzlich bleibt eine Abweichung', 'the reading drifts, and a deviation remains'], fest: ['keine Drift', 'no drift'], nichts: ['keine Drift', 'no drift'] },
     DT = { kanal: ['der Fehler liegt am Kanal', 'the error is caused by the channel'], blech: ['der Fehler liegt am Blech', 'the error is caused by the plate'] };
   const satz = (R, en) => {
     const L = R.L.filter(x => x.E.M.length),
@@ -1221,6 +1306,11 @@ window.IMSMessUI = (() => {
       ...L.flatMap(x => {
         const r = x.D && GU.drehtest(x.E, x.D);
         return r ? r.A.filter(a => DT[a.f]).map(a => (en ? `Rotation test: channel ${a.k}, ${DT[a.f][1]}.` : `Drehtest: Kanal ${a.k}, ${DT[a.f][0]}.`)) : [];
+      }),
+      ...L.flatMap(x => {
+        const r = x.R && drRes(x),
+          t = r && DB[r.art];
+        return t ? [(v ? x.n + ': ' : '') + (en ? 'Drift test: ' + t[1] : 'Drift-Test: ' + t[0]) + (r.art === 'drift' || r.art === 'beides' ? ' (' + (en ? (r.b > 0 ? '+' : '-') + Math.abs(r.b).toFixed(3) : sg(r.b, 3)) + ' %)' : '') + '.'] : [];
       }),
       ...(mas ? [(en ? 'Reason or action: ' : 'Begründung oder Maßnahme: ') + mas] : [])
     ].join('\n');
@@ -1623,6 +1713,15 @@ window.IMSMessUI = (() => {
     const m = M(),
       p = S().points.find(p => p.type === 'mess');
     if (!fs.length || !p) return;
+    // Alle Kanäle in einer ZIP-Datei: auspacken und laden, als wären sie einzeln ausgewählt
+    try {
+      fs = await window.IMSAus.dateien(fs, /\.(csv|txt|tsv|xls[xm]?)$/i);
+    } catch (e) {
+      msg = fehlerText(e);
+      malen();
+      msg = '';
+      return;
+    }
     let sy = m.sy[m.ak].id;
     if (m.sy.length > 1) {
       const v = await H.ask(
@@ -1657,13 +1756,13 @@ window.IMSMessUI = (() => {
         await H.queue(() => H.putB('o:' + id, new Uint8Array(ab)));
         if (!H.da()) return;
         H.A(p.id).files.push({ id, kind: 'data', name: d.name, nrows: rows.length, preview: rows.slice(0, 3).map(r => r.slice(0, 6)) });
-        M().f[id] = { sy, ...(ph === 'v' || ph === 'g' ? { ph } : {}) };
+        M().f[id] = { sy, ...(/^[vgd]$/.test(ph || '') ? { ph } : {}) };
         n++;
       } catch (e) {
         er += d.name + ': ' + fehlerText(e) + '. ';
       }
     msg = er;
-    if (n && ph !== 'g') {
+    if (n && !/^[gd]$/.test(ph || '')) {
       for (const k of ['ein']) offen.delete(k);
       mt = 'erg';
     }
@@ -1874,14 +1973,14 @@ window.IMSMessUI = (() => {
     zeig();
   }
   // ---------- Stapelplan: Schritt für Schritt auflegen und abhaken ----------
-  function live() {
+  function live(rueck) {
     const m = M(),
       y = m.sy[m.ak],
       p = y.pl,
       s = satzVon(y);
     if (!p || !p.m.length) return;
     const d = new Map((s ? s.p : []).map(x => [x[0], x[1]])),
-      L = [
+      L = rueck ? p.m.map((q, i) => ({ q, i, k: 'rk' })).reverse() : [
         ...p.m.map((q, i) => ({ q, i, k: 'ok' })),
         ...(opt(m, 'drift') ? [{ q: p.m[0], i: 0, k: 'dr', t: 'Drift: die erste Dicke noch einmal messen' }] : [])
       ];
@@ -1901,7 +2000,7 @@ window.IMSMessUI = (() => {
         ? '<button data-l="neu">Haken löschen</button><button class="pri" data-l="ende">Fertig, zu den Dateien</button>'
         : `<button data-l="z"${c ? '' : ' disabled'}>Zurück</button><button class="pri" data-l="ok">Gemessen, weiter</button>`;
     };
-    H.full('Stapelplan', '', [], () => {
+    H.full(rueck ? 'Stapelplan rückwärts' : 'Stapelplan', '', [], () => {
       $('fuIn').onclick = $('fuB').onclick = null;
       zeig();
     });
@@ -1933,7 +2032,7 @@ window.IMSMessUI = (() => {
       } else {
         H.saveMeta();
         H.closeFull();
-        setTimeout(() => zuReiter('dat', 'mwQ'), 200);
+        setTimeout(() => (rueck ? driften() : zuReiter('dat', 'mwQ')), 200);
         return;
       }
       H.saveMeta();
@@ -1963,6 +2062,8 @@ window.IMSMessUI = (() => {
     if (b.dataset.h) return hilfe(b.dataset.h);
     if (b.dataset.mt) return zuReiter(b.dataset.mt);
     if (b.dataset.dt) return drehen();
+    if (b.dataset.df) return driften();
+    if (b.dataset.kl) return klarPlan();
     if (b.dataset.pm) return H.pruefmittel((satzVon(akt().y) || {}).id);
     if (b.dataset.gp) {
       const c = offenC()[0];
@@ -2080,7 +2181,7 @@ window.IMSMessUI = (() => {
       }
     }
     if (D.lw) {
-      const L = X.Q.filter(q => q.sy === m.ak && !q.hand && q.c.ph !== 'g');
+      const L = X.Q.filter(q => q.sy === m.ak && !q.hand && !/^[gd]$/.test(q.c.ph || ''));
       if (
         (await H.ask('Messdateien entfernen?', `<p>${viel(L.length, 'Datei wird', 'Dateien werden')} aus dem Bericht entfernt.</p>`, [
           ['x', 'Behalten', 'pri'],
@@ -2406,6 +2507,7 @@ window.IMSMessUI = (() => {
         mi: z ? +z.p.toFixed(4) : null,
         aus: E.aus,
         k: E.M.length,
+        mv: signal(E) || undefined,
         w: E.warn,
         u: MW.urteil(E)[0],
         c: E.KN.length > 1 && E.n <= 1024 ? Object.fromEntries(E.KA.map(k => [k.kn, +k.mi.toFixed(4)])) : undefined

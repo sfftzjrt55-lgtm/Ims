@@ -76,13 +76,24 @@ window.IMSGuete = (() => {
   // Unsicherheit der Dicke. c: {bl: Genauigkeit in % (k = 2), um: µm je Blech (k = 2), plan: [{t,b}]}
   // Mit µm je Blech werden die Anteile eines Stapels quadratisch addiert, mit Prozent gilt der Wert für den ganzen Stapel
   function unsicher(E, c) {
-    const cert = c.um > 0 || c.bl > 0;
+    const cert = c.um > 0 || c.bl > 0,
+      wh = E.G.filter(x => x.sd != null && x.s > 0),
+      alle = wh.length ? Math.sqrt(wh.reduce((t, x) => t + ((x.sd / x.s) * 100) ** 2 * (x.n - 1), 0) / wh.reduce((t, x) => t + x.n - 1, 0)) : 0;
     return E.Z.filter(z => z.s > 0).map(z => {
       const g = E.G.filter(x => x.s === z.s),
         q = g.filter(x => x.sd != null),
         df = q.reduce((s, x) => s + x.n - 1, 0),
         n = Math.max(1, Math.min(...g.map(x => x.n))),
-        s = df ? Math.sqrt(q.reduce((t, x) => t + x.sd * x.sd * (x.n - 1), 0) / df) : 0,
+        // Ohne Wiederholung hilft die Streuung, die das Messsystem selbst zu jeder Messung schreibt. Vorsichtig gerechnet: nicht durch die Zahl der Zyklen geteilt
+        su = df > 4 ? [] : g.flatMap(x => x.L.map(m => m.su)).filter(x => x > 0),
+        cy = df > 4 ? 0 : med(g.flatMap(x => x.L.map(m => m.cy))) || 0,
+        aD = !df && su.length > 0 && su.length === g.reduce((t, x) => t + x.n, 0),
+        // Aus sehr wenigen Wiederholungen kommt leicht eine zufällig kleine Streuung heraus: dann zählt die größte bekannte
+        s = Math.max(
+          df ? Math.sqrt(q.reduce((t, x) => t + x.sd * x.sd * (x.n - 1), 0) / df) : 0,
+          su.length ? Math.sqrt(mean(su.map(x => x * x))) : 0,
+          df && df < 5 ? (alle * z.s) / 100 : 0
+        ),
         uw = s / Math.sqrt(n),
         p = (c.plan || []).find(p => Math.abs(p.t - z.s) <= Math.max(z.s * 0.005, 0.5)),
         nb = p && p.b && p.b.length ? p.b.length : 1,
@@ -90,7 +101,8 @@ window.IMSGuete = (() => {
         ua = Math.min(...g.flatMap(x => x.L.map(m => m.st))) / Math.sqrt(12),
         u = Math.sqrt(uw * uw + ub * ub + ua * ua),
         // Freiheitsgrade nach Welch-Satterthwaite: nur die Streuung stammt aus wenigen Messungen
-        v = uw > 0 && df ? (df * u ** 4) / uw ** 4 : Infinity,
+        fg = df || (aD ? Math.max(1, (cy > 1 ? cy : 10) - 1) * su.length : 0),
+        v = uw > 0 && fg ? (fg * u ** 4) / uw ** 4 : Infinity,
         k = faktor(v),
         U = k * u,
         a = Math.abs(z.d);
@@ -101,10 +113,11 @@ window.IMSGuete = (() => {
         U,
         k,
         n: nb,
-        ohne: !df,
+        ohne: !df && !aD,
+        datei: aD,
         teile: { streu: uw, blech: ub, anzeige: ua },
         // Ohne Wiederholung ist die Streuung unbekannt: dann kein Urteil zur Sicherheit
-        e: !cert || !z.l || !df ? '' : a + U <= z.l ? 'gut' : a - U > z.l ? 'aus' : 'grenz'
+        e: !cert || !z.l || (!df && !aD) ? '' : a + U <= z.l ? 'gut' : a - U > z.l ? 'aus' : 'grenz'
       };
     });
   }
@@ -171,6 +184,78 @@ window.IMSGuete = (() => {
       return { ...x, f };
     });
     return { S, L, A };
+  }
+  // ---------- Drift-Test: dieselben Dicken noch einmal in umgekehrter Reihenfolge ----------
+  // Drift verschiebt die Werte mit der Zeit, eine krumme Kennlinie bleibt hin und zurück gleich. Liefert für jede Dicke hin, zurück und Mittel in %
+  function drifttest(E, R) {
+    const P = [];
+    let n = 0;
+    const S = E.SW.filter(s => s > 0),
+      uhr = E.mitT && R.mitT && R.t0 >= E.t1 - 6e4;
+    for (const s of S) {
+      const h = E.G.filter(g => Math.abs(g.s - s) < 1e-4 && R.G.some(q => q.kn === g.kn && Math.abs(q.s - s) <= s * 0.005));
+      if (!h.length) continue;
+      const L = h.map(g => {
+        const r = R.G.find(q => q.kn === g.kn && Math.abs(q.s - s) <= s * 0.005);
+        return { h: g.p, r: r.p, th: mean(g.L.map(m => (uhr ? m.t : m.o))), tr: mean(r.L.map(m => (uhr ? m.t : 1 + m.o))), l: (g.l / g.s) * 100 };
+      });
+      n = Math.max(n, L.length);
+      P.push({ s, h: mean(L.map(x => x.h)), r: mean(L.map(x => x.r)), dt: mean(L.map(x => x.tr - x.th)), l: mean(L.map(x => x.l)), k: L.length });
+    }
+    if (P.length < 3) return null;
+    const T = uhr ? R.t1 - E.t0 : 2,
+      X = P.map(p => p.dt / T),
+      Y = P.map(p => p.r - p.h),
+      xx = X.reduce((a, x) => a + x * x, 0);
+    // Reihenfolge nicht umgekehrt oder kein zeitlicher Abstand: nicht auswertbar
+    if (!(xx > 0) || Math.max(...X) - Math.min(...X) < 0.3) return { P, art: 'folge' };
+    // Drift über die ganze Zeit in %, dazu ein fester Sprung zwischen den Durchgängen
+    const mx = mean(X),
+      my = mean(Y),
+      sx = X.reduce((a, x) => a + (x - mx) ** 2, 0),
+      b1 = X.reduce((a, x, i) => a + (x - mx) * (Y[i] - my), 0) / sx,
+      a1 = my - b1 * mx,
+      s1 = Math.sqrt(Y.reduce((a, y, i) => a + (y - a1 - b1 * X[i]) ** 2, 0) / Math.max(1, P.length - 2)),
+      l = med(P.map(p => p.l)),
+      // Gab es zwischen den Durchgängen einen Sprung, zum Beispiel durch einen Abgleich? Ohne Sprung ist die Rechnung genauer
+      sp = Math.abs(a1) > 0.4 * l && Math.abs(a1) > 1.25 * faktor(P.length - 2) * s1 * Math.sqrt(1 / P.length + mx ** 2 / sx),
+      b = sp ? b1 : X.reduce((a, x, i) => a + x * Y[i], 0) / xx,
+      fg = P.length - (sp ? 2 : 1),
+      se = sp ? s1 : Math.sqrt(Y.reduce((a, y, i) => a + (y - b * X[i]) ** 2, 0) / fg),
+      tb = Math.abs(b) / (se / Math.sqrt(sp ? sx : xx) || 1e-12),
+      drift = tb > 1.25 * faktor(fg) && Math.abs(b) > 0.4 * l,
+      sprung = sp && !drift,
+      // Im Mittel aus hin und zurück ist gleichmäßige Drift bei jeder Dicke gleich groß. Zieht man sie ab, bleibt, was zur Kennlinie gehört
+      M = P.map(p => (p.h + p.r) / 2 - (drift ? b / 2 : 0)),
+      rest = Math.max(...M.map(Math.abs));
+    return { P: P.map((p, i) => ({ ...p, m: M[i] })), b, tb, sprung: sprung ? my : 0, l, rest, min: uhr ? T / 6e4 : null, k: n, art: drift ? (rest > l ? 'beides' : 'drift') : sprung ? 'sprung' : rest > l ? 'fest' : 'nichts' };
+  }
+  // ---------- Rauschen über der Dicke: Statistik des Strahlers oder Elektronik? Nur eine Aussage, wenn ein Verlauf klar besser passt ----------
+  function rauschen(E) {
+    const P = E.SW.filter(s => s > 0)
+      .map(s => {
+        const g = E.G.filter(x => x.s === s && x.sd > 0),
+          df = g.reduce((a, x) => a + x.n - 1, 0);
+        return df ? { s, df, v: Math.sqrt(g.reduce((a, x) => a + x.sd * x.sd * (x.n - 1), 0) / df) } : null;
+      })
+      .filter(Boolean);
+    if (P.length < 5 || P.reduce((a, p) => a + p.df, 0) < 20) return null;
+    const w = P.map(p => 2 * p.df),
+      W = w.reduce((a, x) => a + x, 0),
+      y = P.map(p => Math.log(p.v)),
+      chi = f => {
+        const c = P.reduce((a, p, i) => a + w[i] * (y[i] - f(p.s)), 0) / W;
+        return P.reduce((a, p, i) => a + w[i] * (y[i] - f(p.s) - c) ** 2, 0);
+      },
+      xm = P.reduce((a, p, i) => a + w[i] * p.s, 0) / W,
+      ym = P.reduce((a, p, i) => a + w[i] * y[i], 0) / W,
+      b = P.reduce((a, p, i) => a + w[i] * (p.s - xm) * (y[i] - ym), 0) / P.reduce((a, p, i) => a + w[i] * (p.s - xm) ** 2, 0),
+      A = [
+        ['elektronik', chi(() => 0)],
+        ['auflage', chi(s => Math.log(s))],
+        ...(b > 0 ? [['strahler', chi(s => b * s) + 4]] : [])
+      ].sort((p, q) => p[1] - q[1]);
+    return { P, art: A[1][1] - A[0][1] > 6 ? A[0][0] : '' };
   }
   // ---------- Querprofil bei Mehrkanalmessern: Keil (schräg) und Balligkeit (Bogen) über die Breite ----------
   function quer(E) {
@@ -255,7 +340,7 @@ window.IMSGuete = (() => {
   }
   // ---------- Vorschau: So sähe die Messung mit den vorgeschlagenen BS-Faktoren aus ----------
   function nach(E) {
-    const q = new Map(E.KA.map(k => [k.k, 1 + k.mi / 100])),
+    const q = new Map(E.KA.map(k => [k.k, k.lohnt ? 1 + k.mi / 100 : 1])),
       neu = x => {
         const i = (x.i ?? x.m) / q.get(x.k),
           d = i - x.s;
@@ -289,5 +374,5 @@ window.IMSGuete = (() => {
     z.setUTCMonth(z.getUTCMonth() + (mon > 0 ? +mon : 12));
     return { ok: tag < +z + TAG && tag >= a, bis: +z, vor: tag < a };
   }
-  return { nummer, gueltig, gerade, linear, faktor, unsicher, urteil, quellen, drehtest, quer, messzeit, strahler, trend, nach, ISO };
+  return { nummer, gueltig, gerade, linear, faktor, unsicher, urteil, quellen, drehtest, drifttest, rauschen, quer, messzeit, strahler, trend, nach, ISO };
 })();

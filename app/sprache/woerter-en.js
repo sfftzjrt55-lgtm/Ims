@@ -3787,4 +3787,71 @@ Achtung: Die Kanäle sind nicht dieselben, vorher {0}, jetzt {1}. Sind alle Date
 {0} Dateien, {1} Kanäle, {2} Dicken	{0} files, {1} channels, {2} thicknesses
 {0} Dateien, {1} Kanäle, {2} Dicke	{0} files, {1} channels, {2} thickness
 {0}, {1} Kanal, {2} Dicken	{0}, {1} channel, {2} thicknesses
-{0}, {1} Kanäle, {2} Dicken	{0}, {1} channels, {2} thicknesses`;
+{0}, {1} Kanäle, {2} Dicken	{0}, {1} channels, {2} thicknesses
+Drift-Test	Drift test
+Drift-Test starten	Start drift test
+Drift-Test ansehen	View drift test
+Drift-Test löschen	Delete drift test
+Drift-Test gelöscht	Drift test deleted
+Stapelplan rückwärts	Stacking plan backwards
+Mit einer weiteren Dicke wird die Ursache klarer: etwa {0}.	One more thickness makes the cause clearer: about {0}.
+Mit zwei weiteren Dicken wird die Ursache klarer: etwa {0} und {1}.	Two more thicknesses make the cause clearer: about {0} and {1}.
+In den Messplan aufnehmen	Add to measurement plan
+Eine Dicke ergänzt.	One thickness added.
+{0} Dicken ergänzt.	{0} thicknesses added.
+Es ist Drift	It is drift
+Es ist Drift: {0} % in {1} Minuten	It is drift: {0} % in {1} minutes
+Es ist Drift: {0} % vom Anfang bis zum Ende	It is drift: {0} % from start to end
+Drift und eine bleibende Abweichung: {0} % in {1} Minuten	Drift and a remaining deviation: {0} % in {1} minutes
+Drift und eine bleibende Abweichung: {0} % vom Anfang bis zum Ende	Drift and a remaining deviation: {0} % from start to end
+Die Anzeige wandert während der Messung. Die Kennlinie ist in Ordnung.	The reading drifts during the measurement. The characteristic is fine.
+Aufwärmzeit, Temperatur und Nullabgleich prüfen. Danach alle Dicken neu messen. Nicht linearisieren.	Check warm-up time, temperature and zero adjustment. Then measure all thicknesses again. Do not linearise.
+Die Anzeige wandert, und auch ohne Drift liegt etwas außerhalb der Toleranz.	The reading drifts, and even without drift something is outside the tolerance.
+Zuerst die Drift beheben, dann neu messen. Erst danach abgleichen oder linearisieren.	Fix the drift first, then measure again. Only then adjust or linearise.
+Keine Drift	No drift
+Hin und zurück kommt dasselbe heraus. Die Abweichung gehört zur Anlage oder zu den Blechen.	Both ways give the same result. The deviation belongs to the system or to the plates.
+Kennlinie, Abgleich und Blechsatz prüfen. Drift ist ausgeschlossen.	Check characteristic, adjustment and plate set. Drift is ruled out.
+Zwischen den Durchgängen hat sich etwas geändert	Something changed between the passes
+Alle Werte sind um etwa denselben Betrag verschoben.	All values are shifted by about the same amount.
+Wurde dazwischen abgeglichen oder etwas gereinigt? Wenn nicht, beide Durchgänge wiederholen.	Was anything adjusted or cleaned in between? If not, repeat both passes.
+Alles in Ordnung	Everything is fine
+Keine Drift, und im Mittel liegen alle Dicken in der Toleranz.	No drift, and on average all thicknesses are within the tolerance.
+Die Auffälligkeit kam nicht wieder. Im Bericht als einmalige Störung erwähnen.	The finding did not come back. Mention it in the report as a one-time disturbance.
+Nicht auswertbar	Cannot be evaluated
+Die zweite Messung hat dieselbe Reihenfolge wie die erste.	The second measurement has the same order as the first.
+Von dick nach dünn messen, dann hier laden.	Measure from thick to thin, then load here.
+Der Drift-Test passt nicht zu den Messdateien. Er braucht dieselben Kanäle und mindestens drei gleiche Dicken.	The drift test does not match the measurement files. It needs the same channels and at least three equal thicknesses.
+Hin %	There %
+Zurück %	Back %
+Mittel %	Mean %
+So findest du heraus, ob die Werte wandern oder ob die Kennlinie krumm ist. Du misst dieselben Dicken noch einmal, nur rückwärts.	This is how you find out whether the values drift or the characteristic is curved. You measure the same thicknesses again, just backwards.
+Nichts abgleichen und nichts verstellen.	Do not adjust or change anything.
+Gleich weitermessen, von dick nach dünn.	Continue measuring right away, from thick to thin.
+Diese Messung als eigene Dateien speichern.	Save this measurement as separate files.
+Hier laden.	Load them here.
+Reihenfolge: {0} µm	Order: {0} µm
+Messdateien vom Rückweg laden	Load measurement files of the way back
+Messdateien laden (CSV, TXT, Excel, ZIP)	Load measurement files (CSV, TXT, Excel, ZIP)
+Woher kommt das Rauschen?	Where does the noise come from?
+Das Rauschen steigt mit der Dicke stark an. Das passt zur Statistik des Strahlers: längere Messzeit hilft, zusätzlich Strahleralter prüfen.	The noise rises strongly with thickness. This matches the statistics of the source: longer measuring time helps, also check the age of the source.
+Das Rauschen ist bei allen Dicken in µm etwa gleich. Das passt eher zu Elektronik oder Nullpunkt als zum Strahler. Längere Messzeit hilft dann wenig.	The noise in µm is about the same at all thicknesses. This points to electronics or zero point rather than the source. Longer measuring time then helps little.
+Das Rauschen wächst im gleichen Maß wie die Dicke. Das passt eher zu Auflage, Schwingung oder Bandlage als zum Strahler.	The noise grows in proportion to the thickness. This points to plate support, vibration or strip position rather than the source.
+Signal im Vergleich zu früher	Signal compared with earlier
+Seit dem {0} hat sich die Spannung um {1} geändert, verglichen bei einer Dicke.	Since {0} the voltage has changed by {1}, compared at one thickness.
+Seit dem {0} hat sich die Spannung um {1} geändert, verglichen bei {2} gleichen Dicken.	Since {0} the voltage has changed by {1}, compared at {2} equal thicknesses.
+Das Signal ist deutlich schwächer geworden. Fenster, Schmutz und Detektor prüfen, bevor die Dicke falsch wird.	The signal has become much weaker. Check window, dirt and detector before the thickness becomes wrong.
+Das Signal ist stärker als früher. Wurde etwas getauscht oder verstellt?	The signal is stronger than before. Was something replaced or changed?
+Trägst du in der Akte der Anlage den Strahler ein, rechnet die App den Zerfall heraus.	If you enter the source in the file of the system, the app corrects for its decay.
+Die Verbesserung ist größer als die Streuung der Messung.	The improvement is larger than the scatter of the measurement.
+Der Unterschied ist nicht größer als die Streuung. Ob der Abgleich geholfen hat, zeigt erst eine Messung mit mehr Wiederholungen.	The difference is not larger than the scatter. Only a measurement with more repetitions shows whether the adjustment helped.
+bleibt	stays
+Die wiederholte Dicke zeigt am Ende etwas anderes ({0} %)	The repeated thickness shows something different at the end ({0} %)
+Bei {0} µm stimmen die erste und die letzte Messung nicht überein. Das spricht für Drift. Sicher ist es mit einer einzigen Wiederholung nicht.	At {0} µm the first and the last reading do not match. This suggests drift. With a single repetition it is not certain.
+Alle Dicken noch einmal messen, diesmal von dick nach dünn.	Measure all thicknesses again, this time from thick to thin.
+Die Werte sind weiter gewandert: Aufwärmzeit, Temperatur und Nullabgleich prüfen.	The values have drifted further: check warm-up time, temperature and zero adjustment.
+Hin und zurück gleich: Der Stapel lag anders. Bleche reinigen und bündig auflegen.	Same both ways: the stack was placed differently. Clean the plates and place them flush.
+In „{0}“ ist keine passende Datei.	There is no suitable file in “{0}”.
+In „{0}“ sind mehr als {1} Dateien.	There are more than {1} files in “{0}”.
+BS neu ist ein Vorschlag: Er bringt die größte Abweichung nach oben und unten auf denselben Betrag. „bleibt“ heißt: Der Versatz ist kleiner als die Streuung, ein neuer Faktor würde nicht sicher helfen.	BS new is a suggestion: it brings the largest deviation up and down to the same amount. “stays” means: the offset is smaller than the scatter, a new factor would not be sure to help.
+Ohne Drift %	Without drift %
+Die letzte Spalte zeigt, was ohne Drift übrig bleibt. Das gehört zur Kennlinie oder zu den Blechen.	The last column shows what remains without drift. That belongs to the characteristic or to the plates.`;

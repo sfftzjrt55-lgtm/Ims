@@ -141,7 +141,7 @@ window.IMSMess = (() => {
         s = fi(/^\W*nom/i),
         mc = fi(/^meas\.? channel/i),
         v = mc >= 0 ? [...new Set(T.cols[mc].v)] : [];
-      Object.assign(x, { sd: fi(/^std/i), mm: fi(/^max-?\s*min/i), mv: fi(/^MM\b/i), bs: fi(/^bs customer/i), hd: fi(/^meas\.? head/i), it: fi(/^int\.?\s*time/i) });
+      Object.assign(x, { sd: fi(/^std/i), mm: fi(/^max-?\s*min/i), mv: fi(/^MM\b/i), bs: fi(/^bs customer/i), hd: fi(/^meas\.? head/i), it: fi(/^int\.?\s*time/i), cy: fi(/^cycles/i) });
       return {
         s,
         k: ls.length
@@ -194,9 +194,12 @@ window.IMSMess = (() => {
     return a[1] ? Date.UTC(a[3], a[2] - 1, a[1], b[1], b[2], b[3] || 0) : Date.UTC(a[4], a[5] - 1, a[6], b[1], b[2], b[3] || 0);
   };
   const stamm = n => n.replace(/\.[^.]+$/, ''),
+    // Kanalnummer im Dateinamen: „K3“ oder „Kanal 3“ geht vor, sonst die letzte Zahl. Uhrzeiten und Datum sind keine Kanäle
     endNr = n => {
-      const m = /(\d+)\D*$/.exec(stamm(n));
-      return m ? +m[1] : null;
+      const s = stamm(n),
+        k = /(?:^|[^a-zäöü])(?:kanal|channel|kan|ch|k)[ _.-]?(\d{1,4})(?!\d)/i.exec(s),
+        m = k || /(\d+)\D*$/.exec(s);
+      return m && +m[1] <= 1024 ? +m[1] : null;
     };
   // ---------- Toleranz: Prozent vom Sollwert, wahlweise nicht enger als mi und nicht weiter als mx (µm) ----------
   const grenz = (s, o) => {
@@ -225,6 +228,8 @@ window.IMSMess = (() => {
       q = Math.floor((n - c) / 2);
     return [q + 1, q + c];
   };
+  // Student-Faktor für 95 %
+  const T95 = n => [12.71, 4.3, 3.18, 2.78, 2.57, 2.45, 2.36, 2.31, 2.26, 2.23][Math.max(0, Math.min(9, n - 1))];
   // ---------- Rechnen: intern alles in µm ----------
   // Q: Dateien eines Messsystems [{id,name,T,c}], o: {tol,art,mi,mx,zw,von,bis,typ,mv,mb,opt}
   function rechne(Q, o) {
@@ -326,7 +331,10 @@ window.IMSMess = (() => {
             sd: hol(x.sd),
             mm: hol(x.mm),
             mv: hol(x.mv),
-            it: hol(x.it)
+            it: hol(x.it),
+            // Streuung der Einzelablesungen, die das Messsystem selbst in die Datei schreibt, in µm
+            su: hol(x.sd) > 0 ? inUm(hol(x.sd), T.cols[x.sd].e || 'µm') : null,
+            cy: hol(x.cy)
           });
           if (x.bs >= 0) {
             const y = hol(x.bs);
@@ -396,6 +404,12 @@ window.IMSMess = (() => {
         mi = (lo + hi) / 2,
         alt = bs[k] || 1,
         aus = L.filter(m => m.aus).length;
+      // Lohnt ein neuer Faktor? Nur, wenn der Versatz größer ist als seine eigene Unsicherheit und gegen die Toleranz zählt
+      const dn = P.length,
+        dm = dn ? mean(P) : 0,
+        se = dn > 2 ? Math.sqrt(P.reduce((t, x) => t + (x - dm) ** 2, 0) / (dn - 1) / dn) : null,
+        tp = med(g.filter(x => x.l && x.s).map(x => (x.l / x.s) * 100)),
+        lohnt = aus > 0 || (se != null && Math.abs(dm) > T95(dn - 1) * se && Math.abs(mi) > 0.25 * (tp || 0.1));
       const q = 1 + mi / 100,
         geht = P.length > 0 && g.every(x => !x.l || Math.abs(x.m / q - x.s) <= x.l + 1e-6);
       return {
@@ -410,8 +424,9 @@ window.IMSMess = (() => {
         hi,
         mi,
         alt,
-        neu: alt / q,
-        rest: (hi - mi) / q,
+        lohnt,
+        neu: lohnt ? alt / q : null,
+        rest: lohnt ? (hi - mi) / q : Math.max(Math.abs(lo), Math.abs(hi)),
         z: aus ? (geht ? 'Faktor hilft' : 'Faktor reicht nicht') : 'i.O.'
       };
     });
@@ -757,9 +772,23 @@ window.IMSMess = (() => {
       );
     }
     // Ausreißer: eine Messung passt nicht zu ihren Wiederholungen
-    const out = new Set();
+    const out = new Set(),
+      // Übliche Streuung aller Dicken zusammen in %, unempfindlich gegen den Ausreißer selbst
+      gs = G.filter(g => g.n >= 3 && g.s > 0),
+      pool = gs.length >= 4 ? med(gs.map(g => { const v = g.L.map(x => x.i), m = med(v); return (med(v.map(x => Math.abs(x - m))) / g.s) * 100; })) * 2.2 : null;
     for (const g of G)
-      if (g.n >= 4) {
+      if (g.n === 3 && pool != null && g.s > 0) {
+        // Zwei liegen beieinander, der dritte weit weg
+        const v = [...g.L].sort((a, b) => a.i - b.i),
+          a = v[1].i - v[0].i,
+          b = v[2].i - v[1].i,
+          x = a > b ? v[0] : v[2],
+          e = Math.max((pool * g.s) / 100, 0.02);
+        if (Math.min(a, b) < 4 * e && Math.max(a, b) > Math.max(8 * e, (g.l || 0) * 0.8, 6 * Math.min(a, b))) {
+          x.out = true;
+          out.add(x);
+        }
+      } else if (g.n >= 4) {
         const m = med(g.L.map(x => x.i)),
           s = Math.max(med(g.L.map(x => Math.abs(diff(x.i, m)))) * 1.4826, 0.02),
           L = g.L.filter(x => Math.abs(diff(x.i, m)) > Math.max(8 * s, (g.l || 0) * 0.8));
@@ -844,6 +873,26 @@ window.IMSMess = (() => {
               'Die Abweichung ist weg: weiter beobachten.'
             );
         }
+      }
+    }
+    // Zu wenige Wiederholungen für die Rechnung oben: Hat sich die Dicke verändert, die am Ende noch einmal gemessen wurde?
+    if (opt.drift && !E.drift) {
+      const D = G.filter(g => g.n === 2 && g.l && Math.abs(g.L[1].o - g.L[0].o) >= 0.45).map(g => {
+        const [a, b] = g.L[0].o < g.L[1].o ? g.L : [g.L[1], g.L[0]];
+        return { s: g.s, r: diff(b.i, a.i) / g.l, p: ((b.i - a.i) / g.s) * 100, e: Math.max(a.su || 0, b.su || 0) / g.l };
+      });
+      const r = med(D.map(d => d.r));
+      if (D.length && Math.abs(r) > (D.length > 2 ? 0.45 : Math.max(0.6, 4 * med(D.map(d => d.e))))) {
+        E.verdacht = true;
+        add(
+          'warn',
+          'driftv',
+          'Die wiederholte Dicke zeigt am Ende etwas anderes (' + sg(med(D.map(d => d.p)), 3) + ' %)',
+          'Bei ' + us(D[0].s) + ' µm stimmen die erste und die letzte Messung nicht überein. Das spricht für Drift. Sicher ist es mit einer einzigen Wiederholung nicht.',
+          'Alle Dicken noch einmal messen, diesmal von dick nach dünn.',
+          'Die Werte sind weiter gewandert: Aufwärmzeit, Temperatur und Nullabgleich prüfen.',
+          'Hin und zurück gleich: Der Stapel lag anders. Bleche reinigen und bündig auflegen.'
+        );
       }
     }
     // Gemeinsamer Versatz und Krümmung, beurteilt an den Mittelwerten
@@ -1074,6 +1123,20 @@ window.IMSMess = (() => {
     }
     return A;
   }
+  // Nur wenige Dicken und keine klare Ursache: welche zwei weiteren bringen Klarheit? Jeweils die Mitte der größten Lücken
+  function klar(E) {
+    const S = E.SW.filter(s => s > 0);
+    if (S.length < 2 || S.length > 4 || !E.P.some(p => /^(offen|krumm|null|versatz|stapel)$/.test(p.id))) return [];
+    return S.slice(1)
+      .map((s, i) => ({ m: Math.sqrt(s * S[i]), r: s / S[i] }))
+      .filter(x => x.r > 1.15)
+      .sort((a, b) => b.r - a.r)
+      .slice(0, 2)
+      .map(x => +x.m.toPrecision(2))
+      .sort((a, b) => a - b);
+  }
+  // Drift-Test sinnvoll? Nur, wenn etwas auffällt und die Messung selbst Drift weder zeigen noch ausschließen kann
+  const driftFrage = E => !E.drift && E.P.some(p => p.st === 'warn' && /^(krumm|offen|null|versatz|stapel|driftv|ukanal)$/.test(p.id));
   const urteil = E =>
     !E.M.length
       ? ['leer', 'Noch kein Ergebnis']
@@ -1142,6 +1205,15 @@ window.IMSMess = (() => {
   }
   // Vor und nach dem Abgleich: größte Abweichung und Messungen außerhalb, Text für Bericht und PDF
   const abgl = (E, B) => ({ V: vergl(E, B), a: B.w, n: E.w, aa: B.aus, na: E.aus, an: B.M.length, nn: E.M.length });
+  // Ist die Änderung durch den Abgleich größer als die Streuung? Vergleich je Kanal und Dicke, null: ohne Wiederholungen nicht zu sagen
+  function abglSicher(E, B) {
+    const q = new Map(B.G.map(g => [g.k + '|' + g.s, g])),
+      D = E.G.map(g => ({ g, b: q.get(g.k + '|' + g.s) })).filter(x => x.b && x.g.s > 0 && x.g.sd != null && x.b.sd != null);
+    if (D.length < 3) return null;
+    const v = D.map(({ g, b }) => (Math.abs(b.d) - Math.abs(g.d)) / g.s),
+      se = Math.sqrt(D.reduce((a, { g, b }) => a + (g.sd ** 2 / g.n + b.sd ** 2 / b.n) / g.s ** 2, 0)) / D.length;
+    return mean(v) > 2 * se;
+  }
   function abglText(E, B, en) {
     const d = abgl(E, B),
       X = (x, n) => (en ? String(+x.toFixed(n)) : f(x, n)),
@@ -1888,7 +1960,7 @@ window.IMSMess = (() => {
         z(k.l && k.l.r2, 8),
         z(k.mi, 3),
         z(k.alt, 6),
-        z(k.neu, 6),
+        k.neu == null ? 'bleibt' : z(k.neu, 6),
         k.z
       ]),
       [],
@@ -2740,6 +2812,7 @@ window.IMSMess = (() => {
   return {
     abgl,
     abglText,
+    abglSicher,
     raster,
     lese,
     rate,
@@ -2755,6 +2828,8 @@ window.IMSMess = (() => {
     vergl,
     strassen,
     unsicher,
+    klar,
+    driftFrage,
     cg,
     grenz,
     tolTxt,
