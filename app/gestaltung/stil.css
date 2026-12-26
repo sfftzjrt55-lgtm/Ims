@@ -379,3 +379,4 @@ body[data-view=time] #hStat,#hStat:not(.live){display:none}
 #kapD>summary>span{min-width:0}#kapD small{display:block;color:var(--mut);font-size:14px;font-weight:400}#kapD summary{font-size:16px}
 .akb{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin:8px 0 0}.akb b{font-size:20px;white-space:normal}
 @media (max-width:640px){.hsW{display:none}#hStat{padding:0 12px}}
+@media (max-width:640px){#mwP .seg button{white-space:normal;line-height:1.2;padding:6px}#mwP .seg button small{display:block;font-size:12px}}

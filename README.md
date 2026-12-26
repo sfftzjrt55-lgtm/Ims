@@ -45,7 +45,7 @@ Name, Personalnummer, Startort und Unterschrift trägt jeder Nutzer unter „Meh
 
 ## Anleitung
 
-- `anleitung/` (Deutsch) und `anleitung/en/` (Englisch) – Anleitung in der App („Mehr“ → „Anleitung“): `anleitung.html` mit Bildern und `Anleitung.pdf` zum Herunterladen. Sie entsteht aus der Präsentation zur App; alle Daten darin sind erfunden. Nach einer Änderung `tools/build-sri.py` ausführen.
+- `anleitung/` (Deutsch) und `anleitung/en/` (Englisch) – Anleitung in der App („Mehr“ → „Anleitung“): `anleitung.html` mit Bildern und `Anleitung.pdf` zum Herunterladen. Alle Daten darin sind erfunden. Neu bauen: `tools/anleitung/daten.py <Daten>`, dann `bilder.py <Daten> <Ziel> de` und `en` (Bilder aus der laufenden App), Bilder nach `anleitung/` kopieren, `pdf.py de` und `en`, zum Schluss `tools/build-sri.py`.
 
 ## Sicherheit
 

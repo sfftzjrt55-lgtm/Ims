@@ -607,8 +607,8 @@ if (MW) {
 
 // ---------- Anleitung: liegt als fertige Seite mit Bildern im Ordner „anleitung“, dazu als PDF ----------
 const AN_SUM = {
-    de: 'sha384-cFB/NaBCiVQ40J5Bdv689BQQr1cgy4l/rBU9H9FR6iYoU0KUfnD90HcIFd90FCqu',
-    en: 'sha384-bNVjGnGv0g6dfJVhcA8cQ+G2JXBPNbQmlyD65QiH11Cd+uqQd/fYWaGh1K908V8b'
+    de: 'sha384-XE5hzeGDtGLejnJuJ68Wjh4LMcBmwiEy0qjpUjAkddFt0+txDWiAlGUmBqgfdW3J',
+    en: 'sha384-S0gDzkj9adrpj066MlYb3MgdjaPlrbg94HUDbfVkbFQJBLFZtloadAQ6B/xnFRZ/'
   },
   AN_D = IMSSprache.en ? 'anleitung/en/' : 'anleitung/';
 let anT = [],
@@ -697,7 +697,7 @@ addEventListener('unhandledrejection', e => {
   const r = e.reason || {};
   fehl(r.message || r, ((r.stack || '').match(/[\w-]+\.js:\d+:\d+/) || [''])[0]);
 });
-const APPV = 'Service Tool 2.26';
+const APPV = 'Service Tool 2.27';
 $('bFehl').onclick = () => {
   const t = [
     APPV,

@@ -1,10 +1,10 @@
 /* Service Tool – Offline-Speicher der App-Dateien (keine Nutzerdaten). Das Sprachmodell liegt nicht hier, sondern verschlüsselt in der App (whisper.js). */
-const CACHE = 'ims-ibn-2.26-3f934b0ed5';
+const CACHE = 'ims-ibn-2.27-1799a27681';
 // Hintergrundbilder lädt nur das Laptop-Design; danach sind sie dort auch offline da
 const BILDER = 'ims-bilder-1',
   LESEN = 'ims-ocr-1'; // Texterkennung: lädt und prüft lesen.js selbst
 // Anleitung mit Bildern und PDF: eigener Speicher, wird nur bei einer neuen Anleitung neu geladen
-const ANL = 'ims-anleitung-b37153fd90',
+const ANL = 'ims-anleitung-18dfa9b595',
   ANLF = [
   'Anleitung.pdf',
   'anleitung.html',
@@ -37,15 +37,23 @@ const ANL = 'ims-anleitung-b37153fd90',
   'm_tol.webp',
   'm_vn.webp',
   'm_vn0.webp',
+  'n_akte.webp',
+  'n_dat.webp',
+  'n_guete.webp',
   'n_hand.webp',
   'n_kal.webp',
+  'n_kopf.webp',
   'n_korr.webp',
   'n_leer.webp',
   'n_loe.webp',
+  'n_pm.webp',
   'n_prf.webp',
   'n_tage.webp',
+  'n_urs.webp',
+  'n_verl.webp',
   'n_wort.webp',
   'n_zur.webp',
+  'n_zust.webp',
   'o_1.webp',
   'o_2.webp',
   'o_3.webp',
