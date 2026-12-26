@@ -316,6 +316,7 @@ function renderStep() {
   const p = cur(),
     a = A(p.id);
   $('stepNo').firstElementChild.textContent = 'Punkt ' + (S.idx + 1) + ' von ' + S.points.length;
+  $('bFoto').hidden = p.type === 'img' || p.type === 'mess' || !!S.set.werk;
   $('bIns').hidden = p.type === 'check' || p.type === 'pick' || p.lay === 'g' || p.lay === 'm' || !!dKind(p);
   renderGrp();
   {

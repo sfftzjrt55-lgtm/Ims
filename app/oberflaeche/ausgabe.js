@@ -382,6 +382,10 @@ function renderList() {
       return `<li${d ? ' class="del"' : ''}><span><span class="mut">${i + 1}</span> ${esc(c)}</span>${!d && kapFest(c) ? '<span class="mut">Prüfpunkte, bleibt</span>' : `<button class="${d ? '' : 'ghost'}" data-chap="${i}">${d ? 'Wiederherstellen' : 'Nicht im Bericht'}</button>`}</li>`;
     })
     .join('');
+  {
+    const n = (S.del || []).length;
+    $('kapN').textContent = n ? n + (n === 1 ? ' Kapitel ist entfernt' : ' Kapitel sind entfernt') : 'Nicht benötigte Kapitel weglassen';
+  }
   fussZeig();
   const open = S.points.filter(isOpen);
   $('outSum').innerHTML = '';

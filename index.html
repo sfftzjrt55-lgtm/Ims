@@ -116,7 +116,6 @@
   <div class="seg" id="seg" role="group" aria-label="Art des Punktes">
     <button data-t="text">Text</button><button data-t="img">Bilder</button><button data-t="mess">Messwerte</button><button data-t="check">Ja/Nein</button>
   </div>
-  <button id="bMic" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Sprechen</span></button>
   <div id="recState"></div>
   <div id="ynBox" class="yn" hidden><button id="bYes" aria-pressed="false">Ja</button><button id="bNo" aria-pressed="false">Nein</button></div>
   <div id="pickBox" class="yn pick" hidden></div>
@@ -125,11 +124,11 @@
   <div id="datBox" class="g2" hidden style="margin:0 0 10px"><div><label for="dV">Von</label><input id="dV" type="date"></div><div><label for="dB">Bis</label><input id="dB" type="date"></div></div>
   <div id="txtBox"><label for="ans" id="ansLbl">Antwort</label><textarea id="ans" autocapitalize="sentences" spellcheck="true" lang="de"></textarea><div class="mut" id="recLive" aria-live="polite" style="font-style:italic;margin-top:4px"></div></div>
   <div class="err" id="ansErr" role="alert"></div>
+  <div class="wzg" id="wzg"><button id="bMic" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Sprechen</span></button><label id="bFoto" class="drop" for="camIn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg>Foto</label><button id="bIns" hidden>Baustein</button></div>
   <div id="dtRow" hidden></div>
   <div id="saBox" class="fwb sab" hidden role="group" aria-label="Satzvorschlag"></div>
   <div id="korrBox"></div>
   <div id="fwBox" class="fwb" hidden></div>
-  <button id="bIns" class="ghost sm" hidden>Text einfügen …</button>
   <div id="fileBox" hidden style="margin-top:10px">
     <div class="row"><label class="drop" style="flex:1 1 140px;padding:8px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg><span>Foto aufnehmen</span><input type="file" id="fCam" accept="image/*" capture="environment"></label>
     <label class="drop" style="flex:1 1 140px;padding:8px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9h.01"/></svg><span id="fileTxt">Aus Galerie</span><input type="file" id="fIn" multiple></label></div>
@@ -142,7 +141,7 @@
 
 <div class="view" data-view="doc">
 <section id="secDoc" hidden>
-  <div class="dochead"><button id="docBack" class="ghost sm">‹ Zurück</button><h2>Dokument</h2><div class="row"><button id="bRead" class="sm">Vorlesen</button><button id="bStop" class="sm" hidden>Stopp</button></div></div>
+  <div class="dochead"><button id="docBack" class="ghost sm">‹ Zurück</button><h2>Dokument</h2><div class="row"><button id="docMin" class="sm" aria-label="Dokument verkleinern">−</button><button id="docPl" class="sm" aria-label="Dokument vergrößern">+</button><button id="bRead" class="sm">Vorlesen</button><button id="bStop" class="sm" hidden>Stopp</button></div></div>
   <div class="paper" id="docView" aria-live="off"></div>
   <p class="mut" style="margin-top:8px">Tippe auf eine gelbe Stelle, um sie direkt hier auszufüllen oder zu diktieren. Das Word-Dokument behält sein Original-Layout.</p>
 </section>
@@ -151,6 +150,10 @@
 
 <div class="view" data-view="list">
 <section id="secList" hidden>
+  <details class="card fold" id="kapD"><summary><span>Kapitel im Dokument<small id="kapN">Nicht benötigte Kapitel weglassen</small></span></summary>
+    <p class="mut">Entfernte Kapitel fehlen im Word-Dokument, in der PDF und im Inhaltsverzeichnis.</p>
+    <ul class="clist" id="chapList"></ul>
+  </details>
   <div class="card">
     <h2>Alle Punkte</h2>
     <div class="grp" id="grpBar" role="group" aria-label="Bereiche des Dokuments"></div>
@@ -158,15 +161,11 @@
     <label class="chk" style="margin:0 0 4px"><input type="checkbox" id="onlyOpen"><span>Nur offene Punkte zeigen</span></label>
     <ul class="plist" id="plist"></ul>
   </div>
-  <div class="card">
-    <h2>Kapitel im Dokument</h2>
-    <p class="mut" style="margin:-2px 0 6px">Entfernte Kapitel fehlen im Word-Dokument, in der PDF und im Inhaltsverzeichnis.</p>
-    <ul class="clist" id="chapList"></ul>
-  </div>
 </section>
 </div>
 
 <div class="view" data-view="out">
+<section class="card leerS" id="outLeer" hidden><h2>Noch kein Auftrag</h2><p class="mut">Hier prüfst, speicherst und sendest du den fertigen Auftrag. Lade zuerst einen Arbeitsnachweis.</p><button class="pri" data-heute="1">Auftrag beginnen</button></section>
 <section id="secOut" class="card" hidden>
   <div id="noch"></div>
   <div class="stp"><h2><i>2</i>Prüfen und freigeben</h2>
@@ -176,7 +175,7 @@
   </div>
   <div class="stp" id="st2"><h2><i>3</i>Speichern und senden</h2><p class="mut sph">Zuerst <span class="lapx">oben </span>den Haken setzen.</p>
   <div id="ordHin"></div>
-  <div class="row"><button class="pri" id="bMake" disabled>Gesamtes Projekt speichern</button></div>
+  <div class="row"><button class="pri" id="bMake" disabled>Projekt exportieren</button></div>
   <button id="bZip" class="ghost sm" hidden style="width:100%;margin-top:8px">Zusätzlich als ZIP speichern</button>
   <div id="teilW" hidden><button id="bTeil" style="width:100%;margin-top:8px"></button><p class="mut" style="margin-top:6px">Gespeichert wird nur, was du freigegeben hast. Das gesamte Projekt geht, sobald alle Anlagen freigegeben sind.</p></div>
   <div class="row" style="margin-top:8px"><button id="bDoc" class="ghost sm" disabled>Nur Word-Datei</button></div>
@@ -461,7 +460,7 @@
 <script src="app/kern/hilfe.js" integrity="sha384-R9/rX1odYhebyXskMOeVzgIMBJcEVNXUxyfgnIWE22+5Wz3Pxa5PbmBdDPcLE7bU"></script>
 <script src="app/kern/speicher.js" integrity="sha384-PNJFqhHKas8VBauVemAf92kqJIro3HLaLDiaITJRhkfqzuOZuH1vuiyFn6hlUlmE"></script>
 <script src="app/kern/sync.js" integrity="sha384-ba0LkXkgaVLXOhcjKB2BgdTxpjaEp0DcdjFkFpDolz+/s8bEkAHrFWYF5UxbhZZq"></script>
-<script src="app/sprache/woerter-en.js" integrity="sha384-Inj7E9eWE6UMo5oC9mmMB4lrjx89lt+Z5M4jy0Bczwaga0zb92BXlicCUKlATXyr"></script>
+<script src="app/sprache/woerter-en.js" integrity="sha384-xheYWYm95IkqBmtiy20ZPu65uwl+QDl4Sw2UxM/6dBQmczHyCYCvSXO75OGXFe7e"></script>
 <script src="app/sprache/sprache.js" integrity="sha384-RnH6RWAcNJrzDVkMUN2nultFo3iXUq8W1U/O/fbIS1ZzHYUKngfuSEAvKsccqnVW"></script>
 <script src="app/sprache/satz.js" integrity="sha384-Th4xiFSyuAj23M17Wq0d2QX9Oj9LPRPK5VoL7kt9TxT82yCjk1qSs52/4FMQ2s68"></script>
 <script src="app/sprache/korrektur.js" integrity="sha384-Dunm3Cgqdd0SqynLdVj201hse5yAbJ2sZD1W+L3w6drN6q65mBbdPCIv8TjOI29T"></script>
@@ -476,30 +475,30 @@
 <script src="app/dienste/whisper.js" integrity="sha384-n5W4tA8RONXBneRFqOcXdIjijGeIoU9QHLvnBt55YJDoy99bakBEn9WuWyNce9Ys"></script>
 <script src="app/dienste/karte.js" integrity="sha384-fizXSD7gOlSyHSoSkn1yEEYw156Ra4T/RfG0ryVzst+Tuca75UtvmeffBUAZIVVL"></script>
 <script src="app/dienste/lesen.js" integrity="sha384-en9SS3tnbEACYdcuI/cfqiOmxqI8v4mC4kkmp5BvlKKxrhE5OueKWauBFp67SGaQ"></script>
-<script src="app/bausteine/zeit.js" integrity="sha384-1UBI1cVl8R3drh6QVmxFlEFguQ08HuKxUL50g3MfivopHBbCL9hsZ7tbmd7j50k3"></script>
-<script src="app/bausteine/reise.js" integrity="sha384-dZ45qMjK4ykW5HtrObxn5XtxxBIwOvQj30jQXLhcQR/jm920rTXvZ4KQKoDIsdZl"></script>
+<script src="app/bausteine/zeit.js" integrity="sha384-r1fGAM7ELC63nn2Omq/KELGDVZv6FjwKqoKz6AyReaZb0kO2tUVsTiBLoFt94UXO"></script>
+<script src="app/bausteine/reise.js" integrity="sha384-JXYa5BLocXV8jqXyTQEGTKDEJkoDo74f4EScBP30U+hEeBeDg3jcrhqUAnFSXwi+"></script>
 <script src="app/bausteine/plan.js" integrity="sha384-JQEZuVsc8zRcsyRS0OJA/7Je9fpI1JL3NABFlR64BHDRq6KkckaFq7gUWP7vS0bR"></script>
-<script src="app/bausteine/messwerte.js" integrity="sha384-xUeILdvpm4Q9/v3rkNeYblV7l1QeXYM++NilS89y8dSg8nQ5RzQcn0qqnCNHb7p/"></script>
+<script src="app/bausteine/messwerte.js" integrity="sha384-dLNe0AwMOMDIUriu4upTiEifTFoHQdbT5qOyFVVH2udednIa2GiHJR2gjaUGiuC5"></script>
 <script src="app/bausteine/teile.js" integrity="sha384-W7hIneRqQBSx0Vaa6k833p6h4eGIoPrSJBrhBPlVmOclYrPtPlIEneHo1jrvQXQd"></script>
 <script src="app/oberflaeche/zustand.js" integrity="sha384-bj8iOvnm+1BhcdHr2fZBpXGLnP4jKo3fresyyVpk3iJ7tCB9baN+Vpf4X8GVgmpq"></script>
 <script src="app/oberflaeche/sperre.js" integrity="sha384-RcbL+1cWhDNYBNpiYoQKN0YPNe5EqBN8yDD3DprH7LSRpnYjDmgr32/xWUwkUe//"></script>
 <script src="app/oberflaeche/word.js" integrity="sha384-ECWPKM6Tg3+objIiTBb6COcM8NyKTIZ9Q+hp9RoJpf+4MEsxovd/PyP4GTlMPdQb"></script>
-<script src="app/oberflaeche/eingabe.js" integrity="sha384-a6RLWks+RmbEgjN8dhVFSvV2FmL+XZO3Q2FjuIJR8go63J1lDbFcp6aJ91RXLAw1"></script>
-<script src="app/oberflaeche/ausgabe.js" integrity="sha384-+5TBFJL+T2wfSLSTW/rcT+KRI9K3269vZPapR5sTuoXYviHLi/Dz+H+Uyba1Tp7E"></script>
-<script src="app/oberflaeche/auftrag.js" integrity="sha384-MEcwVZ2MYmtE7SvFxMkLjR8yh6yCBWg9ELJd0FOhL5AwE2PVGZU7narrzKw8lQ+t"></script>
-<script src="app/oberflaeche/uebersicht.js" integrity="sha384-aMf1uOzf+sUWWK5UovDt88D90aYkzphz/dBBFwqFHYQl/zATcJD9dMm2fOwr0b+L"></script>
+<script src="app/oberflaeche/eingabe.js" integrity="sha384-ExAczRryU/CZZ8SVj8Foa3syvwv85efd/gfeqIM5tY0yhzBanZUkceQ4nw9P4F3o"></script>
+<script src="app/oberflaeche/ausgabe.js" integrity="sha384-PIhqe3BxNVy+V5qSNEdyquSe3vQO492RBSou4E3De+QlQmu8N+etyIQeyRkYBgsu"></script>
+<script src="app/oberflaeche/auftrag.js" integrity="sha384-0H0FsRQGUopofxroRoUbwyc5z5LMGFduehTn/SKfVGlYPCl/FJSX5rss5VYR2Lxk"></script>
+<script src="app/oberflaeche/uebersicht.js" integrity="sha384-hOSOzbtjEBt10QmtHVEOnn37CDJ3gyZSHO6rZETnuDtyRMUczhPRjhjIeRKvVB21"></script>
 <script src="app/oberflaeche/ansicht.js" integrity="sha384-gPeWGrLHusGZDgmbYV37OWyNS4HAxRmXqnJ3t/QhPiEImq+ZERkMvvFZdQT+PwXb"></script>
-<script src="app/oberflaeche/mangel.js" integrity="sha384-NHh0/KO4aW2kssKxUCYD3H+PpmXeFP5yuP0paOVCcVrL6qfFgmENdUfimeqwkCU+"></script>
+<script src="app/oberflaeche/mangel.js" integrity="sha384-+/7Ka3Ud6RucacDNgaZ3D6dU0b9kIY1Bf+9xaBAM+nLxCeLW2l41L6HJKshEQ5hz"></script>
 <script src="app/oberflaeche/schritt.js" integrity="sha384-tC33FV24QY8V0s95Qh2dpCcIR/HMo3JtA92UzSSL7oQsLbH3/rFT2L2qE9TbgwCa"></script>
 <script src="app/oberflaeche/wortdb.js" integrity="sha384-YmcYbMZnvlYJIymRcIHj0q6OLQV7cOOipf9S9w2w4KtLqmViL5QkwWKQtaO59OCo"></script>
 <script src="app/oberflaeche/schutz.js" integrity="sha384-pR+xOI5vVhiQG2xNnSki2XS+AWQb2l4Cjw9qMEvfXt8qCxDF0Ra+QgNxwz+XGL+2"></script>
 <script src="app/oberflaeche/akte.js" integrity="sha384-zjL3smFM3vKdBkTpJUrq6nukTdk7Z5mERGwfadxKgfWZqVba22sXlhQJL6656KDU"></script>
 <script src="app/oberflaeche/abschluss.js" integrity="sha384-65fqfoRREUpe4mCVfahLvxcQThj0nYTfEEPkEKh7Ogu0pkT6lDgS3b/tY2hhD8Uu"></script>
 <script src="app/oberflaeche/zugang.js" integrity="sha384-3n/H0ifGU98598acOdF+RUGx5IQrQhJFwbuXk9TZIEVaBUYHOXz3oGLDJsIaPBnG"></script>
-<script src="app/oberflaeche/archiv.js" integrity="sha384-49iY+BdWh++1A2uvuJGvoEI4SMB79ro7gzHvOyuEpPLTEBnD1JhyiqWeh1dJ90Dd"></script>
+<script src="app/oberflaeche/archiv.js" integrity="sha384-s7Xq99kYJalyIQSfE8HyGRlpvDaiJuJT7pb9bc0xrtbazUyj1bL8k5riP3lOPP1M"></script>
 <script src="app/oberflaeche/holen.js" integrity="sha384-6PMjlfNzt2u8YO5f90RgkaplucRmlgSz+c9+A5irryiSRcH3+Thpb7TFMocMb62E"></script>
 <script src="app/oberflaeche/datenschutz.js" integrity="sha384-hN2/FOWO9LuCQen7XteUVyxnaoJQWeh54dtIbJpOSata4L/9ibekGhRkORjl2+9b"></script>
-<script src="app/oberflaeche/seiten.js" integrity="sha384-NpVMcCotXxvslRqAA9SEPpjaqxAiLep7huSpN8OB0dlFRMv1a96wXhPxShsBAseb"></script>
-<script src="app/oberflaeche/app.js" integrity="sha384-H9uMUV5+iFdIF0GgVutgAfN+NZfYcLF8TU1bmzLCCNQzyjtxXuk2jMHbodzuu12a"></script>
+<script src="app/oberflaeche/seiten.js" integrity="sha384-3Zz4QTD8ITAFyAupltmHosl4VVMMIAxo7CaxXv7UE4lBTv/HPUZZhw/gI6+l0+Y9"></script>
+<script src="app/oberflaeche/app.js" integrity="sha384-o9x/AgBOqikpXktctqxUnxLlc0Js3nKsRttR8WsnLk0et6zcAl8WR/PHhRqDuDl7"></script>
 </body>
 </html>

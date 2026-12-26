@@ -447,7 +447,7 @@ const abAuto = () => {
 };
 function renderOrd() {
   const an = ordAn();
-  $('bMake').textContent = an ? 'Gesamtes Projekt ablegen' : 'Gesamtes Projekt speichern';
+  $('bMake').textContent = an ? 'Projekt in den Ordner exportieren' : 'Projekt exportieren';
   $('bZip').hidden = !an;
   $('bZip').disabled = $('bMake').disabled;
   $('outHow').hidden = an;

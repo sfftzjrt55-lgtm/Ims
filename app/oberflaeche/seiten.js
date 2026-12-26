@@ -320,12 +320,12 @@ const me0 = () => (!mich().voll ? 0 : !Object.keys(LIB.items).length ? 1 : 2);
 
 // ---------- Kopfdaten auf einer Seite ----------
 const kopfPunkte = () => S.points.filter(p => !isDel(p) && p.type === 'text' && !p.cols && p.lay !== 'n' && !p.chap);
-function kopfSeite() {
+function kopfSeite(weiter) {
   const L = kopfPunkte();
   if (!L.length) return;
   full(
     'Kopfdaten',
-    `<p class="mut">Alles aus dem Arbeitsnachweis auf einen Blick. Ändere, was nicht stimmt.</p><div class="rf">${L.map((p, i) => `<div class="w"><label for="kf${i}">${esc(p.label)}</label><input id="kf${i}" value="${esc(A(p.id).text || '')}"${istZu() ? ' readonly' : ''} autocomplete="off"></div>`).join('')}</div>`,
+    `<p class="mut">Alles aus dem Arbeitsnachweis auf einen Blick. Ändere, was nicht stimmt.</p><div class="rf">${L.map((p, i) => `<div class="w"><label for="kf${i}">${esc(p.label)}</label><input id="kf${i}" value="${esc((A(p.id).bad ?? A(p.id).text) || '')}"${istZu() ? ' readonly' : ''} autocomplete="off"></div>`).join('')}</div>`,
     [
       ['Abbrechen', '', () => closeFull()],
       [
@@ -333,10 +333,16 @@ function kopfSeite() {
         'pri',
         () => {
           if (!istZu()) L.forEach((p, i) => $('kf' + i).value !== (A(p.id).text || '') && setAns(p, $('kf' + i).value));
+          S.kopfOk = 1;
           closeFull();
           saveMeta();
           renderAll();
           haken('Kopfdaten bestätigt');
+          if (weiter) {
+            const j = openFrom(0);
+            view('fill');
+            if (j >= 0) go(j);
+          }
         }
       ]
     ]
@@ -366,4 +372,18 @@ for (const [i, v] of [
   ['veGo', 've']
 ])
   $(i).onclick = () => view(v);
+document.addEventListener('click', e => {
+  if (!e.target.closest('[data-heute]')) return;
+  view('fill');
+  setFocus(false);
+});
+{
+  let z = 1;
+  const zoom = f => {
+    z = Math.min(2, Math.max(0.7, Math.round(z * f * 20) / 20));
+    $('docView').style.setProperty('--dz', z);
+  };
+  $('docMin').onclick = () => zoom(1 / 1.15);
+  $('docPl').onclick = () => zoom(1.15);
+}
 for (const b of document.querySelectorAll('[data-zset]')) b.onclick = () => view('set');

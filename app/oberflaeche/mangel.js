@@ -528,6 +528,7 @@ function zuZeigen() {
     'txtBox',
     'dtRow',
     'bIns',
+    'bFoto',
     'fwBox',
     'docView',
     'chapList',

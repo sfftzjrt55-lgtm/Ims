@@ -1536,6 +1536,7 @@ function renderOut() {
   if (!t) return;
   setTimeout(() => KEY && W_ && renderOrd());
   $('secOut').hidden = !t.docs.length;
+  $('outLeer').hidden = !!t.docs.length;
   const vi = viele(t),
     fr = vi ? freiL(t).length : 0,
     al = vi && fr === t.docs.length;

@@ -364,3 +364,16 @@ body[data-view=time] #hStat,#hStat:not(.live){display:none}
 @media (min-width:900px) and (min-height:560px){#plL{display:none}}
 .kind button[aria-pressed=true] small{color:inherit;opacity:1}
 .lnk{min-height:32px;padding:0;border:0;background:none;color:var(--acc);font-weight:600;font-size:inherit;text-decoration:underline;text-underline-offset:3px}#mwQ h3{margin:16px 0 0;font-size:16px}
+
+/* ---------- 2.25: Ablauf und Bedienung ---------- */
+.wzg{display:flex;gap:8px;margin:8px 0}.wzg>*{flex:1 1 0;min-width:0;min-height:48px!important;margin:0!important;width:auto!important;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:600;border-radius:12px;box-shadow:none}.wzg>[hidden]{display:none}.wzg>#bMic,.wzg>#bMic.soft{flex-grow:1.4}.wzg>#bMic.soft{background:transparent;border:1px solid var(--line);color:var(--acc)}.wzg .drop{border:1px solid var(--line);background:var(--card);color:var(--ink)}.wzg:not(:has(>:not([hidden]))){display:none}
+#secStep #ans{field-sizing:content;max-height:52dvh}
+.leerS{text-align:center;padding:32px 20px}.leerS h2{font-size:20px}.leerS p{margin:0 auto 18px;max-width:44ch}
+.such{margin-top:12px}
+.fehlE{display:block;color:var(--bad);font-size:14px;font-weight:600;margin-top:4px}
+.rkF{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:0 0 12px;padding:12px 16px;font-size:14px;background:var(--card);border-radius:12px;box-shadow:0 0 0 1px var(--line)}.rkF i{grid-column:1/-1;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--ok) var(--w),var(--line) var(--w))}
+#docView{zoom:var(--dz,1)}
+#kapD{margin-bottom:12px}#kapD+.card{margin-top:0}#kapD .clist{margin-top:8px}
+/* Nebensächliches als reiner Text statt als leerer Kasten */
+.mh button.ghost.sm:not(.x),.ctxhead button.ghost.sm,.zl button.ghost{border:0;background:none;color:var(--acc);padding:0 8px}.panel .zl button.ghost{color:var(--acc)}
+#kapD>summary>span{min-width:0}#kapD small{display:block;color:var(--mut);font-size:14px;font-weight:400}#kapD summary{font-size:16px}

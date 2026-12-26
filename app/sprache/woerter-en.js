@@ -3589,4 +3589,19 @@ wird nicht ausgewertet	is not evaluated
 Spalten oder Einheit bitte unten zuordnen	Please assign columns or unit below
 Soll in {0}, Messwert in {1}	Nominal in {0}, reading in {1}
 Soll in {0}, Messwert in {1}, {2} Messungen	Nominal in {0}, reading in {1}, {2} readings
-Soll in {0}, Messwert in {1}, {2} Messung	Nominal in {0}, reading in {1}, {2} reading`;
+Soll in {0}, Messwert in {1}, {2} Messung	Nominal in {0}, reading in {1}, {2} reading
+Baustein	Text block
+Noch kein Auftrag	No job yet
+Hier prüfst, speicherst und sendest du den fertigen Auftrag. Lade zuerst einen Arbeitsnachweis.	Here you check, save and send the finished job. Load a timesheet first.
+Auftrag beginnen	Start a job
+Dokument verkleinern	Make document smaller
+Dokument vergrößern	Make document larger
+Nicht benötigte Kapitel weglassen	Leave out chapters you do not need
+{0} Kapitel ist entfernt	{0} chapter is removed
+{0} Kapitel sind entfernt	{0} chapters are removed
+Projekt exportieren	Export project
+Projekt in den Ordner exportieren	Export project to the folder
+Messergebnisse als PDF für den Kunden	Measurement results as PDF for the customer
+{0}, antippen und ergänzen	{0}, tap to complete
+{0} von {1} Fragen beantwortet	{0} of {1} questions answered
+Rechnungen {0} €	Invoices {0} €`;

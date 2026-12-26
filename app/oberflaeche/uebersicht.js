@@ -398,6 +398,12 @@ function suAlle() {
     $(i).scrollIntoView({ block: 'center' });
   };
   p('Stempeln', 'Aktion', () => view('time'));
+  {
+    const z = document.querySelector('#zBtns .pri');
+    if (z && !z.disabled && trip().docs.some(d => d.eid)) p(z.textContent.trim(), 'Stempeluhr', () => (view('time'), z.isConnected ? z.click() : 0));
+    const k = document.querySelector('#mwE [data-m=pdf]');
+    if (k) p('Messergebnisse als PDF für den Kunden', 'Aktion', () => (view('mw'), setTimeout(() => (document.querySelector('#mwE [data-m=pdf]') || k).click(), 600)));
+  }
   p('Neuer Auftrag', 'Aktion', () => newTrip());
   p('Projekt speichern', 'Aktion', () => view('out'));
   p('Prüfmittel hinzufügen', 'Aktion', () => {
@@ -760,6 +766,8 @@ async function schritt(x) {
     setFocus(false);
     $('boxCard').scrollIntoView({ behavior: 'smooth' });
   } else {
+    // Beim ersten Mal zuerst alles aus dem Arbeitsnachweis auf einer Seite bestätigen
+    if (z === 'fill' && !S.kopfOk && kopfPunkte().length > 1 && !istZu()) return kopfSeite(true);
     view('fill');
     const j = z === 'bad' ? S.points.findIndex(p => !isDel(p) && isBad(p)) : openFrom(0);
     if (j >= 0) go(j);

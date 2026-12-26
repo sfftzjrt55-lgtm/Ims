@@ -658,7 +658,9 @@ window.IMSMessUI = (() => {
                   `<li${i === (X.L.some(x => x.plan.length) ? 1 : 0) ? ' class="da"' : ''}><button data-sch="${n}"><i>${n}</i><span><b>${t}</b><small>${s}</small></span></button></li>`
               )
               .join('')}</ol>`
-          : ''
+          : !E.M.length
+            ? '<button class="pri" data-heute="1" style="width:100%;margin-top:14px">Auftrag beginnen</button>'
+            : ''
       }
   ${grenz ? '<p class="note">Alle Messungen liegen in der Toleranz. Mit der Messunsicherheit gerechnet ist das an mindestens einer Dicke aber nicht sicher. Mehr Wiederholungen oder genauere Bleche helfen.</p>' : ''}${zertNote(ax)}${ursache(akt())}${
     E.W.length

@@ -285,7 +285,7 @@ window.IMSReise = (() => {
       G = groups(t);
     if (!t || !G.length) {
       b.innerHTML =
-        '<section class="card"><h2>Reisekosten</h2><p class="mut">Lade zuerst unter „Heute“ den Arbeitsnachweis. Daraus füllt die App die Abrechnung aus.</p></section>';
+        '<section class="card"><h2>Reisekosten</h2><p class="mut">Lade zuerst unter „Heute“ den Arbeitsnachweis. Daraus füllt die App die Abrechnung aus.</p><button class="pri" data-heute="1">Auftrag beginnen</button></section>';
       return;
     }
     if (!arts) {
@@ -313,6 +313,11 @@ window.IMSReise = (() => {
               : ''
           }</section>`
         : '') +
+      (() => {
+        const F = [r.nacht, r.verpf, r.vors, r.fahrt, r.rech],
+          n = F.filter(v => v != null).length;
+        return `<div class="rkF" role="status"><span>${n} von ${F.length} Fragen beantwortet</span><b>${r.q.length ? 'Rechnungen ' + sum.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €' : ''}</b><i style="--w:${(n / F.length) * 100}%"></i></div>`;
+      })() +
       cardAuto(t, g, r, a) +
       `<section class="card"><h2>Kurz beantworten</h2>${mv(r) ? '<button data-mem="1" style="width:100%;margin-bottom:8px">Wie beim letzten Mal: ' + esc(mv(r)) + '</button>' : ''}${yn('nacht', 'Übernachtungspauschale?', r.nacht)}${yn('verpf', 'Verpflegungspauschale?', r.verpf)}${yn('vors', 'Vorschuss verrechnen?', r.vors)}${yn('fahrt', 'Fahrtkosten mit Privatfahrzeug?', r.fahrt)}${yn('rech', 'Rechnungen oder Quittungen?', r.rech)}</section>` +
       (r.fahrt
