@@ -3578,4 +3578,15 @@ Erwartete Spannung heute:	Expected voltage today:
 . Gemessen sind {0} % weniger.	. Measured is {0} % less.
 . Gemessen sind {0} % mehr.	. Measured is {0} % more.
 Das ist mehr als der Zerfall erklärt. Prüfe Fenster, Schmutz und Detektor.	This is more than the decay explains. Check window, dirt and detector.
-Diese Dateien sind schon geladen oder enthalten keine Messwerte.	These files are already loaded or contain no readings.`;
+Diese Dateien sind schon geladen oder enthalten keine Messwerte.	These files are already loaded or contain no readings.
+In der Toleranz, aber grenzwertig	Within tolerance, but borderline
+Alle Messungen liegen in der Toleranz. Mit der Messunsicherheit gerechnet ist das an mindestens einer Dicke aber nicht sicher. Mehr Wiederholungen oder genauere Bleche helfen.	All readings are within tolerance. Including the measurement uncertainty, this is not certain for at least one thickness. More repeated readings or more accurate plates help.
+Der Blechsatz wurde erst nach dieser Messung kalibriert.	The plate set was calibrated only after this measurement.
+Das Zertifikat des Blechsatzes war am Messtag abgelaufen, gültig bis {0}.	The certificate of the plate set had expired on the day of measurement, valid until {0}.
+Zu den Prüfmitteln	Go to test equipment
+Erkannt	Recognised
+wird nicht ausgewertet	is not evaluated
+Spalten oder Einheit bitte unten zuordnen	Please assign columns or unit below
+Soll in {0}, Messwert in {1}	Nominal in {0}, reading in {1}
+Soll in {0}, Messwert in {1}, {2} Messungen	Nominal in {0}, reading in {1}, {2} readings
+Soll in {0}, Messwert in {1}, {2} Messung	Nominal in {0}, reading in {1}, {2} reading`;

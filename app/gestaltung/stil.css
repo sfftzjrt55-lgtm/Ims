@@ -364,3 +364,4 @@ body[data-view=time] #hStat,#hStat:not(.live){display:none}
 #meCard:not([hidden])~#nxCard>.pri{color:var(--ink);background:var(--card2);border:1px solid var(--line);box-shadow:none}
 @media (min-width:900px) and (min-height:560px){#plL{display:none}}
 .kind button[aria-pressed=true] small{color:inherit;opacity:1}
+.lnk{min-height:32px;padding:0;border:0;background:none;color:var(--acc);font-weight:600;font-size:inherit;text-decoration:underline;text-underline-offset:3px}#mwQ h3{margin:16px 0 0;font-size:16px}

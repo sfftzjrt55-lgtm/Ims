@@ -272,5 +272,21 @@ window.IMSGuete = (() => {
       });
     return { ...E, M, G, aus: M.filter(m => m.aus).length };
   }
-  return { gerade, linear, faktor, unsicher, urteil, quellen, drehtest, quer, messzeit, strahler, trend, nach, ISO };
+  // ---------- Dokumentnummer: gleiche Messwerte und gleiche Toleranz ergeben immer dieselbe Nummer ----------
+  function nummer(LE, tag) {
+    let h = 0x811c9dc5;
+    const s = LE.map(E => [E.tol, ...E.M.map(m => [m.k, m.s, m.i])].join(';')).join('|');
+    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+    return 'M' + tag + '-' + (h >>> 0).toString(16).toUpperCase().padStart(8, '0');
+  }
+  // Zertifikat eines Blechsatzes am Messtag: d Kalibrierdatum, mon Gültigkeit in Monaten
+  function gueltig(kal, mon, tag) {
+    const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(kal || '');
+    if (!m || !isFinite(tag)) return null;
+    const a = Date.UTC(+m[1], +m[2] - 1, +m[3]),
+      z = new Date(a);
+    z.setUTCMonth(z.getUTCMonth() + (mon > 0 ? +mon : 12));
+    return { ok: tag < +z + TAG && tag >= a, bis: +z, vor: tag < a };
+  }
+  return { nummer, gueltig, gerade, linear, faktor, unsicher, urteil, quellen, drehtest, quer, messzeit, strahler, trend, nach, ISO };
 })();

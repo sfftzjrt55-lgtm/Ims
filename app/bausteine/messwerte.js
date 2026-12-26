@@ -638,7 +638,9 @@ window.IMSMessUI = (() => {
     }
   }
   function ergebnis({ E, n, i, B, nurV, C, hand }, mp) {
-    const u = MW.urteil(E),
+    const ax = akt(),
+      grenz = !!(GU && ax.cert && ax.uu === 'grenz' && !E.aus && MW.urteil(E)[0] === 'ok'),
+      u = grenz ? ['prüf', 'In der Toleranz, aber grenzwertig'] : MW.urteil(E),
       kf = (t, w, s, c, k) => `<div class="${c || ''}"><small>${t}${k ? hq(k) : ''}</small><b>${w}</b><span>${s}</span></div>`,
       w = E.P.find(p => p.st === 'warn'),
       zd = E.Z.filter(z => z.p != null).reduce((p, z) => (!p || Math.abs(z.p) > Math.abs(p.p) ? z : p), null),
@@ -658,7 +660,7 @@ window.IMSMessUI = (() => {
               .join('')}</ol>`
           : ''
       }
-  ${ursache(akt())}${
+  ${grenz ? '<p class="note">Alle Messungen liegen in der Toleranz. Mit der Messunsicherheit gerechnet ist das an mindestens einer Dicke aber nicht sicher. Mehr Wiederholungen oder genauere Bleche helfen.</p>' : ''}${zertNote(ax)}${ursache(akt())}${
     E.W.length
       ? `<details class="mww" data-o="w"><summary>${E.W.length === 1 ? '1 Wert ist nicht lesbar und fehlt in der Auswertung' : E.W.length + ' Werte sind nicht lesbar und fehlen in der Auswertung'}</summary><ul>${E.W.slice(
           0,
@@ -675,6 +677,12 @@ window.IMSMessUI = (() => {
       : ''
   }<div class="msg" id="mwM" role="status"></div>${pruefZeile({ C, hand })}`;
   }
+  // War das Zertifikat des Blechsatzes am Messtag gültig?
+  const zertNote = x => {
+    const s = satzVon(x.y),
+      g = GU && s && x.E.mitT && GU.gueltig(s.kal, s.mon, x.E.t1);
+    return g && !g.ok ? `<p class="note">${g.vor ? 'Der Blechsatz wurde erst nach dieser Messung kalibriert.' : 'Das Zertifikat des Blechsatzes war am Messtag abgelaufen, gültig bis ' + tagDe(g.bis) + '.'} <button class="lnk" data-pm="1">Zu den Prüfmitteln</button></p>` : '';
+  };
   // Was ist wahrscheinlich los und was hilft als Nächstes? Steht direkt unter dem Urteil
   const DREH = /^(kanal|ukanal|block)$/;
   function ursache(x) {
@@ -922,6 +930,14 @@ window.IMSMessUI = (() => {
           : ''
       }</div>`;
     };
+    // Was wurde in den Dateien erkannt? Unklares steht oben und in Gelb
+    const erk = D.map(([q]) => {
+        const c = q.c,
+          M = q.aus ? 0 : (X.L[i].E.M.concat(X.L[i].B ? X.L[i].B.M : [])).filter(m => m.f === q.id || m.q === q.name).length,
+          gut = !q.aus && c.s >= 0 && c.k.length && c.eS && c.eI;
+        return [gut || q.aus ? 1 : 0, `<li><i class="mkr ${q.aus ? '' : gut ? 'ok' : 'gelb'}"></i><span><b>${esc(q.name)}</b><small>${q.aus ? 'wird nicht ausgewertet' : gut ? 'Soll in ' + esc(c.eS) + ', Messwert in ' + esc(c.eI) + (M ? ', ' + viel(M, 'Messung', 'Messungen') : '') : 'Spalten oder Einheit bitte unten zuordnen'}</small></span></li>`];
+      }),
+      erkannt = erk.length ? `<h3>Erkannt</h3><ul class="ve">${erk.sort((a, b) => a[0] - b[0]).map(x => x[1]).join('')}</ul>` : '';
     const chk = `<label class="chk"><input type="checkbox" id="mwVn"${vn ? ' checked' : ''}><span>Vor und nach dem Abgleich gemessen<span class="mut">Zwei Messreihen getrennt auswerten und vergleichen.</span></span></label>`;
     $('mwQ').innerHTML = `<h2>Messdateien${L > 1 ? ' von ' + esc(n) : ''}</h2>${mp && vn ? chk : ''}${
       mp && vn && !y.ab
@@ -937,7 +953,7 @@ window.IMSMessUI = (() => {
         : mp
           ? `<label class="drop${Q.length ? '' : ' main'}">${D.length ? 'Weitere Messdateien laden' : 'Messdateien laden (CSV, TXT, Excel)'}<small>Eine Datei je Kanal oder alle Kanäle in einer Datei</small><input type="file" id="mwU" multiple accept=".csv,.txt,.tsv,.xlsx,.xlsm,text/csv,text/plain"></label>`
           : ''
-    }<div class="msg" id="mwUm" role="status">${esc(msg)}</div>${mp && !vn ? chk : ''}${mp ? `${vn && !vo && (zt || y.ab) ? `<div class="rf"><div><label for="mwAd">Abgleich am</label><input id="mwAd" type="date" value="${ta.slice(0, 10)}"></div><div><label for="mwAu">um</label><input id="mwAu" type="time" value="${ta.slice(11, 16)}"></div></div><p class="mut">Nur ausfüllen, wenn beide Reihen in denselben Dateien stehen.</p>` : ''}` : ''}${ims ? `<details data-o="fl" class="mwfl"><summary>${D.length} Dateien geladen, je Kanal eine</summary>${D.map(eins).join('')}</details>` : D.map(eins).join('')}${D.length > 1 ? `<button class="ghost sm" data-lw="1">Alle ${D.length} Dateien${L > 1 ? ' dieses Systems' : ''} entfernen</button>` : ''}`;
+    }<div class="msg" id="mwUm" role="status">${esc(msg)}</div>${erkannt}${mp && !vn ? chk : ''}${mp ? `${vn && !vo && (zt || y.ab) ? `<div class="rf"><div><label for="mwAd">Abgleich am</label><input id="mwAd" type="date" value="${ta.slice(0, 10)}"></div><div><label for="mwAu">um</label><input id="mwAu" type="time" value="${ta.slice(11, 16)}"></div></div><p class="mut">Nur ausfüllen, wenn beide Reihen in denselben Dateien stehen.</p>` : ''}` : ''}${ims ? `<details data-o="fl" class="mwfl"><summary>${D.length} Dateien geladen, je Kanal eine</summary>${D.map(eins).join('')}</details>` : D.map(eins).join('')}${D.length > 1 ? `<button class="ghost sm" data-lw="1">Alle ${D.length} Dateien${L > 1 ? ' dieses Systems' : ''} entfernen</button>` : ''}`;
   }
   function einst(m, { y, E, i }) {
     const v = X.L.length > 1,
@@ -1066,7 +1082,7 @@ window.IMSMessUI = (() => {
   <div class="scroll mwx" tabindex="0" role="region" aria-label="Messwerttabelle"><table><thead><tr>${K.map(([k, n]) => `<th class="${/^(b|aus|z|kn)$/.test(k) ? 't' : ''}" aria-sort="${sort && sort[0] === k ? (sort[1] > 0 ? 'ascending' : 'descending') : 'none'}"><button data-so="${k}">${n}<i>${sort && sort[0] === k ? (sort[1] > 0 ? '▲' : '▼') : ''}</i></button></th>`).join('')}</tr></thead><tbody>${(TL = L.slice(0, 600)).map((x, j) => `<tr data-mk="${j}" class="${x.aus ? 'aus' : ''}${mark && mark.x === x ? ' mk' : ''}">${t === 'kan' ? z(esc(x.k), 't') + z(x.aus + ' von ' + x.n, 't') + z(sg(x.lo, 3)) + z(sg(x.hi, 3)) + z(sg(x.mi, 3)) + z(f(x.alt, 5)) + z(f(x.neu, 5)) + z(f(x.rest, 3)) + z(x.z, 't s') : t === 'mit' ? z(MW.mm(x.s)) + z(esc(x.k), 't') + z(x.n) + z(MW.mm(x.m)) + z(sg(x.d, 2)) + bal(x.p, 'w') + z(f(x.sd, 2)) + z(sg(x.mx, 3)) : z(MW.mm(x.s)) + z(esc(x.k), 't') + (hatB ? z(esc(x.b), 't') : '') + z(x.n) + z(MW.mm(x.i)) + z(sg(x.d, 2)) + bal(x.p, 'w') + z(x.l == null ? '–' : f(x.l, 2)) + z(x.l == null ? 'nicht bewertet' : x.aus ? '✕ außerhalb' : x.out ? '! Ausreißer' : '✓ in Ordnung', 't s')}</tr>`).join('')}</tbody></table></div>${L.length > 600 ? `<p class="mut">Hier stehen die ersten 600 von ${L.length} Zeilen. In der Excel-Datei stehen alle.</p>` : ''}`;
   }
   // ---------- Ausgaben ----------
-  const kopfEn = { Kunde: 'Customer', Anlage: 'Plant', Projekt: 'Project', Auftrag: 'Order', Anlagentyp: 'Type', Einsatz: 'Service order', 'Gemessen am': 'Measured on', 'Erstellt am': 'Created on', Messunsicherheit: 'Uncertainty', App: 'App' };
+  const kopfEn = { Kunde: 'Customer', Anlage: 'Plant', Projekt: 'Project', Auftrag: 'Order', Anlagentyp: 'Type', Einsatz: 'Service order', 'Gemessen am': 'Measured on', 'Erstellt am': 'Created on', Messunsicherheit: 'Uncertainty', App: 'App', Dokument: 'Document' };
   // Messtag aus den Dateien; steht dort keiner, bleibt nur der Tag der Erstellung
   const tagDe = t => new Date(t).toISOString().slice(0, 10).split('-').reverse().join('.');
   // Größte Unsicherheit im Verhältnis zur Toleranz, nur mit Zertifikat und nur bei einem Messsystem eindeutig
@@ -1080,7 +1096,7 @@ window.IMSMessUI = (() => {
     const k = H.kopf(),
       E = L.map(x => x.E).filter(e => e.M.length),
       t = E.length && E.every(e => e.mitT) ? [Math.min(...E.map(e => e.t0)), Math.max(...E.map(e => e.t1))].map(tagDe) : null;
-    return { ...k, kopf: [...k.kopf, ...(t ? [['Gemessen am', t[0] === t[1] ? t[0] : t[0] + ' bis ' + t[1]]] : []), ['Erstellt am', H.heute()], ...unZeile(L), ['App', H.ver()]] };
+    return { ...k, kopf: [...k.kopf, ...(t ? [['Gemessen am', t[0] === t[1] ? t[0] : t[0] + ' bis ' + t[1]]] : []), ['Erstellt am', H.heute()], ...unZeile(L), ...(GU && E.length ? [['Dokument', GU.nummer(E, (t ? t[1] : H.heute()).split('.').reverse().join(''))]] : []), ['App', H.ver()]] };
   };
   const dName = (x, art) => {
     const k = H.kopf().x;
@@ -1111,6 +1127,12 @@ window.IMSMessUI = (() => {
   const vTit = t =>
     t + (X.L.some(q => q.hand) ? (S().lang === 'en' ? ' (preliminary, entered by hand)' : ' (vorläufig, von Hand eingetragen)') : '');
   const vorl = en => (en ? ' Values entered by hand, preliminary.' : ' Werte von Hand eingetragen, vorläufig.');
+  const UT = {
+      gut: ['Mit Messunsicherheit (95 %) sicher in der Toleranz.', 'Reliably within tolerance, measurement uncertainty (95 %) included.'],
+      grenz: ['Mit Messunsicherheit (95 %) grenzwertig.', 'Borderline when measurement uncertainty (95 %) is included.'],
+      aus: ['Auch mit Messunsicherheit (95 %) außerhalb der Toleranz.', 'Outside tolerance even with measurement uncertainty (95 %).']
+    },
+    DT = { kanal: ['der Fehler liegt am Kanal', 'the error is caused by the channel'], blech: ['der Fehler liegt am Blech', 'the error is caused by the plate'] };
   const satz = (R, en) => {
     const L = R.L.filter(x => x.E.M.length),
       v = L.length > 1,
@@ -1131,6 +1153,12 @@ window.IMSMessUI = (() => {
                 : `Systeme zueinander, ${g.str}: größter Unterschied ${N(z.sp, 3)} % bei ${N(z.s, 3)} mm.`;
             })
         : []),
+      // Sicherheit des Urteils und Ergebnis des Drehtests, nur wenn beides eindeutig vorliegt
+      ...L.filter(x => x.cert && x.uu && UT[x.uu]).map(x => (v ? x.n + ': ' : '') + UT[x.uu][en ? 1 : 0]),
+      ...L.flatMap(x => {
+        const r = x.D && GU.drehtest(x.E, x.D);
+        return r ? r.A.filter(a => DT[a.f]).map(a => (en ? `Rotation test: channel ${a.k}, ${DT[a.f][1]}.` : `Drehtest: Kanal ${a.k}, ${DT[a.f][0]}.`)) : [];
+      }),
       ...(mas ? [(en ? 'Reason or action: ' : 'Begründung oder Maßnahme: ') + mas] : [])
     ].join('\n');
   };
