@@ -128,7 +128,7 @@ async function holUeber() {
   for (const node of sel) {
     let f = null;
     try {
-      f = await node.datei(); // nur im Arbeitsspeicher
+      f = await node.knoten.datei(); // nur im Arbeitsspeicher
       const e = (f.name.match(/\.([a-z0-9]+)$/i) || [])[1];
       if (e && MESS.includes(e.toLowerCase())) {
         await altFile(f, 'mess', true);

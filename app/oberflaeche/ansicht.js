@@ -357,7 +357,7 @@ const messRows = async () => {
   const L = [];
   for (const p of S.points)
     for (const f of S.ans[p.id]?.files || [])
-      if (f.kind === 'data' && !((S.mw || {}).f || {})[f.id]?.aus && !(MW && MW.ruht(f.id)))
+      if (f.kind === 'data' && !((S.mw || {}).f || {})[f.id]?.aus && !(MW && (MW.ruht(f.id) || MW.neben(f.id))))
         L.push({ name: f.name, rows: await getJ('f:' + f.id), ...(MW ? { sy: MW.sysVon(f.id), c: MW.spalten(f.id) } : {}) });
   return L.filter(x => x.rows && x.rows.length);
 };
@@ -485,6 +485,10 @@ async function openAlt(msg) {
       x.st = x.st === v ? '' : v;
       altSave();
       drawAlt();
+    } else if (D.hand) {
+      o.sel = D.hand === '1' ? { hand: 1 } : {};
+      altSave();
+      drawVgl();
     } else if (D.vgl) vglSpeichern();
     else if (D.ueb) altUeb();
     else if (D.neu) {
@@ -657,6 +661,49 @@ function altUeb() {
   um((neu.length === 1 ? '1 Punkt steht' : neu.length + ' Punkte stehen') + ' jetzt unter „' + p.label + '“.');
 }
 let altV = null;
+// Eine Rechnung, ein Ergebnis: Erkennt der Rechenkern der Seite „Messwerte“ alle Dateien, vergleicht er alle Kanäle auf einmal.
+// Liefert null, wenn Spalten von Hand gewählt werden müssen
+function vglKern(alt, neu, tol) {
+  const M = IMSMess,
+    folge = (W_ && W_.csvf) || undefined,
+    lies = L =>
+      L.filter(f => !(f.c && f.c.ph === 'v')).map((f, i) => {
+        const T = M.lese(f.rows, folge);
+        return { id: i, name: f.name, T, c: { ...M.rate(T), ...(f.c || {}) } };
+      }),
+    A = lies(alt),
+    N = lies(neu);
+  if (!N.length || [...A, ...N].some(q => !q.T.cols.length || q.c.s < 0 || !q.c.k.length)) return null;
+  const mw = S.mw || {},
+    o = { tol: tol > 0 ? tol : +mw.tol || 0.1, art: mw.art || 'p', mi: +mw.mi || 0, mx: +mw.mx || 0, zw: 'wart' },
+    EA = A.length ? M.rechne(A, o) : null,
+    EN = M.rechne(N, o);
+  if (!EN.M.length || (EA && !EA.M.length)) return null;
+  // Je Dicke: Mittelwert über die Kanäle und die schlechteste Einzelmessung
+  const P = E =>
+      E.Z.filter(z => z.s > 0).map(z => {
+        const L = E.M.filter(m => Math.abs(m.s - z.s) < 1e-4);
+        return [z.s, z.m, L.length, L.reduce((a, m) => (Math.abs(m.d) > Math.abs(a.d) ? m : a)).i];
+      }),
+    v = AN.vergleich(EA ? P(EA) : [], P(EN), true, 'µm', o.tol),
+    nr = E => E.KN.map(k => E.N.get(k)).join(','),
+    groe = E => E.w && (E.KN.length > 1 ? E.w.k + ', ' : '') + 'Soll ' + M.us(E.w.s) + ' µm: ' + M.sg(E.w.p, 3) + ' %',
+    T = ['Schlechteste Messung jetzt: ' + groe(EN) + (EA ? '. Beim letzten Mal: ' + groe(EA) : '') + '.'];
+  if (EN.KN.length > 1) {
+    T.push('Verglichen ist die Dicke über ' + (EN.multi ? 'die Kanäle ' + EN.mv + ' bis ' + EN.mb : 'alle ' + EN.KN.length + ' Kanäle') + '.');
+    const g = EA && M.vergl(EN, EA),
+      li = L => L.slice(0, 6).join(', ') + (L.length > 6 ? ' und ' + (L.length - 6) + ' weitere' : '');
+    if (g && g.neu.length) T.push('Neu außerhalb der Toleranz: ' + li(g.neu) + '.');
+    if (g && g.beide.length) T.push('Schon beim letzten Mal außerhalb: ' + li(g.beide) + '.');
+    if (g && g.gut.length) T.push('Wieder in der Toleranz: ' + li(g.gut) + '.');
+  }
+  if (EA && nr(EA) !== nr(EN)) T.push('Achtung: Die Kanäle sind nicht dieselben, vorher ' + EA.KN.length + ', jetzt ' + EN.KN.length + '. Sind alle Dateien geladen?');
+  for (const E of [EA, EN]) if (E && (E.W.length || E.unklar)) T.push('Achtung: ' + (E.W.length ? (E.W.length === 1 ? '1 Wert ist' : E.W.length + ' Werte sind') + ' nicht lesbar und nicht ausgewertet.' : E.F[0] + '.'));
+  v.txt.unshift(...T);
+  v.quelle = [A.length ? A.map(q => q.name).join(', ') : '', N.map(q => q.name).join(', ')];
+  v.kern = [EA, EN];
+  return v;
+}
 async function drawVgl() {
   const o = altD,
     id = fuId,
@@ -678,8 +725,14 @@ async function drawVgl() {
     ns = s.ns ?? (rn ? rn.s : -1),
     ni = s.ni ?? (rn ? rn.i : -1);
   let r = '',
-    err = '';
-  if (Tn && Tn.cols.length)
+    err = '',
+    kern = null;
+  if (N.length && !s.hand)
+    try {
+      kern = vglKern(o.mess, N, parseFloat(String(o.tol).replace(',', '.')));
+    } catch (e) {}
+  if (kern) altV = kern;
+  else if (Tn && Tn.cols.length)
     try {
       const soll = ns >= 0 && (!Ta || as >= 0),
         // Dicken immer in µm: Die Einheit steht im Spaltenkopf, sonst gilt die Angabe unten
@@ -733,15 +786,18 @@ async function drawVgl() {
           );
         if (W > 0) altV.txt.unshift('Achtung: ' + (W === 1 ? '1 Zeile ist' : W + ' Zeilen sind') + ' nicht lesbar und nicht ausgewertet.');
       }
-      if (S.alt) {
-        S.alt.kurve = { rows: altV.rows, einheit: altV.einheit, tol: altV.tol };
-        saveMeta();
-        renderAltC();
-      }
-      r = AN.svg(altV) + '<ul>' + altV.txt.map(t => `<li>${esc(t)}</li>`).join('') + '</ul>';
     } catch (e) {
+      altV = null;
       err = fehlerText(e);
     }
+  if (altV) {
+    if (S.alt) {
+      S.alt.kurve = { rows: altV.rows, einheit: altV.einheit, tol: altV.tol };
+      saveMeta();
+      renderAltC();
+    }
+    r = AN.svg(altV) + '<ul>' + altV.txt.map(t => `<li>${esc(t)}</li>`).join('') + '</ul>';
+  }
   const col = (T, k, v, soll) =>
     T && T.cols.length
       ? `<div><label>${soll ? 'Sollwert' : 'Messwert'}</label><select data-s="${k}">${soll ? `<option value="-1"${v < 0 ? ' selected' : ''}>keiner</option>` : ''}${opt(
@@ -759,8 +815,11 @@ async function drawVgl() {
         : L.length
           ? `<p class="mut" style="margin:0">${esc(L[0].name)}</p>`
           : ''
-    }<div class="rf" style="margin-top:6px">${col(T, ka, a, true)}${col(T, kb, b)}</div><label class="drop" style="margin-top:6px">${L.length ? 'Andere Datei laden' : 'Messwerte laden (CSV, TXT, Excel)'}<input type="file" data-f="${wo}" accept=".csv,.txt,.tsv,.xlsx"></label>`;
-  V.innerHTML = `<h2>Messwerte vergleichen</h2>${teil('Vorher', o.mess, 'af', Ta, as, ai, 'as', 'ai', 'alt')}${teil('Jetzt', N, 'nf', Tn, ns, ni, 'ns', 'ni', 'neu')}<div class="rf" style="margin-top:10px"><div><label for="alE">Einheit in der Datei</label><input id="alE" value="${esc(o.einheit)}" maxlength="8"></div><div><label for="alT">Toleranz ± % (optional)</label><input id="alT" inputmode="decimal" value="${esc(o.tol)}"></div></div>${r ? '<div style="margin-top:12px">' + r + '</div><p class="note">Prüfe kurz, ob die richtigen Spalten gewählt sind.</p><button class="pri sm" data-vgl="1" style="width:100%;margin-top:8px">Vergleich in die Ablage speichern</button><div class="msg" id="alVM" role="status"></div>' : err ? `<p class="msg">${esc(err)}</p>` : ''}`;
+    }<div class="rf" style="margin-top:6px">${col(T, ka, a, true)}${col(T, kb, b)}</div><label class="drop" style="margin-top:6px">${L.length ? 'Weitere Dateien laden' : 'Messwerte laden (CSV, TXT, Excel)'}<small>Alle Kanäle auf einmal</small><input type="file" data-f="${wo}" multiple accept=".csv,.txt,.tsv,.xlsx"></label>`,
+    // Automatisch erkannt: nur zeigen, womit gerechnet wird
+    auto = (t, L, E, wo) =>
+      `<div class="mg">${t}</div>${E ? `<p class="mut" style="margin:0">${L.length === 1 ? esc(L[0].name) : L.length + ' Dateien'}, ${E.KN.length} ${E.KN.length === 1 ? 'Kanal' : 'Kanäle'}, ${E.SW.length} ${E.SW.length === 1 ? 'Dicke' : 'Dicken'}</p>` : ''}<label class="drop" style="margin-top:6px">${L.length ? 'Weitere Dateien laden' : 'Messwerte laden (CSV, TXT, Excel)'}<small>Alle Kanäle auf einmal</small><input type="file" data-f="${wo}" multiple accept=".csv,.txt,.tsv,.xlsx"></label>`;
+  V.innerHTML = `<h2>Messwerte vergleichen</h2>${kern ? auto('Vorher', o.mess, kern.kern[0], 'alt') + auto('Jetzt', N, kern.kern[1], 'neu') : teil('Vorher', o.mess, 'af', Ta, as, ai, 'as', 'ai', 'alt') + teil('Jetzt', N, 'nf', Tn, ns, ni, 'ns', 'ni', 'neu')}<div class="rf" style="margin-top:10px">${kern ? '' : `<div><label for="alE">Einheit in der Datei</label><input id="alE" value="${esc(o.einheit)}" maxlength="8"></div>`}<div><label for="alT">Toleranz ± % (optional)</label><input id="alT" inputmode="decimal" value="${esc(o.tol)}"></div></div>${r ? '<div style="margin-top:12px">' + r + '</div>' + (kern ? '<p class="mut">Gerechnet wie auf der Seite „Messwerte“. <button class="lnk" data-hand="1">Spalten selbst wählen</button></p>' : `<p class="note">Prüfe kurz, ob die richtigen Spalten gewählt sind.${s.hand ? ' <button class="lnk" data-hand="0">Automatisch erkennen</button>' : ''}</p>`) + '<button class="pri sm" data-vgl="1" style="width:100%;margin-top:8px">Vergleich in die Ablage speichern</button><div class="msg" id="alVM" role="status"></div>' : err ? `<p class="msg">${esc(err)}</p>` : ''}`;
   if (f === 'alE' || f === 'alT') {
     const x = $(f);
     x.focus();

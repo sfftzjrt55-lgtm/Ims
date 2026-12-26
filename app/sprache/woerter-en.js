@@ -3762,4 +3762,29 @@ bitte prüfen	please check
 Schreib zuerst einen Satz in das Feld.	Write a sentence in the field first.
 Sätze, die du oft brauchst. Beim Ausfüllen fügst du sie über „Baustein“ ein.	Sentences you often need. When filling in, insert them with “Text block”.
 Mit Beschreibung, Monaten, allen Tagen vom 01.01. bis 31.12., Einsätzen und Balkenplan. Die Zeiten bleiben auch erhalten, wenn du einen Auftrag löschst und dabei die gestempelten Stunden nicht mitlöschst.	With description, months, all days from 01.01. to 31.12., jobs and bar chart. The times are kept even if you delete an order, unless you also delete the clocked hours.
-Seit der Freigabe wurde etwas geändert. Prüfe es und gib neu frei.	Something has changed since the approval. Check it and approve again.`;
+Seit der Freigabe wurde etwas geändert. Prüfe es und gib neu frei.	Something has changed since the approval. Check it and approve again.
+Die Werte liegen über die Dicke in einem Bogen	The values form an arc over the thickness
+Das kann die Kennlinie sein. Es kann aber auch Drift sein, weil jede Dicke nur einmal hintereinander gemessen wurde.	This may be the characteristic. It may also be drift, because every thickness was measured only once in a row.
+Dieselben Dicken noch einmal messen, diesmal von dick nach dünn. Vorher nichts linearisieren.	Measure the same thicknesses again, this time from thick to thin. Do not linearise anything before that.
+Hin und zurück derselbe Bogen: Kennlinie neu aufnehmen (Linearisierung).	The same arc both ways: record the characteristic again (linearisation).
+Die Werte haben sich verschoben: Es ist Drift. Aufwärmzeit, Temperatur und Nullabgleich prüfen.	The values have shifted: it is drift. Check warm-up time, temperature and zero adjustment.
+jede Dicke mindestens zweimal messen	measure every thickness at least twice
+nur einmal gemessen	measured only once
+{0}: Einheit steht nicht in der Datei, gelesen wird {1}	{0}: the file does not state the unit, read as {1}
+Alle Kanäle auf einmal	All channels at once
+Weitere Dateien laden	Load more files
+Spalten selbst wählen	Choose columns yourself
+Automatisch erkennen	Detect automatically
+Gerechnet wie auf der Seite „Messwerte“.	Calculated as on the “Measurements” page.
+Schlechteste Messung jetzt: {0}. Beim letzten Mal: {1}.	Worst reading now: {0}. Last time: {1}.
+Schlechteste Messung jetzt: {0}.	Worst reading now: {0}.
+Verglichen ist die Dicke über alle {0} Kanäle.	The thickness over all {0} channels is compared.
+Verglichen ist die Dicke über die Kanäle {0} bis {1}.	The thickness over channels {0} to {1} is compared.
+Neu außerhalb der Toleranz: {0}.	Newly outside the tolerance: {0}.
+Schon beim letzten Mal außerhalb: {0}.	Already outside last time: {0}.
+Wieder in der Toleranz: {0}.	Back within tolerance: {0}.
+Achtung: Die Kanäle sind nicht dieselben, vorher {0}, jetzt {1}. Sind alle Dateien geladen?	Attention: the channels are not the same, before {0}, now {1}. Are all files loaded?
+{0} Dateien, {1} Kanäle, {2} Dicken	{0} files, {1} channels, {2} thicknesses
+{0} Dateien, {1} Kanäle, {2} Dicke	{0} files, {1} channels, {2} thickness
+{0}, {1} Kanal, {2} Dicken	{0}, {1} channel, {2} thicknesses
+{0}, {1} Kanäle, {2} Dicken	{0}, {1} channels, {2} thicknesses`;

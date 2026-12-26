@@ -757,6 +757,7 @@ window.IMSMessUI = (() => {
     if (!x.U.length) return '';
     const U = x.U.reduce((a, u) => (u.l && a.l && u.U / u.l > a.U / a.l ? u : a)),
       r = UU[x.uu];
+    if (x.cert && x.U.some(u => u.ohne)) return kf('Unsicherheit', '–', 'jede Dicke mindestens zweimal messen', 'gelb', 'un');
     return x.cert
       ? kf('Unsicherheit', '±' + f((U.U / U.s) * 100, 3) + ' %', (r ? r[0] + ', ' : '') + 'bei ' + us(U.s) + ' µm', r ? r[1] : '', 'un')
       : `<div class="lk"><small>Unsicherheit</small><b>–</b><button class="lnk" data-pm="1">Zertifikat eintragen</button></div>`;
@@ -781,7 +782,7 @@ window.IMSMessUI = (() => {
       U = x.cert ? x.U : [];
     if (U.length)
       o.push(
-        `<details data-o="gu"><summary>Messunsicherheit je Dicke</summary><div class="scroll mwx" tabindex="0" role="region" aria-label="Messunsicherheit"><table><thead><tr><th>Soll µm</th><th>Abw. µm</th><th>Unsicherheit µm</th><th>Toleranz µm</th><th class="t">Urteil</th></tr></thead><tbody>${U.map(u => `<tr class="${u.e === 'aus' ? 'aus' : ''}"><td>${us(u.s)}</td><td>${sg(u.d, 2)}</td><td>±${f(u.U, 2)}</td><td>${u.l ? '±' + f(u.l, 2) : '–'}</td><td class="t">${u.e ? UU[u.e][0] : ''}</td></tr>`).join('')}</tbody></table></div><p class="mut">Etwa 95 % sicher, ${E.KN.length > 1 ? 'für ' + (E.multi ? 'die Mittendicke' : 'die Dicke über alle Kammern') + ', ' : ''}aus Streuung, Blechen und Anzeige. Der Faktor richtet sich nach der Zahl der Messungen.${U.some(u => u.ohne) ? ' Ohne Wiederholungen fehlt der Anteil der Streuung.' : ''}</p></details>`
+        `<details data-o="gu"><summary>Messunsicherheit je Dicke</summary><div class="scroll mwx" tabindex="0" role="region" aria-label="Messunsicherheit"><table><thead><tr><th>Soll µm</th><th>Abw. µm</th><th>Unsicherheit µm</th><th>Toleranz µm</th><th class="t">Urteil</th></tr></thead><tbody>${U.map(u => `<tr class="${u.e === 'aus' ? 'aus' : ''}"><td>${us(u.s)}</td><td>${sg(u.d, 2)}</td><td>${u.ohne ? '–' : '±' + f(u.U, 2)}</td><td>${u.l ? '±' + f(u.l, 2) : '–'}</td><td class="t">${u.e ? UU[u.e][0] : u.ohne ? 'nur einmal gemessen' : ''}</td></tr>`).join('')}</tbody></table></div><p class="mut">Etwa 95 % sicher, ${E.KN.length > 1 ? 'für ' + (E.multi ? 'die Mittendicke' : 'die Dicke über alle Kammern') + ', ' : ''}aus Streuung, Blechen und Anzeige. Der Faktor richtet sich nach der Zahl der Messungen.${U.some(u => u.ohne) ? ' Ohne Wiederholungen fehlt der Anteil der Streuung.' : ''}</p></details>`
       );
     const q = GU.quellen(E);
     if (q)
@@ -1150,7 +1151,7 @@ window.IMSMessUI = (() => {
   // Größte Unsicherheit im Verhältnis zur Toleranz, nur mit Zertifikat und nur bei einem Messsystem eindeutig
   const unZeile = L => {
     const x = L.filter(q => q.E.M.length);
-    if (x.length !== 1 || !x[0].cert || !x[0].U.length) return [];
+    if (x.length !== 1 || !x[0].cert || !x[0].U.length || x[0].U.some(u => u.ohne)) return [];
     const U = x[0].U.reduce((a, u) => (u.l && a.l && u.U / u.l > a.U / a.l ? u : a));
     return [['Messunsicherheit', '±' + f((U.U / U.s) * 100, 3) + ' %, ' + us(U.s) + ' µm, 95 %']];
   };
@@ -2472,6 +2473,8 @@ window.IMSMessUI = (() => {
         i = m.sy.findIndex(y => y.id === (m.f[id] || {}).sy);
       return sName(m, Math.max(0, i));
     },
+    // Zusatzmessungen wie der Drehtest zählen nicht zum Ergebnis
+    neben: id => /^[gd]$/.test((lesen().f[id] || {}).ph || ''),
     vorher: id => (lesen().f[id] || {}).ph === 'v',
     spalten: id => {
       const m = lesen(),

@@ -708,7 +708,7 @@ addEventListener('unhandledrejection', e => {
   const r = e.reason || {};
   fehl(r.message || r, ((r.stack || '').match(/[\w-]+\.js:\d+:\d+/) || [''])[0]);
 });
-const APPV = 'Service Tool 2.33';
+const APPV = 'Service Tool 2.34';
 $('bFehl').onclick = () => {
   const t = [
     APPV,

@@ -176,8 +176,16 @@ window.IMSMess = (() => {
           if (!eS && g !== 1) eS = g === 1000 ? 'mm' : 'µm';
         }
       }
+    // Ohne Einheit in der Datei entscheidet die Größe: 500 kann kein Blech in mm sein, 0,5 keines in µm
+    let eg = '';
+    if (S && !eS) {
+      const mx = Math.max(...S.v.filter(v => v != null).map(Math.abs));
+      eS = mx >= 100 ? 'µm' : 'mm';
+      eg = mx >= 100 || mx < 20 ? 'klar' : 'unklar';
+      if (!eI) eI = eS;
+    }
     const b = T.cols.find(c => BL.test(c.name) && c !== S && !K.includes(c.i));
-    return { s: S ? S.i : -1, k: K, eS, eI: eI || eS, b: b ? b.i : -1, kc: -1, x };
+    return { s: S ? S.i : -1, k: K, eS, eI: eI || eS, b: b ? b.i : -1, kc: -1, x, ...(eg ? { eg, eg0: eS } : {}) };
   }
   const zeit = (d, x) => {
     const a = x && x.dt >= 0 && DAT.exec(d.r[x.dt] || ''),
@@ -224,7 +232,8 @@ window.IMSMess = (() => {
     const M = [],
       W = [],
       F = [];
-    let fehlS = 0;
+    let fehlS = 0,
+      unklar = 0;
     const ims = Q.length > 0 && Q.every(q => q.T.ims),
       nrs = Q.map(q => endNr(q.name)),
       je =
@@ -253,6 +262,10 @@ window.IMSMess = (() => {
         x = c.x || {},
         kz = T.ims && (c.kc >= 0 || c.k.length > 1);
       if (!c.eS || !c.eI) F.push(q.name + ': Einheit steht nicht in der Datei, gelesen wird mm und in µm umgerechnet');
+      else if (c.eg && c.eS === c.eg0) {
+        F.push(q.name + ': Einheit steht nicht in der Datei, gelesen wird ' + c.eS);
+        if (c.eg === 'unklar') unklar++;
+      }
       const nl = c.kc >= 0 ? (Math.min(...T.cols[c.kc].v.filter(v => v != null)) === 0 ? 1 : 0) : 0,
         koepfe = c.kc >= 0 && x.hd >= 0 ? [...new Set(T.cols[x.hd].v)] : [];
       T.D.forEach((d, j) => {
@@ -462,7 +475,8 @@ window.IMSMess = (() => {
       mitT,
       t0,
       t1,
-      ok: M.length > 0 && !aus && !W.length && !fehlS && !ohneP
+      unklar,
+      ok: M.length > 0 && !aus && !W.length && !fehlS && !ohneP && !unklar
     };
     E.lg = window.IMSGuete ? window.IMSGuete.linear(E) : null;
     E.naht = o.ab ? null : naht(E);
@@ -910,19 +924,30 @@ window.IMSMess = (() => {
       const q = quad(R.map(v => [v.s, v.d])),
         l = med(R.map(v => v.l));
       if (q && q.r > 0.8 && q.F > ({ 5: 90, 6: 45, 7: 30 }[R.length] || 20) && Math.abs(q.h) > l * 0.25)
-        add(
-          'warn',
-          'krumm',
-          'Die Kennlinie ist gekrümmt',
-          'In der Mitte des Messbereichs liegen die Werte um etwa ' +
-            f(Math.abs(q.h), 2) +
-            ' µm ' +
-            (q.h < 0 ? 'höher' : 'tiefer') +
-            ' als an den Enden. Das ist kein Zufall und keine Streuung.',
-          'Zwei weitere Dicken in der Mitte des Messbereichs messen.',
-          'Der Bogen bestätigt sich: Kennlinie neu aufnehmen (Linearisierung).',
-          'Der Bogen verschwindet: Stapel und Bleche prüfen.'
-        );
+        E.drift
+          ? add(
+              'warn',
+              'krumm',
+              'Die Kennlinie ist gekrümmt',
+              'In der Mitte des Messbereichs liegen die Werte um etwa ' +
+                f(Math.abs(q.h), 2) +
+                ' µm ' +
+                (q.h < 0 ? 'höher' : 'tiefer') +
+                ' als an den Enden. Das ist kein Zufall und keine Streuung.',
+              'Zwei weitere Dicken in der Mitte des Messbereichs messen.',
+              'Der Bogen bestätigt sich: Kennlinie neu aufnehmen (Linearisierung).',
+              'Der Bogen verschwindet: Stapel und Bleche prüfen.'
+            )
+          : // Nur ein Durchgang: Wandern die Werte während der Messung, sieht das genauso aus wie eine krumme Kennlinie
+            add(
+              'warn',
+              'krumm',
+              'Die Werte liegen über die Dicke in einem Bogen',
+              'Das kann die Kennlinie sein. Es kann aber auch Drift sein, weil jede Dicke nur einmal hintereinander gemessen wurde.',
+              'Dieselben Dicken noch einmal messen, diesmal von dick nach dünn. Vorher nichts linearisieren.',
+              'Hin und zurück derselbe Bogen: Kennlinie neu aufnehmen (Linearisierung).',
+              'Die Werte haben sich verschoben: Es ist Drift. Aufwärmzeit, Temperatur und Nullabgleich prüfen.'
+            );
     }
     // Kanäle untereinander: gemeinsame Abweichung abziehen
     // Bei zwei Kanälen gibt es keine Mehrheit: Dann zählt der Kanal, der allein neben dem Sollwert liegt

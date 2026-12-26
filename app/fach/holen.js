@@ -30,6 +30,9 @@ window.IMSHolen = (() => {
     if (!/^\d+$/.test(q)) return norm(name).includes(norm(q));
     return new RegExp('(?:^|\\D)' + q + '(?:\\D|$)').test(String(name));
   };
+  // Passen mehrere Ordner, gilt der ohne „alt“ oder „Kopie“, danach der kürzeste Name
+  const ALT = /(?:^|[^a-zäöü])(alt|old|archiv|archive|backup|kopie|copy)(?:[^a-zäöü]|$)/i,
+    naeher = (a, b) => ALT.test(a.name) - ALT.test(b.name) || a.name.length - b.name.length || a.name.localeCompare(b.name, 'de');
   // Fester Ordnername: erst genau, sonst „enthält“
   const gleichName = (name, wert) => {
     const a = norm(name),
@@ -45,7 +48,9 @@ window.IMSHolen = (() => {
   function neueste(roh) {
     const G = new Map();
     for (const f of roh) {
-      const k = f.pfad.join('/').toLowerCase() + '|' + basis(f.name);
+      // Messdateien gehören als Satz zusammen, eine je Kanal: keine weglassen. Word und PDF desselben Berichts sind zwei Dateien
+      const e = endung(f.name),
+        k = f.pfad.join('/').toLowerCase() + '|' + (/^(csv|txt|tsv|xlsx)$/.test(e) ? f.name : e + '|' + basis(f.name));
       const a = G.get(k);
       if (!a || f.z > a.z || (f.z === a.z && (f.zeit || 0) > (a.zeit || 0))) G.set(k, f);
     }
@@ -71,7 +76,8 @@ window.IMSHolen = (() => {
   // Die Regel ablaufen: feste Ordner und Nummern-Ordner, dann nach unten nach Dateien suchen
   async function suche(wurzel, schritte, werte, opt) {
     opt = Object.assign({ tiefe: 6, arten: null, jeGruppe: true }, opt || {});
-    let dir = wurzel;
+    let dir = wurzel,
+      nr = 0;
     const pfad = [];
     for (const s of schritte || []) {
       let kinder;
@@ -82,12 +88,14 @@ window.IMSHolen = (() => {
       }
       let hit;
       if (s.art === 'nummer') {
-        const num = String((werte || [])[s.pos] == null ? '' : werte[s.pos]).trim();
+        // Die Nummern gehören der Reihe nach zu den Schritten
+        const w = (werte || [])[nr++],
+          num = String(w == null ? '' : w).trim();
         if (!num) return { fehler: 'Bitte die Nummer eingeben.', pfad };
-        hit = kinder.find(k => hatZahl(k.name, num));
+        hit = kinder.filter(k => hatZahl(k.name, num)).sort(naeher)[0];
         if (!hit) return { fehler: 'Kein Ordner mit „' + num + '“ gefunden.', pfad };
       } else {
-        hit = kinder.find(k => gleichName(k.name, s.wert));
+        hit = kinder.find(k => norm(k.name) === norm(s.wert)) || kinder.filter(k => gleichName(k.name, s.wert)).sort(naeher)[0];
         if (!hit) return { fehler: 'Ordner „' + s.wert + '“ nicht gefunden.', pfad };
       }
       dir = hit;

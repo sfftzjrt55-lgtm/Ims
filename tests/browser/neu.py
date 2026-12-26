@@ -92,7 +92,7 @@ async def main():
           const datei=(name)=>({name,kind:'file',getFile:async()=>({name,type:'',arrayBuffer:async()=>new Uint8Array([37,80,68,70]).buffer})});
           const ordner=(name,kids)=>({name,kind:'directory',values:async function*(){for(const k of kids)yield k}});
           const baum=ordner('Haupt',[ordner('GEHEIMORDNER',[ordner('4711',[ordner('88',[ordner('Unterordner',[datei('Bericht v1.pdf'),datei('Bericht v2.pdf'),ordner('Dok',[datei('Mess 3.csv'),datei('Mess 5.csv')])])])])])]);
-          const schritte=[{art:'name',wert:'GEHEIMORDNER'},{art:'nummer',pos:0},{art:'nummer',pos:1},{art:'name',wert:'Unterordner'}];
+          const schritte=[{art:'name',wert:'GEHEIMORDNER'},{art:'nummer'},{art:'nummer'},{art:'name',wert:'Unterordner'}];
           const r=await IMSHolen.suche(holNode(baum),schritte,['4711','88'],{arten:['pdf'],jeGruppe:true,tiefe:8});
           return {fehler:r.fehler,namen:r.dateien.map(f=>f.name)};
         }""")
@@ -102,7 +102,7 @@ async def main():
         # Übernehmen: Messwerttabelle landet in der AUSWERTUNG (anonym, ohne Herkunft), nicht als Datei; Rohdaten werden verworfen
         out = await J("""async()=>{
           const csv=['A,B','1,50','2,51'].join(String.fromCharCode(10));
-          HL.res=[{name:'AlteMessung.csv',pfad:['GEHEIMORDNER','4711','88','Unterordner'],datei:async()=>new File([csv],'AlteMessung.csv')}];
+          HL.res=[{name:'AlteMessung.csv',pfad:['GEHEIMORDNER','4711','88','Unterordner'],knoten:{datei:async()=>new File([csv],'AlteMessung.csv')}}];
           HL.sel={0:true};
           const xvor=(await kkeys()).filter(k=>k.startsWith('x:')).length;
           await altLoad(); const mvor=altD.mess.length;

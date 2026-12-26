@@ -37,8 +37,8 @@ const baum = ordner('Hauptordner', [
 
 const regel = [
   { art: 'name', wert: 'Unterordner' },
-  { art: 'nummer', pos: 0 },
-  { art: 'nummer', pos: 1 },
+  { art: 'nummer' },
+  { art: 'nummer' },
   { art: 'name', wert: 'Unterordner' }
 ];
 
@@ -50,8 +50,8 @@ const regel = [
 
   // 2 Mal Ordner, mal Dateien: beide Tiefen gesammelt, je Gruppe die höchste Nummer
   const nm = r.dateien.map(f => f.name).sort();
-  ok(nm.join(',') === 'Bericht v2.pdf,Foto.jpg,Hinweis.txt,Messung 5.csv', 'neueste je Gruppe: ' + nm.join(','));
-  ok(!nm.includes('Bericht v1.pdf') && !nm.includes('Messung 3.csv'), 'alte Fassungen weg');
+  ok(nm.join(',') === 'Bericht v2.pdf,Foto.jpg,Hinweis.txt,Messung 3.csv,Messung 5.csv', 'neueste je Gruppe: ' + nm.join(','));
+  ok(!nm.includes('Bericht v1.pdf'), 'alte Fassungen weg');
   ok(!nm.includes('Falsch.pdf') && !nm.includes('Egal.pdf'), 'andere Nummern nicht genommen');
 
   // 3 Nur bestimmte Arten
@@ -69,7 +69,7 @@ const regel = [
   ok(f2.fehler && /Nummer/.test(f2.fehler), 'leere Nummer gemeldet: ' + f2.fehler);
 
   // 6 Fester Ordner ohne Rücksicht auf Groß/Klein
-  const g = await H.suche(baum, [{ art: 'name', wert: 'UNTERORDNER' }, { art: 'nummer', pos: 0 }, { art: 'nummer', pos: 1 }, { art: 'name', wert: 'unterordner' }], ['4711', '88'], { arten: ['pdf'] });
+  const g = await H.suche(baum, [{ art: 'name', wert: 'UNTERORDNER' }, { art: 'nummer' }, { art: 'nummer' }, { art: 'name', wert: 'unterordner' }], ['4711', '88'], { arten: ['pdf'] });
   ok(!g.fehler && g.dateien[0].name === 'Bericht v2.pdf', 'Groß/klein egal: ' + (g.fehler || g.dateien[0].name));
 
   // 7 Hilfsfunktionen

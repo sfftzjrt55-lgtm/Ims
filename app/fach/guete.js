@@ -103,7 +103,8 @@ window.IMSGuete = (() => {
         n: nb,
         ohne: !df,
         teile: { streu: uw, blech: ub, anzeige: ua },
-        e: !cert || !z.l ? '' : a + U <= z.l ? 'gut' : a - U > z.l ? 'aus' : 'grenz'
+        // Ohne Wiederholung ist die Streuung unbekannt: dann kein Urteil zur Sicherheit
+        e: !cert || !z.l || !df ? '' : a + U <= z.l ? 'gut' : a - U > z.l ? 'aus' : 'grenz'
       };
     });
   }

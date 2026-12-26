@@ -5,6 +5,12 @@ window.IMSNeues = (() => {
   'use strict';
   const V = [
     [
+      '2.34',
+      '26.12.2026',
+      ['Der Ordner-Assistent findet und übernimmt Dateien wieder, auch alle Kanäle.', '„Letztes Mal und heute“ rechnet jetzt wie die Seite „Messwerte“ und nimmt alle Kanäle auf einmal.', '„Sicher in der Toleranz“ gibt es nur noch, wenn jede Dicke mindestens zweimal gemessen ist.', 'Drift und krumme Kennlinie werden nicht mehr verwechselt.', 'Fehlt die Einheit in der Datei, erkennt die App µm an der Größe der Werte.'],
+      ['The folder assistant finds and takes over files again, including all channels.', '“Last time and today” now calculates like the “Measurements” page and takes all channels at once.', '“Reliably within tolerance” only appears when every thickness was measured at least twice.', 'Drift and a curved characteristic are no longer mixed up.', 'If the file has no unit, the app recognises µm from the size of the values.']
+    ],
+    [
       '2.33',
       '26.12.2026',
       ['Grün heißt jetzt überall: wirklich nichts mehr offen.', '„Dateien prüfen“ zeigt auch, ob der Inhalt vollständig ist.', 'Freigabe mit offenen Punkten nur nach Rückfrage.', 'Punkte lassen sich als „Bleibt leer“ kennzeichnen.'],

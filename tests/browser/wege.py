@@ -1,0 +1,74 @@
+"""Ganze Wege nur über echte Knöpfe und echte Dateien, ohne innere Werte vorzugeben. Aufruf: python3 tests/browser/wege.py. Alle Daten sind erfunden."""
+import asyncio, sys, os, http.server, threading, random, io, zipfile
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sicherheit as T
+from playwright.async_api import async_playwright
+N = X = 0
+def ok(b, t, z=''):
+    global N, X
+    N += 1
+    if not b: X += 1; print('FALSCH', t, str(z)[:400])
+KOPF = 'Nom. Thick. [mm];MN;MM [mV];LW [µm];LS [µm];LK [µm];Abs. Dev. [µm];Rel. Dev. [%];Std. Dev. [µm];Max-Min. Dev. [%];Date;Time;C-Frame;Meas. Head;Meas. Channel;Int.Time [ms];Cycles;Meas. Range;Meas. Ranges;Corr. Factor;Scaling Factor;BS Total;BS Customer;CZ1;CS'
+de = lambda x, n: f'{x:.{n}f}'.replace('.', ',')
+def ims(kanal, S=(500, 1000, 1500, 2250, 3000), w=2, fehler=0.0, seed=1, std=.1, weg=None, start=0, tag='12.01.2027'):
+    """Datei im Aufbau des Messsystems. fehler in %, weg: Funktion (Nummer, Anzahl, Soll) -> zusätzliche Abweichung in %"""
+    random.seed(seed * 100 + kanal); L = [KOPF]; R = [s for _ in range(w) for s in S]
+    for i, s in enumerate(R):
+        v = s * (1 + (fehler + random.gauss(0, .008) + (weg(i, len(R), s) if weg else 0)) / 100); m = start + i * 2
+        L.append(';'.join([de(s / 1000, 4), '10', '500', de(v, 2), de(v, 3), de(v, 2), de(v - s, 2), de((v - s) / s * 100, 3), de(std, 2), '0,01', tag, '%02d:%02d:00' % (9 + m // 60, m % 60), '1', '1', str(kanal - 1), '1000', '10', '1', '1', '1', '1', '1', '1,0123', '0', '0']))
+    return '\r\n'.join(L) + '\r\n'
+F = lambda n, t: {'name': n, 'mimeType': 'text/csv', 'buffer': t if isinstance(t, bytes) else t.encode('utf-8')}
+ORDNER = """async L=>{const r=await navigator.storage.getDirectory(),q=await r.getDirectoryHandle('Q'+Date.now(),{create:true});
+for(const [p,t] of L){const s=p.split('/');let d=q;for(const n of s.slice(0,-1))d=await d.getDirectoryHandle(n,{create:true});const w=await (await d.getFileHandle(s.at(-1),{create:true})).createWritable();await w.write(t);await w.close()}
+FileSystemDirectoryHandle.prototype.queryPermission=async()=>'granted';FileSystemDirectoryHandle.prototype.requestPermission=async()=>'granted';window.showDirectoryPicker=async()=>q}"""
+async def main():
+    sv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), T.S); threading.Thread(target=sv.serve_forever, daemon=True).start(); U = 'http://localhost:%d/' % sv.server_address[1]
+    async with async_playwright() as p:
+        b = await p.chromium.launch()
+        async def neu(handy):
+            c = await b.new_context(viewport={'width': 393, 'height': 852} if handy else {'width': 1440, 'height': 900}, is_mobile=handy, has_touch=handy, locale='de-DE', timezone_id='Europe/Berlin')
+            await c.add_init_script("localStorage.getItem('ims-sprache')||localStorage.setItem('ims-sprache','de')")
+            g = await c.new_page(); g.L = []; g.on('pageerror', lambda e: g.L.append(str(e)[:300]))
+            await g.goto(U); await g.wait_for_timeout(900); await g.fill('#pw1', T.PW); await g.fill('#pw2', T.PW); await g.click('#lockBtn'); await g.wait_for_selector('body:not(.locked)', state='attached'); await g.wait_for_timeout(900)
+            await g.evaluate("async([D,W,Z])=>{await putJ('doc:d1',D);await putJ('meta',{...D,set:S.set});await putJ('wsp',{...W,neuV:'99'});await putJ('zeit',Z)}", [T.DOC, T.WSP, T.ZEIT]); await g.reload(); await g.wait_for_timeout(900)
+            await g.fill('#pw1', T.PW); await g.click('#lockBtn'); await g.wait_for_timeout(1600); return g
+        for handy in (True, False):
+            g = await neu(handy); J = g.evaluate; W = g.wait_for_timeout; wo = 'Handy: ' if handy else 'Laptop: '
+            async def tab(t): await J("view('mw')"); await g.wait_for_selector('[data-mt=' + t + ']'); await W(300); await J("t=>document.querySelector('[data-mt='+t+']').click()", t); await W(500)
+            async def leer(): await J("()=>{for(const p of S.points)if(A(p.id).files)A(p.id).files=A(p.id).files.filter(f=>f.kind!=='data');delete S.mw;altD=null;saveMeta();renderAll()}"); await J("putJ('al:'+S.did,null)"); await tab('dat')
+            async def lade(*fs): await g.set_input_files('#mwU', list(fs)); await W(1500)
+            text = lambda s: J("s=>document.querySelector(s)?.innerText||''", s)
+            # ---------- Einheit fehlt ----------
+            for name, f, soll in (('µm ohne Einheit', 1, '500'), ('mm ohne Einheit', 1000, '500')):
+                await leer(); await lade(F('t.csv', 'Soll;K1;K2\r\n' + ''.join(';'.join(de(x / f, 4) for x in (s, s * 1.0002, s * .9998)) + '\r\n' for s in (500, 1000, 3000) for _ in (1, 2)))); await tab('erg')
+                t = await text('#mwE'); ok('von 500 bis 3000 µm' in t, wo + name, t[:200]); ok('Einheit steht nicht in der Datei' in t, wo + name + ': Hinweis', t[:300])
+            # ---------- Letztes Mal und heute: alle Kanäle auf einmal, gleiche Rechnung wie „Messwerte“ ----------
+            await leer(); await lade(*[F('Heute_K%d.csv' % k, ims(k, fehler=.16 if k == 3 else 0, seed=2)) for k in (1, 2, 3)]); await tab('erg'); e = await text('#mwE'); ok('außerhalb der Toleranz' in e, wo + 'Kanal 3 außerhalb', e[:100])
+            await J("()=>{view('fill');setFocus(false)}"); await W(300); await J("document.querySelector('[data-alt]').click()"); await W(700)
+            await g.set_input_files('#full input[data-f=alt]', [F('Alt_K%d.csv' % k, ims(k, seed=3)) for k in (1, 2, 3)]); await W(1500); t = await text('#alV')
+            ok('Kanal 3' in t.split('Beim letzten Mal')[0] and '+0,1' in t, wo + 'Vergleich nennt Kanal 3', t[:500]); ok('Neu außerhalb der Toleranz: Kanal 3' in t, wo + 'neu außerhalb', t[:900]); ok('Alle neuen Messungen liegen innerhalb' not in t, wo + 'kein falsches „innerhalb“', t[-400:])
+            await g.locator('[data-hand="1"]').click(); await W(400); ok(await g.locator('#alV select').count() >= 4, wo + 'Spalten von Hand wählbar'); await g.locator('[data-hand="0"]').click(); await W(400); ok(await g.locator('#alV select').count() == 0, wo + 'zurück zu automatisch')
+            await J("closeFull()"); await W(300)
+            # ---------- Sicherheit der Aussage: nur mit Wiederholung ----------
+            for w, soll in ((1, False), (3, True)):
+                await leer(); await J("()=>{S.mw=S.mw||{};S.mw.bl=.01;saveMeta()}"); await lade(F('M_K1.csv', ims(1, w=w, std=0))); await tab('erg'); t = await text('#mwE'); a = await J("MW.kurz?1:1")
+                ok(('sicher in der Toleranz' in t) == soll, wo + 'Aussage zur Sicherheit bei %d Messung(en)' % w, t[:900])
+            # ---------- Bogen bei nur einem Durchgang: nicht als Kennlinie behaupten ----------
+            await leer(); await lade(F('M_K1.csv', ims(1, S=(500, 850, 1250, 1700, 2250, 3000, 3750, 4500), w=1, weg=lambda i, n, s: .3 * i / (n - 1)))); await tab('erg'); t = await text('#mwE') + await text('#mwA')
+            ok('Kennlinie ist gekrümmt' not in t, wo + 'Drift nicht als Kennlinie', t[:600])
+            # ---------- Ordner-Assistent, nur am Laptop ----------
+            if not handy:
+                await J("()=>{view('fill');setFocus(false)}"); D = 'Kunden/Anlage 4711/'
+                await J(ORDNER, [[D + '2026/Bericht.docx', 'x'], ['Kunden/Anlage 4711 alt/falsch.pdf', 'x'], ['Kunden/Anlage 88/falsch.pdf', 'x']] + [[D + '2026/Messung_K%d.csv' % k, ims(k)] for k in (1, 2, 3)])
+                await J("()=>{view('set');document.querySelectorAll('details').forEach(d=>d.open=true)}"); await W(400)
+                await ASSI(g, ok)
+            ok(not g.L, wo + 'Fehler in der Konsole', g.L); await g.close()
+        await b.close()
+    print(N, 'Prüfungen,', X, 'falsch'); sys.exit(1 if X else 0)
+async def ASSI(g, ok):
+    J = g.evaluate; W = g.wait_for_timeout; text = lambda: J("document.getElementById('holBox').innerText")
+    await g.locator('#holBox [data-q]').first.click(); await W(500); await g.fill('#holBox [data-wert]', 'Kunden'); await g.locator('#holBox [data-typ=mess]').check(); await W(200)
+    await g.fill('#holN0', '4711'); await g.click('#holGo'); await W(900); t = await text(); ok('4 Dateien gefunden' in t, 'Assistent findet über die Knöpfe', t[-500:]); ok('falsch' not in t, 'Assistent nimmt den richtigen Ordner', t[-500:])
+    for x in ('Bericht.docx',): await g.locator('#holBox li', has_text=x).locator('input').uncheck()
+    await g.click('#holTake'); await W(1500); n = await J("altD.mess.length"); ok(n == 3, 'Assistent übernimmt alle Kanäle', [n, await text()]); await J("closeFull()")
+if __name__ == '__main__': asyncio.run(main())
