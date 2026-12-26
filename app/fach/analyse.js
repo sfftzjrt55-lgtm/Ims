@@ -525,7 +525,7 @@ window.IMSAna = (() => {
       m.set(x, q);
     });
     return [...m]
-      .map(([x, y]) => [x, mean(y), y.length, y.reduce((p, q) => (Math.abs(q - x) > Math.abs(p - x) ? q : p))])
+      .map(([x, y]) => [x, mean(y), y.length, y.reduce((p, q) => (Math.abs(q - x) > Math.abs(p - x) ? q : p)), { sd: y.length > 1 ? statOf(y.map(z => [0, z])).sd : 0, df: y.length - 1 }])
       .sort((p, q) => p[0] - q[0]);
   }
   function linear(P) {
@@ -583,6 +583,21 @@ window.IMSAna = (() => {
         ? '–'
         : (+x).toLocaleString('de-DE', { useGrouping: false, maximumFractionDigits: n ?? (Math.abs(x) >= 100 ? 2 : Math.abs(x) >= 1 ? 3 : 4) }),
     sg = (x, n) => (x > 0 ? '+' : '') + f(x, n);
+  // Wie genau ist der Linearitätsfehler selbst bekannt? Aus der Streuung der Wiederholungen, in % vom Endwert. P: [Soll, Mittel, Zahl, , {sd, df}]
+  function linRausch(P) {
+    const Q = P.filter(p => p[4] && p[4].df > 0 && p[0]),
+      df = Q.reduce((t, p) => t + p[4].df, 0);
+    if (df < 2 || P.length < 3) return null;
+    const r = Math.sqrt(Q.reduce((t, p) => t + p[4].df * (p[4].sd / p[0]) ** 2, 0) / df),
+      X = P.map(p => p[0]),
+      n = X.length,
+      mx = mean(X),
+      xx = X.reduce((t, x) => t + (x - mx) ** 2, 0),
+      // Unsicherheit des Abstands zur Geraden an jeder Dicke, die größte zählt
+      s = X.map((x, i) => Math.sqrt(X.reduce((t, y, j) => t + (((i === j ? 1 : 0) - 1 / n - ((x - mx) * (y - mx)) / xx) * ((r * y) / Math.sqrt(P[j][2] || 1))) ** 2, 0)));
+    return { v: ((Math.max(...s) / Math.max(...X.map(Math.abs))) * 100) ** 2, df };
+  }
+  const TQ = df => (df < 3 ? 4.3 : df < 4 ? 3.18 : df < 6 ? 2.78 : df < 10 ? 2.45 : df < 20 ? 2.23 : 2.09);
   function vergleich(alt, neu, soll, einheit, tol) {
     const E = einheit ? ' ' + einheit : '',
       o = { soll, einheit: einheit || '', tol: tol > 0 ? tol : null, txt: [], rows: [] };
@@ -668,11 +683,19 @@ window.IMSAna = (() => {
     else o.txt.push('Für die Linearität braucht es mindestens drei verschiedene Sollwerte.');
     if (la && la.nl != null && ln && ln.nl != null) {
       const d = ln.nlp - la.nlp,
+        ra = linRausch(alt),
+        rn = linRausch(neu),
+        // Nur was größer ist als die eigene Streuung, zählt als Änderung
+        ra2 = ra && rn ? TQ(Math.min(ra.df, rn.df)) * Math.sqrt(ra.v + rn.v) : null,
         q = Math.max(0.01, la.nlp * 0.1);
-      o.urteil = Math.abs(d) <= q ? 'gleich' : d > 0 ? 'schlechter' : 'besser';
+      o.urteil = Math.abs(d) <= q ? 'gleich' : ra2 == null ? 'offen' : Math.abs(d) <= ra2 ? 'rauschen' : d > 0 ? 'schlechter' : 'besser';
       o.txt.push(
         o.urteil === 'gleich'
           ? 'Die Linearität ist praktisch gleich geblieben.'
+          : o.urteil === 'offen'
+            ? 'Ob sich die Linearität wirklich geändert hat, lässt sich nicht sagen. Dafür muss bei beiden Besuchen jede Dicke mindestens zweimal gemessen sein.'
+          : o.urteil === 'rauschen'
+            ? 'Der Unterschied der Linearität ist nicht größer als die Streuung der Messung.'
           : o.urteil === 'besser'
             ? 'Die Linearität ist besser geworden, um ' + f(-d, 3) + ' Prozentpunkte.'
             : 'Die Linearität ist schlechter geworden, um ' + f(d, 3) + ' Prozentpunkte.'

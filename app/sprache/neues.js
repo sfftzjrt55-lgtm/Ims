@@ -5,6 +5,12 @@ window.IMSNeues = (() => {
   'use strict';
   const V = [
     [
+      '2.40',
+      '27.12.2026',
+      ['Messunsicherheit: Die Spalte „Std. Dev.“ der Messdatei zählt nicht mehr als Streuung. Gute Messungen heißen nicht mehr fälschlich „grenzwertig“.', 'Ohne Wiederholung sagt die App klar: jede Dicke mindestens zweimal messen.', 'Neue BS-Faktoren: Korrekturwert, BS Total und BS Customer stehen alt und neu nebeneinander.', 'Linearität alt gegen neu: „besser“ oder „schlechter“ nur, wenn der Unterschied größer ist als die Streuung.', 'Fremde Tabellen: 1.000 mit Tausenderpunkt wird erkannt, eine Mittelwert-Spalte zählt nicht mehr als Kanal.', 'Bei jeder Auffälligkeit steht, ob sie festgestellt, wahrscheinlich oder nur ein Verdacht ist.'],
+      ['Measurement uncertainty: the “Std. Dev.” column of the measurement file no longer counts as scatter. Good measurements are no longer wrongly called “borderline”.', 'Without repeats the app says clearly: measure every thickness at least twice.', 'New BS factors: correction value, BS Total and BS Customer are shown side by side, old and new.', 'Linearity old against new: “better” or “worse” only if the difference is larger than the scatter.', 'Other tables: 1.000 with a thousands point is recognised, a mean column no longer counts as a channel.', 'Every finding shows whether it is established, probable or only a suspicion.']
+    ],
+    [
       '2.39',
       '26.12.2026',
       ['Ergebnis der Messung: erst die drei wichtigsten Kennwerte, der Rest auf einen Tipp.', 'Alle Knöpfe sind am Handy mindestens so groß wie eine Fingerkuppe, mit „Große Knöpfe“ noch größer.', 'Kein Reiter mehr am Rand abgeschnitten.', 'Der Bildschirm bleibt an, solange der Stapelplan offen ist.', 'Weltkarte: besuchte Länder sind grün und sehen nicht mehr wie Meer aus. Unter „Mehr“ gibt es jetzt den Bereich „Hilfe“.'],

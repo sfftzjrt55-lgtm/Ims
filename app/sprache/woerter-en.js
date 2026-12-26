@@ -4025,4 +4025,25 @@ Andere Uhrzeit	Other time
 Diese Uhrzeit liegt in der Zukunft.	This time is in the future.
 Feiertage in NRW erkennt die App von selbst. Auf andere am Einsatzort weist sie hin.	The app recognises holidays in NRW by itself. It points out others at the job site.
 Weitere Kennwerte	More figures
-{0}, bezogen auf die dickste Dicke	{0}, relative to the largest thickness`;
+{0}, bezogen auf die dickste Dicke	{0}, relative to the largest thickness
+Festgestellt	Established
+Wahrscheinlich	Probable
+Verdacht	Suspicion
+Nur ein Verdacht, bitte prüfen	Only a suspicion, please check
+Korrekturwert	Correction value
+BS Total alt	BS Total old
+BS Total neu	BS Total new
+BS Customer alt	BS Customer old
+BS Customer neu	BS Customer new
+BS Total neu (Vorschlag)	BS Total new (suggestion)
+BS Customer neu (Vorschlag)	BS Customer new (suggestion)
+Neue BS-Faktoren	New BS factors
+Ändere nur einen der beiden Faktoren, BS Total oder BS Customer. Beide zusammen könnten doppelt korrigieren.	Change only one of the two factors, BS Total or BS Customer. Changing both could correct twice.
+Alle Messungen lägen in der Toleranz.	All readings would be within tolerance.
+{0} von {1} Messungen blieben außerhalb.	{0} of {1} readings would remain outside.
+Alle Messungen lägen in der Toleranz. Alle Faktoren stehen unter „Diagramme“ in der Tabelle „Je Kanal“.	All readings would be within tolerance. All factors are under “Charts” in the table “Per channel”.
+{0} von {1} Messungen blieben außerhalb. Alle Faktoren stehen unter „Diagramme“ in der Tabelle „Je Kanal“.	{0} of {1} readings would remain outside. All factors are under “Charts” in the table “Per channel”.
+{0}: „{1}“ wurde mit Tausenderpunkt gelesen, also {2} µm. Bitte unter „Dateien“ prüfen.	{0}: “{1}” was read with a thousands point, i.e. {2} µm. Please check under “Files”.
+Ob sich die Linearität wirklich geändert hat, lässt sich nicht sagen. Dafür muss bei beiden Besuchen jede Dicke mindestens zweimal gemessen sein.	It cannot be said whether the linearity has really changed. For that, every thickness must be measured at least twice at both visits.
+Der Unterschied der Linearität ist nicht größer als die Streuung der Messung.	The difference in linearity is not larger than the scatter of the measurement.
+BS ist der Korrekturfaktor eines Kanals. BS alt stand bei der Messung in der Anlage. BS neu ist ein Vorschlag, mit dem die größte Abweichung nach oben und unten gleich groß wird. BS Total ist der gesamte Faktor: Die Anzeige LS ist LW mal BS Total. Der Korrekturwert ist neu geteilt durch alt.	BS is the correction factor of a channel. BS old was in the system during the measurement. BS new is a suggestion that makes the largest deviation upwards and downwards equal. BS Total is the overall factor: the reading LS is LW times BS Total. The correction value is new divided by old.`;

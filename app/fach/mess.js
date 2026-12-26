@@ -111,7 +111,8 @@ window.IMSMess = (() => {
     const D = [];
     for (let i = a; i < R.length; i++) if (R[i].some(c => c !== '')) D.push({ z: i + 1, r: R[i] });
     const w = Math.max(...D.map(d => d.r.length)),
-      cols = [];
+      cols = [],
+      tau = ims ? [] : tausender(D, w, H);
     for (let c = 0; c < w; c++) {
       const v = D.map(d => num(d.r[c])),
         n = v.filter(x => x != null).length;
@@ -124,10 +125,31 @@ window.IMSMess = (() => {
         e: ein(H[c] || '')
       });
     }
-    return { cols, D, H, ims, geraten };
+    return { cols, D, H, ims, geraten, ...(tau.length ? { tau } : {}) };
+  }
+  // „1.000“ ohne Komma: 1000 oder 1,000? Entscheidet nur, wenn die übrige Spalte es eindeutig zeigt. Ändert die Zellen und meldet, was nur angenommen ist
+  function tausender(D, w, H) {
+    const P = /^[-+]?[1-9]\d{0,2}(\.\d{3})+$/,
+      an = [];
+    for (let c = 0; c < w; c++) {
+      const v = D.map(d => d.r[c] || '').filter(x => num(x) != null),
+        t = v.filter(x => P.test(x));
+      if (!t.length) continue;
+      const rest = v.filter(x => !P.test(x)),
+        // Deutsche Kommazahl oder ganze Zahl ab 100 daneben: Der Punkt trennt Tausender
+        komma = rest.some(x => /^[-+]?\d{1,3}(\.\d{3})*,\d+$/.test(x)) && rest.every(x => /^[-+]?\d{1,3}(\.\d{3})*(,\d+)?$/.test(x)),
+        ganz = rest.some(x => /^\d{3}$/.test(x)) && rest.every(x => /^\d{1,3}$/.test(x)),
+        // Nur solche Zahlen in einer µm-Spalte: 1.000 µm ist als Blech sinnvoll, 1,000 µm nicht
+        nur = !rest.length && ein(H[c] || '') === 'µm' && !NEIN.test(H[c]) && t.every(x => Math.abs(+x.split('.')[0]) < 100);
+      if (!komma && !ganz && !nur) continue;
+      for (const d of D) if (P.test(d.r[c] || '')) d.r[c] = d.r[c].replace(/\./g, '');
+      if (nur) an.push(t[0]);
+    }
+    return an;
   }
   const NEIN =
       /abw|dev|diff|fehler|error|%|toler|\bnr|no\.|lfd|zeit|time|datum|date|zähl|count|rate|temp|spannung|volt|strom|streu|sigma|factor|faktor|frame|head|range|cycle|channel|\bbs\b/i,
+    MIT = /mittel(?!l)|durchschnitt|\bmean\b|average|\bavg\b|\bmedian\b|^(min|max)(imum|imal)?\b/i,
     BL = /blech|platte|plate|stapel|stack|prüfk|probe\b/i;
   // Vorschlag: Sollspalte, Messkanäle und Einheiten
   function rate(T) {
@@ -176,6 +198,9 @@ window.IMSMess = (() => {
           if (!eS && g !== 1) eS = g === 1000 ? 'mm' : 'µm';
         }
       }
+    // Mittelwert, Kleinst- und Größtwert neben mehreren Messspalten sind Rechenwerte und kein eigener Kanal
+    const echt = K.filter(i => !MIT.test(T.cols[i].name));
+    if (echt.length && echt.length < K.length) K.splice(0, K.length, ...echt);
     // Ohne Einheit in der Datei entscheidet die Größe: 500 kann kein Blech in mm sein, 0,5 keines in µm
     let eg = '';
     if (S && !eS) {
@@ -248,7 +273,8 @@ window.IMSMess = (() => {
         nrs.every(n => n != null) &&
         new Set(nrs).size === Q.length,
       null0 = je && nrs.includes(0) ? 1 : 0,
-      bs = {};
+      bs = {},
+      bt = {};
     for (const [qi, q] of Q.entries()) {
       const { T, c } = q;
       if (!T.cols.length) {
@@ -265,7 +291,10 @@ window.IMSMess = (() => {
         allein = c.k.length === 1 && Q.length > 1,
         S = T.cols[c.s],
         x = c.x || {},
-        kz = T.ims && (c.kc >= 0 || c.k.length > 1);
+        kz = T.ims && (c.kc >= 0 || c.k.length > 1),
+        // Auch bei früher geladenen Dateien: die Spalte direkt nach dem Namen suchen
+        ct = T.ims ? T.cols.findIndex(k => /^bs total/i.test(k.name)) : -1;
+      if (T.tau) F.push(q.name + ': „' + T.tau[0] + '“ wurde mit Tausenderpunkt gelesen, also ' + T.tau[0].replace(/\./g, '') + ' µm');
       if (!c.eS || !c.eI) F.push(q.name + ': Einheit steht nicht in der Datei, gelesen wird mm und in µm umgerechnet');
       else if (c.eg && c.eS === c.eg0) {
         F.push(q.name + ': Einheit steht nicht in der Datei, gelesen wird ' + c.eS);
@@ -331,15 +360,13 @@ window.IMSMess = (() => {
             sd: hol(x.sd),
             mm: hol(x.mm),
             mv: hol(x.mv),
-            it: hol(x.it),
-            // Streuung der Einzelablesungen, die das Messsystem selbst in die Datei schreibt, in µm
-            su: hol(x.sd) > 0 ? inUm(hol(x.sd), T.cols[x.sd].e || 'µm') : null,
-            cy: hol(x.cy)
+            it: hol(x.it)
           });
           if (x.bs >= 0) {
             const y = hol(x.bs);
             if (y > 0) bs[n] = y;
           }
+          if (ct >= 0 && T.cols[ct].v[j] > 0) bt[n] = T.cols[ct].v[j];
         });
       });
     }
@@ -426,6 +453,10 @@ window.IMSMess = (() => {
         alt,
         lohnt,
         neu: lohnt ? alt / q : null,
+        // Die Anzeige LS ist LW mal BS Total: Der neue Gesamtfaktor ist der alte mal Korrektur
+        kor: lohnt ? 1 / q : null,
+        bt: bt[k] ?? null,
+        btn: lohnt && bt[k] ? bt[k] / q : null,
         rest: lohnt ? (hi - mi) / q : Math.max(Math.abs(lo), Math.abs(hi)),
         z: aus ? (geht ? 'Faktor hilft' : 'Faktor reicht nicht') : 'i.O.'
       };
@@ -879,10 +910,10 @@ window.IMSMess = (() => {
     if (opt.drift && !E.drift) {
       const D = G.filter(g => g.n === 2 && g.l && Math.abs(g.L[1].o - g.L[0].o) >= 0.45).map(g => {
         const [a, b] = g.L[0].o < g.L[1].o ? g.L : [g.L[1], g.L[0]];
-        return { s: g.s, r: diff(b.i, a.i) / g.l, p: ((b.i - a.i) / g.s) * 100, e: Math.max(a.su || 0, b.su || 0) / g.l };
+        return { s: g.s, r: diff(b.i, a.i) / g.l, p: ((b.i - a.i) / g.s) * 100 };
       });
       const r = med(D.map(d => d.r));
-      if (D.length && Math.abs(r) > (D.length > 2 ? 0.45 : Math.max(0.6, 4 * med(D.map(d => d.e))))) {
+      if (D.length && Math.abs(r) > (D.length > 2 ? 0.45 : 0.6)) {
         E.verdacht = true;
         add(
           'warn',
@@ -1121,6 +1152,14 @@ window.IMSMess = (() => {
         'Der Fehler bleibt: Stapel, Fenster und Abgleich an dieser Dicke prüfen.'
       );
     }
+    // Wie belastbar ist die Aussage? s: steht so in den Daten, w: wahrscheinlich, v: nur ein Verdacht
+    const viel = SW.filter(s => s > 0).length >= 5 && G.reduce((t, g) => t + g.n - 1, 0) >= 5;
+    for (const a of A)
+      a.g = 'planfalsch,plan,loch,leer,aufl,bereich'.split(',').includes(a.id)
+        ? 's'
+        : /^(drift|ausr|streu|sollwert)$|^blech/.test(a.id) || (viel && /^(kanal|block|versatz|null|stapel|krumm)$/.test(a.id))
+          ? 'w'
+          : 'v';
     return A;
   }
   // Nur wenige Dicken und keine klare Ursache: welche zwei weiteren bringen Klarheit? Jeweils die Mitte der größten Lücken
@@ -1932,7 +1971,8 @@ window.IMSMess = (() => {
     );
     const z0 = R1.length + 1;
     E.Z.forEach(q => R1.push([di(q.s), di(q.m), z(q.d, 2, q.aus), z(q.p, 3, q.aus), z(q.l, 2), z(q.lo, 3), z(q.hi, 3)]));
-    const z1 = R1.length;
+    const z1 = R1.length,
+      hatT = E.KA.some(k => k.bt != null);
     R1.push(
       [],
       hd([
@@ -1945,8 +1985,8 @@ window.IMSMess = (() => {
         'Nullpunkt (µm)',
         'R²',
         'Versatz (%)',
-        'BS alt',
-        'BS neu (Vorschlag)',
+        'Korrekturwert',
+        ...(hatT ? ['BS Total alt', 'BS Total neu (Vorschlag)', 'BS Customer alt', 'BS Customer neu (Vorschlag)'] : ['BS alt', 'BS neu (Vorschlag)']),
         'Fazit'
       ]),
       ...E.KA.map(k => [
@@ -1959,6 +1999,8 @@ window.IMSMess = (() => {
         z(k.l && k.l.a, 3),
         z(k.l && k.l.r2, 8),
         z(k.mi, 3),
+        k.kor == null ? 'bleibt' : z(k.kor, 6),
+        ...(hatT ? [z(k.bt, 6), k.btn == null ? 'bleibt' : z(k.btn, 6)] : []),
         z(k.alt, 6),
         k.neu == null ? 'bleibt' : z(k.neu, 6),
         k.z

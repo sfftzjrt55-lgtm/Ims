@@ -50,7 +50,7 @@ window.IMSBegriffe = (() => {
     ],
     bs: [
       'BS alt und BS neu',
-      'BS ist der Korrekturfaktor eines Kanals. BS alt stand bei der Messung in der Anlage. BS neu ist ein Vorschlag, mit dem die größte Abweichung nach oben und unten gleich groß wird.',
+      'BS ist der Korrekturfaktor eines Kanals. BS alt stand bei der Messung in der Anlage. BS neu ist ein Vorschlag, mit dem die größte Abweichung nach oben und unten gleich groß wird. BS Total ist der gesamte Faktor: Die Anzeige LS ist LW mal BS Total. Der Korrekturwert ist neu geteilt durch alt.',
       'Nach dem Eintragen immer noch einmal messen.'
     ],
     aus: [

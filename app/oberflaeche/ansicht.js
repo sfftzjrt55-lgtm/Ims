@@ -706,7 +706,10 @@ function vglKern(alt, neu, tol) {
   const P = E =>
       E.Z.filter(z => z.s > 0).map(z => {
         const L = E.M.filter(m => Math.abs(m.s - z.s) < 1e-4);
-        return [z.s, z.m, L.length, L.reduce((a, m) => (Math.abs(m.d) > Math.abs(a.d) ? m : a)).i];
+        // Streuung nur innerhalb eines Kanals: Unterschiede der Kanäle sind kein Rauschen
+        const W = E.G.filter(g => g.s === z.s && g.n > 1),
+          df = W.reduce((t, g) => t + g.n - 1, 0);
+        return [z.s, z.m, L.length, L.reduce((a, m) => (Math.abs(m.d) > Math.abs(a.d) ? m : a)).i, { sd: df ? Math.sqrt(W.reduce((t, g) => t + (g.n - 1) * g.sd ** 2, 0) / df) : 0, df }];
       }),
     v = AN.vergleich(EA ? P(EA) : [], P(EN), true, 'µm', o.tol),
     nr = E => E.KN.map(k => E.N.get(k)).join(','),

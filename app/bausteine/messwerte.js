@@ -752,10 +752,11 @@ window.IMSMessUI = (() => {
   };
   // Was ist wahrscheinlich los und was hilft als Nächstes? Steht direkt unter dem Urteil
   const DREH = /^(kanal|ukanal|block)$/;
+  const UG = { s: 'Festgestellt', w: 'Wahrscheinliche Ursache', v: 'Nur ein Verdacht, bitte prüfen' };
   function ursache(x) {
     const p = x.E.P.find(p => p.st === 'warn');
     if (!p) return '';
-    return `<div class="urs"><small>Wahrscheinliche Ursache</small><b>${esc(p.t)}</b><p>${esc(opt(X.m, 'test') ? p.te : p.w)}</p>${DREH.test(p.id) || x.D ? `<button data-dt="1">${x.D ? 'Drehtest ansehen' : 'Drehtest starten'}</button>` : ''}${driftKnopf(x)}</div>${klarHtml(x)}`;
+    return `<div class="urs"><small>${UG[p.g] || UG.v}</small><b>${esc(p.t)}</b><p>${esc(opt(X.m, 'test') ? p.te : p.w)}</p>${DREH.test(p.id) || x.D ? `<button data-dt="1">${x.D ? 'Drehtest ansehen' : 'Drehtest starten'}</button>` : ''}${driftKnopf(x)}</div>${klarHtml(x)}`;
   }
   // Der Drift-Test ist eine Zusatzmessung. Angeboten wird er nur, wenn etwas auffällt und Drift noch nicht geklärt ist
   const driftKnopf = x => (x.R || MW.driftFrage(x.E) ? `<button data-df="1">${x.R ? 'Drift-Test ansehen' : 'Drift-Test starten'}</button>` : '');
@@ -804,6 +805,13 @@ window.IMSMessUI = (() => {
       kenn: 'Einzelne Kanäle verhalten sich je nach Dicke anders. Prüfe deren Kennlinie.',
       wdh: 'Es bleibt fast nur die normale Streuung beim Wiederholen.'
     };
+  // Alt und neu nebeneinander, so wie die Werte in der Messdatei heißen
+  const bsTab = E => {
+    const L = E.KA.filter(k => k.kor != null).slice(0, 12),
+      T = L.some(k => k.bt != null),
+      z = v => (v == null ? '–' : f(v, 5));
+    return `<div class="scroll mwx" tabindex="0" role="region" aria-label="Neue BS-Faktoren"><table><thead><tr><th class="t">Kanal</th><th>Korrekturwert</th>${T ? '<th>BS Total alt</th><th>BS Total neu</th><th>BS Customer alt</th><th>BS Customer neu</th>' : '<th>BS alt</th><th>BS neu</th>'}</tr></thead><tbody>${L.map(k => `<tr><td class="t">${esc(k.k)}</td><td>${z(k.kor)}</td>${T ? `<td>${z(k.bt)}</td><td><b>${z(k.btn)}</b></td>` : ''}<td>${z(k.alt)}</td><td>${T ? z(k.neu) : `<b>${z(k.neu)}</b>`}</td></tr>`).join('')}</tbody></table></div>${T ? '<p class="note">Ändere nur einen der beiden Faktoren, BS Total oder BS Customer. Beide zusammen könnten doppelt korrigieren.</p>' : ''}`;
+  };
   // Mittlere Spannung je Dicke in mV, so wie sie in den Dateien des Messsystems steht
   const signal = E => {
     if (!E.ims) return null;
@@ -856,7 +864,7 @@ window.IMSMessUI = (() => {
         `<details data-o="gn"><summary>So sähe es nach neuen BS-Faktoren aus</summary>${(() => {
           const n = GU.nach(E),
             [w, h] = mass();
-          return `<p>${n.aus ? n.aus + ' von ' + n.M.length + ' Messungen blieben außerhalb.' : 'Alle Messungen lägen in der Toleranz.'} Die Faktoren stehen unter „Diagramme“ in der Tabelle „Je Kanal“.</p><div class="mwp">${MW.svg(MW.bild('dicke', n, w, h), w, h, 'Vorschau nach dem Abgleich')}</div><p class="mut">Nur eine Rechnung. Nach dem Abgleich immer neu messen.</p>`;
+          return `<p>${n.aus ? n.aus + ' von ' + n.M.length + ' Messungen blieben außerhalb.' : 'Alle Messungen lägen in der Toleranz.'} ${E.KN.length > 1 ? 'Alle Faktoren stehen unter „Diagramme“ in der Tabelle „Je Kanal“.' : ''}</p>${bsTab(E)}<div class="mwp">${MW.svg(MW.bild('dicke', n, w, h), w, h, 'Vorschau nach dem Abgleich')}</div><p class="mut">Nur eine Rechnung. Nach dem Abgleich immer neu messen.</p>`;
         })()}</details>`
       );
     const tr = H.trend && H.trend(x.n, X.L.length);
@@ -937,7 +945,7 @@ window.IMSMessUI = (() => {
     const t = opt(X.m, 'test'),
       w = L.filter(p => p.st === 'warn').length;
     b.innerHTML = L.length
-      ? `<h2>${w ? viel(w, 'Punkt bitte prüfen', 'Punkte bitte prüfen') : 'Hinweis'}</h2>${L.map((p, i) => `<details class="tst ${p.st}" data-o="t${p.id}"><summary><span><b>${esc(p.t)}</b><small>${esc(p.w)}</small></span></summary>${t ? `<p><b>${p.ja ? 'Test:' : 'So geht es weiter:'}</b> ${esc(p.te)}</p>${p.ja ? `<ul><li>${esc(p.ja)}</li><li>${esc(p.nein)}</li></ul>` : ''}` : ''}</details>`).join('')}${E.naht && !y.vn && !y.ab && L.some(p => /^(drift|kdrift|streu|versatz|null|kanal|ukanal|block)$/.test(p.id)) ? `<div class="note abn"><p>Du hast alle Dicken zweimal gemessen. Hast du dazwischen abgeglichen?</p><button class="sm" data-ab="${E.naht}">Ja, um ${uhr(E.naht)} Uhr trennen</button></div>` : ''}${L.some(p => p.ja) ? '<p class="mut">Vorschläge aus dem Muster der Messwerte. Arbeiten an Strahler und Detektoren nur nach den Strahlenschutzregeln der Anlage.</p>' : ''}`
+      ? `<h2>${w ? viel(w, 'Punkt bitte prüfen', 'Punkte bitte prüfen') : 'Hinweis'}</h2>${L.map((p, i) => `<details class="tst ${p.st}" data-o="t${p.id}"><summary><span><b>${esc(p.t)}</b><small>${esc(p.w)}</small><em class="ug ${p.g}">${{ s: 'Festgestellt', w: 'Wahrscheinlich', v: 'Verdacht' }[p.g] || ''}</em></span></summary>${t ? `<p><b>${p.ja ? 'Test:' : 'So geht es weiter:'}</b> ${esc(p.te)}</p>${p.ja ? `<ul><li>${esc(p.ja)}</li><li>${esc(p.nein)}</li></ul>` : ''}` : ''}</details>`).join('')}${E.naht && !y.vn && !y.ab && L.some(p => /^(drift|kdrift|streu|versatz|null|kanal|ukanal|block)$/.test(p.id)) ? `<div class="note abn"><p>Du hast alle Dicken zweimal gemessen. Hast du dazwischen abgeglichen?</p><button class="sm" data-ab="${E.naht}">Ja, um ${uhr(E.naht)} Uhr trennen</button></div>` : ''}${L.some(p => p.ja) ? '<p class="mut">Vorschläge aus dem Muster der Messwerte. Arbeiten an Strahler und Detektoren nur nach den Strahlenschutzregeln der Anlage.</p>' : ''}`
       : '<h2>Nichts Auffälliges</h2><p class="mut">Die App hat nach Drift, Versatz, Krümmung, Ausreißern, fehlenden Dicken und auffälligen Kanälen gesucht.</p>';
   }
   const uhr = t => new Date(t).toISOString().slice(11, 16);
@@ -1194,6 +1202,9 @@ window.IMSMessUI = (() => {
       ['lo', 'Kleinste Abw. %'],
       ['hi', 'Größte Abw. %'],
       ['mi', 'Versatz %'],
+      ['kor', 'Korrekturwert'],
+      ['bt', 'BS Total alt'],
+      ['btn', 'BS Total neu'],
       ['alt', 'BS alt'],
       ['neu', 'BS neu'],
       ['rest', 'Danach ± %'],
@@ -1209,7 +1220,10 @@ window.IMSMessUI = (() => {
     }
     const hatB = E.M.some(m => m.b),
       t = tab === 'aus' ? 'alle' : tab,
-      K = SP[t].filter(k => k[0] !== 'b' || hatB);
+      hatT = E.KA.some(k => k.bt != null),
+      K = SP[t]
+        .filter(k => (k[0] !== 'b' || hatB) && (!/^btn?$/.test(k[0]) || hatT))
+        .map(k => (hatT && k[0] === 'alt' ? ['alt', 'BS Customer alt'] : hatT && k[0] === 'neu' ? ['neu', 'BS Customer neu'] : k));
     let L = t === 'kan' ? E.KA : t === 'mit' ? E.G : tab === 'aus' ? E.M.filter(m => m.aus) : E.M;
     if (filt && t !== 'kan') {
       const [a, v] = filt.split('|');
@@ -1233,7 +1247,7 @@ window.IMSMessUI = (() => {
           ? z('–', c)
           : `<td class="${c || ''} bal"><i class="${p < 0 ? 'n' : ''}" style="--w:${Math.min(50, (Math.abs(p) / mx) * 50).toFixed(1)}%"></i><span>${sg(p, 3)}</span></td>`;
     b.innerHTML = `<div class="mh"><h2>Messwerttabelle</h2>${H.LAP.matches && E.Z.length ? '<small class="mut">Zeile anklicken: Punkt im Diagramm hervorheben</small>' : ''}</div><div class="seg" role="group" aria-label="Tabelle">${[['alle', 'Einzelmessungen'], ['mit', 'Je Dicke'], ...(E.KN.length > 1 ? [['kan', 'Je Kanal']] : []), ...(E.aus ? [['aus', 'Nur außerhalb']] : [])].map(([k, n]) => `<button data-f="${k}" aria-pressed="${tab === k}">${n}</button>`).join('')}</div>${t === 'kan' ? `<p class="mut">BS neu ist ein Vorschlag: Er bringt die größte Abweichung nach oben und unten auf denselben Betrag. „bleibt“ heißt: Der Versatz ist kleiner als die Streuung, ein neuer Faktor würde nicht sicher helfen. ${hq('bs')}</p>` : `<label for="mwFi" class="flt">Anzeigen</label><select id="mwFi"><option value="">alles</option>${E.KN.length > 1 ? `<optgroup label="Kanal">${E.KN.map(k => `<option value="k|${esc(k)}"${filt === 'k|' + k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</optgroup>` : ''}<optgroup label="Dicke">${E.SW.map(s => `<option value="s|${s}"${filt === 's|' + s ? ' selected' : ''}>${us(s)} µm</option>`).join('')}</optgroup></select>`}
-  <div class="scroll mwx" tabindex="0" role="region" aria-label="Messwerttabelle"><table><thead><tr>${K.map(([k, n]) => `<th class="${/^(b|aus|z|kn)$/.test(k) ? 't' : ''}" aria-sort="${sort && sort[0] === k ? (sort[1] > 0 ? 'ascending' : 'descending') : 'none'}"><button data-so="${k}">${n}<i>${sort && sort[0] === k ? (sort[1] > 0 ? '▲' : '▼') : ''}</i></button></th>`).join('')}</tr></thead><tbody>${(TL = L.slice(0, 600)).map((x, j) => `<tr data-mk="${j}" class="${x.aus ? 'aus' : ''}${mark && mark.x === x ? ' mk' : ''}">${t === 'kan' ? z(esc(x.k), 't') + z(x.aus + ' von ' + x.n, 't') + z(sg(x.lo, 3)) + z(sg(x.hi, 3)) + z(sg(x.mi, 3)) + z(f(x.alt, 5)) + z(x.neu == null ? 'bleibt' : f(x.neu, 5)) + z(f(x.rest, 3)) + z(x.z, 't s') : t === 'mit' ? z(um(x.s)) + z(esc(x.k), 't') + z(x.n) + z(um(x.m)) + z(sg(x.d, 2)) + bal(x.p, 'w') + z(f(x.sd, 2)) + z(sg(x.mx, 3)) : z(um(x.s)) + z(esc(x.k), 't') + (hatB ? z(esc(x.b), 't') : '') + z(x.n) + z(um(x.i)) + z(sg(x.d, 2)) + bal(x.p, 'w') + z(x.l == null ? '–' : f(x.l, 2)) + z(x.l == null ? 'nicht bewertet' : x.aus ? '✕ außerhalb' : x.out ? '! Ausreißer' : '✓ in Ordnung', 't s')}</tr>`).join('')}</tbody></table></div>${L.length > 600 ? `<p class="mut">Hier stehen die ersten 600 von ${L.length} Zeilen. In der Excel-Datei stehen alle.</p>` : ''}`;
+  <div class="scroll mwx" tabindex="0" role="region" aria-label="Messwerttabelle"><table><thead><tr>${K.map(([k, n]) => `<th class="${/^(b|aus|z|kn)$/.test(k) ? 't' : ''}" aria-sort="${sort && sort[0] === k ? (sort[1] > 0 ? 'ascending' : 'descending') : 'none'}"><button data-so="${k}">${n}<i>${sort && sort[0] === k ? (sort[1] > 0 ? '▲' : '▼') : ''}</i></button></th>`).join('')}</tr></thead><tbody>${(TL = L.slice(0, 600)).map((x, j) => `<tr data-mk="${j}" class="${x.aus ? 'aus' : ''}${mark && mark.x === x ? ' mk' : ''}">${t === 'kan' ? z(esc(x.k), 't') + z(x.aus + ' von ' + x.n, 't') + z(sg(x.lo, 3)) + z(sg(x.hi, 3)) + z(sg(x.mi, 3)) + z(x.kor == null ? 'bleibt' : f(x.kor, 5)) + (hatT ? z(f(x.bt, 5)) + z(x.btn == null ? 'bleibt' : f(x.btn, 5)) : '') + z(f(x.alt, 5)) + z(x.neu == null ? 'bleibt' : f(x.neu, 5)) + z(f(x.rest, 3)) + z(x.z, 't s') : t === 'mit' ? z(um(x.s)) + z(esc(x.k), 't') + z(x.n) + z(um(x.m)) + z(sg(x.d, 2)) + bal(x.p, 'w') + z(f(x.sd, 2)) + z(sg(x.mx, 3)) : z(um(x.s)) + z(esc(x.k), 't') + (hatB ? z(esc(x.b), 't') : '') + z(x.n) + z(um(x.i)) + z(sg(x.d, 2)) + bal(x.p, 'w') + z(x.l == null ? '–' : f(x.l, 2)) + z(x.l == null ? 'nicht bewertet' : x.aus ? '✕ außerhalb' : x.out ? '! Ausreißer' : '✓ in Ordnung', 't s')}</tr>`).join('')}</tbody></table></div>${L.length > 600 ? `<p class="mut">Hier stehen die ersten 600 von ${L.length} Zeilen. In der Excel-Datei stehen alle.</p>` : ''}`;
   }
   // ---------- Ausgaben ----------
   const kopfEn = { Kunde: 'Customer', Anlage: 'Plant', Projekt: 'Project', Auftrag: 'Order', Anlagentyp: 'Type', Einsatz: 'Service order', 'Gemessen am': 'Measured on', 'Erstellt am': 'Created on', Messunsicherheit: 'Uncertainty', App: 'App', Dokument: 'Document' };

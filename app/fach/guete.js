@@ -78,20 +78,17 @@ window.IMSGuete = (() => {
   function unsicher(E, c) {
     const cert = c.um > 0 || c.bl > 0,
       wh = E.G.filter(x => x.sd != null && x.s > 0),
+      dfA = wh.reduce((t, x) => t + x.n - 1, 0),
       alle = wh.length ? Math.sqrt(wh.reduce((t, x) => t + ((x.sd / x.s) * 100) ** 2 * (x.n - 1), 0) / wh.reduce((t, x) => t + x.n - 1, 0)) : 0;
     return E.Z.filter(z => z.s > 0).map(z => {
       const g = E.G.filter(x => x.s === z.s),
         q = g.filter(x => x.sd != null),
         df = q.reduce((s, x) => s + x.n - 1, 0),
         n = Math.max(1, Math.min(...g.map(x => x.n))),
-        // Ohne Wiederholung hilft die Streuung, die das Messsystem selbst zu jeder Messung schreibt. Vorsichtig gerechnet: nicht durch die Zahl der Zyklen geteilt
-        su = df > 4 ? [] : g.flatMap(x => x.L.map(m => m.su)).filter(x => x > 0),
-        cy = df > 4 ? 0 : med(g.flatMap(x => x.L.map(m => m.cy))) || 0,
-        aD = !df && su.length > 0 && su.length === g.reduce((t, x) => t + x.n, 0),
+        // Die Spalte „Std. Dev.“ der Messdatei zählt hier nicht: Sie beschreibt das Rauschen der Rohwerte und ist viel größer als die Streuung des gemittelten Messwerts
         // Aus sehr wenigen Wiederholungen kommt leicht eine zufällig kleine Streuung heraus: dann zählt die größte bekannte
         s = Math.max(
           df ? Math.sqrt(q.reduce((t, x) => t + x.sd * x.sd * (x.n - 1), 0) / df) : 0,
-          su.length ? Math.sqrt(mean(su.map(x => x * x))) : 0,
           df && df < 5 ? (alle * z.s) / 100 : 0
         ),
         uw = s / Math.sqrt(n),
@@ -101,10 +98,10 @@ window.IMSGuete = (() => {
         ua = Math.min(...g.flatMap(x => x.L.map(m => m.st))) / Math.sqrt(12),
         u = Math.sqrt(uw * uw + ub * ub + ua * ua),
         // Freiheitsgrade nach Welch-Satterthwaite: nur die Streuung stammt aus wenigen Messungen
-        fg = df || (aD ? Math.max(1, (cy > 1 ? cy : 10) - 1) * su.length : 0),
-        v = uw > 0 && fg ? (fg * u ** 4) / uw ** 4 : Infinity,
-        k = faktor(v),
-        U = k * u,
+        v = uw > 0 && df ? (df * u ** 4) / uw ** 4 : Infinity,
+        // Bei sehr wenigen Wiederholungen (alle Dicken zusammen) den Streuanteil allein mit seinem vollen Faktor rechnen, sonst täuschen zwei zufällig gleiche Werte
+        U = Math.max(faktor(v) * u, df && df < 5 ? Math.hypot(faktor(dfA) * uw, 2 * ub, 2 * ua) : 0),
+        k = u > 0 ? U / u : 2,
         a = Math.abs(z.d);
       return {
         s: z.s,
@@ -113,11 +110,10 @@ window.IMSGuete = (() => {
         U,
         k,
         n: nb,
-        ohne: !df && !aD,
-        datei: aD,
+        ohne: !df,
         teile: { streu: uw, blech: ub, anzeige: ua },
         // Ohne Wiederholung ist die Streuung unbekannt: dann kein Urteil zur Sicherheit
-        e: !cert || !z.l || (!df && !aD) ? '' : a + U <= z.l ? 'gut' : a - U > z.l ? 'aus' : 'grenz'
+        e: !cert || !z.l || !df ? '' : a + U <= z.l ? 'gut' : a - U > z.l ? 'aus' : 'grenz'
       };
     });
   }
