@@ -3257,7 +3257,7 @@ Was gespeichert ist, wo es liegt und wie du es wieder loswirst.	What is stored, 
 Wozu die App da ist	What the app is for
 Mit der App schreibst du Berichte, Checklisten, Zeiten und Reisekosten für deine Einsätze. Sie wertet nichts über dich oder andere aus, zeigt keine Werbung und zählt keine Besuche.	You use the app to write reports, checklists, times and travel expenses for your jobs. It does not evaluate you or others, shows no advertising and counts no visits.
 Welche Daten	Which data
-Deine Angaben (Name, Personalnummer, Startort, Unterschrift), Angaben zu Kunden und Ansprechpartnern, Einsatz- und Arbeitszeiten, Fotos, Messwerte, Belege und Standorte von Anlagen, die du selbst speicherst.	Your details (name, personnel number, start location, signature), details of customers and contacts, job and working times, photos, measured values, receipts and locations of systems that you save yourself.
+Deine Angaben (Name, Personalnummer, Startort, Unterschrift), Angaben zu Kunden und Ansprechpartnern, Einsatz- und Arbeitszeiten, Fotos, Messwerte, Belege, Dokumente zu Ersatzteilen und Standorte von Anlagen, die du selbst speicherst.	Your details (name, personnel number, start location, signature), details of customers and contacts, job and working times, photos, measured values, receipts, spare parts documents and locations of systems that you save yourself.
 Wo sie liegen	Where it is stored
 Nur auf deinem Gerät, verschlüsselt mit deinem Passwort (AES-256). Unverschlüsselt sind dort nur technische Angaben: gewählte Sprache, Firmenlogo der Sperrseite, ein Zufallswert für die Verschlüsselung, Zähler für falsche Passwörter, die Face-ID-Kennung und am Laptop der gewählte Ablageordner. Dateien, die du speicherst oder sendest, sind nicht mehr durch die App geschützt.	Only on your device, encrypted with your password (AES-256). Only technical details are unencrypted there: chosen language, company logo of the lock screen, a random value for the encryption, counter for wrong passwords, the Face ID identifier and, on a laptop, the chosen filing folder. Files that you save or send are no longer protected by the app.
 Wer sie bekommt	Who receives it
@@ -3625,4 +3625,47 @@ Abschließen	Complete
 Ein Zertifikat braucht Aufmerksamkeit	One certificate needs attention
 {0} Zertifikate brauchen Aufmerksamkeit	{0} certificates need attention
 Prüfmittel öffnen	Open test equipment
-In einer Woche erinnern	Remind me in a week`;
+In einer Woche erinnern	Remind me in a week
+Dokument laden	Load document
+Lieferschein, Angebot, Teileliste oder Foto. Die App trägt die Teile in die Zeilen ein, du prüfst sie vorher.	Delivery note, quotation, parts list or photo. The app fills in the parts line by line, and you check them first.
+Dokument auslesen	Read document
+Zum Auslesen braucht die App einmalig etwa {0} MB. Danach geht es auch ohne Internet. Deine Dokumente bleiben auf dem Gerät.	To read text, the app needs about {0} MB once. After that it also works offline. Your documents stay on the device.
+Welches Blatt enthält die Teile?	Which sheet contains the parts?
+Lese Seite {0} von {1} …	Reading page {0} of {1} …
+Gelesen wurden die ersten {0} Seiten.	The first {0} pages were read.
+Das Foto lässt sich nicht öffnen	The photo cannot be opened
+Dieses alte Format kann die App nicht lesen. Speichere die Datei als docx, xlsx oder PDF	The app cannot read this old format. Save the file as docx, xlsx or PDF
+Diese Dateiart kann die App nicht lesen. Es gehen PDF, Word, Excel, CSV und Fotos	The app cannot read this file type. PDF, Word, Excel, CSV and photos work
+Schrift unsicher gelesen	Text not read reliably
+Bezeichnung fehlt	Description missing
+keine Teilenummer gefunden	no part number found
+Menge nicht gefunden	Quantity not found
+Menge prüfen	Check the quantity
+Steht schon in der Liste, wird ergänzt	Already in the list, will be completed
+In der Liste steht Menge {0}, sie bleibt so	The list says quantity {0}, which stays
+Teil {0}	Part {0}
+Bitte prüfen ({0} von {1})	Please check ({0} of {1})
+1 Teil übernehmen	Add 1 part
+{0} Teile übernehmen	Add {0} parts
+Status für alle	Status for all
+Weitere Zeile	Another line
+In „{0}“ war keine Teileliste erkennbar. Du kannst die Teile hier selbst eintragen.	No parts list was found in “{0}”. You can enter the parts here yourself.
+1 Teil in „{0}“ gefunden. Der Text stammt aus einem Bild. Vergleiche Teilenummern und Mengen genau: 0 und O oder 1 und I werden leicht verwechselt.	1 part found in “{0}”. The text comes from an image. Compare part numbers and quantities carefully: 0 and O or 1 and I are easily confused.
+{0} Teile in „{1}“ gefunden. Der Text stammt aus einem Bild. Vergleiche Teilenummern und Mengen genau: 0 und O oder 1 und I werden leicht verwechselt.	{0} parts found in “{1}”. The text comes from an image. Compare part numbers and quantities carefully: 0 and O or 1 and I are easily confused.
+1 Teil in „{0}“ gefunden. Vergleiche kurz mit dem Dokument und nimm den Haken weg, wo ein Teil nicht gebraucht wird.	1 part found in “{0}”. Compare briefly with the document and clear the tick where a part is not needed.
+{0} Teile in „{1}“ gefunden. Vergleiche kurz mit dem Dokument und nimm den Haken weg, wo ein Teil nicht gebraucht wird.	{0} parts found in “{1}”. Compare briefly with the document and clear the tick where a part is not needed.
+Auch in den Bericht schreiben, unter „{0}“	Also write to the report, under “{0}”
+Dokument beim Auftrag aufheben. Es kommt im Projekt in den Ordner „Ersatzteile“.	Keep the document with the job. In the project it goes into the folder “Spare parts”.
+Bild {0} des Dokuments	Picture {0} of the document
+Bei Teil {0} fehlt die Bezeichnung.	Part {0} has no description.
+Bei Teil {0} muss die Menge eine Zahl über 0 sein.	For part {0} the quantity must be a number above 0.
+Das Dokument konnte nicht gespeichert werden: {0}.	The document could not be saved: {0}.
+1 Teil eingetragen	1 part added
+{0} Teile eingetragen	{0} parts added
+{0} ergänzt	{0} completed
+1 Teil eingetragen, {0} ergänzt	1 part added, {0} completed
+{0} Teile eingetragen, {1} ergänzt	{0} parts added, {1} completed
+Dokument entfernt	Document removed
+Das Dokument ist auf diesem Gerät noch nicht da.	The document is not on this device yet.
+Diese Datei öffnest du nach dem Sichern mit Word oder Excel.	After saving, open this file in Word or Excel.
+bestellen	to order`;

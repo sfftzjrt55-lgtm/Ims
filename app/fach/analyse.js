@@ -94,6 +94,60 @@ window.IMSAna = (() => {
     return n;
   }
 
+  // Zeilen mit Lage auf der Seite für Tabellen: { R: [[{x, w, t}]], n: Zahl der Textstücke, seiten }
+  async function pdfZeilen(b, max = 40) {
+    const d = await openPdf(b),
+      R = [],
+      seiten = d.numPages;
+    let n = 0;
+    for (let i = 1; i <= Math.min(seiten, max); i++) {
+      const p = await d.getPage(i),
+        v = p.getViewport({ scale: 1 }),
+        T = v.transform,
+        L = [];
+      for (const it of (await p.getTextContent()).items) {
+        if (!it.str || !it.str.trim()) continue;
+        n++;
+        // Gedrehte Seiten: Lage so umrechnen, wie man die Seite sieht
+        const [, , , , e, f] = it.transform,
+          x = T[0] * e + T[2] * f + T[4],
+          y = T[1] * e + T[3] * f + T[5],
+          h = Math.hypot(it.transform[2], it.transform[3]) || it.height || 10;
+        let l = L.find(q => Math.abs(q.y - y) < Math.max(2, h * 0.35));
+        if (!l) L.push((l = { y, it: [] }));
+        l.it.push({ x, w: it.width || 0, h, t: it.str });
+      }
+      L.sort((a, q) => a.y - q.y);
+      for (const l of L) {
+        const Z = [];
+        for (const c of l.it.sort((a, q) => a.x - q.x)) {
+          const z = Z[Z.length - 1],
+            g = z ? c.x - z.x - z.w : 0;
+          if (z && g < Math.max(4, c.h * 0.75)) {
+            z.t += (g > c.h * 0.12 && !/\s$/.test(z.t) ? ' ' : '') + c.t;
+            z.w = c.x + c.w - z.x;
+          } else Z.push({ x: c.x, w: c.w, t: c.t });
+        }
+        R.push(Z);
+      }
+      p.cleanup();
+    }
+    d.loadingTask.destroy();
+    return { R, n, seiten };
+  }
+  async function pdfBild(b, i, lang) {
+    const d = await openPdf(b),
+      p = await d.getPage(i),
+      v0 = p.getViewport({ scale: 1 }),
+      v = p.getViewport({ scale: lang / Math.max(v0.width, v0.height) }),
+      c = document.createElement('canvas');
+    c.width = Math.round(v.width);
+    c.height = Math.round(v.height);
+    await p.render({ canvas: c, viewport: v }).promise;
+    d.loadingTask.destroy();
+    return c;
+  }
+
   // ---------- Alte Dokumente in Abschnitte zerlegen: [{h, rows:[{t, cb, cells}]}] ----------
   const isBox = /[☐☒☑□■✓✗]/,
     ON = /[☒☑■✓✗]/;
@@ -891,6 +945,8 @@ window.IMSAna = (() => {
   }
   return {
     showPdf,
+    pdfZeilen,
+    pdfBild,
     docxSecs,
     pdfSecs,
     auswerten,

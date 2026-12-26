@@ -268,6 +268,7 @@ async function delTrip() {
   for (const d of [...t.docs].reverse()) await delDoc(d.id);
   if (RK) for (const f of RK.fileIds(t)) queue(() => kdel('x:' + f));
   for (const f of t.box || []) queue(() => kdel('x:' + f.id));
+  if (TE) for (const f of TE.fileIds(t)) queue(() => kdel('x:' + f));
   W_.list = W_.list.filter(x => x !== t);
   logWeg(t.id);
   if (!W_.list.length) W_.list.push(mkTrip());
@@ -836,6 +837,7 @@ async function dropTrip(t) {
     queue(() => kdel('al:' + d.id));
   }
   for (const f of t.box || []) queue(() => kdel('x:' + f.id));
+  if (TE) for (const f of TE.fileIds(t)) queue(() => kdel('x:' + f));
   if (RK) for (const f of RK.fileIds(t)) queue(() => kdel('x:' + f));
   W_.list = W_.list.filter(x => x !== t);
 }

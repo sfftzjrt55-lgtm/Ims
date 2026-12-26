@@ -207,6 +207,48 @@ window.IMSLesen = (() => {
     return { t: r.data.text || '', c: r.data.confidence || 0 };
   }
 
+  // Tabelle vom Foto: Wörter nach Höhe zu Zeilen und nach Abstand zu Zellen fügen
+  async function zeilen(bytes, meld) {
+    const w = await start(meld);
+    clearTimeout(ruhe);
+    meld && meld('Lese das Foto …');
+    const c = await aufbereiten(bytes);
+    await w.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '0' });
+    const r = await w.recognize(c, { rotateAuto: true }, { text: true, blocks: true });
+    c.width = c.height = 0;
+    clearTimeout(ruhe);
+    ruhe = setTimeout(ende, 90000);
+    const W1 = [];
+    for (const b of r.data.blocks || [])
+      for (const p of b.paragraphs || [])
+        for (const l of p.lines || [])
+          for (const q of l.words || []) {
+            const t = q.text.replace(/^[|\[\]{}_—]+|[|\[\]{}_—]+$/g, '');
+            if (!/[\p{L}\p{N}]/u.test(t)) continue;
+            W1.push({ x: q.bbox.x0, w: q.bbox.x1 - q.bbox.x0, y: (q.bbox.y0 + q.bbox.y1) / 2, h: q.bbox.y1 - q.bbox.y0, t, c: q.confidence });
+          }
+    const S1 = W1.map(q => q.h).sort((a, b) => a - b),
+      h = S1[S1.length >> 1] || 20,
+      L = [];
+    for (const q of W1.sort((a, b) => a.y - b.y)) {
+      const l = L.find(z => Math.abs(z.y - q.y) < h * 0.6);
+      if (l) l.it.push(q);
+      else L.push({ y: q.y, it: [q] });
+    }
+    const R = L.map(l => {
+      const Z = [];
+      for (const q of l.it.sort((a, b) => a.x - b.x)) {
+        const z = Z[Z.length - 1];
+        if (z && q.x - z.x - z.w < h * 0.95) {
+          z.t += ' ' + q.t;
+          z.w = q.x + q.w - z.x;
+        } else Z.push({ x: q.x, w: q.w, t: q.t });
+      }
+      return Z;
+    });
+    return { R, un: W1.filter(q => q.c < 75).map(q => q.t) };
+  }
+
   // Die Summe allein noch einmal lesen: Vor einem Betrag mit großer Lücke erfindet die Erkennung sonst manchmal eine Ziffer
   async function nurZahl(w, c, B, v) {
     const T = [];
@@ -427,5 +469,5 @@ window.IMSLesen = (() => {
     }
     return o;
   }
-  return { bereit, lies, belegFoto, beleg, bleche, ende, MB, SUM };
+  return { bereit, lies, zeilen, belegFoto, beleg, bleche, ende, MB, SUM };
 })();

@@ -380,3 +380,5 @@ body[data-view=time] #hStat,#hStat:not(.live){display:none}
 .akb{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin:8px 0 0}.akb b{font-size:20px;white-space:normal}
 @media (max-width:640px){.hsW{display:none}#hStat{padding:0 12px}}
 @media (max-width:640px){#mwP .seg button{white-space:normal;line-height:1.2;padding:6px}#mwP .seg button small{display:block;font-size:12px}}
+.etd{margin:10px 0 6px}#etCard h3{margin:14px 0 0;font-size:16px}
+.tl{list-style:none;margin:14px 0 8px;padding:0}.tl li{max-width:none;border:1px solid var(--line);border-radius:12px;padding:4px 12px 12px;margin-bottom:10px}.tl li.un{border-left:4px solid #f39200}.tl li:has([data-k=an]:not(:checked)){opacity:.55}.tl .chk{border:0;margin:0;font-weight:600}.tl .tlw{margin:8px 0 0;font-size:14px;color:var(--mut)}.tlw span{display:block}.tl .rf{grid-template-columns:2fr 1fr}

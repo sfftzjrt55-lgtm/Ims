@@ -36,7 +36,7 @@ Name, Personalnummer, Startort und Unterschrift trägt jeder Nutzer unter „Meh
 - `mess.js` – rechnet: liest die CSV-Dateien des Messsystems (auch ohne Kopfzeile), prüft jede Messung gegen Prozent und wahlweise Grenzen in µm, sucht Drift, Versatz, Krümmung, Ausreißer und auffällige Kanäle, erzeugt Excel und PDF.
 - Vor und nach dem Abgleich: Dateien mit `ph: "v"` oder Zeilen vor der Uhrzeit `ab` bilden die Reihe „vorher“; für das Urteil zählt immer die Reihe danach. `fehlt()` meldet geplante, nicht gemessene Dicken, `blech…` ein wahrscheinlich falsches Blech.
 - `blech.js` – Blechliste lesen, Dicken und Stapel für den Messbereich oder für Wunschdicken suchen.
-- `messwerte.js` – die Seite dazu. `teile.js` – Ersatzteilliste und eingebaute Teile je Anlage.
+- `messwerte.js` – die Seite dazu. `teile.js` – Ersatzteilliste und eingebaute Teile je Anlage. `teileladen.js` – Teile aus PDF, Word, Excel, CSV oder Foto vorschlagen, prüfen, übernehmen; `fach/teileliste.js` zerlegt die Zeilen.
 
 ## Sprache der App
 

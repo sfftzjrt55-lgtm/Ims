@@ -1044,6 +1044,7 @@ function renderTree() {
   }
   if (t && tripEins(t).some(id => ((W_.ak || {})[akKey(ZT.src(ZT.ein(id)))] || {}).gps))
     lines.push((t.docs.length > 1 ? '   ' : '') + '└─ Koordinaten …xlsx');
+  if (t && (t.etd || []).length) lines.push((t.docs.length > 1 ? '   ' : '') + '└─ Ersatzteile/  (' + t.etd.length + ')');
   if (RK && t && RK.started(t)) lines.push((t.docs.length > 1 ? '   ' : '') + '└─ Reisekosten/');
   $('faName').textContent = D.fa;
   $('ecName').textContent = D.ec;
@@ -2193,6 +2194,10 @@ async function planTrip(say, nur) {
     const R = await RK.files(T0, nur ? tripEins(t) : null);
     for (const f of R) out.files.push({ ...f, dir: TX('Reisekosten') + (f.dir ? '/' + f.dir : '') });
     if (R.length) out.dirs.push(TX('Reisekosten'));
+  }
+  if (TE && T0.etd && T0.etd.length) {
+    for (const f of await TE.dateien(T0)) out.files.push({ ...f, dir: TX('Ersatzteile') });
+    out.dirs.push(TX('Ersatzteile'));
   }
   out.fehl = fehl;
   out.files.push(await inhalt(out.n, out.files, t.docs.length === 1 ? fassNr(t.docs[0]) : 0));

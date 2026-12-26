@@ -9,7 +9,7 @@ function dsZeig() {
     ],
     [
       'Welche Daten',
-      'Deine Angaben (Name, Personalnummer, Startort, Unterschrift), Angaben zu Kunden und Ansprechpartnern, Einsatz- und Arbeitszeiten, Fotos, Messwerte, Belege und Standorte von Anlagen, die du selbst speicherst.'
+      'Deine Angaben (Name, Personalnummer, Startort, Unterschrift), Angaben zu Kunden und Ansprechpartnern, Einsatz- und Arbeitszeiten, Fotos, Messwerte, Belege, Dokumente zu Ersatzteilen und Standorte von Anlagen, die du selbst speicherst.'
     ],
     [
       'Wo sie liegen',

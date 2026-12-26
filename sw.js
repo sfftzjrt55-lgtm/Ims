@@ -1,10 +1,10 @@
 /* Service Tool – Offline-Speicher der App-Dateien (keine Nutzerdaten). Das Sprachmodell liegt nicht hier, sondern verschlüsselt in der App (whisper.js). */
-const CACHE = 'ims-ibn-2.27-1799a27681';
+const CACHE = 'ims-ibn-2.28-743a4d4079';
 // Hintergrundbilder lädt nur das Laptop-Design; danach sind sie dort auch offline da
 const BILDER = 'ims-bilder-1',
   LESEN = 'ims-ocr-1'; // Texterkennung: lädt und prüft lesen.js selbst
 // Anleitung mit Bildern und PDF: eigener Speicher, wird nur bei einer neuen Anleitung neu geladen
-const ANL = 'ims-anleitung-18dfa9b595',
+const ANL = 'ims-anleitung-0ffbb6c410',
   ANLF = [
   'Anleitung.pdf',
   'anleitung.html',
@@ -39,6 +39,8 @@ const ANL = 'ims-anleitung-18dfa9b595',
   'm_vn0.webp',
   'n_akte.webp',
   'n_dat.webp',
+  'n_et1.webp',
+  'n_et2.webp',
   'n_guete.webp',
   'n_hand.webp',
   'n_kal.webp',
@@ -114,6 +116,7 @@ const ASSETS = [
   'app/fach/pruefen.js',
   'app/fach/mess.js',
   'app/fach/guete.js',
+  'app/fach/teileliste.js',
   'app/fach/blech.js',
   'app/fach/accuracy.js',
   'app/fach/holen.js',
@@ -124,6 +127,7 @@ const ASSETS = [
   'app/bausteine/reise.js',
   'app/bausteine/plan.js',
   'app/bausteine/messwerte.js',
+  'app/bausteine/teileladen.js',
   'app/bausteine/teile.js',
   'app/oberflaeche/zustand.js',
   'app/oberflaeche/sperre.js',

@@ -97,6 +97,8 @@ if (SY) {
           Object.keys(t.rk || {}).length ||
           (t.box || []).length ||
           (t.sl || []).length ||
+          (t.et || []).length ||
+          (t.etd || []).length ||
           (r.list || []).some(x => x.id === t.id)
       );
       if (!w.list.some(t => t.id === w.act && t.docs.length)) w.act = r.act;
@@ -524,6 +526,15 @@ if (TE)
     safeName,
     heute: deT,
     mappe: B => PL.mappe(B),
+    getB,
+    putB,
+    kdel,
+    queue,
+    text: decodeText,
+    csv: parseCsv,
+    xlsx: parseXlsx,
+    zeilen: gRows,
+    gitter: gSave,
     akte: id => {
       akSync();
       const e = ZT.ein(id);
@@ -607,8 +618,8 @@ if (MW) {
 
 // ---------- Anleitung: liegt als fertige Seite mit Bildern im Ordner „anleitung“, dazu als PDF ----------
 const AN_SUM = {
-    de: 'sha384-XE5hzeGDtGLejnJuJ68Wjh4LMcBmwiEy0qjpUjAkddFt0+txDWiAlGUmBqgfdW3J',
-    en: 'sha384-S0gDzkj9adrpj066MlYb3MgdjaPlrbg94HUDbfVkbFQJBLFZtloadAQ6B/xnFRZ/'
+    de: 'sha384-RocJA8H9pKcdZ41HHapVie+sDf0Z2fbKXpP1DNAsrkIJ3cn2Ob8yARCnU2frnPLR',
+    en: 'sha384-Omcy8JX6xfC8mi8B3DfdPWV75P0V/vQMEzZJ8PvGpTUKDhFfSGGRqaG2kMlSd6pY'
   },
   AN_D = IMSSprache.en ? 'anleitung/en/' : 'anleitung/';
 let anT = [],
@@ -697,7 +708,7 @@ addEventListener('unhandledrejection', e => {
   const r = e.reason || {};
   fehl(r.message || r, ((r.stack || '').match(/[\w-]+\.js:\d+:\d+/) || [''])[0]);
 });
-const APPV = 'Service Tool 2.27';
+const APPV = 'Service Tool 2.28';
 $('bFehl').onclick = () => {
   const t = [
     APPV,
