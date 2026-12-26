@@ -19,6 +19,7 @@ function full(title, html, btns, zu) {
   fuZu = zu || null;
   $('fuB').onclick = null;
   $('fuT').textContent = title;
+  $('fuT').dataset.de = title;
   $('fuIn').innerHTML = html;
   $('fuIn').onclick = $('fuIn').onchange = $('fuIn').oninput = null;
   $('fuB').innerHTML = '';

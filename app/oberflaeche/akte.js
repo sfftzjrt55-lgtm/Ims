@@ -10,6 +10,8 @@ function anzeige() {
   for (const b of $('thSeg').children) b.setAttribute('aria-pressed', b.dataset.th === t);
   if (akK) akK.farben();
   $('sGross').checked = g;
+  $('sInfo').checked = S.set.info !== false;
+  document.body.classList.toggle('ohnei', S.set.info === false);
   document.body.classList.toggle('handschuh', !!S.set.werk);
   schutzZeig();
 }
@@ -40,6 +42,11 @@ $('secAz').onchange = () => {
   saveW();
   if (ZT) ZT.render && ZT.render();
   haken('Gespeichert');
+};
+$('sInfo').onchange = e => {
+  S.set.info = e.target.checked;
+  saveMeta();
+  anzeige();
 };
 $('sGross').onchange = e => {
   S.set.gross = e.target.checked;

@@ -37,7 +37,7 @@ window.IMSMessUI = (() => {
     mt = 'erg',
     mtDid = null,
     TL = [];
-  const hq = (k, n) => `<button class="hq" data-h="${k}" aria-label="Was bedeutet ${esc(n || HF[k][0])}?">?</button>`;
+  const hq = (k, n) => `<button class="hq" data-h="${k}" aria-label="Was bedeutet ${esc(n || HF[k][0])}?">i</button>`;
   const S = () => H.S(),
     ZW = { ibn: 'IBN: ganze Messkurve', wart: 'Wartung: Kalibrierprüfung' };
   const OPT = [

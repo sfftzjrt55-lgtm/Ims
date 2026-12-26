@@ -36,6 +36,7 @@
   <button class="pri" id="lockBtn" style="width:100%;margin-top:6px;min-height:52px">Entsperren</button>
   <button type="button" class="lkb" id="sprB" data-nt="1" hidden></button>
   <label class="lkb" id="lockBak" hidden>Sicherung laden<input type="file" id="lockBakF"></label>
+  <button type="button" class="lkb kl" id="lockI">Hilfe zur Anmeldung</button>
   <button type="button" class="lkb kl" id="lockDs">Datenschutz</button>
 </form></div>
 
@@ -45,6 +46,7 @@
   <button id="hStat" hidden><i></i><span></span></button><button id="bZur" class="iconbtn" aria-label="Schritt zurück" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4 11l5 5M4 11h9.500a5.500 5.500 0 0 1 0 11H11"/></svg></button>
   <button id="bSuch" class="lapb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5"/></svg>Suchen<kbd>Strg K</kbd></button><label id="bCam" class="iconbtn" aria-label="Foto oder Beleg aufnehmen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg><input type="file" id="camIn" accept="image/*,application/pdf" multiple></label>
   <button id="syB" class="iconbtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4L20 15M20 20v-5h-5"/></svg></button>
+  <button id="bInf" class="iconbtn" aria-label="Info zu dieser Seite"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.400v.2"/></svg></button>
   <button id="bLock" class="iconbtn" aria-label="Sperren"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
 </div></header>
 
@@ -377,7 +379,7 @@
   </div>
   <p class="mut">Die App sperrt sich außerdem von selbst, wenn sie länger im Hintergrund war, der Laptop in den Ruhezustand geht oder die Uhr springt, und sie bremst nach falschen Versuchen.</p>
   <label class="chk"><input type="checkbox" id="sSperr"><span>Fertige Berichte nach dem Speichern sperren<span class="mut">Zum Ändern tippst du auf „Bearbeiten“. So ändert sich nichts aus Versehen.</span></span></label>
-  <div class="row"><button id="bVerl" class="sm del">Gerät verloren oder gestohlen</button><button id="bFehl" class="sm">Fehlerbericht ansehen</button></div>
+  <div class="row" style="margin-bottom:8px"><button id="bVerl" class="sm del">Gerät verloren oder gestohlen</button><button id="bFehl" class="sm">Fehlerbericht ansehen</button></div>
   <div class="row"><button id="bPw" class="sm">Passwort ändern</button><button id="bWipe" class="sm del">Alles löschen</button></div>
   <div id="pwBox"></div>
   <div class="mut" id="secMsg" role="status" style="margin-top:8px"></div>
@@ -394,6 +396,7 @@
 </details>
 <details class="card fold" id="secAnz"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v2M12 18v2M4 12h2M18 12h2M6.500 6.500l1.400 1.400M16.100 16.100l1.400 1.400M17.500 6.500l-1.400 1.400M7.900 16.100l-1.400 1.400M12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z"/></svg><span>Anzeige<small>Hell, dunkel, große Knöpfe, Werksmodus</small></span></summary>
   <div class="seg" id="thSeg" role="group" aria-label="Farben" style="margin-top:0"><button data-th="auto">Automatisch</button><button data-th="light">Hell</button><button data-th="dark">Dunkel</button></div>
+  <label class="chk"><input type="checkbox" id="sInfo" checked><span>Info-Zeichen in den Knöpfen<span class="mut">Das kleine i erklärt den Knopf. Die Info zur Seite steht immer oben.</span></span></label>
   <label class="chk"><input type="checkbox" id="sGross"><span>Große Knöpfe und Schrift<span class="mut">Leichter zu treffen, zum Beispiel mit Handschuhen.</span></span></label>
   <label class="chk"><input type="checkbox" id="sWerk"><span>Werksmodus beim Ausfüllen<span class="mut">Zeigt nur den aktuellen Prüfpunkt mit sehr großen Knöpfen. Auch Stempeln und Stapelplan bekommen große Knöpfe.</span></span></label>
 </details>
@@ -427,7 +430,7 @@
 </div>
 
 <aside id="side" aria-label="Aufträge"></aside>
-<div id="sideU"></div>
+<div id="sideU" role="region" aria-label="Stempeluhr"></div>
 <div id="statBar" role="status" aria-live="polite" hidden><i class="spin" aria-hidden="true"></i><span id="statTxt"></span></div>
 <nav class="tabbar" aria-label="Bereiche">
   <span class="navsec" aria-hidden="true">Täglich</span>
@@ -449,9 +452,11 @@
 <div id="saveBar" hidden role="dialog" aria-label="Datei sichern"><span>Bereit: <b id="saveName"></b></span><button class="pri" id="saveGo">Sichern oder teilen</button><button id="saveX" aria-label="Schließen">✕</button></div>
 <div id="wegP" role="status" hidden><span></span><button>Rückgängig</button></div>
 <div id="okP" role="status"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span></span></div>
-<div id="full" hidden role="dialog" aria-modal="true" aria-labelledby="fuT"><div class="fuh"><b id="fuT"></b><button id="fuX" class="sm">Schließen</button></div><div id="fuIn"></div><div id="fuB" class="row"></div></div>
+<div id="full" hidden role="dialog" aria-modal="true" aria-labelledby="fuT"><div class="fuh"><b id="fuT"></b><button id="fuI" class="iconbtn" aria-label="Info zu diesem Fenster" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.400v.2"/></svg></button><button id="fuX" class="sm">Schließen</button></div><div id="fuIn"></div><div id="fuB" class="row"></div></div>
 <div id="vbK" hidden role="dialog" aria-modal="true" aria-label="Zeitraum auswählen"></div>
 <div id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT"><div id="dlgIn"></div></div>
+<div id="imB" role="status" data-nt="1" hidden><span id="imT"></span><button id="imX" class="sm"></button></div>
+<dialog id="inf" data-nt="1" aria-labelledby="inT"><div class="inH"><i aria-hidden="true">i</i><h2 id="inT" tabindex="-1"></h2><button id="inX" class="iconbtn" aria-label="✕"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="inI"></div><div id="inB"></div></dialog>
 <div id="updBar" hidden role="dialog" aria-label="Update"><span>Eine neue Version der App ist bereit.</span><button class="pri" id="updGo">Jetzt aktualisieren</button></div>
 
 <script src="jszip.min.js" integrity="sha384-DdGlNq+wVXAn83gXqwyeFHB7iyXy6L0rLrNzgDmhKWPjiJLg9vj6qosYmZmkMfQ+"></script>
@@ -461,8 +466,9 @@
 <script src="app/kern/hilfe.js" integrity="sha384-R9/rX1odYhebyXskMOeVzgIMBJcEVNXUxyfgnIWE22+5Wz3Pxa5PbmBdDPcLE7bU"></script>
 <script src="app/kern/speicher.js" integrity="sha384-PNJFqhHKas8VBauVemAf92kqJIro3HLaLDiaITJRhkfqzuOZuH1vuiyFn6hlUlmE"></script>
 <script src="app/kern/sync.js" integrity="sha384-KgW7+7ojkj/qs9WqKTW3qS0VKG44f6s/eUfAI+gyETBchcxmG4n3/TEtTzKFSIZH"></script>
-<script src="app/sprache/woerter-en.js" integrity="sha384-Tsa4F2v/WlcagFhC/Jp7nbcTmUWPl2yf3EBHGTsYAHgtbXgi2jZIFj8YXn4Cw1G+"></script>
+<script src="app/sprache/woerter-en.js" integrity="sha384-g7IcvDacIFmykb8rnQQZQWqlxl5zeO5xJVHmEoeXH9tevYkDM1c892AH7ZMv5NQ+"></script>
 <script src="app/sprache/sprache.js" integrity="sha384-RnH6RWAcNJrzDVkMUN2nultFo3iXUq8W1U/O/fbIS1ZzHYUKngfuSEAvKsccqnVW"></script>
+<script src="app/sprache/infos.js" integrity="sha384-b230j+xpu92FRCh3mKXyysVXp48aQUpEz7ffeWOS62YaAUcmy0+bLr53cVDPG4xf"></script>
 <script src="app/sprache/satz.js" integrity="sha384-Th4xiFSyuAj23M17Wq0d2QX9Oj9LPRPK5VoL7kt9TxT82yCjk1qSs52/4FMQ2s68"></script>
 <script src="app/sprache/korrektur.js" integrity="sha384-Dunm3Cgqdd0SqynLdVj201hse5yAbJ2sZD1W+L3w6drN6q65mBbdPCIv8TjOI29T"></script>
 <script src="app/sprache/begriffe.js" integrity="sha384-NBwGvnmGeqBxIgoVAEYLrqj7xFYUOKpdi5U6Lf1PrAF6jDMRXJnrZdtc2AhTTHKQ"></script>
@@ -480,7 +486,7 @@
 <script src="app/bausteine/zeit.js" integrity="sha384-FkP4Aw1RilgFr2DBOcdPzaeOjgeHnXkDamL+inDCEtHyU8DsJv2+wXMqrxftFRVS"></script>
 <script src="app/bausteine/reise.js" integrity="sha384-JXYa5BLocXV8jqXyTQEGTKDEJkoDo74f4EScBP30U+hEeBeDg3jcrhqUAnFSXwi+"></script>
 <script src="app/bausteine/plan.js" integrity="sha384-JQEZuVsc8zRcsyRS0OJA/7Je9fpI1JL3NABFlR64BHDRq6KkckaFq7gUWP7vS0bR"></script>
-<script src="app/bausteine/messwerte.js" integrity="sha384-CYp03zSwMeuZ16UOuwC6veKdLtXf487gNFa3i3HV2wYNhc7dlx1CR7bpUtO01u07"></script>
+<script src="app/bausteine/messwerte.js" integrity="sha384-TAKE6mL+ZFOYb389IIa2sUBVp68GT8mYgHMXS83LJp0XHdRgBeEiKryoAgI8hpdL"></script>
 <script src="app/bausteine/teileladen.js" integrity="sha384-FuyHjwjeQVZ5EddCOoOV66Avthc7du+VBFaeKCIreVTokx4lCPH62L48QxxrKMQl"></script>
 <script src="app/bausteine/teile.js" integrity="sha384-Z9kBWHyo3bDy3b+A75bcgpSxq/+q+a0DdWWhMP0QQU3biCL032Vr1uP2GQdmsSyu"></script>
 <script src="app/oberflaeche/zustand.js" integrity="sha384-bj8iOvnm+1BhcdHr2fZBpXGLnP4jKo3fresyyVpk3iJ7tCB9baN+Vpf4X8GVgmpq"></script>
@@ -489,19 +495,20 @@
 <script src="app/oberflaeche/eingabe.js" integrity="sha384-ExAczRryU/CZZ8SVj8Foa3syvwv85efd/gfeqIM5tY0yhzBanZUkceQ4nw9P4F3o"></script>
 <script src="app/oberflaeche/ausgabe.js" integrity="sha384-akCFclX2RxTNOAejN+JzSu7yU/FaUrjeicuNdPROwi1QehLKaiaLb4WvVvS41WdE"></script>
 <script src="app/oberflaeche/auftrag.js" integrity="sha384-N4hB7dHsBuBY+O/VrBe2c5qeFEQafjfCUvxgKrdM2oA4MLJ51gqjGhUFMg7HqpTA"></script>
-<script src="app/oberflaeche/uebersicht.js" integrity="sha384-hOSOzbtjEBt10QmtHVEOnn37CDJ3gyZSHO6rZETnuDtyRMUczhPRjhjIeRKvVB21"></script>
-<script src="app/oberflaeche/ansicht.js" integrity="sha384-xeCvzoOq4nWpzXc1U2oqDJzgQbSEl/HSIUBPj8Uwe79Cyb0ELQjQZhb71Qg3+7Wv"></script>
+<script src="app/oberflaeche/uebersicht.js" integrity="sha384-ocf0+QK7MLk1IPXE1ELI7A090HPXzK/zv5Z1SRoHX5blTE+3KWpgPb/AwPOP7ABq"></script>
+<script src="app/oberflaeche/ansicht.js" integrity="sha384-zOzUnwuSuGb5LZfu59ACjeTaRW79XFCuv/GQ3GguzcposkV74NQuhu0dLznhevla"></script>
 <script src="app/oberflaeche/mangel.js" integrity="sha384-+/7Ka3Ud6RucacDNgaZ3D6dU0b9kIY1Bf+9xaBAM+nLxCeLW2l41L6HJKshEQ5hz"></script>
 <script src="app/oberflaeche/schritt.js" integrity="sha384-kyboS5ST0clag8HXIWCyZ6Yx5XJU4vqhehiVJxof4wNcTzOSBbAvuHZR4VpKxgr4"></script>
 <script src="app/oberflaeche/wortdb.js" integrity="sha384-YmcYbMZnvlYJIymRcIHj0q6OLQV7cOOipf9S9w2w4KtLqmViL5QkwWKQtaO59OCo"></script>
 <script src="app/oberflaeche/schutz.js" integrity="sha384-pR+xOI5vVhiQG2xNnSki2XS+AWQb2l4Cjw9qMEvfXt8qCxDF0Ra+QgNxwz+XGL+2"></script>
-<script src="app/oberflaeche/akte.js" integrity="sha384-TNfBomHPCCzCQyXKNAAtEk5AzkWy64Zy+KXlM0YzM3GmSkqml6ooN0JIT8tDzQWe"></script>
+<script src="app/oberflaeche/akte.js" integrity="sha384-Ab1R397lwj7PGtodOI5LRqQ2NHPd+H3LTRzI8z38IEgDgyu10vKlkQZWkKQqQA3E"></script>
 <script src="app/oberflaeche/abschluss.js" integrity="sha384-d/F1vw3xOnkDr7/sGgXVN0ZhdEr/oty/Svfhzh5twGbzOT3IvDb3VE5a77XCAu4V"></script>
 <script src="app/oberflaeche/zugang.js" integrity="sha384-xEHBeHnggUC3HfbuBac/woEOdHji6X4woP+98FeWQnTrIDiJisM5asaoGBGKFvBF"></script>
 <script src="app/oberflaeche/archiv.js" integrity="sha384-+zRDAfQymLb0yGI8ztdDGV9XY8Jcbo6qEpbmIPnlOuLq52VylnuBxIcA6oGw38FL"></script>
 <script src="app/oberflaeche/holen.js" integrity="sha384-6PMjlfNzt2u8YO5f90RgkaplucRmlgSz+c9+A5irryiSRcH3+Thpb7TFMocMb62E"></script>
 <script src="app/oberflaeche/datenschutz.js" integrity="sha384-jutXnGOUrRABBB4UVGt2r/a1LjUhvKyyE202ASKaefjJ0ZtJTr9ApWKBf//QYqYP"></script>
 <script src="app/oberflaeche/seiten.js" integrity="sha384-mP7BwErJO1VmmBuFqlqVnu4Y3sHeLcNm9tlGVktNzwyOnMxtx0JE9jYoP2KksbRo"></script>
-<script src="app/oberflaeche/app.js" integrity="sha384-3OjFu8sQ4DXoTscVTFM4HA2hrUAd8c2yd1VqWZK1opy6OWHtHQGu49XT6sc4E/av"></script>
+<script src="app/oberflaeche/app.js" integrity="sha384-b7JzXH+VIf9KiZcw9cmIzSHdb2TNq3+CBGABIQ7c6Ybauy3yQAn9Zd7iFAyXYk9B"></script>
+<script src="app/oberflaeche/info.js" integrity="sha384-KW9/c6Fa9FoD5CDeDxyyw5vdJoZ9GgfxqbBqFCEB5kEwNTPEK+bTXMI0p7xBEinJ"></script>
 </body>
 </html>

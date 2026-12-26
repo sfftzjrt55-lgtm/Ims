@@ -358,3 +358,39 @@ svg.kurve{width:100%;height:auto;max-width:560px;display:block;stroke:none;fill:
 .rsum{display:flex;justify-content:space-between;font-weight:700;font-size:16px;padding:10px 0;border-top:1px solid var(--line)}
 @media (max-width:380px){.tabbar button{font-size:12px}}
 #side,#sideU,#lockLogo,#walz,#wocheCard,#miniCard,#outPrev,#rkPrev,#zmCal,.lapb,.navsec,#ordHin,body:not(.sucht) #suche{display:none}
+
+/* ---------- Info-Funktion ---------- */
+[data-inf]{position:relative}
+body:not(.ohnei) [data-inf]:not([data-eng]){padding-right:42px!important}
+body:not(.ohnei) [data-inf]:not([data-eng])::before{content:"i";content:"i"/"";position:absolute;right:11px;top:50%;width:20px;height:20px;margin-top:-10px;box-sizing:border-box;border:1.5px solid;border-radius:50%;font:700 13px/17px Barlow,system-ui,sans-serif;text-align:center;text-shadow:none;opacity:.92;pointer-events:none}
+@media (hover:hover){body:not(.ohnei) [data-inf]:not([data-eng]):hover::before{opacity:1}}
+button[data-inf]:disabled{pointer-events:none}
+@media (max-width:379px){.appbar>div{gap:5px}}
+#fuI{margin-left:auto;margin-right:8px;flex:none}
+#inf{position:fixed;inset:auto 0 0 0;width:100%;max-width:640px;max-height:min(86vh,86dvh);margin:0 auto;padding:0;border:0;border-radius:20px 20px 0 0;background:var(--card);color:var(--ink);box-shadow:0 -12px 50px rgba(0,0,0,.35);overflow:hidden}
+#inf[open]{display:flex;flex-direction:column;animation:infauf .2s ease-out}
+#inf::backdrop{background:rgba(3,18,31,.55)}
+@keyframes infauf{from{transform:translateY(28px);opacity:0}}
+.inH{display:flex;align-items:center;gap:12px;padding:18px 16px 12px 20px;border-bottom:1px solid var(--line)}
+.inH>i{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--acc);color:var(--card);font:700 20px/1 Barlow,system-ui,sans-serif}
+.inH h2{flex:1;min-width:0;margin:0;font-size:20px;line-height:1.25;outline:0;overflow-wrap:anywhere}
+.inH .iconbtn{flex:none;min-width:44px;min-height:44px}
+#inI{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 20px;font-size:16px;line-height:1.55}
+#inI p{margin:0 0 12px;max-width:66ch}
+#inI h3{margin:18px 0 8px;font-size:15px}
+#inI ol{margin:0 0 14px;padding-left:24px}#inI li{margin:0 0 7px;padding-left:4px}
+.inT{margin:14px 0;padding:12px 14px;border-radius:12px;background:var(--card2)}.inT b{display:block;margin-bottom:3px;font-size:15px}#inI .inT p{margin:0}
+#inI .inM{display:inline-flex;align-items:center;gap:8px;margin:2px 0 4px;font-size:14px;color:var(--mut)}
+.inM::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--ok)}.inM.x::before{background:var(--bad)}.inM.s::before,.inM.n::before{background:var(--go)}.inM.d::before{background:var(--acc)}
+#inI .inA{padding:10px 14px;border-radius:12px;border:1.5px solid var(--go)}
+.inG{display:block;width:100%;margin:6px 0 4px;padding:12px 16px;text-align:left;border-radius:12px}.inG b{display:block;font-size:16px}.inG span{display:block;margin-top:2px;font-weight:400;font-size:14px;color:var(--mut)}
+.inL details{border-top:1px solid var(--line)}.inL details:last-child{border-bottom:1px solid var(--line)}
+.inL summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;cursor:pointer;font-weight:600;list-style:none}.inL summary::-webkit-details-marker{display:none}
+.inL summary::after{content:"";flex:none;width:8px;height:8px;margin-right:6px;border:solid var(--acc);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}.inL details[open]>summary::after{transform:rotate(-135deg)}
+.inL details>div{padding:0 0 12px}
+#inB{display:flex;flex-wrap:wrap;gap:10px;padding:12px 20px max(16px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}#inB button{flex:1 1 auto;min-height:48px}
+#imB{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:210;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 24px);padding:8px 8px 8px 16px;border-radius:16px;background:#03233d;color:#fff;font-size:15px;line-height:1.3;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+#imB[hidden]{display:none}#imB button{flex:none;min-height:44px;background:#fff;color:#03233d;border-color:#fff;box-shadow:none}
+.infm button,.infm summary,.infm label{cursor:help}
+.infm #bInf{background:#fff!important;color:#03233d!important}
+@media (min-width:700px){#inf{inset:0;margin:auto;height:fit-content;border-radius:18px}#imB{bottom:28px}}

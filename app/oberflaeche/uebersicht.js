@@ -240,7 +240,7 @@ function lapSeite() {
   const L = W_.list.filter(x => x !== t && !x.fertig && x.docs.length);
   $('side').innerHTML =
     (t.docs.length && (document.body.dataset.view !== 'fill' || document.body.classList.contains('schreib'))
-      ? `<h3>Dieser Auftrag</h3>${t.docs.map(d => `<button data-d="${esc(d.id)}" aria-current="${d.id === S.did}">${esc(docNm(d))}<small>${d.d || 0} von ${d.n || 0} Punkten</small></button>`).join('')}`
+      ? `<h2>Dieser Auftrag</h2>${t.docs.map(d => `<button data-d="${esc(d.id)}" aria-current="${d.id === S.did}">${esc(docNm(d))}<small>${d.d || 0} von ${d.n || 0} Punkten</small></button>`).join('')}`
       : '') +
     (L.length
       ? `<h3 style="margin-top:14px">Weitere Aufträge</h3>${L.map(x => `<button data-t="${esc(x.id)}">${esc(tripName(x))}</button>`).join('')}`
@@ -419,6 +419,7 @@ function suAlle() {
   p('Hell, dunkel, große Knöpfe', 'Einstellung', zuM('secAnz'));
   p('Sperren', 'Aktion', () => $('bLock').click());
   for (const [i, t] of anT) p(t, 'Anleitung', () => anZeig(i));
+  for (const [t, f] of IN.themen()) p(t, 'Erklärung', f);
   S.points.forEach((q, i) => {
     if (isDel(q)) return;
     if (Array.isArray(q.rows))

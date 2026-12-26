@@ -53,6 +53,11 @@ Regeln, Threat Model, Gesetze und Normen, Bibliotheken und Adressen stehen in `s
 
 Zum Gegenlesen: `sicherheit/CHECKLISTE.md`.
 
+## Info-Funktion
+
+- `sprache/infos.js` – alle Erklärungen zu Knöpfen, Seiten und Fenstern, Deutsch und Englisch nebeneinander. Neuer Knopf: dort einen Eintrag ergänzen, sonst schlägt `tests/browser/info.py` fehl.
+- `oberflaeche/info.js` – das „i“ in den Knöpfen, das Fenster, die Info zur Seite und der Info-Modus. Das Zeichen malt die Gestaltung über `data-inf`, im Knopf selbst steht nichts Zusätzliches.
+
 ## Tests
 
 `for t in tests/*.test.js; do node "$t"; done` – nur künstliche Daten. Browser-Tests mit Angriffen: `python3 tests/browser/sicherheit.py`. GitHub führt sie bei jedem Push aus (`.github/workflows/tests.yml`).

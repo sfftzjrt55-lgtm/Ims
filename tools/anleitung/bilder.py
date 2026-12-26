@@ -45,6 +45,7 @@ async def handy(p, u):
     await J("window.SA=[SY.stand,SY.verbunden];try{SY.stand=()=>({s:'ok',last:Date.now(),mail:'alex@beispiel.de'});SY.verbunden=()=>true;synZeig()}catch(e){console.log('FEHLT Abgleich '+e)}"); await auf(x, 'secSy'); await x.foto('p_sy4'); await J("[SY.stand,SY.verbunden]=SA;synZeig();$('secSy').open=false")
     await J("view('fill')"); await x.w(500); await x.foto('p_heute0', (1, '#addBox label, #docs label, .view[data-view=fill] label.drop'))
     await laden(x); await x.foto('p_lang', (2, '[data-schn]'), (3, '[data-kind=service]')); await x.click('[data-schn]'); await x.w(1800); await J("view('fill');setFocus(false)"); await x.foto('p_auftrag', (1, '#nxCard .pri'), (2, '#heuteCard .hb button'))
+    await J("view('out')"); await x.w(700); await x.zu('#datCard', 90); await x.foto('n_inf1', (1, '[data-dp]'), (2, '#bInf')); await J("IN.zeigKnopf(IN.eintrag(document.querySelector('[data-dp]')))"); await x.foto('n_inf2'); await J('IN.zu()'); await J("IN.zu();rollZu(0);view('fill')"); await x.w(500)
     # Zeiten
     await J("view('time')"); await x.w(); await x.foto('t_an0', (1, '#zKind button'), (2, '#zBtns .pri')); await x.click('#zBtns .pri'); await x.foto('t_an1', (3, '#zBtns .pri'))
     await x.uhr('2027-01-11T09:10:00'); await x.w(500); await x.click('#zBtns .pri'); await x.uhr('2027-01-12T07:55:00'); await J("view('fill');view('time')"); await x.w(500); await x.foto('t_w0', (1, '#zFz'), (2, '#zBtns .pri'))

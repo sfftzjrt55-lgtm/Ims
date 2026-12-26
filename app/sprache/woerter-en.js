@@ -3691,4 +3691,10 @@ Soll und Messwert in µm, {0} Messungen	Nominal and reading in µm, {0} readings
 Soll und Messwert in µm, {0} Messung	Nominal and reading in µm, {0} reading
 Einheit Soll in der Datei	Unit of nominal in the file
 Einheit der Kanäle in der Datei	Unit of the channels in the file
-Einheit in der Datei	Unit in the file`;
+Einheit in der Datei	Unit in the file
+Info zu dieser Seite	Info about this page
+Info zu diesem Fenster	Info about this window
+Hilfe zur Anmeldung	Help with signing in
+Info-Zeichen in den Knöpfen	Info signs in the buttons
+Das kleine i erklärt den Knopf. Die Info zur Seite steht immer oben.	The small i explains the button. The page info is always at the top.
+Erklärung	Explanation`;

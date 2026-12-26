@@ -54,7 +54,7 @@ body:not(.locked) #walz *{animation:none}
 .tabbar .tz{position:static;margin-left:auto}
 #side{display:block;position:fixed;z-index:16;left:0;top:594px;bottom:216px;width:var(--seite);padding:0 14px 16px;overflow:auto;color:#b9ccd4;scrollbar-width:thin;scrollbar-color:#33505c transparent}
 #side:empty,body.locked #side{display:none}
-#side h3{font-size:12px;font-weight:600;color:#86a1ac;margin:0 0 6px 14px}
+#side h2{font-size:12px;font-weight:600;color:#86a1ac;margin:0 0 6px 14px}
 #side button{display:block;width:100%;min-height:0;text-align:left;border:0;background:transparent;color:#dbe7ec;border-radius:12px;padding:8px 14px;font-size:14px;font-weight:600;line-height:1.35;white-space:normal}
 #side button:hover{background:rgba(255,255,255,.07)}
 #side button[aria-current=true]{background:rgba(255,255,255,.1)}
