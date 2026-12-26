@@ -34,6 +34,8 @@ async def main():
         ok(await J("nochL.length===missing().length&&document.querySelectorAll('#noch [data-i]').length===nochL.length"), 'Fehlt noch = Rückfrage')
         ok(await J("(()=>{const r=nochL.map(x=>x[3]==='r');return r.lastIndexOf(true)<(r.indexOf(false)<0?99:r.indexOf(false))})()"), 'Rot steht oben')
 
+        await J("(()=>{delete ZT.ein(S.eid).days['2026-12-22'].e;delete ZT.ein(S.eid).days['2026-12-22'].x;view('time');view('out')})()"); await W(300); ok(await J("nochL.length===missing().length&&nochL.some(x=>/22.12/.test(x[0]))"), 'Liste ist beim Öffnen frisch'); await tage(voll)
+
         # ---- Unterschrift gilt nur für diese Zeiten und diesen Kunden
         await J("view('time');ZT.kunde(S.eid)"); await W(600)
         if await J("!!$('kdC')"):
