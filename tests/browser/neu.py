@@ -69,16 +69,12 @@ async def main():
 
         # --- Ordner-Assistent: Oberfläche am Laptop ---
         await J("view('set');document.querySelectorAll('details').forEach(d=>d.open=true);renderHol()"); await g.wait_for_timeout(300)
-        box = await J("document.getElementById('holBox').innerHTML")
-        ok('Dateien suchen' in box, 'Assistent zeigt Such-Knopf')
-        ok('Berichte' in box and 'Messwerte' in box, 'Assistent zeigt Dateiarten')
-
-        # Regel bearbeiten -> wird GETRENNT und VERSCHLÜSSELT gespeichert (Schlüssel hol), nicht in den App-Daten (W_)
-        await J("async()=>{const m={schritte:[{art:'name',wert:'GEHEIMORDNER'},{art:'nummer'},{art:'nummer'},{art:'name',wert:'Unterordner'}],arten:['pdf','docx','dotx'],eine:true};HL.regel=m;await putJ('hol',m);renderHol()}")
-        ok((await J("()=>document.querySelectorAll('#holBox input[id^=holN]').length")) == 2, 'zwei Nummernfelder', await J("()=>document.querySelectorAll('#holBox input[id^=holN]').length"))
-        back = await J("async()=>{const r=await getJ('hol');return r&&r.schritte.length}")
-        ok(back == 4, 'Regel aus eigenem verschlüsseltem Datensatz gelesen', back)
-        ok(await J("W_.holM===undefined"), 'Regel NICHT in den App-Daten (W_)')
+        box = await J("document.getElementById('holBox').innerText")
+        ok('Suchen' in box and 'Anlagennummer' in box, 'Assistent zeigt Nummer und Such-Knopf', box)
+        # Gelernter Weg wird GETRENNT und VERSCHLÜSSELT gespeichert (Schlüssel hol), nicht in den App-Daten (W_)
+        await J("async()=>{HL.weg=null;await putJ('hol',{weg:['GEHEIMORDNER','#']});await holLaden()}")
+        ok(await J("HL.weg&&HL.weg.join()") == 'GEHEIMORDNER,#', 'gelernter Weg aus eigenem verschlüsseltem Datensatz gelesen')
+        ok(await J("!JSON.stringify(W_).includes('GEHEIMORDNER')"), 'Weg NICHT in den App-Daten (W_)')
         hat_hol = await J("async()=>{const ks=await kkeys();return ks.includes('hol')}")
         ok(hat_hol, 'Schlüssel hol existiert')
         # Abgleich erfasst nur feste Prefixe -> hol ist nicht dabei
@@ -92,23 +88,22 @@ async def main():
           const datei=(name)=>({name,kind:'file',getFile:async()=>({name,type:'',arrayBuffer:async()=>new Uint8Array([37,80,68,70]).buffer})});
           const ordner=(name,kids)=>({name,kind:'directory',values:async function*(){for(const k of kids)yield k}});
           const baum=ordner('Haupt',[ordner('GEHEIMORDNER',[ordner('4711',[ordner('88',[ordner('Unterordner',[datei('Bericht v1.pdf'),datei('Bericht v2.pdf'),ordner('Dok',[datei('Mess 3.csv'),datei('Mess 5.csv')])])])])])]);
-          const schritte=[{art:'name',wert:'GEHEIMORDNER'},{art:'nummer'},{art:'nummer'},{art:'name',wert:'Unterordner'}];
-          const r=await IMSHolen.suche(holNode(baum),schritte,['4711','88'],{arten:['pdf'],jeGruppe:true,tiefe:8});
-          return {fehler:r.fehler,namen:r.dateien.map(f=>f.name)};
+          const r=await IMSHolen.finde(holNode(baum),'88',{projekt:'4711',zuerst:['GEHEIMORDNER','#']});
+          return {fehler:r.fehler||(r.gelernt?'':'nicht gelernt'),namen:IMSHolen.vorschlag(IMSHolen.besuche(r.O[0].D)).L.map(f=>f.name)};
         }""")
         ok(not res['fehler'], 'Baum-Brücke ohne Fehler: ' + str(res.get('fehler')))
-        ok(res['namen'] == ['Bericht v2.pdf'], 'findet nur neueste PDF: ' + str(res['namen']))
+        ok(res['namen'] == ['Bericht v2.pdf', 'Mess 3.csv', 'Mess 5.csv'], 'neueste PDF und alle Messdateien: ' + str(res['namen']))
 
         # Übernehmen: Messwerttabelle landet in der AUSWERTUNG (anonym, ohne Herkunft), nicht als Datei; Rohdaten werden verworfen
         out = await J("""async()=>{
           const csv=['A,B','1,50','2,51'].join(String.fromCharCode(10));
-          HL.res=[{name:'AlteMessung.csv',pfad:['GEHEIMORDNER','4711','88','Unterordner'],knoten:{datei:async()=>new File([csv],'AlteMessung.csv')}}];
-          HL.sel={0:true};
+          const kn={datei:async()=>new File([csv],'AlteMessung.csv')},f={name:'AlteMessung.csv',pfad:['GEHEIMORDNER','4711','88','Unterordner'],unter:['Unterordner'],knoten:kn,art:'mess',d:'',tag:''};
+          HL.res={O:[{name:'88',pfad:['GEHEIMORDNER'],D:[f],B:IMSHolen.besuche([f])}],zu:[],n:1};HL.i=0;holWahl();HL.anl='88';
           const xvor=(await kkeys()).filter(k=>k.startsWith('x:')).length;
-          await altLoad(); const mvor=altD.mess.length;
+          await altLoad(); altD.mess=[];const mvor=0;
           await holUeber();
           const xnach=(await kkeys()).filter(k=>k.startsWith('x:')).length;
-          return {mess:altD.mess.length-mvor, name:(altD.mess.slice(-1)[0]||{}).name, box:(trip().box||[]).length, rohneu:xnach-xvor, numleer:[...document.querySelectorAll('#holBox input[id^=holN]')].every(e=>!e.value), res:HL.res};
+          return {mess:altD.mess.length-mvor, name:(altD.mess.slice(-1)[0]||{}).name, box:(trip().box||[]).length, rohneu:xnach-xvor, numleer:HL.anl===null&&HL.prj===null, res:HL.res};
         }""")
         ok(out['mess'] == 1, 'Messwerte in die Auswertung übernommen: ' + str(out['mess']))
         ok(out['name'] and 'Messung.csv' not in out['name'] and 'AlteMessung' not in out['name'], 'kein Herkunftsname im Ergebnis: ' + str(out['name']))

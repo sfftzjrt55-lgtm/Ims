@@ -5,6 +5,12 @@ window.IMSNeues = (() => {
   'use strict';
   const V = [
     [
+      '2.36',
+      '26.12.2026',
+      ['Ein Ladefeld für alles: Die App erkennt selbst, ob es Arbeitsnachweis, Messwerte, alter Bericht, Blechliste, Teile oder Fotos sind.', 'ZIP und E-Mails (.eml, Outlook .msg) packt sie selbst aus. Am Laptop einfach auf die Seite ziehen.', 'Neuer Ordner-Assistent: Nummer genügt, Funde nach Besuchen sortiert, der neueste ist vorgewählt.', 'Steht alles in der PDF, braucht es keine XFDF-Datei mehr.'],
+      ['One loading field for everything: the app recognises timesheets, measurements, old reports, plate lists, parts and photos by itself.', 'It unpacks ZIP files and e-mails (.eml, Outlook .msg). On the laptop just drag them onto the page.', 'New folder assistant: the number is enough, results sorted by visit, the latest is preselected.', 'If the PDF contains all data, no XFDF file is needed any more.']
+    ],
+    [
       '2.35',
       '26.12.2026',
       ['Drift-Test: Fällt etwas auf, bietet die App eine Zusatzmessung von dick nach dünn an und sagt, ob es Drift ist.', 'Alle Kanäle auf einmal als ZIP laden.', 'Neuer BS-Faktor nur noch, wenn er sicher hilft.', 'Ist die Ursache unklar, nennt die App zwei weitere Dicken für den Messplan.', 'Signal in mV im Vergleich zum letzten Besuch.'],

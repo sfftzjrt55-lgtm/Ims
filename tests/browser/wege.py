@@ -72,6 +72,14 @@ async def main():
             await leer(); await lade(F('nichts.zip', zipfile_leer())); ok('keine passende Datei' in await text('#mwUm') + await text('#mwQ'), wo + 'ZIP ohne Messdateien', (await text('#mwQ'))[:300])
             # ---------- Drei Dicken, unklare Ursache: zwei weitere vorschlagen ----------
             await leer(); await lade(F('M_K1.csv', ims(1, S=(500, 1500, 3000), w=3, weg=lambda i, n, s: .25 if s == 1500 else 0))); await tab('erg'); ok('weiteren Dicken wird die Ursache klarer' in await text('#mwE'), wo + 'zwei weitere Dicken', (await text('#mwE'))[:600])
+            # ---------- Ein Ladefeld für alles ----------
+            await leer(); await J("()=>{view('fill');setFocus(false)}"); await W(400); q0 = await J("ZT.roh().list.length")
+            await g.set_input_files('#allF', [F('M_K%d.csv' % k, ims(k)) for k in (1, 2, 3)]); await W(2000); ok(await J("$('dlg').hidden") and '3 Kanäle' in await text('#mwE'), wo + 'Messdateien gehen ohne Rückfrage zur Auswertung', (await text('#mwE'))[:200])
+            await leer(); await J("()=>{view('fill');setFocus(false)}"); await W(400)
+            z = io.BytesIO(); q = zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED); [q.writestr('M_K%d.csv' % k, ims(k)) for k in (1, 2)]; q.writestr('Bleche.csv', 'Nummer;Dicke [µm]\r\n' + ''.join('DS-%d;%d,5\r\n' % (100 + i, 100 * i) for i in range(1, 9))); q.writestr('Lies mich.xyz', 'x'); q.close()
+            await g.set_input_files('#allF', [F('alles.zip', z.getvalue())]); await W(1500); t = await text('#dlgIn'); ok('Das habe ich erkannt' in t and 'und 1 Datei mehr' in t and '8 Bleche' in t and 'Lies mich.xyz' in t, wo + 'Liste nennt alles', t)
+            await g.locator('#dlgIn .pri').click(); await W(2500); ok('2 Kanäle' in await text('#mwE') and await J("W_.bleche.some(b=>b.p.length===8)"), wo + 'ZIP verteilt', (await text('#mwE'))[:200])
+            await J("()=>{view('fill');setFocus(false)}"); await W(300); await g.set_input_files('#allF', [F('x.xyz', 'x')]); await W(900); ok('Damit kann die App nichts anfangen' in await J("$('zMsg').textContent"), wo + 'Unbekanntes wird genannt')
             # ---------- Ordner-Assistent, nur am Laptop ----------
             if not handy:
                 await J("()=>{view('fill');setFocus(false)}"); D = 'Kunden/Anlage 4711/'
@@ -85,8 +93,10 @@ def zipfile_leer():
     z = io.BytesIO(); q = zipfile.ZipFile(z, 'w'); q.writestr('a.pdf', 'x'); q.close(); return z.getvalue()
 async def ASSI(g, ok):
     J = g.evaluate; W = g.wait_for_timeout; text = lambda: J("document.getElementById('holBox').innerText")
-    await g.locator('#holBox [data-q]').first.click(); await W(500); await g.fill('#holBox [data-wert]', 'Kunden'); await g.locator('#holBox [data-typ=mess]').check(); await W(200)
-    await g.fill('#holN0', '4711'); await g.click('#holGo'); await W(900); t = await text(); ok('4 Dateien gefunden' in t, 'Assistent findet über die Knöpfe', t[-500:]); ok('falsch' not in t, 'Assistent nimmt den richtigen Ordner', t[-500:])
-    for x in ('Bericht.docx',): await g.locator('#holBox li', has_text=x).locator('input').uncheck()
-    await g.click('#holTake'); await W(1500); n = await J("altD.mess.length"); ok(n == 3, 'Assistent übernimmt alle Kanäle', [n, await text()]); await J("closeFull()")
+    await g.locator('#holBox [data-q]').first.click(); await W(500); ok(await J("$('holAnl').value") != '', 'Nummer aus dem Auftrag vorbelegt')
+    await g.fill('#holPrj', ''); await g.fill('#holAnl', '4711'); await g.click('#holGo'); await W(1200); t = await text(); ok('Bericht.docx' in t and 'Vorschlag' in t, 'Assistent findet über die Knöpfe', t[-500:]); ok('Anlage 4711' in t.split('Neu suchen')[1].split('2026')[0] and 'falsch' not in t, 'genauer Ordner zuerst', t[-500:])
+    ok('4 Dateien auswerten' in t, 'Vorschlag: Bericht und alle Kanäle', t[-200:])
+    await g.locator('#holBox li', has_text='Bericht.docx').locator('input').uncheck(); ok('3 Dateien auswerten' in await text(), 'Auswahl änderbar')
+    await g.click('#holTake'); await W(1800); n = await J("altD.mess.map(m=>m.name)"); ok(n == ['Alte Messwerte Kanal %d' % k for k in (1, 2, 3)], 'Assistent übernimmt alle Kanäle', [n, await text()]); ok('3 Kanäle' in await J("document.querySelector('#alV').innerText"), 'Vergleich mit allen Kanälen'); await J("closeFull()"); await W(300)
+    await g.fill('#holAnl', '99999'); await g.click('#holGo'); await W(900); ok('Kein Ordner mit der Nummer 99999' in await text(), 'nichts gefunden wird gesagt', await text())
 if __name__ == '__main__': asyncio.run(main())

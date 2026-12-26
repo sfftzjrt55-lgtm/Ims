@@ -3854,4 +3854,77 @@ In „{0}“ ist keine passende Datei.	There is no suitable file in “{0}”.
 In „{0}“ sind mehr als {1} Dateien.	There are more than {1} files in “{0}”.
 BS neu ist ein Vorschlag: Er bringt die größte Abweichung nach oben und unten auf denselben Betrag. „bleibt“ heißt: Der Versatz ist kleiner als die Streuung, ein neuer Faktor würde nicht sicher helfen.	BS new is a suggestion: it brings the largest deviation up and down to the same amount. “stays” means: the offset is smaller than the scatter, a new factor would not be sure to help.
 Ohne Drift %	Without drift %
-Die letzte Spalte zeigt, was ohne Drift übrig bleibt. Das gehört zur Kennlinie oder zu den Blechen.	The last column shows what remains without drift. That belongs to the characteristic or to the plates.`;
+Die letzte Spalte zeigt, was ohne Drift übrig bleibt. Das gehört zur Kennlinie oder zu den Blechen.	The last column shows what remains without drift. That belongs to the characteristic or to the plates.
+Alte Messwerte	Old measurements
+Blechliste	Plate list
+Alter Bericht oder Checkliste	Old report or checklist
+Foto oder Beleg	Photo or receipt
+Vorlage	Template
+Vorlagenpaket	Template package
+Nicht laden	Do not load
+Das habe ich erkannt	This is what I recognised
+und 1 Datei mehr	and 1 more file
+und {0} Dateien mehr	and {0} more files
+mit Einsatzdaten	with order data
+{0} Bleche	{0} plates
+Nicht erkannt: {0}	Not recognised: {0}
+Nicht alles geladen	Not everything loaded
+Verwenden als	Use as
+Für Messwerte, alte Berichte und Teile braucht es zuerst einen Auftrag. Lade den Arbeitsnachweis mit oder lege den Auftrag an.	Measurements, old reports and parts need an order first. Load the timesheet as well or create the order.
+Erkenne die Datei …	Recognising the file …
+Erkenne {0} Dateien …	Recognising {0} files …
+Das ist eine Sicherung. Du lädst sie unter „Mehr“, „Sicherungskopie“.	This is a backup. Load it under “More”, “Backup copy”.
+Damit kann die App nichts anfangen: {0}. Es gehen XFDF, PDF, Word, Excel, CSV, Bilder, ZIP und E-Mails.	The app cannot use this: {0}. XFDF, PDF, Word, Excel, CSV, pictures, ZIP and e-mails work.
+Wähle, was ansteht. Danach geht es mit der anderen Datei weiter.	Choose what is due. Then the app continues with the other file.
+Wähle, was ansteht. Danach geht es mit den anderen {0} Dateien weiter.	Choose what is due. Then the app continues with the other {0} files.
+In diesem Dokument gibt es kein Feld für Messwerte.	This document has no field for measurements.
+Nachweis, Messwerte, alter Bericht, Teile, Fotos. Auch ZIP und E-Mail	Timesheet, measurements, old report, parts, photos. ZIP and e-mail as well
+XFDF und PDF, auch als ZIP oder E-Mail. Mehrere Anlagen auch auf einmal.	XFDF and PDF, also as ZIP or e-mail. Several systems at once as well.
+In dieser PDF stehen noch keine Einsatzdaten. Lade die XFDF-Datei dazu, dann gehört die PDF zum richtigen Einsatz.	This PDF does not contain any order data yet. Load the XFDF file as well, then the PDF belongs to the right job.
+„{0}“ ist keine lesbare Outlook-Nachricht.	“{0}” is not a readable Outlook message.
+„{0}“ ist zu groß.	“{0}” is too large.
+Ordner „{0}“ ist verbunden, nur zum Lesen.	Folder “{0}” is connected, read only.
+Wähle zuerst den Ordner, in dem gesucht werden soll.	First choose the folder to search in.
+Suche … {0} Ordner durchsucht	Searching … {0} folders searched
+Ordne {0} Dateien …	Sorting {0} files …
+Der Ordner „{0}“ enthält keine Berichte oder Messwerte.	The folder “{0}” contains no reports or measurements.
+Kein Ordner mit der Nummer {0} gefunden.	No folder with the number {0} found.
+Kein Ordner mit dem Projekt {0} gefunden.	No folder with the project {0} found.
+Kein Ordner mit der Nummer {0} oder dem Projekt {1} gefunden.	No folder with the number {0} or the project {1} found.
+Öffne zuerst den Auftrag, in den du übernehmen willst.	First open the order you want to take them into.
+1 Dokument ausgewertet. Die Quelldateien wurden nicht gespeichert.	1 document evaluated. The source files were not saved.
+{0} Dokumente ausgewertet. Die Quelldateien wurden nicht gespeichert.	{0} documents evaluated. The source files were not saved.
+1 Messdatei ausgewertet. Die Quelldateien wurden nicht gespeichert.	1 measurement file evaluated. The source files were not saved.
+{0} Messdateien ausgewertet. Die Quelldateien wurden nicht gespeichert.	{0} measurement files evaluated. The source files were not saved.
+1 Dokument und {0} Messdateien ausgewertet. Die Quelldateien wurden nicht gespeichert.	1 document and {0} measurement files evaluated. The source files were not saved.
+{0} Dokumente und {1} Messdateien ausgewertet. Die Quelldateien wurden nicht gespeichert.	{0} documents and {1} measurement files evaluated. The source files were not saved.
+Der Ordner-Assistent läuft am Laptop mit Chrome oder Edge. Dort findet er alte Berichte, Checklisten und Messwerte einer Anlage und gibt sie direkt in die Auswertung.	The folder assistant runs on a laptop with Chrome or Edge. There it finds old reports, checklists and measurements of a system and passes them straight to the evaluation.
+Noch kein Ordner gewählt	No folder chosen yet
+Verbunden, nur lesen	Connected, read only
+Der Browser fragt beim Suchen nach dem Zugriff	The browser asks for access when searching
+Wähle den obersten Ordner, in dem eure Berichte liegen	Choose the top folder in which your reports are stored
+falls bekannt	if known
+Suche …	Searching …
+Neu suchen	Search again
+{0} Ordner passen	{0} folders match
+Die Projektnummer steht in keinem dieser Ordner. Bitte prüfe, ob es die richtige Anlage ist.	None of these folders contains the project number. Please check whether it is the right system.
+Einen Ordner für die Anlage gibt es nicht. Das hier ist der Ordner des Projekts.	There is no folder for the system. This is the folder of the project.
+Vorschlag: neuester Besuch	Suggestion: latest visit
+Vorschlag: neuester Besuch, Messwerte vom Besuch davor	Suggestion: latest visit, measurements from the visit before
+Alle {0} Messdateien	All {0} measurement files
+1 ältere Fassung	1 older version
+{0} ältere Fassungen	{0} older versions
+und {0} ältere Besuche	and {0} older visits
+1 Datei auswerten	Evaluate 1 file
+{0} Dateien auswerten	Evaluate {0} files
+Im ganzen Ordner suchen	Search the whole folder
+Der Ordner ist sehr groß. Nach {0} Ordnern hat die App aufgehört. Wähle einen Ordner weiter unten.	The folder is very large. The app stopped after {0} folders. Choose a folder further down.
+Suche abgebrochen, die Liste kann unvollständig sein.	Search cancelled, the list may be incomplete.
+1 Ordner war nicht lesbar	1 folder could not be read
+{0} Ordner waren nicht lesbar	{0} folders could not be read
+Die App durchsucht den Ordner, sortiert die Funde nach Besuchen und wählt den neuesten vor. Sie liest nur. Gespeichert oder abgeglichen wird davon nichts.	The app searches the folder, sorts the results by visit and preselects the latest. It only reads. Nothing of this is saved or synchronised.
+1 Dokument	1 document
+{0} Dokumente	{0} documents
+1 Messdatei	1 measurement file
+{0} Messdateien	{0} measurement files
+Im Ordner suchen	Search in folder`;

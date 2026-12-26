@@ -108,10 +108,13 @@ function sigPad(c, on) {
 }
 
 // ---------- Fotos und Belege unterwegs: Sammelmappe ----------
-$('camIn').onchange = async e => {
-  const fs = [...e.target.files],
-    t = trip();
+$('camIn').onchange = e => {
+  const fs = [...e.target.files];
   e.target.value = '';
+  return fotoEin(fs);
+};
+async function fotoEin(fs) {
+  const t = trip();
   if (!fs.length || !t || !KEY) return;
   const neu = [],
     err = [];
@@ -141,7 +144,7 @@ $('camIn').onchange = async e => {
       neu.map(x => x.id),
       err.join(' ')
     );
-};
+}
 async function boxZiele() {
   const t = trip(),
     L = [];
@@ -444,10 +447,15 @@ function renderAltC() {
   const a = S.alt,
     k = altKey(),
     hd = W_.hist && W_.hist[k];
-  b.innerHTML = `<div class="mh"><b>Diese Anlage</b>${akTag()}</div>${LAP.matches && a && a.kurve ? '<div class="akv">' + AN.svg(a.kurve) + '</div>' : ''}<p class="mut" style="margin:4px 0 8px">${a ? esc([a.name, a.d].filter(Boolean).join(', ')) + ': ' + (a.n ? (a.n === 1 ? '1 Punkt war' : a.n + ' Punkte waren') + ' offen oder nicht gemacht.' : 'nichts Offenes gefunden.') + (a.ueb ? ' ' + a.ueb + ' übernommen.' : '') : hd ? 'Vom ' + esc(hd) + ' ist ein Stand gespeichert.' : 'Alten Bericht oder alte Checkliste laden. Die App zeigt, was offen war, und vergleicht die Messwerte.'}</p><div class="row"><button data-alt="1" style="flex:1 1 130px">${a ? 'Auswertung öffnen' : 'Letztes Mal auswerten'}</button>${S.points.some(p => p.lay === 'm' && !p.virt) ? '<button data-mvg="1" style="flex:1 1 130px">Mängel vergleichen</button>' : ''}<button data-gps="1" style="flex:1 1 130px">${akCur() && akCur().gps ? 'Standort ansehen' : 'Standort speichern'}</button><button class="ghost" data-ak="1" style="flex:1 1 100%">Akte dieser Anlage</button></div>`;
+  b.innerHTML = `<div class="mh"><b>Diese Anlage</b>${akTag()}</div>${LAP.matches && a && a.kurve ? '<div class="akv">' + AN.svg(a.kurve) + '</div>' : ''}<p class="mut" style="margin:4px 0 8px">${a ? esc([a.name, a.d].filter(Boolean).join(', ')) + ': ' + (a.n ? (a.n === 1 ? '1 Punkt war' : a.n + ' Punkte waren') + ' offen oder nicht gemacht.' : 'nichts Offenes gefunden.') + (a.ueb ? ' ' + a.ueb + ' übernommen.' : '') : hd ? 'Vom ' + esc(hd) + ' ist ein Stand gespeichert.' : 'Alten Bericht oder alte Checkliste laden. Die App zeigt, was offen war, und vergleicht die Messwerte.'}</p><div class="row"><button data-alt="1" style="flex:1 1 130px">${a ? 'Auswertung öffnen' : 'Letztes Mal auswerten'}</button>${LAP.matches && HOLD ? '<button data-hol="1" style="flex:1 1 130px">Im Ordner suchen</button>' : ''}${S.points.some(p => p.lay === 'm' && !p.virt) ? '<button data-mvg="1" style="flex:1 1 130px">Mängel vergleichen</button>' : ''}<button data-gps="1" style="flex:1 1 130px">${akCur() && akCur().gps ? 'Standort ansehen' : 'Standort speichern'}</button><button class="ghost" data-ak="1" style="flex:1 1 100%">Akte dieser Anlage</button></div>`;
 }
 $('altCard').onclick = e => {
-  if (e.target.closest('[data-alt]')) openAlt();
+  if (e.target.closest('[data-hol]')) {
+    view('set');
+    $('secHol').open = true;
+    renderHol();
+    requestAnimationFrame(() => $('secHol').scrollIntoView({ block: 'start' }));
+  } else if (e.target.closest('[data-alt]')) openAlt();
   else if (e.target.closest('[data-mvg]')) mLade().then(mVergl);
   else if (e.target.closest('[data-gps]')) {
     akSync();

@@ -2548,6 +2548,8 @@ window.IMSMessUI = (() => {
   return {
     attach,
     zeig,
+    laden: f => einlesen(f),
+    blechliste: blechLaden,
     stand,
     ruht: id => {
       const m = lesen(),

@@ -709,7 +709,7 @@ addEventListener('unhandledrejection', e => {
   const r = e.reason || {};
   fehl(r.message || r, ((r.stack || '').match(/[\w-]+\.js:\d+:\d+/) || [''])[0]);
 });
-const APPV = 'Service Tool 2.35';
+const APPV = 'Service Tool 2.36';
 $('bFehl').onclick = () => {
   const t = [
     APPV,
@@ -830,6 +830,7 @@ if (PL)
   });
 if (ZT)
   ZT.attach({
+    eingang: f => eingang(f),
     schmutz: () => schmutz(),
     gesp: () => istZu(),
     widerruf: (t, fn) => widerruf(t, fn),

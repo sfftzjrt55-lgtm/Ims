@@ -610,6 +610,8 @@ async function makeDocs(lang) {
     setFocus(false);
     rollZu(0);
   }
+  // Dateien, die zusammen mit dem Arbeitsnachweis kamen
+  await einWeiter();
 }
 // Geladene Arbeitsnachweise zuordnen: erst dem offenen Dokument ohne Einsatz, dann je Einsatz ein eigenes Dokument
 const artKind = e => {
@@ -1011,7 +1013,7 @@ let slAt = null,
 const leerS = () => ({ eid: null, kind: null, lang: null }),
   slots = t => t.sl || (t.sl = [leerS()]);
 const slEins = t => (t.sl || []).map(s => s.eid).filter(id => id && ZT && ZT.ein(id)),
-  isX = f => /\.xfdf$/i.test(f.name) || /xfdf|xml/.test(f.type);
+  isX = f => /\.(xfdf|xml)$/i.test(f.name) || /xfdf|(?:text|application)\/xml/.test(f.type);
 const setAnl = n => {
   const t = trip();
   if (n) t.n = n;
@@ -1182,11 +1184,11 @@ function renderTrip() {
           .map(([c, q]) => `<em class="${c}">${esc(q)}</em>`)
           .join('')}</span></button>`;
       })
-      .join('') + (n && !add ? '<button class="doc plus" data-plus="1">＋ Weiteres Dokument</button>' : '');
+      .join('') + (n && !add ? '<button class="doc plus" data-plus="1">＋ Weiteres Dokument</button><label class="drop sm alles">Dateien laden<small>Nachweis, Messwerte, alter Bericht, Teile, Fotos. Auch ZIP und E-Mail</small><input type="file" id="allF" multiple></label>' : '');
   let h = !n && !wahl ? '<button class="ghost sm" data-anl="0">‹ Anzahl der Anlagen ändern</button>' : '';
   if (wahl)
     h +=
-      `<label class="drop main schn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg><span>Arbeitsnachweis laden<small>XFDF und PDF zusammen auswählen. Mehrere Anlagen auch auf einmal.</small></span><input type="file" id="qFile" multiple></label>${slMsg ? `<p class="msg" role="status">${esc(slMsg)}</p>` : ''}<p class="oder"><span>oder ohne Datei anfangen</span></p>` +
+      `<label class="drop main schn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg><span>Arbeitsnachweis laden<small>XFDF und PDF, auch als ZIP oder E-Mail. Mehrere Anlagen auch auf einmal.</small></span><input type="file" id="qFile" multiple></label>${slMsg ? `<p class="msg" role="status">${esc(slMsg)}</p>` : ''}<p class="oder"><span>oder ohne Datei anfangen</span></p>` +
       '<div class="modes"><button data-anl="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4"/></svg>Eine Anlage<small>ein Arbeitsnachweis</small></button><button data-anl="2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5"/></svg>Mehrere<small>je Anlage einer</small></button></div><button class="ghost" data-kind="bereit" style="width:100%;margin-top:8px">Nur Bereitschaft</button>';
   else if (viele) h += slHtml(t);
   else if (ask) {
@@ -1413,10 +1415,11 @@ $('addBox').addEventListener('change', async e => {
     e.target.value = '';
     if (!f.length) return;
     const x = f.filter(isX).length;
-    if (!x) {
-      slMsg = f.some(q => /\.imsv$|\.zip$/i.test(q.name))
-        ? 'Das ist das Vorlagenpaket. Lade es unter „Mehr“ bei „Vorlagen“.'
-        : 'Wähle die XFDF und die PDF zusammen aus. Die XFDF enthält Kunde und Nummern.';
+    if (!x || !f.every(q => isX(q) || /\.pdf$/i.test(q.name))) {
+      slMsg = '';
+      await eingang(f);
+      if (!KEY) return;
+      if (!trip().docs.length) slMsg = $('zMsg').textContent;
       return renderTrip();
     }
     const t = trip();
@@ -1435,6 +1438,15 @@ $('addBox').addEventListener('change', async e => {
   const f = [...e.target.files];
   e.target.value = '';
   if (f.length) await ZT.load(f);
+});
+$('docs').addEventListener('change', async e => {
+  if (e.target.id !== 'allF') return;
+  const f = [...e.target.files];
+  e.target.value = '';
+  if (!f.length) return;
+  if (!(await eingang(f)) && KEY) await ZT.load(f);
+  // Die Meldung steht bei den Einsatzdaten. Sind sie zugeklappt, erscheint sie als Hinweis
+  if (KEY && $('zMsg').textContent && !$('zMsg').offsetParent && $('dlg').hidden) ask('Dateien laden', `<p>${esc($('zMsg').textContent)}</p>`, [['ok', 'Verstanden', 'pri']]);
 });
 $('tripMenu').onclick = () => {
   const b = $('tripList');

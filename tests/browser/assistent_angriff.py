@@ -53,8 +53,8 @@ async def main():
         await J("view('set');document.querySelectorAll('details').forEach(d=>d.open=true);renderHol()")
         xss = await J("""async()=>{
           delete window.__xss;
-          HL.res=[{name:'<img src=x onerror=\"window.__xss=1\">.pdf',pfad:['<svg onload=window.__xss=2>','A']},{name:'\"><script>window.__xss=3<\\/script>.pdf',pfad:['x']}];
-          HL.sel={0:true,1:true};
+          const bo=['<img src=x onerror=\"window.__xss=1\">.pdf','\"><script>window.__xss=3<\\/script>.pdf','<svg onload=window.__xss=4>.csv'].map(n=>({name:n,pfad:['<svg onload=window.__xss=2>','A'],unter:['<img src=x onerror=window.__xss=5>','<b onclick=1>'],knoten:{},art:IMSHolen.artVon(n)||'bericht',d:'',tag:''}));
+          HL.h={name:'<img src=x onerror=window.__xss=6>'};HL.anl='"><img src=x onerror=window.__xss=7>';HL.res={O:[1,2].map(k=>({name:'x',pfad:bo[0].pfad,D:bo,B:IMSHolen.besuche(bo)})),zu:['<img src=x onerror=window.__xss=8>'],n:1};HL.i=0;holWahl();
           renderHol();
           await new Promise(r=>setTimeout(r,250));
           const html=document.getElementById('holBox').innerHTML;

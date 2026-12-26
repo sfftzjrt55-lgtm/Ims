@@ -1426,7 +1426,31 @@ Iran:isfahan,ahvaz,mobarakeh`;
     ]
       .filter(([n]) => String(a[n] || '').trim() !== String(b[n] || '').trim())
       .map(x => x[1]);
+  // Stehen die Einsatzdaten schon in den Formularfeldern der PDF, braucht es keine XFDF-Datei.
+  // null: keine PDF von IMS, sonst {voll, fields}
+  async function pdfDaten(f) {
+    const b = new Uint8Array(await f.arrayBuffer());
+    if (String.fromCharCode(...b.slice(0, 4)) !== '%PDF') return null;
+    const F = (await (await pdfLib()).PDFDocument.load(b, { ignoreEncryption: true, updateMetadata: false })).getForm();
+    if (!F.getFieldMaybe('Datum1')) return null;
+    const o = {};
+    for (const q of F.getFields()) {
+      const n = q.getName();
+      try {
+        const v = q.getText ? q.getText() : q.isChecked ? (q.isChecked() ? 'Yes' : 'Off') : q.getSelected ? [].concat(q.getSelected()).join(', ') : '';
+        if (v && !(q.isChecked && v === 'Off')) o[n] = String(v).trim();
+      } catch (x) {}
+    }
+    return { voll: !!(o.SESERVICEEINSATZ || o.ANLFIRMA), fields: o };
+  }
   async function importFiles(files) {
+    // Nur PDF geladen: Daten aus der PDF selbst nehmen
+    if (![...files].some(f => /\.(xfdf|xml)$/i.test(f.name)))
+      for (const f of [...files].filter(f => /\.pdf$/i.test(f.name))) {
+        const x = await pdfDaten(f).catch(() => null);
+        if (x && x.voll && !(x.fields.SESERVICEEINSATZ && Z.list.some(q => q.nr === x.fields.SESERVICEEINSATZ)))
+          files = [Object.assign(new File([''], f.name.replace(/\.pdf$/i, '.xfdf')), { daten: { fields: x.fields, href: f.name } }), ...files];
+      }
     const msg = $('zMsg');
     if (!(await H.vorLaden([...files]))) {
       msg.textContent = '';
@@ -1441,9 +1465,9 @@ Iran:isfahan,ahvaz,mobarakeh`;
     const fs = [...files].sort((a, b) => /\.pdf$/i.test(a.name) - /\.pdf$/i.test(b.name));
     try {
       for (const f of fs) {
-        if (/\.xfdf$/i.test(f.name) || /xfdf|xml/.test(f.type)) {
+        if (/\.(xfdf|xml)$/i.test(f.name) || /xfdf|(?:text|application)\/xml/.test(f.type)) {
           if (f.size > 5e6) throw new IMSFehler('Die XFDF-Datei ist zu groß.');
-          const x = readXfdf(await f.text()),
+          const x = f.daten || readXfdf(await f.text()),
             nr = (x.fields.SESERVICEEINSATZ || '').trim();
           if (!nr && !x.fields.ANLFIRMA) throw new IMSFehler('In „' + f.name + '“ stehen keine Einsatzdaten von IMS.');
           e = Z.list.find(q => nr && q.nr === nr);
@@ -1507,7 +1531,7 @@ Iran:isfahan,ahvaz,mobarakeh`;
               e ||
               rep() ||
               act();
-          if (!t) throw new IMSFehler('Bitte zuerst die XFDF-Datei wählen, dann gehört die PDF zum richtigen Einsatz.');
+          if (!t) throw new IMSFehler('In dieser PDF stehen noch keine Einsatzdaten. Lade die XFDF-Datei dazu, dann gehört die PDF zum richtigen Einsatz.');
           if (t.fields.ANLFIRMA && !e && t.nr && /\d{8}/.test(f.name) && !f.name.includes(t.nr))
             throw new IMSFehler('„' + f.name + '“ gehört nicht zu Einsatz ' + t.nr + '.');
           const b = new Uint8Array(await f.arrayBuffer());
@@ -3015,6 +3039,8 @@ Iran:isfahan,ahvaz,mobarakeh`;
       const f = [...ev.target.files];
       ev.target.value = '';
       if (!f.length || !Z) return;
+      // Alles andere als reine Einsatzdateien erkennt und verteilt die App selbst
+      if (H.eingang && (await H.eingang(f))) return;
       const pk = f.filter(x => /\.zip$/i.test(x.name)),
         w = f.filter(x => /\.(docx|dotx)$/i.test(x.name)),
         o = f.filter(x => !w.includes(x) && !pk.includes(x));
@@ -3552,6 +3578,7 @@ Iran:isfahan,ahvaz,mobarakeh`;
     laeuft: e => !!cur(e),
     pauseOffen: e => !!askKey(e),
     kdOk,
+    pdfDaten,
     luecken,
     doppelZeit,
     ueberschn: e => (e ? overlap(e) : []),

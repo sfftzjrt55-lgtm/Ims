@@ -1,13 +1,11 @@
-/* Service Tool – Ordner-Assistent (nur Laptop): einen Quellordner nach einer gelernten Regel ablaufen, die passenden alten
-   Berichte, Checklisten und Messwerttabellen finden, in einer Liste zur Bestätigung zeigen und die ausgewählten direkt in die
-   Auswertung geben (offene Punkte übernehmen, alte und neue Messwerte vergleichen). Danach werden die Quelldateien restlos verworfen:
-   Die Rohdaten liegen nur im Arbeitsspeicher, nichts wird auf die Platte oder in die App-Daten geschrieben, abgeglichen oder exportiert,
-   und das erzeugte Dokument trägt keinen Hinweis auf die Herkunft. Die gelernte Regel liegt getrennt und verschlüsselt (Schlüssel „hol“),
-   die nur der Assistent öffnet; sie ist nicht Teil von Abgleich, Sicherung oder Datenschutz-Auskunft. Der Quellordner ist nur zum Lesen geöffnet. */
-const HL = { h: null, ok: false, msg: '', res: null, sel: {}, lauf: false, regel: null };
+/* Service Tool – Ordner-Assistent (nur Laptop): sucht im gewählten Ordner nach der Anlagennummer, ordnet alte Berichte, Checklisten und
+   Messwerttabellen nach Besuchen, schlägt den besten Satz vor und gibt ihn nach Bestätigung in die Auswertung (offene Punkte übernehmen,
+   alte und neue Messwerte vergleichen). Danach werden die Quelldateien restlos verworfen: Die Rohdaten liegen nur im Arbeitsspeicher,
+   nichts wird auf die Platte oder in die App-Daten geschrieben, abgeglichen oder exportiert, und das erzeugte Dokument trägt keinen Hinweis
+   auf die Herkunft. Der gelernte Weg liegt getrennt und verschlüsselt (Schlüssel „hol“), den nur der Assistent öffnet; er ist nicht Teil von
+   Abgleich, Sicherung oder Datenschutz-Auskunft. Der Quellordner ist nur zum Lesen geöffnet. */
+const HL = { h: null, ok: false, msg: '', res: null, sel: new Set(), lauf: '', weg: null, stop: false, anl: null, prj: null, ganz: false };
 const HOLD = 'showDirectoryPicker' in window;
-const BER = ['pdf', 'docx', 'dotx'],
-  MESS = ['csv', 'txt', 'tsv', 'xlsx'];
 // Echten Ordner in die einfache Baum-Form für den Kern übersetzen (nur lesen)
 const holNode = h => ({
   name: h.name,
@@ -20,15 +18,6 @@ const holNode = h => ({
     return a;
   }
 });
-const holRegel = () => (HL.regel = HL.regel || { schritte: [{ art: 'name', wert: '' }, { art: 'nummer' }], arten: [...BER], eine: true });
-const holSave = () => {
-  if (KEY) queue(() => putJ('hol', HL.regel));
-};
-function holSetz(m) {
-  HL.regel = m;
-  holSave();
-  renderHol();
-}
 async function holLaden() {
   if (!HOLD) return;
   try {
@@ -39,7 +28,7 @@ async function holLaden() {
   }
   try {
     const r = await getJ('hol');
-    if (r && Array.isArray(r.schritte)) HL.regel = r;
+    if (r && Array.isArray(r.weg)) HL.weg = r.weg.filter(x => typeof x === 'string').slice(0, 10);
   } catch (e) {}
   if (W_ && KEY) renderHol();
 }
@@ -59,203 +48,241 @@ async function holQuelle() {
     HL.h = h;
     await ordDb('readwrite', s => s.put(h, 'q'));
     HL.ok = await holRecht();
-    HL.msg = 'Quelle „' + h.name + '“ verbunden (nur lesen).';
+    HL.msg = 'Ordner „' + h.name + '“ ist verbunden, nur zum Lesen.';
     HL.res = null;
+    HL.weg = null;
+    queue(() => putJ('hol', { weg: null }));
   } catch (e) {
     if (e.name !== 'AbortError') HL.msg = 'Der Ordner konnte nicht verbunden werden: ' + fehlerText(e);
   }
   renderHol();
 }
-const holNummern = () => [...document.querySelectorAll('#holBox input[id^="holN"]')];
+// Nummern des offenen Auftrags, änderbar
+const holNr = () => {
+  const x = S.eid && ZT && ZT.ein(S.eid) ? ZT.src(ZT.ein(S.eid)) : {},
+    v = (trip() || {}).vor || {};
+  return { anl: HL.anl ?? (x.anlage || v.anl || ''), prj: HL.prj ?? (x.projekt || v.prj || '') };
+};
 function holLeeren() {
-  for (const el of holNummern()) el.value = '';
+  HL.anl = HL.prj = null;
   HL.res = null;
-  HL.sel = {};
+  HL.sel.clear();
 }
-async function holSuchen() {
+async function holSuchen(ganz) {
   if (!W_ || HL.lauf) return;
-  const m = holRegel();
   if (!HL.h) {
-    HL.msg = 'Wähle zuerst den Quellordner.';
+    HL.msg = 'Wähle zuerst den Ordner, in dem gesucht werden soll.';
     return renderHol();
   }
   if (!(await holRecht())) {
     HL.msg = 'Der Browser hat den Zugriff auf den Ordner nicht erlaubt.';
     return renderHol();
   }
-  const werte = m.schritte.filter(s => s.art === 'nummer').map((s, i) => ((document.getElementById('holN' + i) || {}).value || '').trim());
-  HL.lauf = true;
-  HL.msg = 'Suche …';
+  const { anl, prj } = holNr();
+  HL.lauf = 'suche';
+  HL.stop = false;
+  HL.msg = '';
   HL.res = null;
+  HL.sel.clear();
   renderHol();
+  const sag = t => {
+    const m = $('holLauf');
+    if (m) m.textContent = t;
+  };
   try {
-    const r = await IMSHolen.suche(holNode(HL.h), m.schritte, werte, { arten: m.arten, jeGruppe: m.eine !== false, tiefe: 8 });
+    const r = await IMSHolen.finde(holNode(HL.h), anl, {
+      projekt: prj,
+      zuerst: ganz ? null : HL.weg,
+      stop: () => HL.stop || !KEY,
+      sag: n => sag('Suche … ' + n + ' Ordner durchsucht')
+    });
     if (!KEY) return;
-    if (r.fehler) {
-      HL.msg = r.fehler;
-      HL.res = null;
-    } else {
-      HL.res = r.dateien;
-      HL.sel = {};
-      r.dateien.forEach((_, i) => (HL.sel[i] = true));
-      HL.msg = r.dateien.length
-        ? r.dateien.length + (r.dateien.length === 1 ? ' Datei gefunden' : ' Dateien gefunden') + (m.eine !== false && r.alle > r.dateien.length ? ' (nur die neueste je Name)' : '') + '.'
-        : 'Im Zielordner wurde nichts Passendes gefunden.';
+    if (r.fehler) HL.msg = r.fehler;
+    else {
+      // Änderungsdatum nur für die gefundenen Dateien holen, der Name verrät es oft nicht
+      const Z = new Map(),
+        alle = r.O.flatMap(o => o.D).slice(0, 1500);
+      sag('Ordne ' + alle.length + ' Dateien …');
+      for (let i = 0; i < alle.length; i += 40)
+        await Promise.all(
+          alle.slice(i, i + 40).map(f =>
+            f.knoten
+              .datei()
+              .then(x => Z.set(f, x.lastModified))
+              .catch(() => {})
+          )
+        );
+      if (!KEY) return;
+      r.O = r.O.filter(o => o.D.length || r.O.length === 1).map(o => ({ ...o, B: IMSHolen.besuche(o.D, f => Z.get(f)) }));
+      HL.res = r;
+      HL.i = 0;
+      holWahl();
+      if (r.weg && !ganz !== !!r.gelernt) {
+        HL.weg = r.weg;
+        queue(() => putJ('hol', { weg: r.weg }));
+      }
+      HL.msg = !r.O.length || !r.O.some(o => o.D.length) ? (r.O.length ? 'Der Ordner „' + r.O[0].name + '“ enthält keine Berichte oder Messwerte.' : 'Kein Ordner mit ' + [anl && 'der Nummer ' + anl, prj && 'dem Projekt ' + prj].filter(Boolean).join(' oder ') + ' gefunden.') : '';
     }
   } catch (e) {
     HL.msg = 'Suche fehlgeschlagen: ' + fehlerText(e);
   } finally {
-    HL.lauf = false;
+    HL.lauf = '';
     renderHol();
   }
 }
+function holWahl() {
+  HL.sel.clear();
+  const o = HL.res && HL.res.O[HL.i];
+  if (!o) return;
+  o.V = IMSHolen.vorschlag(o.B);
+  for (const f of o.V.L) HL.sel.add(f.knoten);
+}
+const holSel = () => (HL.res && HL.res.O[HL.i] ? HL.res.O[HL.i].B.flatMap(b => b.L).filter(f => HL.sel.has(f.knoten)) : []);
 // Ausgewählte Dateien direkt in die Auswertung geben und danach restlos verwerfen
 async function holUeber() {
-  if (!W_ || !KEY) return;
+  if (!W_ || !KEY || HL.lauf) return;
   if (!trip() || !S.points.length) {
-    HL.msg = 'Öffne zuerst den Auftrag bzw. das Dokument, in das du übernehmen willst.';
+    HL.msg = 'Öffne zuerst den Auftrag, in den du übernehmen willst.';
     return renderHol();
   }
-  const sel = (HL.res || []).filter((_, i) => HL.sel[i]);
+  // Ältester Bericht zuerst: Was im neueren steht, gilt
+  const sel = holSel(),
+    dok = sel.filter(f => f.art !== 'mess').sort((a, b) => (a.tag < b.tag ? -1 : 1)),
+    mes = sel.filter(f => f.art === 'mess').sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true }));
   if (!sel.length) return;
-  HL.lauf = true;
-  HL.msg = 'Lade und werte aus …';
+  HL.lauf = 'lade';
+  HL.msg = '';
   renderHol();
-  await altLoad();
+  const err = [];
   let ber = 0,
     mess = 0;
-  const err = [];
-  for (const node of sel) {
-    let f = null;
-    try {
-      f = await node.knoten.datei(); // nur im Arbeitsspeicher
-      const e = (f.name.match(/\.([a-z0-9]+)$/i) || [])[1];
-      if (e && MESS.includes(e.toLowerCase())) {
-        await altFile(f, 'mess', true);
-        mess++;
-      } else if (e && BER.includes(e.toLowerCase())) {
-        await altFile(f, '', true);
+  try {
+    await altLoad();
+    altD.mess = [];
+    let grp = null;
+    for (const f of dok)
+      try {
+        const vor = altD.mess;
+        await altFile(await f.knoten.datei(), '', true); // nur im Arbeitsspeicher
+        altD.mess = [...vor, ...altD.mess.filter(m => !vor.includes(m))];
+        grp = grp ? holMisch(grp, altD.grp) : altD.grp;
         ber++;
-      } else throw new IMSFehler('nur Berichte, Checklisten oder Messwerttabellen');
-    } catch (e) {
-      err.push((f ? f.name : node.name) + ': ' + fehlerText(e));
-    }
-    f = null; // Rohdaten freigeben
+      } catch (e) {
+        err.push(f.name + ': ' + fehlerText(e));
+      }
+    if (grp) altD.grp = grp;
+    if (mes.length) altD.mess = [];
+    for (const f of mes)
+      try {
+        await altFile(await f.knoten.datei(), 'mess', true);
+        // Die Kanalnummer bleibt, sonst passt der Vergleich je Kanal nicht
+        const k = mes.length > 1 && window.IMSMess.endNr(f.name);
+        if (k != null && k !== false) altD.mess[altD.mess.length - 1].name = 'Alte Messwerte Kanal ' + k;
+        mess++;
+      } catch (e) {
+        err.push(f.name + ': ' + fehlerText(e));
+      }
+    if (!KEY) return;
+    altSave();
+    // Herkunft hart trennen: Nummern und Fundliste weg, gelernter Weg und Quellordner bleiben
+    holLeeren();
+    HL.msg =
+      (ber || mess
+        ? [ber && (ber === 1 ? '1 Dokument' : ber + ' Dokumente'), mess && (mess === 1 ? '1 Messdatei' : mess + ' Messdateien')].filter(Boolean).join(' und ') + ' ausgewertet. Die Quelldateien wurden nicht gespeichert.'
+        : 'Nichts übernommen.') + (err.length ? ' Nicht gelesen: ' + err.join(' ') : '');
+  } finally {
+    HL.lauf = '';
+    renderHol();
   }
-  if (!KEY) return;
-  altSave();
-  // Herkunft hart trennen: Nummern und Fundliste weg, Regel und Quellordner bleiben
-  holLeeren();
-  HL.lauf = false;
-  HL.msg =
-    ber || mess
-      ? 'Ausgewertet und die Quelldateien verworfen – nur dein Dokument bleibt.' + (err.length ? ' Nicht geladen: ' + err.join(' ') : '')
-      : 'Nichts übernommen.' + (err.length ? ' ' + err.join(' ') : '');
-  renderHol();
   renderAll();
-  if (ber || mess) openAlt();
+  if (ber || mess) openAlt(err.length ? 'Nicht gelesen: ' + err.join(' ') : undefined);
 }
+// Offene Punkte aus Bericht und Checkliste zusammen, gleiche nur einmal
+function holMisch(a, b) {
+  const o = a.map(g => ({ ...g, p: [...g.p] })),
+    k = x => (x.s || '') + '|' + (x.t || '');
+  for (const g of b) {
+    const z = o.find(q => q.art === g.art && q.t === g.t);
+    if (!z) o.push(g);
+    else for (const x of g.p) if (!z.p.some(y => k(y) === k(x))) z.p.push(x);
+  }
+  return o;
+}
+const HART = { bericht: 'Bericht', check: 'Checkliste', mess: 'Messwerte' };
 function renderHol() {
   const b = $('holBox');
   if (!b || !W_) return;
   if (!HOLD || !LAP.matches) {
-    b.innerHTML = '<p class="mut">Der Ordner-Assistent läuft am Laptop mit Chrome oder Edge. Dort findet er alte Berichte, Checklisten und Messwerte in deinen Ordnern und gibt sie direkt in die Auswertung – offene Punkte übernehmen, Messwerte vergleichen.</p>';
+    b.innerHTML = '<p class="mut">Der Ordner-Assistent läuft am Laptop mit Chrome oder Edge. Dort findet er alte Berichte, Checklisten und Messwerte einer Anlage und gibt sie direkt in die Auswertung.</p>';
     return;
   }
-  const m = holRegel(),
-    schr = m.schritte
-      .map(
-        (s, i) =>
-          `<div class="holR" data-i="${i}"><select data-art>${[['name', 'Fester Ordner'], ['nummer', 'Nummer, die ich eingebe']]
-            .map(([v, t]) => `<option value="${v}"${s.art === v ? ' selected' : ''}>${t}</option>`)
-            .join('')}</select>${s.art === 'name' ? `<input data-wert placeholder="Ordnername" value="${esc(s.wert || '')}" autocomplete="off">` : '<span class="mut holN">Nummer unten</span>'}<button class="iconbtn" data-up aria-label="nach oben"${i ? '' : ' disabled'}>↑</button><button class="iconbtn" data-del aria-label="entfernen">✕</button></div>`
-      )
-      .join(''),
-    nums = m.schritte.filter(s => s.art === 'nummer'),
-    numIn = nums
-      .map((s, i) => `<div><label for="holN${i}">${nums.length > 1 ? i + 1 + '. ' : ''}Nummer</label><input id="holN${i}" inputmode="numeric" autocomplete="off" value=""></div>`)
-      .join(''),
-    art = [['ber', 'Berichte & Checklisten'], ['mess', 'Messwerte']]
-      .map(
-        ([v, t]) =>
-          `<label class="chk sm"><input type="checkbox" data-typ="${v}"${(v === 'ber' ? m.arten.includes('pdf') : m.arten.includes('csv')) ? ' checked' : ''}><span>${t}</span></label>`
-      )
-      .join(''),
-    res = HL.res
-      ? HL.res.length
-        ? `<ul class="holL">${HL.res.map((f, i) => `<li><label class="chk"><input type="checkbox" data-sel="${i}"${HL.sel[i] ? ' checked' : ''}><span><b>${esc(f.name)}</b><small class="mut">${esc((f.pfad || []).join(' › '))}</small></span></label></li>`).join('')}</ul><button class="pri" id="holTake" style="width:100%;margin-top:8px"${HL.lauf ? ' disabled' : ''}>Laden und auswerten (${Object.values(HL.sel).filter(Boolean).length})</button>`
-        : ''
-      : '';
-  b.innerHTML = `<div class="holQ"><span class="abi ${HL.h ? (HL.ok ? 'ok' : 'no') : ''}"></span><span><b>${HL.h ? esc(HL.h.name) : 'Kein Quellordner'}</b><small class="mut">${HL.h ? (HL.ok ? 'Verbunden, nur lesen' : 'Nach einem Neustart erneut erlauben') : 'Einmal wählen – zum Beispiel den Hauptordner mit allen Projekten'}</small></span><button class="sm" data-q>${HL.h ? 'Ordner wechseln' : 'Quelle wählen'}</button></div>
-  <p class="mut" style="margin:10px 0 2px">Die gefundenen Dateien dienen nur der Auswertung am Laptop. Sie werden nicht gespeichert, nicht abgeglichen und nach dem Auswerten verworfen.</p>
-  <p class="mut" style="margin:8px 0 4px"><b>Weg zu den Dateien</b> – von oben nach unten. Zuletzt sucht die App weiter nach unten nach den Dateien.</p>
-  <div class="holS">${schr}</div>
-  <div class="row" style="margin-top:6px"><button class="sm" data-add="name">+ Fester Ordner</button><button class="sm" data-add="nummer">+ Nummer</button></div>
-  <p class="mut" style="margin:10px 0 2px">Welche Dateien?</p><div class="row">${art}<label class="chk sm"><input type="checkbox" data-eine${m.eine !== false ? ' checked' : ''}><span>Nur die neueste je Name</span></label></div>
-  ${numIn ? `<div class="rf" style="margin-top:8px">${numIn}</div>` : '<p class="mut">Füge oben mindestens einen Schritt „Nummer“ hinzu.</p>'}
-  <button class="pri" id="holGo" style="width:100%;margin-top:10px"${HL.lauf ? ' disabled' : ''}>Dateien suchen</button>
+  const { anl, prj } = holNr(),
+    r = HL.res,
+    o = r && r.O[HL.i],
+    n = holSel().length,
+    tag = t => (t.length === 10 ? t.split('-').reverse().join('.') : t || 'ohne Datum'),
+    zeile = (f, i) =>
+      `<li><label class="chk"><input type="checkbox" data-sel="${i}"${HL.sel.has(f.knoten) ? ' checked' : ''}><span><b>${esc(f.name)}</b><small class="mut">${HART[f.art]}${f.tag ? ', ' + tag(f.tag) : ''}${f.unter.length > 1 ? ', ' + esc(f.unter.slice(1).join(' › ')) : ''}</small></span></label></li>`;
+  const besuch = (g, j) => {
+    const M = g.L.filter(f => f.art === 'mess'),
+      D = g.L.filter(f => f.art !== 'mess' && !f.alt),
+      A = g.L.filter(f => f.alt),
+      nr = new Map(o.B.flatMap(x => x.L).map((f, k) => [f, k])),
+      gew = g.L.filter(f => HL.sel.has(f.knoten)).length;
+    return `<details class="holB"${gew || j === 0 ? ' open' : ''}><summary><b>${esc(g.titel || tag(g.t))}</b><small class="mut">${[g.titel && g.t && g.titel !== g.t && tag(g.t), D.length && (D.length === 1 ? '1 Dokument' : D.length + ' Dokumente'), M.length && (M.length === 1 ? '1 Messdatei' : M.length + ' Messdateien')].filter(Boolean).join(', ')}${o.V.b === g ? ' · <em>Vorschlag: ' + o.V.grund + '</em>' : ''}</small></summary><ul class="holL">${D.map(f => zeile(f, nr.get(f))).join('')}${
+      M.length > 3
+        ? `<li><label class="chk"><input type="checkbox" data-satz="${j}"${M.every(f => HL.sel.has(f.knoten)) ? ' checked' : ''}><span><b>Alle ${M.length} Messdateien</b><small class="mut">${esc(M[0].name)} bis ${esc(M[M.length - 1].name)}</small></span></label></li>`
+        : M.map(f => zeile(f, nr.get(f))).join('')
+    }</ul>${A.length ? `<details class="holA"><summary>${A.length === 1 ? '1 ältere Fassung' : A.length + ' ältere Fassungen'}</summary><ul class="holL">${A.map(f => zeile(f, nr.get(f))).join('')}</ul></details>` : ''}</details>`;
+  };
+  b.innerHTML = `<div class="holQ"><span class="abi ${HL.h ? (HL.ok ? 'ok' : 'no') : ''}"></span><span><b>${HL.h ? esc(HL.h.name) : 'Noch kein Ordner gewählt'}</b><small class="mut">${HL.h ? (HL.ok ? 'Verbunden, nur lesen' : 'Der Browser fragt beim Suchen nach dem Zugriff') : 'Wähle den obersten Ordner, in dem eure Berichte liegen'}</small></span><button class="sm" data-q="1">${HL.h ? 'Ändern' : 'Ordner wählen'}</button></div>
+  <div class="rf" style="margin-top:12px"><div><label for="holAnl">Anlagennummer</label><input id="holAnl" autocomplete="off" value="${esc(anl)}"></div><div><label for="holPrj">Projektnummer</label><input id="holPrj" autocomplete="off" value="${esc(prj)}" placeholder="falls bekannt"></div></div>
+  ${HL.lauf ? `<div class="holW" role="status"><div class="warten"></div><p id="holLauf">${HL.lauf === 'lade' ? 'Lese und werte aus …' : 'Suche …'}</p>${HL.lauf === 'suche' ? '<button class="sm" id="holStop">Abbrechen</button>' : ''}</div>` : `<button class="${r ? '' : 'pri'}" id="holGo" style="width:100%;margin-top:10px">${r ? 'Neu suchen' : 'Suchen'}</button>`}
   ${HL.msg ? `<p class="msg" role="status" style="margin-top:8px">${esc(HL.msg)}</p>` : ''}
-  ${res}`;
+  ${
+    r
+      ? `${r.O.length > 1 ? `<label for="holO" style="margin-top:12px">${r.O.length} Ordner passen</label><select id="holO">${r.O.map((x, k) => `<option value="${k}"${k === HL.i ? ' selected' : ''}>${esc(x.pfad.join(' › '))}</option>`).join('')}</select>` : o ? `<p class="mut" style="margin:12px 0 4px">${esc(o.pfad.join(' › '))}</p>` : ''}${r.unsicher ? '<p class="note">Die Projektnummer steht in keinem dieser Ordner. Bitte prüfe, ob es die richtige Anlage ist.</p>' : ''}${r.nurPrj ? '<p class="note">Einen Ordner für die Anlage gibt es nicht. Das hier ist der Ordner des Projekts.</p>' : ''}${o ? o.B.slice(0, 12).map(besuch).join('') : ''}${o && o.B.length > 12 ? `<p class="mut">und ${o.B.length - 12} ältere Besuche</p>` : ''}${n || (o && o.D.length) ? `<button class="pri" id="holTake" style="width:100%;margin-top:10px"${n ? '' : ' disabled'}>${n ? (n === 1 ? '1 Datei auswerten' : n + ' Dateien auswerten') : 'Nichts ausgewählt'}</button>` : ''}${r.gelernt ? '<button class="ghost sm" id="holGanz" style="width:100%;margin-top:6px">Im ganzen Ordner suchen</button>' : ''}${r.abbruch ? `<p class="note">${r.abbruch === 'max' ? 'Der Ordner ist sehr groß. Nach ' + r.n + ' Ordnern hat die App aufgehört. Wähle einen Ordner weiter unten.' : 'Suche abgebrochen, die Liste kann unvollständig sein.'}</p>` : ''}${r.zu.length ? `<details class="holA"><summary>${r.zu.length === 1 ? '1 Ordner war nicht lesbar' : r.zu.length + ' Ordner waren nicht lesbar'}</summary><p class="mut">${esc(r.zu.slice(0, 20).join(', '))}</p></details>` : ''}`
+      : '<p class="mut" style="margin-top:10px">Die App durchsucht den Ordner, sortiert die Funde nach Besuchen und wählt den neuesten vor. Sie liest nur. Gespeichert oder abgeglichen wird davon nichts.</p>'
+  }`;
 }
-// Bedienung im Assistenten
 $('holBox').onclick = async e => {
   const t = e.target;
   if (t.closest('[data-q]')) return holQuelle();
   if (t.id === 'holGo') return holSuchen();
-  if (t.id === 'holTake') return holUeber();
-  const add = t.closest('[data-add]');
-  if (add) {
-    const m = holRegel();
-    m.schritte.push(add.dataset.add === 'nummer' ? { art: 'nummer' } : { art: 'name', wert: '' });
-    return holSetz(m);
-  }
-  const row = t.closest('.holR');
-  if (row) {
-    const i = +row.dataset.i,
-      m = holRegel();
-    if (t.closest('[data-del]')) {
-      m.schritte.splice(i, 1);
-      if (!m.schritte.length) m.schritte.push({ art: 'nummer' });
-      return holSetz(m);
-    }
-    if (t.closest('[data-up]') && i) {
-      [m.schritte[i - 1], m.schritte[i]] = [m.schritte[i], m.schritte[i - 1]];
-      return holSetz(m);
-    }
-  }
-};
-$('holBox').onchange = e => {
-  const t = e.target,
-    m = holRegel();
-  if (t.matches('[data-sel]')) {
-    HL.sel[+t.dataset.sel] = t.checked;
-    const bt = $('holTake');
-    if (bt) bt.textContent = 'Laden und auswerten (' + Object.values(HL.sel).filter(Boolean).length + ')';
+  if (t.id === 'holGanz') return holSuchen(true);
+  if (t.id === 'holStop') {
+    HL.stop = true;
+    t.disabled = true;
     return;
   }
-  if (t.matches('[data-eine]')) {
-    m.eine = t.checked;
-    return holSetz(m);
+  if (t.id === 'holTake') return holUeber();
+};
+$('holBox').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && /^hol(Anl|Prj)$/.test(e.target.id)) {
+    e.preventDefault();
+    e.target.blur();
+    holSuchen();
   }
-  if (t.matches('[data-typ]')) {
-    const ber = $('holBox').querySelector('[data-typ="ber"]').checked,
-      me = $('holBox').querySelector('[data-typ="mess"]').checked;
-    let arten = [];
-    if (ber) arten.push(...BER);
-    if (me) arten.push(...MESS);
-    m.arten = arten.length ? arten : [...BER];
-    return holSetz(m);
+});
+$('holBox').addEventListener('input', e => {
+  if (e.target.id === 'holAnl') HL.anl = e.target.value.trim();
+  if (e.target.id === 'holPrj') HL.prj = e.target.value.trim();
+});
+$('holBox').onchange = e => {
+  const t = e.target,
+    D = t.dataset,
+    o = HL.res && HL.res.O[HL.i];
+  if (t.id === 'holO') {
+    HL.i = +t.value;
+    holWahl();
+    return renderHol();
   }
-  const row = t.closest('.holR');
-  if (row) {
-    const i = +row.dataset.i;
-    if (t.matches('[data-art]')) {
-      m.schritte[i] = t.value === 'nummer' ? { art: 'nummer' } : { art: 'name', wert: '' };
-      return holSetz(m);
-    }
-    if (t.matches('[data-wert]')) {
-      m.schritte[i].wert = t.value;
-      holSave();
-    }
-  }
+  if (!o) return;
+  const F = D.sel != null ? [o.B.flatMap(b => b.L)[+D.sel]] : D.satz != null ? o.B[+D.satz].L.filter(f => f.art === 'mess') : [];
+  if (!F.length) return;
+  for (const f of F) t.checked ? HL.sel.add(f.knoten) : HL.sel.delete(f.knoten);
+  const n = holSel().length,
+    b = $('holTake');
+  b.disabled = !n;
+  b.textContent = n ? (n === 1 ? '1 Datei auswerten' : n + ' Dateien auswerten') : 'Nichts ausgewählt';
 };

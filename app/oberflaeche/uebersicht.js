@@ -571,9 +571,9 @@ addEventListener('keydown', e => {
       if (!KEY || !e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return null;
       const l = e.target.closest && e.target.closest('label:has(input[type=file])');
       if (l) return [l, l.querySelector('input')];
-      return document.body.dataset.view === 'fill' && document.body.classList.contains('schreib') && !$('fileBox').hidden
-        ? [$('secStep'), $('fIn')]
-        : null;
+      if (document.body.dataset.view === 'fill' && document.body.classList.contains('schreib') && !$('fileBox').hidden) return [$('secStep'), $('fIn')];
+      // Sonst irgendwo hin: Die App erkennt selbst, wohin die Dateien gehören
+      return document.querySelector('#full:not([hidden]),#dlg:not([hidden])') ? null : [document.body, null];
     },
     aus = () => {
       if (da) da.classList.remove('auf');
@@ -604,6 +604,11 @@ addEventListener('keydown', e => {
     const z = ziel(e);
     aus();
     if (!z || !e.dataTransfer.files.length) return;
+    if (!z[1]) {
+      const fs = [...e.dataTransfer.files];
+      eingang(fs).then(ok => ok || ZT.load(fs));
+      return;
+    }
     const d = new DataTransfer();
     for (const f of z[1].multiple ? e.dataTransfer.files : [e.dataTransfer.files[0]]) d.items.add(f);
     z[1].files = d.files;

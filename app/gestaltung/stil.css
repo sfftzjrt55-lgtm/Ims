@@ -280,14 +280,15 @@ html.zu #deck{display:flex}#deck img{border-radius:22px}
 .holQ{display:flex;align-items:center;gap:10px}
 .holQ>span:nth-child(2){flex:1 1 auto;display:flex;flex-direction:column;min-width:0}
 .holQ>span:nth-child(2) b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.holS{margin:4px 0}
-.holR{display:flex;align-items:center;gap:6px;margin:5px 0}
-.holR select,.holR input[data-wert]{flex:1 1 auto;min-width:0}
-.holR .holN{flex:1 1 auto;padding-left:4px}
-.holR .iconbtn{flex:0 0 auto}
 .row .chk.sm{flex:0 0 auto;margin:0}
 .chk.sm span{padding:0}
-.holL{list-style:none;padding:0;margin:8px 0;max-height:320px;overflow:auto}
+.holL{list-style:none;padding:0;margin:6px 0}
+.holB{border-top:1px solid var(--line);padding:4px 0}
+.holB>summary{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;min-height:44px;padding:10px 0;cursor:pointer}
+.holB>summary em{font-style:normal;font-weight:600;color:var(--ok)}
+.holA>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--mut)}
+.holW{display:flex;align-items:center;gap:12px;margin-top:12px}
+.holW p{flex:1;margin:0}
 .holL li{margin:3px 0}
 .holL small{display:block}
 
@@ -384,3 +385,12 @@ body[data-view=time] #hStat,#hStat:not(.live){display:none}
 @media (max-width:640px){#mwP .seg button{white-space:normal;line-height:1.2;padding:6px}#mwP .seg button small{display:block;font-size:12px}}
 .etd{margin:10px 0 6px}#etCard h3{margin:14px 0 0;font-size:16px}
 .tei{list-style:none;margin:14px 0 8px;padding:0}.tei li{max-width:none;border:1px solid var(--line);border-radius:12px;padding:4px 12px 12px;margin-bottom:10px}.tei li.un{border-left:4px solid #f39200}.tei li:has([data-k=an]:not(:checked)){opacity:.55}.tei .chk{border:0;margin:0;font-weight:600}.tei .tlw{margin:8px 0 0;font-size:14px;color:var(--mut)}.tlw span{display:block}.tei .rf{grid-template-columns:2fr 1fr}
+
+/* Ein Ladefeld für alles */
+.docs .alles{min-height:56px;margin:0}
+.einL{list-style:none;margin:0 0 10px;padding:0;max-height:52vh;overflow:auto}
+.einL li{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:10px 0;border-top:1px solid var(--line)}
+.einL b{overflow-wrap:anywhere}.einL small{color:var(--mut)}.einL select{margin-top:6px}
+@media(min-width:700px){.einL li{grid-template-columns:minmax(0,1fr) 250px;align-items:center}.einL select{grid-column:2;grid-row:1/3;margin:0}}
+body.auf::after{content:"Loslassen: Die App erkennt, was es ist";position:fixed;inset:12px;display:grid;place-items:center;border:3px dashed var(--acc);border-radius:18px;background:color-mix(in srgb,var(--card) 82%,transparent);font-size:24px;font-weight:700;z-index:90;pointer-events:none}
+html[lang=en] body.auf::after{content:"Release: the app recognises what it is"}

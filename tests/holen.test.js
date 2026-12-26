@@ -1,82 +1,19 @@
-// Prüft den Ordner-Assistenten (Kern): node tests/holen.test.js. Alle Ordner und Dateien sind erfunden.
-const vm = require('vm'),
-  path = require('path');
-global.window = global;
-vm.runInThisContext(require('./wo').lies('holen.js'), { filename: 'holen.js' });
-const H = IMSHolen;
-let n = 0,
-  x = 0;
-const ok = (b, t) => {
-  n++;
-  if (!b) {
-    x++;
-    console.log('FALSCH', t);
-  }
-};
-
-// --- Baum zum Testen bauen ---
-const ordner = (name, kinder) => ({ name, art: 'ordner', kinder: async () => kinder });
-const datei = (name, zeit = 0) => ({ name, art: 'datei', zeit, datei: async () => ({ name }) });
-
-const baum = ordner('Hauptordner', [
-  ordner('Unterordner', [
-    ordner('4711 Projekt', [
-      ordner('88 Anlage', [
-        ordner('Unterordner', [
-          datei('Bericht v1.pdf', 10),
-          datei('Bericht v2.pdf', 20),
-          datei('Hinweis.txt', 5),
-          ordner('Dokumente', [datei('Messung 3.csv', 1), datei('Messung 5.csv', 2), datei('Foto.jpg', 3)])
-        ])
-      ]),
-      ordner('77 Anlage', [ordner('Unterordner', [datei('Falsch.pdf', 99)])])
-    ]),
-    ordner('5555 Projekt', [ordner('88 Anlage', [ordner('Unterordner', [datei('Egal.pdf', 1)])])])
-  ])
-]);
-
-const regel = [
-  { art: 'name', wert: 'Unterordner' },
-  { art: 'nummer' },
-  { art: 'nummer' },
-  { art: 'name', wert: 'Unterordner' }
-];
-
-(async () => {
-  // 1 Regel läuft bis zum Ziel, Pfad stimmt
-  const r = await H.suche(baum, regel, ['4711', '88'], { arten: null });
-  ok(!r.fehler, 'kein Fehler: ' + (r.fehler || ''));
-  ok(r.pfad.join('/') === 'Unterordner/4711 Projekt/88 Anlage/Unterordner', 'Pfad: ' + r.pfad.join('/'));
-
-  // 2 Mal Ordner, mal Dateien: beide Tiefen gesammelt, je Gruppe die höchste Nummer
-  const nm = r.dateien.map(f => f.name).sort();
-  ok(nm.join(',') === 'Bericht v2.pdf,Foto.jpg,Hinweis.txt,Messung 3.csv,Messung 5.csv', 'neueste je Gruppe: ' + nm.join(','));
-  ok(!nm.includes('Bericht v1.pdf'), 'alte Fassungen weg');
-  ok(!nm.includes('Falsch.pdf') && !nm.includes('Egal.pdf'), 'andere Nummern nicht genommen');
-
-  // 3 Nur bestimmte Arten
-  const p = await H.suche(baum, regel, ['4711', '88'], { arten: ['pdf'] });
-  ok(p.dateien.length === 1 && p.dateien[0].name === 'Bericht v2.pdf', 'nur PDF: ' + p.dateien.map(f => f.name));
-
-  // 4 Alle Fassungen zeigen (ohne Gruppieren)
-  const a = await H.suche(baum, regel, ['4711', '88'], { jeGruppe: false, arten: ['pdf'] });
-  ok(a.dateien.length === 2, 'alle PDF-Fassungen: ' + a.dateien.length);
-
-  // 5 Fehlende Nummer meldet verständlich, ohne Absturz
-  const f1 = await H.suche(baum, regel, ['9999', '88'], {});
-  ok(f1.fehler && f1.fehler.includes('9999'), 'Fehler nennt Nummer: ' + f1.fehler);
-  const f2 = await H.suche(baum, regel, ['4711', ''], {});
-  ok(f2.fehler && /Nummer/.test(f2.fehler), 'leere Nummer gemeldet: ' + f2.fehler);
-
-  // 6 Fester Ordner ohne Rücksicht auf Groß/Klein
-  const g = await H.suche(baum, [{ art: 'name', wert: 'UNTERORDNER' }, { art: 'nummer' }, { art: 'nummer' }, { art: 'name', wert: 'unterordner' }], ['4711', '88'], { arten: ['pdf'] });
-  ok(!g.fehler && g.dateien[0].name === 'Bericht v2.pdf', 'Groß/klein egal: ' + (g.fehler || g.dateien[0].name));
-
-  // 7 Hilfsfunktionen
-  ok(H.zahl('Bericht v12.pdf') === 12 && H.zahl('ohne.pdf') === -Infinity, 'zahl');
-  ok(H.hatZahl('88 Anlage', '88') && !H.hatZahl('880 Anlage', '88'), 'hatZahl grenzt ab');
-  ok(H.nummern(regel) === 2, 'nummern zählt');
-
-  console.log(n + ' Prüfungen, ' + x + ' falsch');
-  process.exit(x ? 1 : 0);
-})();
+// Prüft die Suche ohne vorgegebenen Weg: node tests/holen.test.js. Alle Ordner und Dateien sind erfunden.
+const{lade,ok,ende}=require('./lade');lade('holen.js');const H=IMSHolen;
+const D=n=>({name:n,art:'datei',datei:async()=>({name:n})}),O=(n,...k)=>({name:n,art:'ordner',kinder:async()=>k}),zu=n=>({name:n,art:'ordner',kinder:async()=>{throw new Error('gesperrt')}});
+(async()=>{
+ for(const[n,s]of[['Bericht 2026-02-03.pdf','2026-02-03'],['20251128_Bericht.docx','2025-11-28'],['Bericht 28.11.2025.pdf','2025-11-28'],['Bericht 3.2.2026','2026-02-03'],['Einsatz_12_01_26','2026-01-12'],['2024','2024'],['Bericht v12.docx',''],['SE-10234',''],['Kanal 20261399','']])ok(H.datum(n)===s,'Datum '+n,H.datum(n));
+ for(const[n,a]of[['a.csv','mess'],['Wartungscheckliste.docx','check'],['Bericht.pdf','bericht'],['foto.jpg',''],['x.xlsx','mess']])ok(H.artVon(n)===a,'Art '+n,H.artVon(n));
+ const w=O('Ablage',O('Vertrieb',O('Angebote',D('x.pdf'))),zu('Personal'),O('Service',O('Deutschland',O('Anlage 4711 alt',D('Bericht 2019-01-01.pdf')),O('Anlage 4711',O('2025',D('Bericht 2025-11-28.docx'),D('Messung_K1.csv')),O('2026',D('Bericht 2026-02-03.docx'),D('Bericht 2026-02-03.pdf'),D('Bericht 2026-02-01.docx'),D('Wartungscheckliste.docx'),D('foto.jpg'),O('Messwerte',D('M_K1.csv'),D('M_K2.csv'),D('M_K10.csv'))),D('Notiz.pdf')),O('Anlage 14711',D('falsch.pdf')))));
+ let r=await H.finde(w,'4711');ok(!r.fehler&&r.O.length===2,'beide Ordner',r.O&&r.O.map(o=>o.name));ok(r.O[0].name==='Anlage 4711','genauer Name zuerst',r.O.map(o=>o.name));ok(r.zu.join()==='Personal','gesperrter Ordner wird genannt',r.zu);ok(r.weg.join('/')==='Service/Deutschland','Weg gelernt',r.weg);ok(!JSON.stringify(r.O.map(o=>o.D.map(f=>f.name))).includes('falsch'),'14711 ist nicht 4711');
+ const B=H.besuche(r.O[0].D,()=>Date.UTC(2024,0,5));ok(B[0].titel==='2026'&&B[1].titel==='2025','neuester Besuch zuerst',B.map(b=>[b.titel,b.t]));ok(B[0].L.find(f=>f.name==='Bericht 2026-02-01.docx').alt===true,'alte Fassung erkannt',B[0].L.map(f=>[f.name,f.alt]));
+ const v=H.vorschlag(B);ok(v.L.map(f=>f.name).join()==='Bericht 2026-02-03.docx,Wartungscheckliste.docx,M_K1.csv,M_K2.csv,M_K10.csv','Vorschlag',v.L.map(f=>f.name));
+ // Gelernter Weg: dort zuerst, ohne den Rest zu lesen
+ let g=0;const z=(n,...k)=>({name:n,art:'ordner',kinder:async()=>{g++;return k}}),w2=z('A',z('Service',z('Anlage 5000',D('Bericht.docx')),z('Anlage 6000')),...Array.from({length:50},(_,i)=>z('Rest'+i)));r=await H.finde(w2,'5000',{zuerst:['Service']});ok(r.gelernt&&r.O.length===1&&g<=4,'gelernter Weg spart Lesen',g);g=0;r=await H.finde(w2,'6000',{zuerst:['Gibtesnicht']});ok(r.O.length===1&&!r.gelernt,'falscher gelernter Weg: ganze Suche');
+ // Nichts da, Abbruch, Grenze, leere Nummer
+ r=await H.finde(w,'9999');ok(!r.fehler&&!r.O.length,'nichts gefunden');r=await H.finde(w,'');ok(/Nummer/.test(r.fehler),'leere Nummer');r=await H.finde(w2,'9',{stop:()=>true});ok(r.abbruch==='stop','Abbruch');const viel=O('V',...Array.from({length:300},(_,i)=>O('o'+i)));r=await H.finde(viel,'777',{max:50});ok(r.abbruch==='max','Grenze',r.n);
+ // Ohne Unterordner: Tag aus dem Namen
+ const e=H.besuche([['Bericht 2025-01-10.pdf'],['Bericht 2026-01-10.pdf'],['Mess 2026-01-10.csv']].map(([n])=>({name:n,pfad:['A'],unter:[],art:H.artVon(n),d:H.datum(n)})));ok(e.length===2&&e[0].t==='2026-01-10'&&e[0].L.length===2,'Besuche nach Tag',e.map(b=>[b.t,b.L.length]));
+ // Messwerte fehlen im neuesten Besuch
+ const q=H.vorschlag(H.besuche([['2026','Bericht.docx'],['2025','K1.csv'],['2025','K2.csv']].map(([u,n])=>({name:n,pfad:['A',u],unter:[u],art:H.artVon(n),d:u}))));ok(q.L.length===3&&/davor/.test(q.grund),'Messwerte vom Besuch davor',[q.L.map(f=>f.name),q.grund]);
+ ende()})();
