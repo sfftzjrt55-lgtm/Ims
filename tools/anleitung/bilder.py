@@ -30,12 +30,14 @@ async def anmelden(x, bild):
     if bild: await x.foto('s_wahl', (1, '[data-spr=en]'))
     await g.click('[data-spr=' + L + ']'); await x.w(1500)
     if bild: await x.foto('p_lock', (1, '#pw1'), (2, '#lockBtn'))
-    await g.fill('#pw1', PW); await g.fill('#pw2', PW); await g.click('#lockBtn'); await g.wait_for_selector('body:not(.locked)', state='attached'); await x.w(900); await x.J("window.appSperre=window.zuMit=()=>{};W_.bakX=Date.now();W_.neuV=EF.jetzt;saveW();renderAll()")
+    await g.fill('#pw1', PW); await g.fill('#pw2', PW); await g.click('#lockBtn'); await g.wait_for_selector('body:not(.locked)', state='attached'); await x.w(900); await x.J("window.appSperre=window.zuMit=()=>{};W_.bakX=Date.now();W_.neuV=EF.jetzt;saveW();renderAll();EF.zeig()")
 async def auf(x, i): await x.J("i=>{view('set');for(const d of document.querySelectorAll('.view[data-view=set] details'))d.open=false;$(i).open=true}", i); await x.zu('#' + i, 70)
 async def laden(x): await x.g.set_input_files('#zFile', [I + '/Arbeitsnachweis SE-10234.xfdf', I + '/Arbeitsnachweis SE-10234.pdf']); await x.w(2000)
 P7 = "S.points.findIndex((p,i)=>i>5&&p.type==='text'&&!p.cols&&!A(p.id).text)"
 TX = {'text': ('Anlage kalibriert und mit dem Blechsatz geprüft. Fenster gereinigt.', 'System calibrated and checked with the plate set. Windows cleaned.'), 'offen': ('Ersatzfenster bestellen', 'Order spare window'), 'satz': ('ich habe den detektor 3 ausgetauscht weil er kaputt war.', 'i changed detector 3 because it was broken.'), 'nio': ('Zwei Schrauben waren locker', 'Two bolts were loose')}
 D = lambda k: TX[k][EN]
+# Freigeben, auch wenn die App wegen offener Punkte nachfragt
+FREI = """async()=>{const w=n=>new Promise(r=>setTimeout(r,n));if(!$('okChk').checked){$('okChk').click();await w(400);if(!$('dlg').hidden)[...$('dlgIn').querySelectorAll('button')].find(b=>/Trotzdem|anyway/.test(b.textContent))?.click();await w(200)}}"""
 async def handy(p, u):
     b, x = await start(p, False, u); J, g = x.J, x.g
     await anmelden(x, True); await auf(x, 'secLib'); await x.foto('p_lib0', (1, 'label:has(#libFile)'))
@@ -89,11 +91,11 @@ async def handy(p, u):
     await J("view('rk')"); await x.w(700); 
     for f, v in (('nacht', 1), ('verpf', 1), ('vors', 0), ('fahrt', 0), ('rech', 1)): await x.click(f'[data-yn={f}][data-v="{v}"]')
     await x.w(700); await J("rollZu(0)"); await x.zu('[data-yn=nacht]', 150); await x.foto('r_2', (1, '[data-yn=nacht]')); await x.zu('.rq, #rkBox [data-add=q]', 120); await x.foto('r_3', (2, '#rkBox input[inputmode=decimal]'), (3, '#rkBox label:has(input[type=file])'))
-    await J("trip().rk={}"); await J("saveW();view('out')"); await x.w(1200); await J("rollZu(0)"); await x.foto('o_1', (1, '#noch button')); await J("$('okChk').click()"); await x.w(500); await x.zu('#okChk', 330); await x.foto('o_2', (2, '#okChk'), (3, '#bMake'))
+    await J("trip().rk={}"); await J("saveW();view('out')"); await x.w(1200); await J("rollZu(0)"); await x.foto('o_1', (1, '#noch button')); await J(FREI); await x.w(500); await x.zu('#okChk', 330); await x.foto('o_2', (2, '#okChk'), (3, '#bMake'))
     await x.g.set_input_files('#etF0', {'name': ('Delivery note' if EN else 'Lieferschein') + ' 2027-014.csv', 'mimeType': 'text/csv', 'buffer': ('Delivery note 2027-014\nQty;Part No.;Description;Serial No.\n2;70.123-4;Detector module 8 channel;DM81001, DM81002\n12;88-00154;Sealing ring 40 mm;\n1;HV-60-200;High-voltage cable 60 kV;' if EN else 'Lieferschein 2027-014\nMenge;Teilenummer;Bezeichnung;Seriennummer\n2;70.123-4;Detektormodul 8 Kanal;DM81001, DM81002\n12;88-00154;Dichtring 40 mm;\n1;HV-60-200;Hochspannungskabel 60 kV;').encode()}); await x.w(1200)
     if await J("!!document.getElementById('tlB')"): await J("$('tlB').checked=false")
     await x.foto('n_et2', (2, '#tlSt'), (3, '#tlL input[data-k=nr]'), (4, '#fuB .pri')); await x.click('#fuB .pri'); await x.w(9000); await x.zu('#etCard', 90); await x.foto('n_et1', (1, '.etd'), (5, '[data-et=txt]')); await J("trip().et=[];trip().etd=[];saveW();IMSTeile.zeig()")
-    await x.click('[data-dp]'); await x.w(6000); await x.zu('#datCard', 110); await x.foto('n_dat', (1, '[data-dp]')); await x.click('#bMake'); await x.w(1200); await x.foto('o_3')
+    await x.click('[data-dp]'); await x.w(6000); await x.zu('#datCard', 110); await x.foto('n_dat', (1, '[data-dp]')); await J(FREI); await x.click('#bMake'); await x.w(1200); await x.foto('o_3')
     if not await J("$('dlg').hidden"):
         await J("[...$('dlgIn').querySelectorAll('button')].pop().click()")
     await x.w(9000); await J("$('saveBar').hidden=true"); await x.zu('#outSend', 330); await x.foto('o_4', (4, '#doneBox button')); await J("view('ve')"); await x.w(); await x.foto('n_verl')

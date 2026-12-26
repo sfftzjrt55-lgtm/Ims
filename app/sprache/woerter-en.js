@@ -3701,4 +3701,65 @@ Erklärung	Explanation
 Was ist neu	What’s new
 Änderungen der letzten Versionen	Changes of the latest versions
 Einführung	Introduction
-Das Wichtigste in einer Minute	The essentials in one minute`;
+Das Wichtigste in einer Minute	The essentials in one minute
+Alles – Formular, Antworten, Bilder, Messwerte, Einsatzdaten und Arbeitszeiten – liegt nur auf diesem Gerät, verschlüsselt mit deinem Passwort (AES-256). Internet nur zum einmaligen Laden des Sprachmodells von der eigenen Adresse und, falls du ihn einschaltest, für den verschlüsselten Abgleich über Dropbox. Bilder werden ohne Ortsdaten (GPS) gespeichert. Wie schnell sich die App automatisch sperrt, stellst du hier ein.	Everything – forms, answers, pictures, measurements, job data and working times – is stored only on this device, encrypted with your password (AES-256). Internet is used only to download the speech model once from the app’s own address and, if you switch it on, for the encrypted synchronisation via Dropbox. Pictures are stored without location data (GPS). Here you set how quickly the app locks itself.
+Deckel nach der Anmeldung:	Limit after signing in:
+Die App sperrt sich außerdem von selbst, wenn sie länger im Hintergrund war, der Laptop in den Ruhezustand geht oder die Uhr springt, und sie bremst nach falschen Versuchen.	The app also locks itself when it has been in the background for a while, when the laptop goes to sleep or when the clock jumps, and it slows down after wrong attempts.
+Der Ordner-Assistent läuft am Laptop mit Chrome oder Edge. Dort findet er alte Berichte, Checklisten und Messwerte in deinen Ordnern und gibt sie direkt in die Auswertung – offene Punkte übernehmen, Messwerte vergleichen.	The folder assistant runs on a laptop with Chrome or Edge. There it finds old reports, checklists and measurements in your folders and passes them straight to the evaluation: take over open items, compare measurements.
+Dateien aus Ordner holen	Fetch files from folder
+{0} Punkte müssen noch ausgefüllt werden	{0} items still have to be filled in
+1 Punkt muss noch ausgefüllt werden	1 item still has to be filled in
+Die App stellt alle Dateien probeweise zusammen. Du siehst, ob sich alles lesen lässt und ob der Inhalt vollständig ist. Gespeichert wird dabei nichts.	The app puts all files together as a test. You see whether everything can be read and whether the content is complete. Nothing is saved.
+Inhalt noch nicht vollständig	Content not complete yet
+Inhalt vollständig	Content complete
+Alles ausgefüllt und vollständig	Everything filled in and complete
+{0} Punkte müssen noch erledigt werden, {1} weitere sind offen	{0} items must still be done, {1} more are open
+1 Punkt muss noch erledigt werden, {0} weitere sind offen	1 item must still be done, {0} more are open
+{0} Punkte müssen noch erledigt werden, 1 weiterer ist offen	{0} items must still be done, 1 more is open
+1 Punkt muss noch erledigt werden, 1 weiterer ist offen	1 item must still be done, 1 more is open
+{0} Punkte müssen noch erledigt werden	{0} items must still be done
+1 Punkt muss noch erledigt werden	1 item must still be done
+{0} weitere sind offen	{0} more are open
+1 weiterer ist offen	1 more is open
+{0} lesbar	{0} readable
+leer	empty
+Zeiten oder Unterschrift offen	times or signature open
+noch nicht vollständig	not complete yet
+Bericht: {0} Punkte offen	Report: {0} items open
+Bericht: 1 Punkt offen	Report: 1 item open
+Bericht: bitte prüfen	Report: please check
+Bericht: vollständig	Report: complete
+Es ist noch nicht alles erledigt	Not everything is done yet
+Mit der Freigabe bestätigst du, dass alles geprüft ist. Tippe auf einen Punkt, um ihn zu erledigen.	With the approval you confirm that everything has been checked. Tap an item to do it.
+Trotzdem freigeben	Approve anyway
+Bleibt leer	Stays empty
+Doch ausfüllen	Fill in after all
+Bleibt absichtlich leer	Stays empty on purpose
+Wieder offen	Open again
+Dieser Punkt bleibt absichtlich leer und zählt als erledigt.	This item stays empty on purpose and counts as done.
+Alles Nötige ist da. Gelbe Punkte sind noch offen, dürfen aber so bleiben.	Everything necessary is there. Yellow items are still open but may stay that way.
+Seit dem Speichern wurde etwas geändert. Speichere noch einmal.	Something has changed since saving. Save again.
+Nach der Änderung neu speichern	Save again after the change
+seitdem geändert	changed since
+nicht nötig	not needed
+PDF fehlt	PDF missing
+alle Punkte ausgefüllt	all items filled in
+Die Pause ist noch nicht angegeben	The break has not been entered yet
+Im Sicherheitscheck ist 1 Punkt nicht bestätigt	1 item of the safety check is not confirmed
+Im Sicherheitscheck sind {0} Punkte nicht bestätigt	{0} items of the safety check are not confirmed
+Noch keine Dateien zur Endabnahme	No files for the final acceptance yet
+Noch keine Dateien zur Endkontrolle	No files for the endcheck yet
+noch keine eingetragen	none entered yet
+alle gültig	all valid
+{0} abgelaufen	{0} expired
+{0} läuft bald ab	{0} expires soon
+{0} laufen bald ab	{0} expire soon
+{0} ohne Kalibrierdatum	{0} without calibration date
+Standort offen	location open
+Die Reisekosten-Vorlage fehlt, lade das Vorlagenpaket	The travel expenses template is missing, load the template package
+Kunde offen	customer open
+bitte prüfen	please check
+Schreib zuerst einen Satz in das Feld.	Write a sentence in the field first.
+Sätze, die du oft brauchst. Beim Ausfüllen fügst du sie über „Baustein“ ein.	Sentences you often need. When filling in, insert them with “Text block”.
+Mit Beschreibung, Monaten, allen Tagen vom 01.01. bis 31.12., Einsätzen und Balkenplan. Die Zeiten bleiben auch erhalten, wenn du einen Auftrag löschst und dabei die gestempelten Stunden nicht mitlöschst.	With description, months, all days from 01.01. to 31.12., jobs and bar chart. The times are kept even if you delete an order, unless you also delete the clocked hours.
+Seit der Freigabe wurde etwas geändert. Prüfe es und gib neu frei.	Something has changed since the approval. Check it and approve again.`;

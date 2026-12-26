@@ -407,3 +407,8 @@ button[data-inf]:disabled{pointer-events:none}
 #toC .row{margin-top:16px;justify-content:flex-end}#toC .row button{min-height:44px}#toE{margin-right:auto}
 /* In Fenstern darf der Balken die Knöpfe unten nicht verdecken */
 body:has(#full:not([hidden])) #imB{bottom:calc(104px + env(safe-area-inset-bottom))}
+
+/* ---------- Dateien prüfen: Inhalt getrennt von Lesbarkeit ---------- */
+.dtI{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;margin:4px 0 6px;padding:12px 14px;text-align:left;border-radius:12px;box-shadow:none;border:1.5px solid var(--line)}
+.dtI.rot{border-color:var(--bad)}.dtI.gelb{border-color:#e6a100}.dtI.ok{border-color:var(--ok)}
+.dtI>span{flex:1;min-width:0}.dtI b{display:block}.dtI small{display:block;margin-top:2px;font-weight:400;color:var(--mut)}.dtI .mkr{flex:none}

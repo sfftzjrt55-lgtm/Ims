@@ -39,7 +39,7 @@ body:not(.still):not(.locked) .view.ein{animation:ein .22s cubic-bezier(.2,.7,.3
 .vx h2{margin:0;font-size:18px}#vorCard .vo:first-child .vx h2{font-size:24px}.vx p{margin:4px 0 0}.vo .row{grid-column:2;margin-top:10px}
 /* Ablauf des Auftrags */
 .weg{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
-.weg li{position:relative}.weg li+li::before{content:"";position:absolute;top:13px;right:calc(50% + 19px);width:calc(100% - 38px);height:2px;background:var(--line)}.weg li.ok+li::before{background:var(--ok)}
+.weg li{position:relative}.weg li+li::before{content:"";position:absolute;top:13px;right:calc(50% + 19px);width:calc(100% - 38px);height:2px;background:var(--line)}.weg li.ok+li::before{background:var(--ok)}.weg li.gelb>button>i{border-color:#e6a100;background:transparent}.weg li.gelb>button>i::after{content:"!";font:700 14px/1 Barlow,system-ui,sans-serif;color:light-dark(#8a5a00,#ffc64a)}.weg li.gelb b{color:var(--ink)!important}
 .weg button{display:grid;justify-items:center;width:100%;border:0;background:none;padding:0;min-height:44px;align-content:start}
 .weg i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:var(--card)}.weg .ok i{background:var(--ok);border-color:var(--ok);color:var(--card)}.weg .jetzt i{border:8px solid var(--go)}.weg i svg{width:16px;height:16px;stroke-width:3}
 /* Abschluss: nur zeigen, was gerade geht */

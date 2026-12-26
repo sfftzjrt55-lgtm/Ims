@@ -80,8 +80,13 @@ function syncDoc() {
   const wS = widerSync(d);
   const n = {
     bad: S.points.filter(p => !isDel(p) && isBad(p)).length,
-    pics: fz('img'),
-    mess: S.points.some(p => p.type === 'mess') ? S.points.filter(p => p.type === 'mess' && isDone(p)).length : null,
+    pics: act.some(p => p.type === 'img' && !(S.ans[p.id] || {}).lz) ? fz('img') : null,
+    mess: act.some(p => p.type === 'mess') ? act.filter(p => p.type === 'mess' && isDone(p)).length : null,
+    // Leere Punkte: wie viele davon ausgefüllt sein müssen, wie viele offen bleiben dürfen. Bilder und Messwerte haben eigene Zeilen
+    lp: act.filter(p => !isDone(p) && pflicht(p)).length,
+    lo: act.filter(p => !isDone(p) && !pflicht(p) && p.type !== 'img' && p.type !== 'mess').length,
+    fa: S.job.kind === 'ibn' ? ((S.extra || {}).fa || []).length : null,
+    ec: S.job.kind === 'ibn' ? ((S.extra || {}).ec || []).length : null,
     kind: S.job.kind,
     eid: S.eid,
     lang: S.lang,
@@ -851,9 +856,9 @@ function missing() {
       n = many
         ? (KN[d.kind] || 'Bericht') + (e && e.nr ? ' ' + e.nr : '') + (e ? ' ' + (ZT.src(e).firma || '') : '')
         : KN[d.kind] || 'Bericht',
-      add = (x, v, s) => L.push([x, v, d.id, s || 'y', n]);
+      add = (x, v, s, k) => L.push([x, v, d.id, s || 'y', n, k ?? (v === 'time' ? 1 : 2)]);
     if (!d.tpl) {
-      add('Vorlage fehlt', 'fill', 'r');
+      add('Vorlage fehlt', 'fill', 'r', 2);
       continue;
     }
     if (d.bad)
@@ -863,7 +868,7 @@ function missing() {
         'r'
       );
     if (d.kind !== 'bereit') {
-      if (!e || !Object.keys(e.fields).length) add('Arbeitsnachweis fehlt', 'fill', 'r');
+      if (!e || !Object.keys(e.fields).length) add('Arbeitsnachweis fehlt', 'fill', 'r', 0);
       else {
         if (!Object.keys(e.days).length) add('Im Arbeitsnachweis sind keine Zeiten eingetragen', 'time', 'r');
         else {
@@ -871,22 +876,32 @@ function missing() {
           for (const q of ZT.doppelZeit(e)) add('Doppelte Zeit am ' + q, 'time', 'r');
           for (const q of ZT.ueberschn(e)) add('Zeilen überschneiden sich am ' + q, 'time', 'r');
           if (ZT.laeuft(e)) add('Die Stempeluhr läuft noch', 'time', 'r');
-          else if (!e.fin) add('Deine Unterschrift im Arbeitsnachweis fehlt', 'time', 'r');
+          else if (!e.fin) add('Deine Unterschrift im Arbeitsnachweis fehlt', 'time', 'r', 3);
+          if (ZT.pauseOffen(e)) add('Die Pause ist noch nicht angegeben', 'time', 'r');
           if (ZT.scDue(e)) add('Sicherheitscheck ist noch offen', 'time', 'r');
+          else {
+            const o = ZT.scOffen(e);
+            if (o) add(o === 1 ? 'Im Sicherheitscheck ist 1 Punkt nicht bestätigt' : 'Im Sicherheitscheck sind ' + o + ' Punkte nicht bestätigt', 'time', 'r');
+          }
         }
-        if (!e.pdf) add('PDF des Arbeitsnachweises fehlt, es gibt nur die XFDF', 'fill');
+        if (!e.pdf) add('PDF des Arbeitsnachweises fehlt, es gibt nur die XFDF', 'fill', 'y', 0);
         else if (e.fin && !ZT.kdOk(e))
           add(
             e.kd
               ? 'Zeiten nach der Kundenunterschrift geändert, bitte neu unterschreiben lassen'
               : 'Der Kunde hat noch nicht in der App unterschrieben',
             'time',
-            e.kd ? 'r' : 'y'
+            e.kd ? 'r' : 'y',
+            3
           );
       }
       if (e) {
         const a = (W_.ak || {})[akKey(ZT.src(e))];
-        if (a && !a.gps) add('Standortkoordinaten sind noch nicht gespeichert', 'gps');
+        if (a && !a.gps) add('Standortkoordinaten sind noch nicht gespeichert', 'gps', 'y', 0);
+      }
+      if (d.kind === 'ibn') {
+        if (d.fa === 0) add('Noch keine Dateien zur Endabnahme', 'fill');
+        if (d.ec === 0) add('Noch keine Dateien zur Endkontrolle', 'fill');
       }
       if (d.pics === 0) add('Keine Bilder hinzugefügt', 'fill');
       if (d.mess === 0) add('Keine Messwerte hinzugefügt', 'fill');
@@ -901,17 +916,22 @@ function missing() {
     }
     for (const w of d.wi || []) add(w[0], w[1] ? 'wi:' + w[1] + ':' + w[2] : 'out', w[3]);
     if (e && ZT.ruhe) for (const x of ZT.ruhe(e)) add(x, 'time');
-    const o = (d.n || 0) - (d.d || 0);
-    if (o > 0) add(o === 1 ? '1 Punkt ist noch leer' : o + ' Punkte sind noch leer', 'fill');
+    // Ältere Aufträge kennen die Aufteilung noch nicht
+    const lp = d.lp || 0,
+      lo = d.lo ?? Math.max(0, (d.n || 0) - (d.d || 0));
+    if (lp) add(lp === 1 ? '1 Punkt muss noch ausgefüllt werden' : lp + ' Punkte müssen noch ausgefüllt werden', 'fill', 'r');
+    if (lo) add(lo === 1 ? '1 Punkt ist noch leer' : lo + ' Punkte sind noch leer', 'fill');
   }
-  if (RK && tripEins(t).length) for (const m of RK.missing(t)) L.push([m, 'rk', null, 'r', 'Reisekosten']);
+  if (RK && RK.started(t) && !LIB.items.rk) L.push(['Die Reisekosten-Vorlage fehlt, lade das Vorlagenpaket', 'set', null, 'r', 'Reisekosten', 4]);
+  if (RK && tripEins(t).length) for (const m of RK.missing(t)) L.push([m, 'rk', null, 'r', 'Reisekosten', 4]);
   if (t.box && t.box.length)
     L.push([
       t.box.length === 1 ? '1 Foto ist noch nicht zugeordnet' : t.box.length + ' Fotos sind noch nicht zugeordnet',
       'box',
       null,
       'y',
-      'Sammelmappe'
+      'Sammelmappe',
+      2
     ]);
   return L;
 }
@@ -1542,7 +1562,8 @@ function renderOut() {
   const vi = viele(t),
     fr = vi ? freiL(t).length : 0,
     al = vi && fr === t.docs.length;
-  if (vi) $('okChk').checked = al;
+  // Die Freigabe gilt nur für den Stand, der geprüft wurde. Nach einer Änderung verschwindet der Haken
+  $('okChk').checked = vi ? al : freiEins(t);
   $('okTxt').textContent = vi ? 'Alle Anlagen geprüft und freigegeben' : 'Ich habe alle Punkte geprüft und gebe das Formular frei.';
   $('teilW').hidden = !(vi && fr && !al);
   $('bTeil').textContent = 'Nur Freigegebene speichern (' + fr + ' von ' + t.docs.length + ')';

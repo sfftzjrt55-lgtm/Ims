@@ -371,7 +371,10 @@ async function ablegen(t, ids, auto) {
       const d = t.docs.find(d => d.id === a.id);
       if (d) fasse(d);
     }
-    if (!t.docs.some(d => d.sv !== d.h)) t.saved = jetzt;
+    if (!t.docs.some(d => d.sv !== d.h)) {
+      t.saved = jetzt;
+      t.sz = aussen(t, true);
+    }
     if (!auto) fertigSperren(t, ids);
     if (A.length) merkLog('ab', tripName(t), t.id);
     saveW();

@@ -636,8 +636,7 @@
           ok();
           await H.tx([[a.k, e]], []);
           da.add(a.k);
-          if (!lokal || h === hl) D.delete(a.k);
-          else D.delete(a.k);
+          D.delete(a.k);
           H.dateiNeu(a.k);
         } else if (!D.has(a.k)) D.set(a.k, ++dn);
       } else D.delete(a.k);

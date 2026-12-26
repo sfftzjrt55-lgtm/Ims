@@ -129,6 +129,7 @@ const isBad = p => {
 function putAns(p, raw) {
   const a = A(p.id),
     k = dKind(p);
+  if (a.lz && raw.trim()) delete a.lz;
   if (!k) {
     a.text = raw;
     return true;
@@ -293,6 +294,9 @@ async function korrExtra() {
 function isDone(p) {
   const a = S.ans[p.id];
   if (!a) return false;
+  if (a.lz) return true;
+  // Ein Text ersetzt kein Bild
+  if (p.type === 'img') return !!a.files.length;
   if (p.lay === 'm') return !!a.vals && p.rows.every((_, i) => a.vals[i] != null);
   return p.type === 'check' || p.type === 'pick' ? a.check != null : !!(a.text.trim() || a.files.length);
 }

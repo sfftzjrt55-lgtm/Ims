@@ -427,7 +427,6 @@ window.IMSPlan = (() => {
       u = urlaub(jahrV),
       S = stand(),
       y = jahrV,
-      h = heute(),
       pr = n => (u.ges > 0 ? Math.max(0, Math.min(100, (n / u.ges) * 100)) : 0),
       cur = S && S.M[S.M.length - 1],
       alt = S
@@ -740,7 +739,8 @@ window.IMSPlan = (() => {
       $('plL').innerHTML = `<h2>Nächste Termine</h2>${L.length ? `<ul class="ve klk">${L.map(p => `<li><button data-pi="${esc(p.id)}"><span><b>${esc(p.n)}</b><small>${esc(kz(p.v))} bis ${esc(kz(p.b))}${tn(p.v) > tn(heute()) ? ', in ' + tage(tn(p.v) - tn(heute())).replace('Tage', 'Tagen') : ', läuft'}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></li>`).join('')}</ul>` : '<p class="mut">Noch nichts geplant. Trage deinen nächsten Einsatz ein.</p>'}`;
       $('plL').onclick = e => {
         const b = e.target.closest('[data-pi]');
-        if (b) form(b.dataset.pi);
+        const p = b && plan().find(x => x.id === b.dataset.pi);
+        if (p) form(p);
       };
     }
     renderKonto();
@@ -760,7 +760,7 @@ window.IMSPlan = (() => {
         .map(t => `<p>${esc(t)}</p>`)
         .join(
           ''
-        )}</div></div><button class="pri" id="plX">Jahresdatei ${y} speichern (Excel)</button><p class="mut" style="margin:8px 0 0">Mit Beschreibung, Monaten, allen Tagen vom 01.01. bis 31.12., Einsätzen und Balkenplan. Die Zeiten bleiben auch erhalten, wenn du einen Auftrag löschst und dabei „Zeiten behalten“ wählst.</p><div class="msg" id="plM" role="status"></div>`;
+        )}</div></div><button class="pri" id="plX">Jahresdatei ${y} speichern (Excel)</button><p class="mut" style="margin:8px 0 0">Mit Beschreibung, Monaten, allen Tagen vom 01.01. bis 31.12., Einsätzen und Balkenplan. Die Zeiten bleiben auch erhalten, wenn du einen Auftrag löschst und dabei die gestempelten Stunden nicht mitlöschst.</p><div class="msg" id="plM" role="status"></div>`;
     $('plX').onclick = async () => {
       const m = $('plM');
       m.textContent = 'Datei wird erstellt …';

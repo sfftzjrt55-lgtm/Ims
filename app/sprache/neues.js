@@ -5,6 +5,12 @@ window.IMSNeues = (() => {
   'use strict';
   const V = [
     [
+      '2.33',
+      '26.12.2026',
+      ['Grün heißt jetzt überall: wirklich nichts mehr offen.', '„Dateien prüfen“ zeigt auch, ob der Inhalt vollständig ist.', 'Freigabe mit offenen Punkten nur nach Rückfrage.', 'Punkte lassen sich als „Bleibt leer“ kennzeichnen.'],
+      ['Green now means everywhere: really nothing open any more.', '“Check files” also shows whether the content is complete.', 'Approval with open items only after confirming.', 'Items can be marked as “Stays empty”.']
+    ],
+    [
       '2.32',
       '26.12.2026',
       ['Kurze Einführung in sieben Schritten, jederzeit wieder aufrufbar.', '„Was ist neu“ nach jedem Update und unter „Mehr“.', 'Auch in den Fenstern ist jetzt jeder Knopf erklärt, dazu wichtige Felder.'],

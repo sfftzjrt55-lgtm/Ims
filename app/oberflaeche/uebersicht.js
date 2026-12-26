@@ -158,7 +158,7 @@ function naechstes() {
       if (a && !a.gps) L.push(['Standort der Anlage speichern' + nm(d), 'gps', d]);
     }
   if ((t.box || []).length) L.push(['Fotos zuordnen', 'box']);
-  L.push([t.saved ? 'Auftrag abschließen' : 'Prüfen und speichern', 'out']);
+  L.push([spStand(t) === 1 ? 'Auftrag abschließen' : spStand(t) ? 'Nach der Änderung neu speichern' : 'Prüfen und speichern', 'out']);
   const R = { stamp: 0, safe: 1, load: 2, bad: 3, fill: 4, wi: 4.5, box: 5, gps: 6, kunde: 8, rk: 9, out: 10 },
     rg = x => (x[1] === 'time' ? (/unterschreiben/.test(x[0]) ? 7 : /Pause/.test(x[0]) ? 1 : 2) : (R[x[1]] ?? 4));
   for (const x of L) {
@@ -620,7 +620,7 @@ function renderMehrA() {
     ? `<b>Weitere offene Aufträge</b><div class="dl">${L.slice(0, 4)
         .map(x => {
           const o = x.docs.reduce((a, d) => a + Math.max(0, (d.n || 0) - (d.d || 0)), 0);
-          return `<button data-t="${esc(x.id)}"><span>${esc(tripName(x))}<small class="mut" style="display:block">${o ? o + (o === 1 ? ' Punkt offen' : ' Punkte offen') : 'alles ausgefüllt'}</small></span></button>`;
+          return `<button data-t="${esc(x.id)}"><span>${esc(tripName(x))}<small class="mut" style="display:block">${o ? o + (o === 1 ? ' Punkt offen' : ' Punkte offen') : 'alle Punkte ausgefüllt'}</small></span></button>`;
         })
         .join('')}</div>${L.length > 4 ? `<p class="mut">und ${L.length - 4} weitere unter „Aufträge“</p>` : ''}`
     : '';
@@ -629,32 +629,16 @@ $('mehrA').onclick = e => {
   const b = e.target.closest('[data-t]');
   if (b) openTrip(b.dataset.t);
 };
-// Ablauf des Auftrags als Linie, nur am Laptop
-function weg(t) {
-  const E = t.docs.filter(d => d.eid && ZT.ein(d.eid)).map(d => ZT.ein(d.eid)),
-    nb = t.docs.filter(d => d.kind !== 'bereit'),
-    of = t.docs.reduce((a, d) => a + Math.max(0, (d.n || 0) - (d.d || 0)), 0),
-    z = E.length && E.every(e => Object.keys(e.days).length && !ZT.laeuft(e) && !ZT.scDue(e) && !ZT.pauseOffen(e)),
-    u = E.length && E.every(e => e.fin && ZT.kdOk(e)),
-    r = RK && E.length ? !RK.missing(t).length : null;
-  return [
-    ['Arbeitsnachweis', !nb.length || E.length >= nb.length, nb.length && E.length < nb.length ? 'fehlt' : 'geladen', 'fill'],
-    ['Zeiten', z, z ? 'eingetragen' : 'offen', 'time'],
-    ['Bericht', !of, of ? of + (of === 1 ? ' Punkt offen' : ' Punkte offen') : 'vollständig', 'punkt'],
-    ['Unterschriften', u, u ? 'vorhanden' : 'offen', 'time'],
-    ['Reisekosten', r, r ? 'vollständig' : 'offen', 'rk'],
-    ['Speichern', !!t.saved, t.saved ? 'gespeichert' : 'offen', 'out']
-  ];
-}
+// Ablauf des Auftrags als Linie
 const WEGK = ['Nachweis', 'Zeiten', 'Bericht', 'Kunde', 'Reise', 'Speichern'];
 function wegHtml() {
   const t = trip();
   if (!t || !ZT) return '';
   let j = 0;
-  return `<ol class="weg">${weg(t)
+  return `<ol class="weg">${schritte(t)
     .map(
-      ([n, ok, x, v], i) =>
-        `<li class="${ok ? 'ok' : !j++ ? 'jetzt' : ''}"><button data-w="${v}" aria-label="${n}: ${x}"><i>${ok ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : ''}</i><b><span class="lang">${n}</span><span class="kurz">${WEGK[i]}</span></b><small>${x}</small></button></li>`
+      ([n, c, x, v], i) =>
+        `<li class="${c === 'ok' ? 'ok' : (c === 'gelb' ? 'gelb' : '') + (c === 'rot' && !j++ ? ' jetzt' : '')}"><button data-w="${v}" aria-label="${n}: ${x}"><i>${c === 'ok' ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : ''}</i><b><span class="lang">${n}</span><span class="kurz">${WEGK[i]}</span></b><small>${x}</small></button></li>`
     )
     .join('')}</ol>`;
 }
@@ -711,8 +695,8 @@ function renderNoch() {
     !t || !t.docs.length
       ? ''
       : n
-        ? `<h2><i>1</i>Fehlt noch</h2><p class="mut">${r ? r + (r === 1 ? ' Punkt muss' : ' Punkte müssen') + ' noch erledigt werden.' : 'Nichts Wichtiges mehr. Gelbe Punkte dürfen offen bleiben.'}</p><ul class="ve klk">${nochL.slice(0, 5).map(li).join('')}</ul>${n > 5 ? `<details class="more"><summary>${n - 5} weitere</summary><ul class="ve klk">${nochL.slice(5).map((x, i) => li(x, i + 5)).join('')}</ul></details>` : ''}`
-        : `<h2><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>${t.saved ? 'Alles erledigt' : 'Nichts fehlt'}</h2>`;
+        ? `<h2><i>1</i>Fehlt noch</h2><p class="mut">${r ? r + (r === 1 ? ' Punkt muss' : ' Punkte müssen') + ' noch erledigt werden.' : 'Alles Nötige ist da. Gelbe Punkte sind noch offen, dürfen aber so bleiben.'}</p><ul class="ve klk">${nochL.slice(0, 5).map(li).join('')}</ul>${n > 5 ? `<details class="more"><summary>${n - 5} weitere</summary><ul class="ve klk">${nochL.slice(5).map((x, i) => li(x, i + 5)).join('')}</ul></details>` : ''}`
+        : `<h2><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>${spStand(t) === 1 ? 'Alles erledigt' : 'Nichts fehlt'}</h2>${spStand(t) === 2 ? '<p class="mut">Seit dem Speichern wurde etwas geändert. Speichere noch einmal.</p>' : ''}`;
 }
 $('noch').onclick = e => {
   const b = e.target.closest('[data-i]');

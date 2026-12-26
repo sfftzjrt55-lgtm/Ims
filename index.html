@@ -113,13 +113,14 @@
   <div class="prog"><i id="progBar"></i></div>
   <div style="display:flex;gap:10px"><div class="mut" id="stepChap"></div><span id="svOk" aria-hidden="true">✓ gespeichert</span></div>
   <div class="ttl"><h1 id="stepLabel"></h1><button id="bMnu" class="iconbtn" aria-label="Weitere Aktionen" aria-expanded="false" aria-controls="stMnu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button></div>
-  <div class="stm" id="stMnu" role="group" aria-label="Weitere Aktionen" hidden><button id="bSpeak" class="ghost sm" aria-label="Frage vorlesen" title="Frage vorlesen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/></svg>Frage vorlesen</button><button id="bAnsRead" class="ghost sm" aria-label="Antwort vorlesen" title="Antwort vorlesen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5"/></svg>Antwort vorlesen</button><button id="bKopf" class="ghost sm">Kopfdaten prüfen</button><button id="toDoc" class="ghost sm mdoc">Dokument</button><span class="stf" id="stFuss" hidden><button id="bLeer" class="ghost sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>Seite leeren</button><button id="bOhne" class="ghost sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM9 12l6 6M15 12l-6 6"/></svg>Nicht im Bericht</button></span></div>
+  <div class="stm" id="stMnu" role="group" aria-label="Weitere Aktionen" hidden><button id="bSpeak" class="ghost sm" aria-label="Frage vorlesen" title="Frage vorlesen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/></svg>Frage vorlesen</button><button id="bAnsRead" class="ghost sm" aria-label="Antwort vorlesen" title="Antwort vorlesen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5"/></svg>Antwort vorlesen</button><button id="bKopf" class="ghost sm">Kopfdaten prüfen</button><button id="toDoc" class="ghost sm mdoc">Dokument</button><span class="stf" id="stFuss" hidden><button id="bLeer" class="ghost sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>Seite leeren</button><button id="bOhne" class="ghost sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM9 12l6 6M15 12l-6 6"/></svg>Nicht im Bericht</button><button id="bLz" class="ghost sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/></svg>Bleibt leer</button></span></div>
   <div class="mut hint" id="stepHint"></div>
   <div class="zub" id="zuBar" role="status" hidden></div>
   <div class="note" id="delNote" hidden></div>
   <div class="seg" id="seg" role="group" aria-label="Art des Punktes">
     <button data-t="text">Text</button><button data-t="img">Bilder</button><button data-t="mess">Messwerte</button><button data-t="check">Ja/Nein</button>
   </div>
+  <div class="note" id="lzH" hidden><span>Dieser Punkt bleibt absichtlich leer und zählt als erledigt.</span><button class="sm" id="lzW">Doch ausfüllen</button></div>
   <div id="recState"></div>
   <div id="ynBox" class="yn" hidden><button id="bYes" aria-pressed="false">Ja</button><button id="bNo" aria-pressed="false">Nein</button></div>
   <div id="pickBox" class="yn pick" hidden></div>
@@ -361,7 +362,7 @@
   <label class="drop" style="margin-top:10px">Vorlagenpaket oder Bericht laden<input type="file" id="libFile"></label>
   <div class="msg" id="libMsg" role="status"></div>
 </details>
-<details class="card fold" id="secBau"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>Textbausteine<small>Sätze, die du oft brauchst</small></span></summary><p class="mut">Sätze, die du oft brauchst. Beim Ausfüllen fügst du sie über „Text einfügen“ ein.</p><ul class="xl" id="bauL"></ul><textarea id="bauT" aria-label="Neuer Textbaustein" placeholder="Neuer Satz" style="min-height:64px"></textarea><button id="bauA" style="margin-top:8px">Baustein speichern</button></details>
+<details class="card fold" id="secBau"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>Textbausteine<small>Sätze, die du oft brauchst</small></span></summary><p class="mut">Sätze, die du oft brauchst. Beim Ausfüllen fügst du sie über „Baustein“ ein.</p><ul class="xl" id="bauL"></ul><textarea id="bauT" aria-label="Neuer Textbaustein" placeholder="Neuer Satz" style="min-height:64px"></textarea><button id="bauA" style="margin-top:8px">Baustein speichern</button><div class="msg" id="bauM" role="status"></div></details>
 </div>
 <div class="gr lst"><h2 class="gruppe">Aktionen</h2>
 <details class="card fold" id="secSy"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4"/></svg><span>Handy und Laptop abgleichen<small>Am Handy anfangen, am Laptop weitermachen</small></span></summary><div id="syBox"></div></details>
@@ -469,17 +470,17 @@
 <script src="app/kern/passwort.js" integrity="sha384-DhE1LH/xFCzf6uztBIEgNpyqkDt4i+ivWr2LKhu01cIOyj/SkGBOwJw52ILn2mDy"></script>
 <script src="app/kern/hilfe.js" integrity="sha384-R9/rX1odYhebyXskMOeVzgIMBJcEVNXUxyfgnIWE22+5Wz3Pxa5PbmBdDPcLE7bU"></script>
 <script src="app/kern/speicher.js" integrity="sha384-PNJFqhHKas8VBauVemAf92kqJIro3HLaLDiaITJRhkfqzuOZuH1vuiyFn6hlUlmE"></script>
-<script src="app/kern/sync.js" integrity="sha384-KgW7+7ojkj/qs9WqKTW3qS0VKG44f6s/eUfAI+gyETBchcxmG4n3/TEtTzKFSIZH"></script>
-<script src="app/sprache/woerter-en.js" integrity="sha384-tB/rwY1fGH7E1X7O9NS3+BCo6Xfmgb5qTemCCrs6ldovP3ogZrqBpSLvVcp40tE1"></script>
+<script src="app/kern/sync.js" integrity="sha384-NbxmKqC8P9Xx+b3mU1ijWUExhrLQG5HhbGywb/XHAYvFbVslfJD5Hh2tlmwXOXPC"></script>
+<script src="app/sprache/woerter-en.js" integrity="sha384-XWEM+qplUNuio0pSfKt4DsdEx9vsqrubZLA0Vzng+LauXe+peLQ/EmU23L+chdSS"></script>
 <script src="app/sprache/sprache.js" integrity="sha384-RnH6RWAcNJrzDVkMUN2nultFo3iXUq8W1U/O/fbIS1ZzHYUKngfuSEAvKsccqnVW"></script>
-<script src="app/sprache/neues.js" integrity="sha384-K4LYcZQmNp1F7Tx+rkuvJlGXYPGCVjQUsqGanE7x88cNDWrNvGOOqoiItq+4i0i7"></script>
-<script src="app/sprache/infos.js" integrity="sha384-EsS2u+VbybsYtUYHvq+uqbnhXT53x1dcVcWrj1iEDEMrbQxtDuIikCptJOXwPJ91"></script>
+<script src="app/sprache/neues.js" integrity="sha384-qSHhE4rWgPUJWogyWi4NjbryD3TriCoOnLClxtcy/h6n0rDD0Aas+YRij75A1Maq"></script>
+<script src="app/sprache/infos.js" integrity="sha384-ljYgIckMpsn9C3urdBoo/sJVbbOrLuQEsUXI5Tb5P4LyzRf5a5pFhdUZ+xvglQ+1"></script>
 <script src="app/sprache/satz.js" integrity="sha384-Th4xiFSyuAj23M17Wq0d2QX9Oj9LPRPK5VoL7kt9TxT82yCjk1qSs52/4FMQ2s68"></script>
 <script src="app/sprache/korrektur.js" integrity="sha384-Dunm3Cgqdd0SqynLdVj201hse5yAbJ2sZD1W+L3w6drN6q65mBbdPCIv8TjOI29T"></script>
 <script src="app/sprache/begriffe.js" integrity="sha384-NBwGvnmGeqBxIgoVAEYLrqj7xFYUOKpdi5U6Lf1PrAF6jDMRXJnrZdtc2AhTTHKQ"></script>
 <script src="app/fach/analyse.js" integrity="sha384-W6JaDxgqheh1Efi5gtW54hx5/d3IKm2X6eROwHAHGu3pCyAWQTlREw79JZ1RZAwE"></script>
 <script src="app/fach/pruefen.js" integrity="sha384-2C0wFaOpK4GBLTnOJqa/wZlqd9p2PEDyzKpzeRaRNyxZt5+kfcltwFW6mbNfiKnx"></script>
-<script src="app/fach/mess.js" integrity="sha384-OmsSKXLAPngVIBUrMJSOOM0BrXrJTkNhJ6p6b0QNZGQs4h2DZvsMbPt3DvLcFue+"></script>
+<script src="app/fach/mess.js" integrity="sha384-Kb3ZiyUvleUDUcESZxkJ6DklASDI0DELoz4By8sqimJezmNTIv2ApOj4Ptv0mp3k"></script>
 <script src="app/fach/guete.js" integrity="sha384-kKC1ac/lalarvwFWjtnOxHAQxaIXSDMTVWnvAvrdjqU5AaQhfzQNvdEj1L66uCIN"></script>
 <script src="app/fach/teileliste.js" integrity="sha384-aynx3wdUY0dKye1NJRQOgDzqRmPCtT+532ulO0/5cEFzFEihoZ3Vx79O328w78yd"></script>
 <script src="app/fach/blech.js" integrity="sha384-geOxeYojGCAol1PlACOiVg4mTzEkrmDglG1XlPNHcCaQd2cWDhZ9W1XMGGSl3YJT"></script>
@@ -488,33 +489,34 @@
 <script src="app/dienste/whisper.js" integrity="sha384-n5W4tA8RONXBneRFqOcXdIjijGeIoU9QHLvnBt55YJDoy99bakBEn9WuWyNce9Ys"></script>
 <script src="app/dienste/karte.js" integrity="sha384-fizXSD7gOlSyHSoSkn1yEEYw156Ra4T/RfG0ryVzst+Tuca75UtvmeffBUAZIVVL"></script>
 <script src="app/dienste/lesen.js" integrity="sha384-emqFOJwfr6h3wtfobFzXw31srNggTmdYsCAOK19nUBm3vDBrnKPLX8M0N2lLvPgB"></script>
-<script src="app/bausteine/zeit.js" integrity="sha384-FkP4Aw1RilgFr2DBOcdPzaeOjgeHnXkDamL+inDCEtHyU8DsJv2+wXMqrxftFRVS"></script>
+<script src="app/bausteine/zeit.js" integrity="sha384-CW9mV7BD1pIFNL9itAOq+6y+o/UmzDj2AiCIkYE9h8SqRH66NST6kJn1gPtauvyH"></script>
 <script src="app/bausteine/reise.js" integrity="sha384-JXYa5BLocXV8jqXyTQEGTKDEJkoDo74f4EScBP30U+hEeBeDg3jcrhqUAnFSXwi+"></script>
-<script src="app/bausteine/plan.js" integrity="sha384-JQEZuVsc8zRcsyRS0OJA/7Je9fpI1JL3NABFlR64BHDRq6KkckaFq7gUWP7vS0bR"></script>
-<script src="app/bausteine/messwerte.js" integrity="sha384-TAKE6mL+ZFOYb389IIa2sUBVp68GT8mYgHMXS83LJp0XHdRgBeEiKryoAgI8hpdL"></script>
+<script src="app/bausteine/plan.js" integrity="sha384-JILvCvRnpRMen8GyIVLiDhv9Mgw6ict3XrldHebwQo+pVBmm+rjy3tVAQgdDRwdL"></script>
+<script src="app/bausteine/messwerte.js" integrity="sha384-wF+goBBPuEROKX9kqUzk7zAATpR3VfaVTtoZC6HUPGEyXHF+xmL/1ok2icsmxrJv"></script>
 <script src="app/bausteine/teileladen.js" integrity="sha384-FuyHjwjeQVZ5EddCOoOV66Avthc7du+VBFaeKCIreVTokx4lCPH62L48QxxrKMQl"></script>
 <script src="app/bausteine/teile.js" integrity="sha384-Z9kBWHyo3bDy3b+A75bcgpSxq/+q+a0DdWWhMP0QQU3biCL032Vr1uP2GQdmsSyu"></script>
 <script src="app/oberflaeche/zustand.js" integrity="sha384-bj8iOvnm+1BhcdHr2fZBpXGLnP4jKo3fresyyVpk3iJ7tCB9baN+Vpf4X8GVgmpq"></script>
 <script src="app/oberflaeche/sperre.js" integrity="sha384-RcbL+1cWhDNYBNpiYoQKN0YPNe5EqBN8yDD3DprH7LSRpnYjDmgr32/xWUwkUe//"></script>
 <script src="app/oberflaeche/word.js" integrity="sha384-ECWPKM6Tg3+objIiTBb6COcM8NyKTIZ9Q+hp9RoJpf+4MEsxovd/PyP4GTlMPdQb"></script>
-<script src="app/oberflaeche/eingabe.js" integrity="sha384-ExAczRryU/CZZ8SVj8Foa3syvwv85efd/gfeqIM5tY0yhzBanZUkceQ4nw9P4F3o"></script>
-<script src="app/oberflaeche/ausgabe.js" integrity="sha384-akCFclX2RxTNOAejN+JzSu7yU/FaUrjeicuNdPROwi1QehLKaiaLb4WvVvS41WdE"></script>
-<script src="app/oberflaeche/auftrag.js" integrity="sha384-N4hB7dHsBuBY+O/VrBe2c5qeFEQafjfCUvxgKrdM2oA4MLJ51gqjGhUFMg7HqpTA"></script>
-<script src="app/oberflaeche/uebersicht.js" integrity="sha384-qG6OI+rp3B0bQyVk289GM9qu62RoLiAp5HMzuFHOPkpmD/unvF0ZNN9vMV6zELPa"></script>
-<script src="app/oberflaeche/ansicht.js" integrity="sha384-9Yg5D9XhsjVZIX83oiPE7HZxHj0mB5BWvQBeWfG70pVXKQppw8GttMHEW9BIU99p"></script>
+<script src="app/oberflaeche/eingabe.js" integrity="sha384-rwebiW2dNNac7XE4PkNZn3XdZP6tA0jFzxUFvMVZfK4iQXyJk0vaUI6f3NSNCfPq"></script>
+<script src="app/oberflaeche/ausgabe.js" integrity="sha384-iLuGC9VdP7uJDDc6RhmHwvCxxPzMM99gL1oDDi8McY9hNFlnh8YgXYW2SNfcL4eZ"></script>
+<script src="app/oberflaeche/auftrag.js" integrity="sha384-YUiKiyZn2YuNNVgcgpgYAU8qANpYnDVV6gg7zlLp+RAVDFEUQkZMSsl/csXU0w7g"></script>
+<script src="app/oberflaeche/pruefung.js" integrity="sha384-0m6Idjo9tvA2wNkrG7vDPClfta955rSbxbFaGp9K/UPc+Bf4XXwyALR8OSCaycHA"></script>
+<script src="app/oberflaeche/uebersicht.js" integrity="sha384-Qjzt9T8jAf9w4nQ7HFe8jzzr9xuF5Y414Zp++uK4dLygSRTenYOeVi7jhCpHLWkj"></script>
+<script src="app/oberflaeche/ansicht.js" integrity="sha384-mcQMqrMAWs0yW4DJBf5jxOBrBc71T5zSsg4MzDj7L0nW1N0ZRhuATIno1B5bB98w"></script>
 <script src="app/oberflaeche/mangel.js" integrity="sha384-+/7Ka3Ud6RucacDNgaZ3D6dU0b9kIY1Bf+9xaBAM+nLxCeLW2l41L6HJKshEQ5hz"></script>
-<script src="app/oberflaeche/schritt.js" integrity="sha384-kyboS5ST0clag8HXIWCyZ6Yx5XJU4vqhehiVJxof4wNcTzOSBbAvuHZR4VpKxgr4"></script>
+<script src="app/oberflaeche/schritt.js" integrity="sha384-6IsbL9cH0b2puuY9sabu2BeDHcCaVTIUx/sd0MkzTiX3yxekQvlQSNs8N21jE8q7"></script>
 <script src="app/oberflaeche/wortdb.js" integrity="sha384-YmcYbMZnvlYJIymRcIHj0q6OLQV7cOOipf9S9w2w4KtLqmViL5QkwWKQtaO59OCo"></script>
 <script src="app/oberflaeche/schutz.js" integrity="sha384-pR+xOI5vVhiQG2xNnSki2XS+AWQb2l4Cjw9qMEvfXt8qCxDF0Ra+QgNxwz+XGL+2"></script>
-<script src="app/oberflaeche/akte.js" integrity="sha384-Ab1R397lwj7PGtodOI5LRqQ2NHPd+H3LTRzI8z38IEgDgyu10vKlkQZWkKQqQA3E"></script>
+<script src="app/oberflaeche/akte.js" integrity="sha384-VZEuN5A+rbtxDUxiSvpqJweCuzVdRga4tWpz5szzb/UcyRjKvAfZIwvaNfMU5qeZ"></script>
 <script src="app/oberflaeche/abschluss.js" integrity="sha384-d/F1vw3xOnkDr7/sGgXVN0ZhdEr/oty/Svfhzh5twGbzOT3IvDb3VE5a77XCAu4V"></script>
 <script src="app/oberflaeche/zugang.js" integrity="sha384-xEHBeHnggUC3HfbuBac/woEOdHji6X4woP+98FeWQnTrIDiJisM5asaoGBGKFvBF"></script>
-<script src="app/oberflaeche/archiv.js" integrity="sha384-+zRDAfQymLb0yGI8ztdDGV9XY8Jcbo6qEpbmIPnlOuLq52VylnuBxIcA6oGw38FL"></script>
+<script src="app/oberflaeche/archiv.js" integrity="sha384-Enosz6hleFGaWyR3jP8N/GVMROTQZg50qtVPjv2M2/R6encEWDR+4JaBs/rinfh9"></script>
 <script src="app/oberflaeche/holen.js" integrity="sha384-6PMjlfNzt2u8YO5f90RgkaplucRmlgSz+c9+A5irryiSRcH3+Thpb7TFMocMb62E"></script>
 <script src="app/oberflaeche/datenschutz.js" integrity="sha384-jutXnGOUrRABBB4UVGt2r/a1LjUhvKyyE202ASKaefjJ0ZtJTr9ApWKBf//QYqYP"></script>
-<script src="app/oberflaeche/seiten.js" integrity="sha384-mP7BwErJO1VmmBuFqlqVnu4Y3sHeLcNm9tlGVktNzwyOnMxtx0JE9jYoP2KksbRo"></script>
-<script src="app/oberflaeche/app.js" integrity="sha384-VsJxO0TqWzT2CuHMsDyUcfFMPLsQwMCaHKR0Vonpidn42LPrhuGzVp23uhPwv8PB"></script>
+<script src="app/oberflaeche/seiten.js" integrity="sha384-/9jx5vEEHFoAox7shc8qQPkBg/XqUkrWQcf0K4FPZUdn+Uh24R3izslmDEibNldm"></script>
+<script src="app/oberflaeche/app.js" integrity="sha384-0MeAYmf8hJZ2+GWoqSoChYrFSunNwe808KQkZ4OLsWnQqU4sJWsueftsLoq9dJwt"></script>
 <script src="app/oberflaeche/einfuehrung.js" integrity="sha384-xFi2nNPTkPJOVPeqVRbVWsE6ILq5+Q5sywDFJoONOBakFZiBFVIQZNl0tlQY8/PD"></script>
-<script src="app/oberflaeche/info.js" integrity="sha384-c20a2nqU29E00hIhkQgaH9H7QLtF0ZdslLxCL9nJ6hC2LsuT95K+TF6EWa1gKC2b"></script>
+<script src="app/oberflaeche/info.js" integrity="sha384-UeU2nFt/b4hRsJPGgbSQlVlJZ/DOqE0NVuhtgXbRTez3MTURtGne6iTPJEAhZWj3"></script>
 </body>
 </html>

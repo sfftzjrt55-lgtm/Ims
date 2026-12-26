@@ -40,13 +40,18 @@ async function speicher() {
     return null;
   }
 }
+const pmZust = () => {
+  const L = pmListe(),
+    n = s => L.filter(x => x.st === s).length,
+    T = [n('aus') && n('aus') + ' abgelaufen', n('bald') && n('bald') + (n('bald') === 1 ? ' läuft bald ab' : ' laufen bald ab'), n('leer') && n('leer') + ' ohne Kalibrierdatum'].filter(Boolean);
+  return ['Prüfmittel', !L.length ? 'noch keine eingetragen' : T.length ? T.join(', ') : 'alle gültig', !L.length ? '' : n('aus') ? 'rot' : T.length ? 'gelb' : 'ok', ''];
+};
 async function renderZust() {
   const s = await speicher();
   if (!KEY || !W_ || document.body.dataset.view !== 'zu') return;
   const tg = W_.bak ? Math.floor((Date.now() - W_.bak) / 864e5) : null,
     vo = Object.keys(LIB.items).length,
     vn = Object.keys(LN).length,
-    pm = pmListe().filter(x => x.st === 'aus'),
     L = [
       ['Version', APPV, '', ''],
       s
@@ -60,8 +65,8 @@ async function renderZust() {
       s ? ['Schutz vor dem Aufräumen', s.fest ? 'dauerhaft gespeichert' : 'nicht zugesagt', s.fest ? 'ok' : 'gelb', s.fest ? '' : 'Der Browser darf Daten bei Platzmangel löschen. Mach regelmäßig eine Sicherung.'] : null,
       ['Letzte Sicherung', tg == null ? 'noch keine' : tg === 0 ? 'heute' : tg === 1 ? 'gestern' : 'vor ' + tg + ' Tagen', tg == null || tg >= 14 ? 'gelb' : 'ok', ''],
       ['Abgleich', $('syB') && !$('syB').hidden ? 'eingeschaltet' : 'aus', '', ''],
-      ['Vorlagen', vo + ' von ' + vn + ' geladen', vo ? 'ok' : 'gelb', vo ? '' : 'Lade das Vorlagenpaket unter „Mehr“, „Vorlagen“.'],
-      ['Prüfmittel', pm.length ? pm.length + ' mit abgelaufenem Zertifikat' : 'nichts abgelaufen', pm.length ? 'rot' : 'ok', ''],
+      ['Vorlagen', vo + ' von ' + vn + ' geladen', vo >= vn ? 'ok' : 'gelb', vo >= vn ? '' : 'Lade das Vorlagenpaket unter „Mehr“, „Vorlagen“.'],
+      pmZust(),
       ['Speichern', saveBad ? 'Die letzte Eingabe wurde nicht gespeichert' : 'in Ordnung', saveBad ? 'rot' : 'ok', '']
     ].filter(Boolean);
   $('zuB').innerHTML = `<section class="card"><ul class="ve">${L.map(([n, v, c, h]) => `<li><i class="mkr ${c}"></i><span><b>${n}</b><small>${esc(v)}${h ? '. ' + h : ''}</small></span></li>`).join('')}</ul><div class="row" style="margin-top:14px"><button class="pri" data-z="bak">Jetzt sichern</button><button data-z="alt">Alte Aufträge aufräumen</button></div></section>`;
@@ -216,18 +221,42 @@ function datZeig() {
     return;
   }
   if (datL && datL.t !== t.id) datL = null;
+  // Lesbar ist nicht dasselbe wie vollständig: Beides steht getrennt da, und Grün gibt es nur, wenn auch der Inhalt fertig ist
   const G = new Map();
   if (datL)
     for (const f of datL.files) {
       const k = f.dir || '';
       G.set(k, [...(G.get(k) || []), f]);
     }
-  b.innerHTML = `<div class="mh"><h2>Dateien</h2>${datL ? `<small class="mut">${datL.fehl.length ? datL.fehl.length + ' fehlen' : datL.files.length + ' geprüft, nichts fehlt'}</small>` : ''}</div>${
+  const M = missing(),
+    rot = M.filter(x => x[3] === 'r').length,
+    gelb = M.length - rot,
+    St = schritte(t),
+    D = dirs(),
+    schlecht = (...I) => (I.some(i => St[i][1] === 'rot') ? 'rot' : I.some(i => St[i][1] === 'gelb') ? 'gelb' : 'ok'),
+    // Zu welchem Schritt gehört der Ordner?
+    farbe = k => {
+      const T = k.split('/');
+      if (T.includes(D.pic)) return ['ok', ''];
+      if (T.includes(D.mess)) return M.some(x => x[1] === 'mw' && x[3] === 'r') ? ['rot', 'außerhalb der Toleranz'] : M.some(x => x[1] === 'mw') ? ['gelb', 'bitte prüfen'] : ['ok', ''];
+      if (/reisekosten|travel/i.test(k)) return [schlecht(4), St[4][1] === 'ok' ? '' : 'noch nicht vollständig'];
+      if (/nachweis|timesheet|time sheet/i.test(k)) return [schlecht(1, 3), schlecht(1, 3) === 'ok' ? '' : 'Zeiten oder Unterschrift offen'];
+      if (/ersatz|spare|koord|coord/i.test(k)) return ['ok', ''];
+      return [schlecht(2), St[2][1] === 'ok' ? '' : St[2][2]];
+    },
+    // Nur Ordner nennen, die zu dieser Vorlage gehören und nicht bewusst leer bleiben
+    leer = !datL ? [] : [[D.pic, 'pics'], [D.mess, 'mess']].filter(([n, f]) => t.docs.some(d => d[f] === 0) && ![...G.keys()].some(k => k.split('/').includes(n))).map(x => x[0]),
+    kopfT = M.length ? [rot && rot + (rot === 1 ? ' Punkt muss' : ' Punkte müssen') + ' noch erledigt werden', gelb && gelb + (gelb === 1 ? ' weiterer ist offen' : ' weitere sind offen')].filter(Boolean).join(', ') : 'Alles ausgefüllt und vollständig',
+    zeile = (c, n, s, r) => `<li><i class="mkr ${c}"></i><span><b>${esc(n)}</b><small${c === 'rot' ? ' class="rot"' : ''}>${esc(s)}</small></span>${r || ''}</li>`;
+  b.innerHTML = `<div class="mh"><h2>Dateien</h2>${datL ? `<small class="mut">${datL.fehl.length ? datL.fehl.length + ' nicht lesbar' : datL.files.length + ' lesbar'}</small>` : ''}</div>${
     datL
-      ? `<ul class="ve">${datL.fehl.map(f => `<li><i class="mkr rot"></i><span><b>${esc(f.n)}</b><small class="rot">fehlt: ${esc(f.w)}</small></span></li>`).join('')}${[...G]
-          .map(([k, L]) => `<li><i class="mkr ok"></i><span><b>${esc(k || TX('Hauptordner'))}</b><small>${esc(L.map(f => f.name).slice(0, 4).join(', '))}${L.length > 4 ? ' und ' + (L.length - 4) + ' weitere' : ''}</small></span><time>${grT(L.reduce((a, f) => a + f.g, 0))}</time></li>`)
-          .join('')}</ul>`
-      : '<p class="mut">Die App stellt alle Dateien probeweise zusammen und zeigt, ob etwas fehlt. Gespeichert wird dabei nichts.</p>'
+      ? `<button class="dtI ${rot ? 'rot' : gelb ? 'gelb' : 'ok'}" data-di="1"><i class="mkr ${rot ? 'rot' : gelb ? 'gelb' : 'ok'}"></i><span><b>${M.length ? 'Inhalt noch nicht vollständig' : 'Inhalt vollständig'}</b><small>${kopfT}</small></span></button><ul class="ve">${datL.fehl.map(f => zeile('rot', f.n, 'fehlt: ' + f.w)).join('')}${[...G]
+          .map(([k, L]) => {
+            const [c, w] = farbe(k);
+            return zeile(c, k || TX('Hauptordner'), (w ? TX(w) + '. ' : '') + L.map(f => f.name).slice(0, 4).join(', ') + (L.length > 4 ? ' und ' + (L.length - 4) + ' weitere' : ''), `<time>${grT(L.reduce((a, f) => a + f.g, 0))}</time>`);
+          })
+          .join('')}${leer.map(n => zeile('gelb', n, TX('leer'))).join('')}</ul>`
+      : '<p class="mut">Die App stellt alle Dateien probeweise zusammen. Du siehst, ob sich alles lesen lässt und ob der Inhalt vollständig ist. Gespeichert wird dabei nichts.</p>'
   }<button data-dp="1" style="width:100%;margin-top:10px">${datL ? 'Noch einmal prüfen' : 'Dateien prüfen'}</button><div class="msg" id="datM" role="status"></div>`;
 }
 async function datPruef() {
@@ -246,6 +275,8 @@ async function datPruef() {
   } catch (e) {
     if (m.isConnected) m.textContent = 'Fehler: ' + fehlerText(e);
   }
+  // Beim Zusammenstellen schreibt die App ihren Fortschritt auch oben hin. Danach steht dort nichts mehr
+  $('outMsg').textContent = '';
   k.disabled = false;
 }
 function datMerk(p) {
@@ -386,6 +417,12 @@ $('zuB').onclick = e => {
 };
 $('datCard').onclick = e => {
   if (e.target.closest('[data-dp]')) datPruef();
+  if (e.target.closest('[data-di]')) {
+    const n = $('noch');
+    n.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    const b = n.querySelector('button');
+    if (b) b.focus({ preventScroll: true });
+  }
 };
 for (const [i, v] of [
   ['rkGo', 'rk'],

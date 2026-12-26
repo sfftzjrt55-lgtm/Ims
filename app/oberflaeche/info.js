@@ -64,7 +64,9 @@ const IN = (() => {
       const b = e.offsetWidth;
       if (b) e.toggleAttribute('data-eng', b < 104);
     }
-    $('fuI').hidden = !fenster();
+    // Nur bei echter Änderung setzen: Sonst löst das den Beobachter unten wieder aus, und die App arbeitet im Leerlauf
+    const zu = !fenster();
+    if ($('fuI').hidden !== zu) $('fuI').hidden = zu;
   }
   const plane = () => warte || (warte = setTimeout(malen, 60));
   new MutationObserver(plane).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'open', 'data-view'] });

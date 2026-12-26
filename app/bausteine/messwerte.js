@@ -703,7 +703,6 @@ window.IMSMessUI = (() => {
       grenz = !!(GU && ax.cert && ax.uu === 'grenz' && !E.aus && MW.urteil(E)[0] === 'ok'),
       u = grenz ? ['prüf', 'In der Toleranz, aber grenzwertig'] : MW.urteil(E),
       kf = (t, w, s, c, k) => `<div class="${c || ''}"><small>${t}${k ? hq(k) : ''}</small><b>${w}</b><span>${s}</span></div>`,
-      w = E.P.find(p => p.st === 'warn'),
       zd = E.Z.filter(z => z.p != null).reduce((p, z) => (!p || Math.abs(z.p) > Math.abs(p.p) ? z : p), null),
       mehr = X.L.filter(x => x.E.M.length).length > 1;
     $('mwE').innerHTML =

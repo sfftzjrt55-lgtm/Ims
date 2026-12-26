@@ -526,7 +526,6 @@ function openAk(k) {
   if (!a) return;
   const p = akPos(a),
     n = kalTage(a),
-    off = a.b.find(b => b.off && Object.values(b.off).some(x => x.length)),
     lz = a.b.find(b => b.off),
     O = lz ? Object.values(lz.off).flat() : [];
   full(

@@ -262,6 +262,9 @@ const bauNeu = t => {
   return true;
 };
 $('bauA').onclick = () => {
+  const leer = !$('bauT').value.trim();
+  $('bauM').textContent = leer ? 'Schreib zuerst einen Satz in das Feld.' : '';
+  if (leer) return $('bauT').focus();
   if (bauNeu($('bauT').value)) $('bauT').value = '';
 };
 $('bauL').onclick = e => {

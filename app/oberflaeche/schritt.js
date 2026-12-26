@@ -479,7 +479,8 @@ function fussZeig() {
   const zu = !p || istZu();
   $('bLeer').hidden = zu || !!S.set.werk || !seiteVoll(p) || seiteAuto(p);
   $('bOhne').hidden = zu || !!S.set.werk || !p.chap || isDel(p) || kapFest(p.chap);
-  b.hidden = $('bLeer').hidden && $('bOhne').hidden;
+  lzZeig();
+  b.hidden = $('bLeer').hidden && $('bOhne').hidden && $('bLz').hidden;
 }
 // Seltene Aktionen liegen hinter dem Punkte-Menü
 const mnu = an => {

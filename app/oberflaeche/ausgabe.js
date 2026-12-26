@@ -329,6 +329,8 @@ function stopRead() {
 }
 $('bRead').onclick = readDoc;
 $('bStop').onclick = stopRead;
+// Kann der Browser nicht sprechen, gibt es auch keine Knöpfe dafür
+if (!window.speechSynthesis) for (const i of ['bRead', 'bSpeak', 'bAnsRead']) $(i).style.display = 'none';
 
 // ---------- Liste ----------
 function summary(p) {
@@ -387,7 +389,6 @@ function renderList() {
     $('kapN').textContent = n ? n + (n === 1 ? ' Kapitel ist entfernt' : ' Kapitel sind entfernt') : 'Nicht benötigte Kapitel weglassen';
   }
   fussZeig();
-  const open = S.points.filter(isOpen);
   $('outSum').innerHTML = '';
 }
 $('plist').onclick = e => {
@@ -929,7 +930,7 @@ async function buildDocx(opts = {}) {
       sl.forEach(x => x.remove());
     }
   }
-  const nDel = delChapters(xml, S.del || []);
+  delChapters(xml, S.del || []);
   if (sigOk() && isForm(S.job.kind))
     for (const t of kids(body.localName === 'body' ? body : kid(body, 'body') || body, 'tbl')) {
       const c = sigZ(t);
@@ -2179,7 +2180,16 @@ async function planTrip(say, nur) {
       for (const f of p.files) out.files.push({ ...f, name: !f.dir ? n + extOf(f.name) : f.name, dir: n + (f.dir ? '/' + f.dir : '') });
     }
   }
-  {
+  // Scheitert ein Teil, steht er als fehlend in der Liste. Der Rest des Ordners entsteht trotzdem
+  const teil = async (n, f) => {
+    try {
+      await f();
+    } catch (e) {
+      if (!KEY) throw e;
+      fehl.push({ n: TX(n), w: fehlerText(e) });
+    }
+  };
+  await teil('Standort', async () => {
     const da = new Set();
     for (const id of tripEins(t)) {
       const f = await koordDatei(id);
@@ -2188,17 +2198,20 @@ async function planTrip(say, nur) {
         out.files.push(f);
       }
     }
-  }
+  });
   if (RK && RK.started(t)) {
     say('Erzeuge Reisekosten …');
+    await teil('Reisekosten', async () => {
     const R = await RK.files(T0, nur ? tripEins(t) : null);
     for (const f of R) out.files.push({ ...f, dir: TX('Reisekosten') + (f.dir ? '/' + f.dir : '') });
     if (R.length) out.dirs.push(TX('Reisekosten'));
+    });
   }
-  if (TE && T0.etd && T0.etd.length) {
+  if (TE && T0.etd && T0.etd.length)
+    await teil('Ersatzteile', async () => {
     for (const f of await TE.dateien(T0)) out.files.push({ ...f, dir: TX('Ersatzteile') });
     out.dirs.push(TX('Ersatzteile'));
-  }
+    });
   out.fehl = fehl;
   out.files.push(await inhalt(out.n, out.files, t.docs.length === 1 ? fassNr(t.docs[0]) : 0));
   return out;
@@ -2208,35 +2221,48 @@ const zipTime = () => {
   const d = new Date();
   JSZip.defaults.date = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
 };
-const canGo = () => (viele(trip()) ? freiL(trip()).length > 0 : $('okChk').checked);
-$('okChk').onchange = e => {
+const canGo = () => (viele(trip()) ? freiL(trip()).length > 0 : freiEins(trip()));
+$('okChk').onchange = async e => {
   const t = trip();
+  if (e.target.checked) {
+    syncDoc();
+    e.target.checked = false;
+    if (!(await freiFrage()) || !KEY || trip() !== t) return;
+    $('okChk').checked = true;
+  }
   if (viele(t)) {
     syncDoc();
-    for (const d of t.docs) d.ok = e.target.checked ? d.h || (d.h = '0') : '';
+    for (const d of t.docs) d.ok = $('okChk').checked ? d.h || (d.h = '0') : '';
     saveW();
   } else if (t && t.docs[0]) {
     syncDoc();
     const d = t.docs[0];
-    d.fr = e.target.checked ? d.h || (d.h = '0') : '';
+    d.fr = $('okChk').checked ? d.h || (d.h = '0') : '';
+    t.fz = d.fr ? aussen(t) : '';
     saveW();
   }
   renderOut();
-  if (e.target.checked) {
-    merkLog('frei', tripName(t), t.id);
+  if ($('okChk').checked) {
+    const o = missing().filter(x => x[3] === 'r').length;
+    merkLog('frei', tripName(t) + (o ? ' (' + o + ' offen)' : ''), t.id);
     abAuto();
   }
 };
-$('outDocs').onchange = e => {
+$('outDocs').onchange = async e => {
   const i = e.target.dataset.fr,
+    an = e.target.checked,
     t = trip(),
     d = i && t.docs.find(x => x.id === i);
   if (!d) return;
   syncDoc();
-  d.ok = e.target.checked ? d.h || (d.h = '0') : '';
+  if (an) {
+    e.target.checked = false;
+    if (!(await freiFrage(d.id)) || !KEY || trip() !== t) return;
+  }
+  d.ok = an ? d.h || (d.h = '0') : '';
   saveW();
   renderOut();
-  if (e.target.checked) {
+  if (an) {
     merkLog('frei', docNm(d), t.id);
     abAuto();
   }
@@ -2259,6 +2285,13 @@ async function speichern(nur, zip) {
     return;
   }
   msg.textContent = '';
+  // Hat sich seit dem Haken etwas geändert, gilt die Freigabe nicht mehr
+  syncDoc();
+  if (!canGo() || (!nur && viele(trip()) && freiL(trip()).length < trip().docs.length)) {
+    renderOut();
+    msg.textContent = 'Seit der Freigabe wurde etwas geändert. Prüfe es und gib neu frei.';
+    return;
+  }
   if (ordAn() && !zip) await ordRecht();
   if (!(await checkSave(nur)) || !KEY) return;
   if (ordAn() && !zip) {
@@ -2291,7 +2324,10 @@ async function speichern(nur, zip) {
     const w = await writeZip(pl),
       t = trip();
     if (t) {
-      if (!nur) t.saved = Date.now();
+      if (!nur) {
+        t.saved = Date.now();
+        t.sz = aussen(t, true);
+      }
       for (const d of t.docs) if (!nur || nur.includes(d.id)) fasse(d);
       fertigSperren(t, nur);
       datMerk(pl);

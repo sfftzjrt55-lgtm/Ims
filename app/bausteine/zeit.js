@@ -451,7 +451,7 @@ Iran:isfahan,ahvaz,mobarakeh`;
     b.hidden = false;
     if (e.sc) {
       const op = QC.filter((_, i) => !e.sc.q[i]);
-      b.className = 'card scok';
+      b.className = op.length ? 'card' : 'card scok';
       b.innerHTML = `<span><b>Sicherheitscheck ${op.length ? 'gestempelt, ' + op.length + ' offen' : 'gestempelt'}</b><span class="mut">${esc(e.sc.name)}, ${esc(e.sc.d)}, ${esc(e.sc.t)} Uhr${op.length ? '. Offen: ' + esc(op.join('; ')) : ''}</span></span><button class="ghost sm" data-c="redo">Neu ausfüllen</button>`;
       return;
     }
@@ -2194,6 +2194,7 @@ Iran:isfahan,ahvaz,mobarakeh`;
       b = $('zTabs');
     b.hidden = L.length < 2;
     $('zAct').hidden = L.length > 1 && aktiv().length === L.length;
+    $('zDel').hidden = !act();
     b.innerHTML = b.hidden
       ? ''
       : L.map(e => {
@@ -3547,6 +3548,7 @@ Iran:isfahan,ahvaz,mobarakeh`;
     vergessen,
     nachtrag: (id, k) => openEdit(id, k),
     scDue,
+    scOffen: e => (e && e.sc ? QC.filter((_, i) => !e.sc.q[i]).length : 0),
     laeuft: e => !!cur(e),
     pauseOffen: e => !!askKey(e),
     kdOk,

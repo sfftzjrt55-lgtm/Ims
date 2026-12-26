@@ -670,7 +670,7 @@ window.IMSMess = (() => {
     return a.m > 1 && b.m < 0.5 ? a.k : null;
   }
   function pruef(E) {
-    const { o, M, G, KA, KN, SW, Z, N } = E,
+    const { o, M, G, KN, SW, N } = E,
       A = [],
       opt = { drift: 1, wdh: 1, kanal: 1, ...(o.opt || {}) };
     if (!M.length) return A;
@@ -771,7 +771,6 @@ window.IMSMess = (() => {
         'Er kommt wieder: Kabel, Stecker und Detektor prüfen.'
       );
     }
-    const gut = M.filter(m => !m.out);
     // Drift: innerhalb jeder Dicke und jedes Kanals gegen die Reihenfolge
     if (opt.drift) {
       let sxx = 0,
@@ -2526,7 +2525,7 @@ window.IMSMess = (() => {
           );
         }
     }
-    for (const [i, x] of LS.entries()) {
+    for (const x of LS) {
       const E = x.E;
       if (!ein1) {
         neu();
