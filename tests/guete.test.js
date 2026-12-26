@@ -22,8 +22,8 @@ for (let i = 0; i < 300; i++) { const e = E(daten({ K: 1 + (i % 6), w: 1 + (i % 
 // 3. Faktor nach Student, Unsicherheit
 ok(G.faktor(2) === 4.53 && G.faktor(4) === 2.87 && G.faktor(1e6) === 2 && G.faktor(11) === 2.28, 'Student-Faktor');
 { const e = E(daten({ S: [1], w: 3, sd: 0.02 })), u = G.unsicher(e, { bl: 0 })[0]; ok(u.k > 4 && u.e === '', 'drei Messungen: großer Faktor, ohne Zertifikat kein Urteil', u); }
-{ const e = E(daten({ S: [1, 2, 4], sd: 0.001, w: 5 })), u = G.unsicher(e, { bl: 0.05 }); ok(u.every(q => nah(q.U / (q.s * 10), 0.05, 0.004)) && G.urteil(u) === 'gut', 'Blechanteil in %', u.map(q => q.U)); }
-{ const e = E(daten({ S: [2], sd: 0.0005, w: 5 })), a = G.unsicher(e, { um: 0.4, plan: [{ t: 2, b: ['a', 'b', 'c', 'd'] }] })[0]; ok(nah(a.teile.blech, 0.4), 'vier Bleche quadratisch: 0,2 · √4', a.teile); }
+{ const e = E(daten({ S: [1, 2, 4], sd: 0.001, w: 5 })), u = G.unsicher(e, { bl: 0.05 }); ok(u.every(q => nah((q.U / q.s) * 100, 0.05, 0.004)) && G.urteil(u) === 'gut', 'Blechanteil in %', u.map(q => q.U)); }
+{ const e = E(daten({ S: [2], sd: 0.0005, w: 5 })), a = G.unsicher(e, { um: 0.4, plan: [{ t: 2000, b: ['a', 'b', 'c', 'd'] }] })[0]; ok(nah(a.teile.blech, 0.4), 'vier Bleche quadratisch: 0,2 · √4', a.teile); }
 { const f = v => { const e = E(daten({ S: [1, 2, 4], sd: 0.002, w: 4, fn: q => q.s * 10 * v })); return G.urteil(G.unsicher(e, { bl: 0.03 })); }; ok(f(0.02) === 'gut' && f(0.095) === 'grenz' && f(0.2) === 'aus', 'drei Urteile', [f(0.02), f(0.095), f(0.2)]); }
 // 4. Ursache der Streuung
 { const t = fn => G.quellen(E(daten({ K: 6, w: 4, sd: 0.01, fn }))).top; ok(t(q => q.s * 10 * [0.1, -0.1, 0.05, -0.05, 0.1, -0.08][q.c - 1]) === 'kanal', 'Kanal'); ok(t(q => q.s * 10 * ({ 0.2: 0.1, 0.5: -0.1, 1: 0.1, 2: -0.1, 4: 0.1, 6: -0.1 }[q.s])) === 'dicke', 'Dicke'); ok(t(() => 0) === 'wdh', 'Wiederholung'); ok(t(q => q.s * 10 * ((q.c + Math.round(q.s * 10)) % 2 ? 0.1 : -0.1)) !== 'wdh', 'Kennlinie je Kanal'); const a = G.quellen(E(daten({ K: 6 }))).A.reduce((p, q) => p + q.a, 0); ok(nah(a, 1), 'Summe 100 %'); ok(G.quellen(E(daten({ K: 1 }))) === null, 'ein Kanal'); }

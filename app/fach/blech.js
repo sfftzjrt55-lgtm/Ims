@@ -10,6 +10,11 @@ window.IMSBlech = (() => {
     s = s.replace(',', '.');
     return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s) ? +s : NaN;
   };
+  // Komma verschieben statt malnehmen: 0,0041 mm sind genau 4,1 µm
+  const schieb = (t, n) => {
+    const [a, e] = String(t).split('e');
+    return +(a + 'e' + (+(e || 0) + n));
+  };
   // ---------- Blechliste: Spalte mit Blechnummern und Spalte mit Dicken finden ----------
   function lese(R, datei) {
     const idOk = v => /[a-z]/i.test(v) && /\d/.test(v) && /^[\w.\-\/äöüÄÖÜß ]{2,40}$/.test(v) && !/:/.test(v);
@@ -40,7 +45,7 @@ window.IMSBlech = (() => {
       }
     if (!best.length) throw new IMSFehler('keine Blechliste gefunden. Erwartet wird eine Spalte mit Blechnummern und eine mit Dicken');
     const med = best.map(p => p[1]).sort((x, y) => x - y)[best.length >> 1];
-    if (mm || (med < 20 && Math.max(...best.map(p => p[1])) < 20)) best = best.map(([i, t]) => [i, Math.round(t * 1e6) / 1e3]);
+    if (mm || (med < 20 && Math.max(...best.map(p => p[1])) < 20)) best = best.map(([i, t]) => [i, schieb(t, 3)]);
     const seen = new Set(),
       dop = [];
     best = best.filter(([i]) => {
@@ -174,37 +179,19 @@ window.IMSBlech = (() => {
     });
     return { L: out.sort((x, y) => x.s - y.s).map(s => ({ t: s.s, b: sortiert(p0, keys(s)) })), mn, mx };
   }
-  // ---------- Eingabe „50 my, 1 mm, 1,5 mm“: Ergebnis in µm. Nennt der Text nur eine Einheit, gilt sie für alle ----------
-  const UNIT = {
-    my: 1,
-    mü: 1,
-    mue: 1,
-    µ: 1,
-    μ: 1,
-    µm: 1,
-    μm: 1,
-    um: 1,
-    mym: 1,
-    mikrometer: 1,
-    mikron: 1,
-    mm: 1000,
-    millimeter: 1000,
-    cm: 10000
-  };
-  function dicken(txt, std) {
+  // ---------- Eingabe „50, 1000, 1500“: Zahlen ohne Einheit sind immer µm. Steht mm oder cm dabei, wird genau umgerechnet ----------
+  const UNIT = { mm: 3, millimeter: 3, cm: 4 };
+  function dicken(txt) {
     const out = [];
     txt = String(txt).replace(/\d{1,3}(?:\.\d{3})+,\d+/g, q => q.replace(/\./g, '').replace(',', '.'));
     const re = /(\d+(?:[.,]\d+)?)\s*(mikrometer|millimeter|mikron|mym|mue|µm|μm|um|mm|cm|my|mü|µ|μ)?(?![a-zäöü])/gi;
     let m;
-    while ((m = re.exec(txt))) out.push({ r: m[1], u: m[2] && UNIT[m[2].toLowerCase()] });
-    const E = [...new Set(out.map(o => o.u).filter(Boolean))],
-      s = E.length === 1 ? E[0] : std === 'mm' ? 1000 : std === 'µm' ? 1 : 0;
-    return out
-      .map(o => {
-        const u = o.u || s;
-        return u ? Math.round(parseFloat(o.r.replace(',', '.')) * u * 1e4) / 1e4 : NaN;
-      })
-      .filter(v => !(v <= 0));
+    while ((m = re.exec(txt))) {
+      const n = (m[2] && UNIT[m[2].toLowerCase()]) || 0;
+      // „1.000“ ohne mm ist nicht eindeutig: 1 oder 1000
+      out.push(!n && /^\d{1,3}\.\d{3}$/.test(m[1]) ? NaN : schieb(m[1].replace(',', '.'), n));
+    }
+    return out.filter(v => !(v <= 0));
   }
   // „DS-1001 bis DS-1004“ statt vier Namen
   const kurz = b =>

@@ -45,7 +45,7 @@ Name, Personalnummer, Startort und Unterschrift trägt jeder Nutzer unter „Meh
 
 ## Anleitung
 
-- `anleitung/` (Deutsch) und `anleitung/en/` (Englisch) – Anleitung in der App („Mehr“ → „Anleitung“): `anleitung.html` mit Bildern und `Anleitung.pdf` zum Herunterladen. Alle Daten darin sind erfunden. Neu bauen: `tools/anleitung/daten.py <Daten>`, dann `bilder.py <Daten> <Ziel> de` und `en` (Bilder aus der laufenden App), Bilder nach `anleitung/` kopieren, `pdf.py de` und `en`, zum Schluss `tools/build-sri.py`.
+- `anleitung/` (Deutsch) und `anleitung/en/` (Englisch) – Anleitung in der App („Mehr“ → „Anleitung“): `anleitung.html` mit Bildern und `Anleitung.pdf` zum Herunterladen. Alle Daten darin sind erfunden. Neu bauen: Dicken in der App stehen immer in µm. `tools/anleitung/daten.py <Daten>`, dann `bilder.py <Daten> <Ziel> de` und `en` (Bilder aus der laufenden App), `diagramme.py <Ziel> de` und `en` (Kapitel 5), Bilder nach `anleitung/` kopieren, `pdf.py de` und `en`, zum Schluss `tools/build-sri.py`.
 
 ## Sicherheit
 

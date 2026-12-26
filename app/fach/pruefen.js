@@ -32,7 +32,6 @@ window.IMSPruef = (() => {
       return z >= 0 ? n * 10n ** BigInt(z) : n / 10n ** BigInt(-z);
     },
     um = x => Number(x) / 1e9,
-    mm = x => Number(x) / 1e12,
     nah = (a, b, g) => Math.abs(a - b) <= (g || 1e-6) + Math.abs(a) * 1e-9;
   const de = (x, n) => x.toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n });
   // Q: ausgewertete Dateien, E: Ergebnis aus mess.js, o: Toleranz
@@ -85,14 +84,14 @@ window.IMSPruef = (() => {
             dm = um(df),
             pr = s !== 0n ? Number((df * 1000000000n) / s) / 1e7 : null;
           if (
-            !nah(m.s, mm(s), 1e-9) ||
-            !nah(m.i, mm(v), 1e-9) ||
+            !nah(m.s, um(s), 1e-9) ||
+            !nah(m.i, um(v), 1e-9) ||
             !nah(m.d, dm) ||
             (m.p == null) !== (pr == null) ||
             (pr != null && !nah(m.p, pr, 2e-7))
           )
             fehl(q.name + ', Zeile ' + d.z + ': Abweichung ' + de(m.d, 3) + ' µm, Gegenrechnung ' + de(dm, 3) + ' µm');
-          let g = o.tol > 0 ? (Math.abs(mm(s)) * 1000 * o.tol) / 100 : 0;
+          let g = o.tol > 0 ? (Math.abs(um(s)) * o.tol) / 100 : 0;
           if (o.art === 'b') {
             if (o.mx > 0 && (!g || g > o.mx)) g = +o.mx;
             if (o.mi > 0 && g < o.mi) g = +o.mi;
@@ -118,11 +117,11 @@ window.IMSPruef = (() => {
       let su = 0n;
       for (const x of z.L) su += x;
       const nn = BigInt(z.L.length),
-        mi = mm((su * 1000n) / nn) / 1000,
-        g = E.G.find(g => g.k === z.k && Math.abs(g.s - mm(z.s)) < 1e-7);
+        mi = um((su * 1000n) / nn) / 1000,
+        g = E.G.find(g => g.k === z.k && Math.abs(g.s - um(z.s)) < 1e-4);
       n++;
       if (!g || g.n !== z.L.length || !nah(g.m, mi, 1e-9)) {
-        fehl(z.k + ', Soll ' + de(mm(z.s), 4) + ' mm: Mittelwert stimmt nicht überein');
+        fehl(z.k + ', Soll ' + de(um(z.s), 2) + ' µm: Mittelwert stimmt nicht überein');
         continue;
       }
       M2.set(z.k + '|' + g.s, [g.s, mi, z.k, g.kn]);
@@ -133,14 +132,14 @@ window.IMSPruef = (() => {
           q += y * y;
         }
         const sd = Math.sqrt(Number(q / (nn * nn)) / (z.L.length - 1)) / 1e9;
-        if (!nah(g.sd, sd, 1e-4)) fehl(z.k + ', Soll ' + de(mm(z.s), 4) + ' mm: Streuung stimmt nicht überein');
+        if (!nah(g.sd, sd, 1e-4)) fehl(z.k + ', Soll ' + de(um(z.s), 2) + ' µm: Streuung stimmt nicht überein');
       }
     }
     for (const z of E.Z) {
       const L = [...M2.values()].filter(x => x[0] === z.s && (!E.multi || (x[3] >= E.mv && x[3] <= E.mb)));
       n++;
       if (L.length !== z.n || !nah(z.m, L.reduce((a, x) => a + x[1], 0) / L.length, 1e-8))
-        fehl('Soll ' + de(z.s, 4) + ' mm: ' + (E.multi ? 'Mittendicke' : 'Dicke') + ' stimmt nicht überein');
+        fehl('Soll ' + de(z.s, 2) + ' µm: ' + (E.multi ? 'Mittendicke' : 'Dicke') + ' stimmt nicht überein');
     }
     if (aus !== E.aus && !R.length) fehl('Zahl der Messungen außerhalb der Toleranz stimmt nicht überein');
     if (E.w && gross != null) {
@@ -210,8 +209,8 @@ window.IMSPruef = (() => {
               if (b) {
                 if (A < 0) g++;
                 const w = Number(b[0]) / 10 ** b[1],
-                  y = x / mm(s) / 10;
-                if (Math.abs(w - y) > (sl / mm(s) / 10 + 0.5 * 10 ** -b[1]) * 1.2 + 1e-7) {
+                  y = (x / um(s)) * 100;
+                if (Math.abs(w - y) > ((sl / um(s)) * 100 + 0.5 * 10 ** -b[1]) * 1.2 + 1e-7) {
                   gut = false;
                   was = 'in der Datei ' + de(w, 3) + ' %, gerechnet ' + de(y, 3) + ' %';
                 }

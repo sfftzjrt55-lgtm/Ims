@@ -84,7 +84,7 @@ function renderPm() {
   const L = pmListe(),
     li = q => {
       const x = q.x,
-        s = q.art === 'b' ? `${x.p.length} Bleche, ${(Math.min(...x.p.map(p => p[1])) / 1000).toLocaleString('de-DE', { maximumFractionDigits: 3 })} bis ${(Math.max(...x.p.map(p => p[1])) / 1000).toLocaleString('de-DE', { maximumFractionDigits: 3 })} mm` : [x.typ, x.nr && 'Nr. ' + x.nr].filter(Boolean).join(', ');
+        s = q.art === 'b' ? `${x.p.length} Bleche, ${window.IMSMess.us(Math.min(...x.p.map(p => p[1])))} bis ${window.IMSMess.us(Math.max(...x.p.map(p => p[1])))} µm` : [x.typ, x.nr && 'Nr. ' + x.nr].filter(Boolean).join(', ');
       return `<li><button data-pm="${esc(x.id)}"><i class="mkr ${PMF[q.st]}"></i><span><b>${esc(x.n)}</b><small>${esc([s, x.zert && 'Zertifikat ' + x.zert].filter(Boolean).join(' · '))}</small><small class="${PMF[q.st]}">${esc(pmTxt(q))}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></li>`;
     },
     g = a => L.filter(q => q.art === a);

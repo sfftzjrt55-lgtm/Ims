@@ -581,7 +581,7 @@ window.IMSAna = (() => {
   const f = (x, n) =>
       x == null || !isFinite(x)
         ? '–'
-        : (+x).toLocaleString('de-DE', { maximumFractionDigits: n ?? (Math.abs(x) >= 100 ? 2 : Math.abs(x) >= 1 ? 3 : 4) }),
+        : (+x).toLocaleString('de-DE', { useGrouping: false, maximumFractionDigits: n ?? (Math.abs(x) >= 100 ? 2 : Math.abs(x) >= 1 ? 3 : 4) }),
     sg = (x, n) => (x > 0 ? '+' : '') + f(x, n);
   function vergleich(alt, neu, soll, einheit, tol) {
     const E = einheit ? ' ' + einheit : '',

@@ -1910,20 +1910,20 @@ Urlaub und Überstunden	Holiday and overtime
 Abweichung in %	Deviation in %
 Spalte {0}{1}	Column {0}{1}
 {0}: keine Zahlen gefunden	{0}: no numbers found
-{0}: Einheit steht nicht in der Datei, angenommen wird mm	{0}: the unit is not in the file, mm is assumed
+{0}: Einheit steht nicht in der Datei, gelesen wird mm und in µm umgerechnet	{0}: the unit is not in the file, read as mm and converted to µm
 Kanal {0}	Channel {0}
 {0} nicht lesbar	{0} not readable
 Nicht abgedeckt: {0}.	Not covered: {0}.
 Nur {0} Dicken gemessen	Only {0} thicknesses measured
 Für die ganze Messkurve bei einer IBN braucht es mindestens {0} Dicken.	The complete measuring curve of a commissioning needs at least {0} thicknesses.
 Auch für eine Kalibrierprüfung sind mindestens {0} Dicken nötig: dünn, mittel und dick.	A calibration check also needs at least {0} thicknesses: thin, medium and thick.
-Bei {0}{1} mm sind nur ±{2} µm erlaubt, die Datei zeigt aber nur Schritte von {3} µm. Das Ergebnis ist dort nicht aussagekräftig.	At {0}{1} mm only ±{2} µm are allowed, but the file shows steps of {3} µm. The result is not meaningful there.
+Bei {0}{1} µm sind nur ±{2} µm erlaubt, die Datei zeigt aber nur Schritte von {3} µm. Das Ergebnis ist dort nicht aussagekräftig.	At {0}{1} µm only ±{2} µm are allowed, but the file shows steps of {3} µm. The result is not meaningful there.
 {0} einzelne Ausreißer	{0} single outliers
-{0}{1} mm, {2}. Messung: {3} %	{0}{1} mm, {2}. reading: {3} %
+{0}{1} µm, {2}. Messung: {3} %	{0}{1} µm, {2}. reading: {3} %
 {0}{1}. Die übrigen Wiederholungen liegen beieinander.	{0}{1}. The other repetitions are close together.
 Die Messwerte wandern ({0} % vom Anfang bis zum Ende)	The readings drift ({0} % from start to end)
 {0} wandert anders als die übrigen	{0} drifts differently from the others
-Nur {0} mm fällt heraus ({1} %)	Only {0} mm stands out ({1} %)
+Nur {0} µm fällt heraus ({1} %)	Only {0} µm stands out ({1} %)
 Alle Dicken liegen gleichmäßig daneben ({0} %)	All thicknesses are off evenly ({0} %)
 Alle Dicken liegen um denselben Betrag daneben ({0} µm)	All thicknesses are off by the same amount ({0} µm)
 In der Mitte des Messbereichs liegen die Werte um etwa {0} µm {1} als an den Enden. Das ist kein Zufall und keine Streuung.	In the middle of the measuring range the values are about {0} µm {1} than at the ends. This is neither chance nor scatter.
@@ -1942,16 +1942,16 @@ Die {0} ausgewerteten Messungen	The {0} evaluated readings
 {0} der Toleranz	{0} the tolerance
 {0}{1} nicht lesbar.	{0}{1} not readable.
 {0}{1} bei Soll 0 ohne Toleranz.	{0}{1} at nominal 0 without tolerance.
-{0} Soll {1} mm Ist {2} mm {3} %	{0} nominal {1} mm actual {2} mm {3} %
-{0} Soll {1} mm Mittel {2} mm {3} %	{0} nominal {1} mm mean {2} mm {3} %
-{0} Soll {1} mm {2} %	{0} nominal {1} mm {2} %
+{0} Soll {1} µm Ist {2} µm {3} %	{0} nominal {1} µm actual {2} µm {3} %
+{0} Soll {1} µm Mittel {2} µm {3} %	{0} nominal {1} µm mean {2} µm {3} %
+{0} Soll {1} µm {2} %	{0} nominal {1} µm {2} %
 {0} % der Toleranz	{0} % of the tolerance
-{0} Soll {1} mm Mittel {2} mm {3} %{4}	{0} nominal {1} mm mean {2} mm {3} %{4}
+{0} Soll {1} µm Mittel {2} µm {3} %{4}	{0} nominal {1} µm mean {2} µm {3} %{4}
 {0}. Messung	Reading {0}
-{0} Soll {1} mm {2}{3} % zum Mittel	{0} nominal {1} mm {2}{3} % from the mean
-{0} Soll {1} mm {2} µm zur Geraden	{0} nominal {1} mm {2} µm from the line
-{0} bis {1} mm	{0} to {1} mm
-{0}, {1}, Soll {2} mm	{0}, {1}, nominal {2} mm
+{0} Soll {1} µm {2}{3} % zum Mittel	{0} nominal {1} µm {2}{3} % from the mean
+{0} Soll {1} µm {2} µm zur Geraden	{0} nominal {1} µm {2} µm from the line
+{0} bis {1} µm	{0} to {1} µm
+{0}, {1}, Soll {2} µm	{0}, {1}, nominal {2} µm
 {0} von {1} Messungen außerhalb der Toleranz	{0} of {1} readings outside the tolerance
 {0} nicht lesbare Werte sind nicht enthalten.	{0} unreadable values are not included.
 , mindestens ±	, at least ±
@@ -2047,11 +2047,11 @@ Wert war	value was
 Werte waren	values were
 Messung	reading
 Messungen	readings
-Soll in mm	Nominal in mm
+Soll in µm	Nominal in µm
 Kanal	Channel
 Kammer	Chamber
-Kanal, nach oben Soll in mm	Channel, upwards nominal in mm
-Kammer, nach oben Soll in mm	Chamber, upwards nominal in mm
+Kanal, nach oben Soll in µm	Channel, upwards nominal in µm
+Kammer, nach oben Soll in µm	Chamber, upwards nominal in µm
 Reihenfolge der Messung	Order of measurement
 zu dünn, außerhalb	too thin, outside
 zu dünn, nahe der Grenze	too thin, near the limit
@@ -2074,9 +2074,9 @@ Mindestens erlaubt ± µm	Minimum allowed ± µm
 Höchstens erlaubt ± µm	Maximum allowed ± µm
 Außerhalb	Outside
 Auffällig	Conspicuous
-Mittendicke, Soll (mm)	Centre thickness, nominal (mm)
-Dicke, Soll (mm)	Thickness, nominal (mm)
-Mittel (mm)	Mean (mm)
+Mittendicke, Soll (µm)	Centre thickness, nominal (µm)
+Dicke, Soll (µm)	Thickness, nominal (µm)
+Mittel (µm)	Mean (µm)
 Abweichung (µm)	Deviation (µm)
 Abweichung (%)	Deviation (%)
 Toleranz (µm)	Tolerance (µm)
@@ -2091,17 +2091,17 @@ BS alt	BS old
 BS neu (Vorschlag)	BS new (suggestion)
 Fazit	Conclusion
 Linearitätsfehler: größter Abstand der Mittelwerte zur Ausgleichsgeraden, bezogen auf den größten Sollwert.	Linearity error: largest distance of the mean values from the best-fit line, relative to the largest nominal value.
-Soll (mm)	Nominal (mm)
+Soll (µm)	Nominal (µm)
 Bleche	plates
 Wiederholung	Repetition
-Ist (mm)	Actual (mm)
+Ist (µm)	Actual (µm)
 Datum und Uhrzeit	Date and time
 nicht bewertet	not rated
 in Toleranz	within tolerance
-Mittelwert (mm)	Mean value (mm)
+Mittelwert (µm)	Mean value (µm)
 Streuung s (µm)	Scatter s (µm)
-Kleinster Wert (mm)	Lowest value (mm)
-Größter Wert (mm)	Highest value (mm)
+Kleinster Wert (µm)	Lowest value (µm)
+Größter Wert (µm)	Highest value (µm)
 Größte Einzelabweichung (%)	Largest single deviation (%)
 Kanal Nr.	Channel no.
 Mittendicke: Abweichung in %	Centre thickness: deviation in %
@@ -2114,13 +2114,13 @@ Je Dicke und Kanal	Per thickness and channel
 Abweichung je Kanal	Deviation per channel
 Abweichung je Kanal in %	Deviation per channel in %
 Stapelung	Stacking
-Dicke (mm)	Thickness (mm)
+Dicke (µm)	Thickness (µm)
 Aufgelegte Bleche	Plates used
 Nicht lesbar	Not readable
 Grund	Reason
 Inhalt	Content
 Messergebnisse	Measurement results
-Mittelwert je Kanal in mm, daneben Abweichung in %	Mean per channel in mm, deviation in %
+Mittelwert je Kanal in µm, daneben Abweichung in %	Mean per channel in µm, deviation in %
 Blau hinterlegt: Mittendicke.	Blue background: centre thickness.
 Rot: mindestens eine Messung außerhalb.	Red: at least one reading outside.
 Prüfer	Inspector
@@ -2148,20 +2148,20 @@ Ort, Datum:	Place, date:
 Messsystem {0}{1}	Gauge {0}{1}
 {0} Werte sind nicht lesbar und fehlen in der Auswertung	{0} values are not readable and are missing in the evaluation
 Kanal {0} bis {1},	Channel {0} to {1},
-{0}bei {1} mm	{0}at {1} mm
-{0}, Soll {1} mm	{0}, nominal {1} mm
+{0}bei {1} µm	{0}at {1} µm
+{0}, Soll {1} µm	{0}, nominal {1} µm
 {0} von {1}	{0} of {1}
 , {0} gemessen	, {0} measured
 {0} geplant{1}	{0} planned{1}
 von {0}	of {0}
 für {0},	for {0},
-{0} mm mit ±{1} µm	{0} mm with ±{1} µm
+{0} µm mit ±{1} µm	{0} µm with ±{1} µm
 So wird bewertet: {0}.	This is how it is rated: {0}.
 {0} und {1} weitere	{0} and {1} more
 Steht jetzt unter „{0}“.	Is now under “{0}”.
-Soll {0} mm	Nominal {0} mm
-Ist {0} mm	Actual {0} mm
-Mittel {0} mm	Mean {0} mm
+Soll {0} µm	Nominal {0} µm
+Ist {0} µm	Actual {0} µm
+Mittel {0} µm	Mean {0} µm
 Versatz {0} %	Offset {0} %
 gehören diese {0} Dateien	do these {0} files belong to
 Lese Datei {0}{1} von {2} …	Reading file {0}{1} of {2} …
@@ -2172,13 +2172,13 @@ Zeile {0} ist unvollständig. Erwartet wird: Nummer; Dicke.	Row {0} is incomplet
 Doppelte Blechnummer: {0}.	Duplicate plate number: {0}.
 Doppelte Nummern ausgelassen: {0}.	Duplicate numbers skipped: {0}.
 Blechsatz „{0}“ mit {1} geladen.{2}	Plate set “{0}” with {1} loaded.{2}
-Mit diesem Blechsatz lässt sich der Messbereich nicht prüfen. Er reicht von {0} bis {1} mm.	The measuring range cannot be checked with this plate set. It reaches from {0} to {1} mm.
-unten von {0} bis {1} mm	at the bottom from {0} to {1} mm
-oben von {0} bis {1} mm	at the top from {0} to {1} mm
+Mit diesem Blechsatz lässt sich der Messbereich nicht prüfen. Er reicht von {0} bis {1} µm.	The measuring range cannot be checked with this plate set. It reaches from {0} to {1} µm.
+unten von {0} bis {1} µm	at the bottom from {0} to {1} µm
+oben von {0} bis {1} µm	at the top from {0} to {1} µm
 Der Blechsatz deckt den Messbereich nicht ganz ab. Es fehlt {0}.	The plate set does not completely cover the measuring range. Missing: {0}.
 Mehr als {0} gut verteilte Dicken gibt der Satz nicht her.	The set does not provide more than {0} well distributed thicknesses.
 Der Messbereich ist von unten bis oben abgedeckt.{0}	The measuring range is covered from bottom to top.{0}
-Nicht möglich: {0}. Der Satz reicht von {1} bis {2} mm. Stimmt die Einheit?	Not possible: {0}. The set reaches from {1} to {2} mm. Is the unit right?
+Nicht möglich: {0}. Der Satz reicht von {1} bis {2} µm. Stimmt die Einheit?	Not possible: {0}. The set reaches from {1} to {2} µm. Is the unit right?
 Messung {0}{1} von {2}	Measurement {0}{1} of {2}
 {0} entfernen?	Remove {0}?
 Bleche {0}	Plates {0}
@@ -2201,7 +2201,7 @@ Straße 1	Line 1
 von dieser Anlage gemerkt	remembered from this system
 nicht lesbare Werte	unreadable values
 noch keine Daten	no data yet
-{0}{1}, {2} von {3} bis {4} mm, Toleranz {5}	{0}{1}, {2} from {3} to {4} mm, tolerance {5}
+{0}{1}, {2} von {3} bis {4} µm, Toleranz {5}	{0}{1}, {2} from {3} to {4} µm, tolerance {5}
 Plane zuerst die Messung oder lade gleich die Messdateien der Anlage.	Plan the measurement first or load the measurement files of the system right away.
 Dieses Dokument hat keinen Punkt für Messwerte. Öffne einen IBN-, Service- oder Wartungsauftrag.	This document has no item for measurements. Open a commissioning, service or maintenance order.
 Beginne zuerst einen Auftrag. Die Messwerte gehören zu seinem Bericht.	Start an order first. The measurements belong to its report.
@@ -2243,7 +2243,7 @@ Aufheben	Clear
 Dicke aller Systeme	Thickness of all systems
 Vergleich der Systeme	Comparison of the systems
 Systeme zueinander, {0}	Systems compared, {0}
-Soll mm	Nominal mm
+Soll µm	Nominal µm
 Unterschied %	Difference %
 In {0} haben die Systeme keine gemeinsame Dicke. Ein Vergleich ist so nicht möglich.	In {0} the systems have no common thickness. A comparison is not possible this way.
 Alle Systeme im Vergleich	All systems compared
@@ -2259,20 +2259,20 @@ Anzahl Dicken	Number of thicknesses
 Dicken mit Einheit	Thicknesses with unit
 Passende Bleche suchen	Find suitable plates
 Wie soll geplant werden?	How should it be planned?
-{0} bis {1} µm, alle zusammen {2} mm.	{0} to {1} µm, all together {2} mm.
+{0} bis {1} µm, alle zusammen {2} µm.	{0} to {1} µm, all together {2} µm.
 Satz entfernen	Remove set
 App wählt die Dicken	App chooses the thicknesses
 Ich gebe Dicken vor	I specify thicknesses
 Mit der Blechliste sucht die App die passenden Stapel. Spalten: Blechnummer und Dicke.	The app finds the suitable stacks with the plate list. Columns: plate number and thickness.
-Wunsch {0} mm, {1} %	Requested {0} mm, {1} %
+Wunsch {0} µm, {1} %	Requested {0} µm, {1} %
 Stapelplan fortsetzen	Continue stacking plan
 Stapelplan öffnen	Open stacking plan
 Bleche als CSV	Plates as CSV
 Bleche als Excel	Plates as Excel
 Wofür wird gemessen?	What is the measurement for?
 Messplan	Measurement plan
-Messbereich von (mm)	Measuring range from (mm)
-bis (mm)	to (mm)
+Messbereich von (µm)	Measuring range from (µm)
+bis (µm)	to (µm)
 Blechliste laden	Load plate list
 Blechliste fotografieren	Photograph plate list
 , Kopfzeile fehlt, bekannte Spaltenfolge benutzt	, header row missing, known column order used
@@ -2299,9 +2299,9 @@ Toleranz µm	Tolerance µm
 Urteil	Verdict
 Unsicherheit mit ±2 Sigma (etwa 95 %), {1}aus Streuung, Blechen und Anzeige.{2}	Uncertainty with ±2 sigma (about 95 %), {1}from scatter, plates and display.{2}
 Bleche genau auf ± % (Zertifikat)	Plates accurate to ± % (certificate)
-Höchstens {0} Wiederholungen bei {1} mm. Für Cg und Cgk braucht es mindestens 25, üblich sind 50.	At most {0} repetitions at {1} mm. Cg and Cgk need at least 25, 50 are common.
+Höchstens {0} Wiederholungen bei {1} µm. Für Cg und Cgk braucht es mindestens 25, üblich sind 50.	At most {0} repetitions at {1} µm. Cg and Cgk need at least 25, 50 are common.
 Ziel mindestens 1,33	Target at least 1.33
-{4}, {5} mm, {6} Messungen	{4}, {5} mm, {6} readings
+{4}, {5} µm, {6} Messungen	{4}, {5} µm, {6} readings
 zum Beispiel 20	for example 20
 Toleranz des Produkts, ganze Breite in µm	Tolerance of the product, full width in µm
 leer = keine	empty = none
@@ -2335,9 +2335,9 @@ Neu außerhalb	Newly outside
 Wieder in der Toleranz	Within tolerance again
 Weiter außerhalb	Still outside
 Vergleich mit dem letzten Besuch	Comparison with the last visit
-Ist mm	Actual mm
+Ist µm	Actual µm
 Abw. %	Dev. %
-Mittelwert mm	Mean mm
+Mittelwert µm	Mean µm
 Streuung µm	Scatter µm
 Größte Einzelabw. %	Largest single dev. %
 Kleinste Abw. %	Smallest dev. %
@@ -2355,7 +2355,7 @@ Anzeigen	Show
 ✓ in Ordnung	✓ OK
 Hier stehen die ersten 600 von {0} Zeilen. In der Excel-Datei stehen alle.	The first 600 of {0} rows are shown here. The Excel file contains all of them.
 Tabelle	Table
-Systeme zueinander, {0}: größter Unterschied {1} % bei {2} mm.	Systems compared, {0}: largest difference {1} % at {2} mm.
+Systeme zueinander, {0}: größter Unterschied {1} % bei {2} µm.	Systems compared, {0}: largest difference {1} % at {2} µm.
 Mittendicke, Kanal	Centre thickness, channel
 Alle Einzelmessungen stehen in der Messwerttabelle und in den Originaldateien.	All single readings are in the measurement table and in the original files.
 Tabelle erstellt	Table created
@@ -2402,14 +2402,13 @@ Einheit der Dicken	Unit of the thicknesses
 Foto der Blechliste	Photo of the plate list
 Name des Blechsatzes	Name of the plate set
 Dicken in µm	Thicknesses in µm
-Dicken in mm	Thicknesses in mm
 Blechnummer; Dicke	Plate number; thickness
 Blechsatz anlegen	Create plate set
 Bitte mindestens ein Blech eintragen.	Please enter at least one plate.
 Blechen	plates
 Blechliste geladen	Plate list loaded
 Trag zuerst den Messbereich der Anlage ein.	Enter the measuring range of the system first.
-Bitte Dicken eingeben, zum Beispiel 50 my, 1 mm, 1,5 mm.	Please enter thicknesses, for example 50 my, 1 mm, 1,5 mm.
+Bitte Dicken eingeben, zum Beispiel 50, 1000, 1500.	Please enter thicknesses, for example 50, 1000, 1500.
 Welche Einheit haben Zahlen ohne Angabe?	Which unit do numbers without a unit have?
 Drift: die erste Dicke noch einmal messen	Drift: measure the first thickness again
 Alle Dicken sind gemessen	All thicknesses are measured
@@ -2438,8 +2437,8 @@ Blechliste erstellt	Plate list created
 Die Toleranz muss eine Zahl über 0 sein.	The tolerance must be a number above 0.
 Bitte eine Zahl in µm eintragen oder das Feld leer lassen.	Please enter a number in µm or leave the field empty.
 „Nicht besser als“ muss kleiner sein als „nicht schlechter als“.	“Not better than” must be smaller than “not worse than”.
-Bitte eine Dicke in mm eintragen.	Please enter a thickness in mm.
-„Von“ muss kleiner sein als „bis“. Beide Werte in mm.	“From” must be smaller than “to”. Both values in mm.
+Bitte eine Dicke in µm eintragen.	Please enter a thickness in µm.
+„Von“ muss kleiner sein als „bis“. Beide Werte in µm.	“From” must be smaller than “to”. Both values in µm.
 Bitte 2 bis 18 Dicken.	Please enter 2 to 18 thicknesses.
 keine Blechliste gefunden. Erwartet wird eine Spalte mit Blechnummern und eine mit Dicken	no plate list found. Expected is one column with plate numbers and one with thicknesses
 Nr. {0}	No. {0}
@@ -2551,19 +2550,18 @@ Maut	Toll
 Flug	Flight
 Sollwert und Istwert	Nominal and actual value
 Sollwert ist die Dicke, die das Prüfblech laut Zertifikat hat. Istwert ist das, was die Anlage anzeigt.	The nominal value is the thickness of the test plate according to its certificate. The actual value is what the system displays.
-Blech 1,000 mm, Anzeige 1,001 mm: Soll 1,000, Ist 1,001.	Plate 1.000 mm, display 1.001 mm: nominal 1.000, actual 1.001.
+Blech 1000 µm, Anzeige 1001 µm: Soll 1000, Ist 1001.	Plate 1000 µm, display 1001 µm: nominal 1000, actual 1001.
 Istwert minus Sollwert. Plus heißt, die Anlage misst zu dick, Minus heißt zu dünn. In Prozent wird durch den Sollwert geteilt.	Actual value minus nominal value. Plus means the system measures too thick, minus means too thin. For percent it is divided by the nominal value.
-+1 µm bei 1 mm sind +0,1 %. Bei 0,1 mm wären es schon +1 %.	+1 µm at 1 mm is +0.1 %. At 0.1 mm it would already be +1 %.
++1 µm bei 1000 µm sind +0,1 %. Bei 100 µm wären es schon +1 %.	+1 µm at 1000 µm is +0.1 %. At 100 µm it would already be +1 %.
 So viel darf die Anlage höchstens abweichen. Standard ist ±0,1 % vom Sollwert. Zusätzlich lassen sich Grenzen in µm festlegen.	This is how much the system may deviate at most. Standard is ±0.1 % of the nominal value. Limits in µm can be set in addition.
-±0,1 % bei 2 mm sind ±2 µm.	±0.1 % at 2 mm is ±2 µm.
+±0,1 % bei 2000 µm sind ±2 µm.	±0.1 % at 2000 µm is ±2 µm.
 Mittelwert der Kanäle in der Mitte des Bandes. Bei Multikanalern ist das der Wert, der meistens zugesagt ist.	Mean of the channels in the centre of the strip. For multi-channel gauges this is usually the guaranteed value.
 Bei 40 Kanälen zum Beispiel Kanal 14 bis 26.	With 40 channels, for example, channels 14 to 26.
 Zeigt, ob die Anlage bei dünnen und dicken Blechen gleich gut misst. Die App legt eine Gerade durch alle Mittelwerte. Der Linearitätsfehler ist der größte Abstand zu dieser Geraden, in Prozent der größten Dicke.	Shows whether the system measures thin and thick plates equally well. The app draws a straight line through all mean values. The linearity error is the largest distance from this line, in percent of the largest thickness.
 Dünn und dick passen, nur die Mitte liegt daneben: Die Kurve ist krumm, der Linearitätsfehler wird groß.	Thin and thick fit, only the middle is off: the curve is bent, the linearity error becomes large.
 Wie weit die Werte auseinanderliegen, wenn dasselbe Blech mehrmals gemessen wird (Standardabweichung). Große Streuung heißt unruhiges Signal. Ein Abgleich hilft dagegen nicht.	How far the values are apart when the same plate is measured several times (standard deviation). Large scatter means an unsteady signal. An adjustment does not help against it.
-1,000 / 1,001 / 1,000 streut wenig. 0,997 / 1,004 / 1,000 streut stark.	1.000 / 1.001 / 1.000 scatters little. 0.997 / 1.004 / 1.000 scatters a lot.
 Die Werte wandern während der Messung langsam in eine Richtung, zum Beispiel weil sich die Anlage erwärmt. Darum die erste Dicke am Schluss noch einmal messen.	The values slowly move in one direction during the measurement, for example because the system warms up. That is why the first thickness is measured again at the end.
-Morgens 1,000 mm, eine Stunde später 1,002 mm bei demselben Blech.	1.000 mm in the morning, 1.002 mm one hour later with the same plate.
+Morgens 1000 µm, eine Stunde später 1002 µm bei demselben Blech.	1000 µm in the morning, 1002 µm one hour later with the same plate.
 Dasselbe Blech, mehrmals gemessen, nichts verändert: Kommt immer derselbe Wert heraus?	The same plate, measured several times, nothing changed: is the value always the same?
 Dreimal messen reicht für einen ersten Eindruck.	Measuring three times is enough for a first impression.
 Alle Werte eines Kanals liegen um etwa denselben Betrag zu hoch oder zu tief. Das lässt sich mit dem BS-Faktor ausgleichen.	All values of a channel are too high or too low by about the same amount. This can be compensated with the BS factor.
@@ -2572,7 +2570,6 @@ BS alt und BS neu	BS old and BS new
 BS ist der Korrekturfaktor eines Kanals. BS alt stand bei der Messung in der Anlage. BS neu ist ein Vorschlag, mit dem die größte Abweichung nach oben und unten gleich groß wird.	BS is the correction factor of a channel. BS old was in the system during the measurement. BS new is a suggestion that makes the largest deviation upwards and downwards equal.
 Nach dem Eintragen immer noch einmal messen.	Always measure again after entering it.
 Ein einzelner Wert, der gar nicht zu den anderen Messungen desselben Blechs passt. Oft lag das Blech schief oder es war Schmutz dazwischen.	A single value that does not fit the other readings of the same plate at all. Often the plate was tilted or there was dirt in between.
-0,999 / 1,000 / 1,012: Der letzte Wert ist ein Ausreißer.	0.999 / 1.000 / 1.012: the last value is an outlier.
 Jede Messung hat selbst einen kleinen Fehler. Liegt das Ergebnis nahe an der Grenze, kann man nicht sicher sagen, ob es in Ordnung ist. Die App nennt das „grenzwertig“.	Every measurement has a small error itself. If the result is close to the limit, you cannot say for sure whether it is OK. The app calls this “borderline”.
 Abweichung 0,9 µm, Toleranz 1 µm, Unsicherheit ±0,3 µm: grenzwertig.	Deviation 0.9 µm, tolerance 1 µm, uncertainty ±0.3 µm: borderline.
 Cg und Cgk	Cg and Cgk
@@ -3054,10 +3051,10 @@ Fast alle Dicken liegen weit daneben, im Mittel {0} %. So stark weicht eine Anla
 Unter „Messdateien“ Sollspalte und Einheit prüfen, danach Blechsatz und eingestelltes Material.	Check nominal column and unit under “Measurement files”, then the plate set and the material setting.
 Etwas davon war falsch: korrigieren, die App rechnet neu.	One of them was wrong: correct it, the app recalculates.
 Alles stimmt: die Anlage nicht verstellen, zuerst eine einzelne bekannte Dicke messen.	Everything is right: do not adjust the system, first measure a single known thickness.
-Bei {0} mm liegt wahrscheinlich ein falsches Blech ({1} %)	Probably a wrong plate at {0} mm ({1} %)
-Gemessen wurden etwa {0} mm. So stark weicht eine Anlage kaum ab. Wahrscheinlich stimmt der Stapel oder der eingetragene Sollwert nicht.	About {0} mm was measured. A system rarely deviates that much. The stack or the entered nominal value is probably wrong.
-Gemessen wurden etwa {0} mm. So stark weicht eine Anlage kaum ab. Wahrscheinlich stimmt der Stapel oder der eingetragene Sollwert nicht. Der Unterschied passt zu Blech {1} ({2} mm): Es fehlte vielleicht im Stapel.	About {0} mm was measured. A system rarely deviates that much. The stack or the entered nominal value is probably wrong. The difference matches plate {1} ({2} mm): it may have been missing from the stack.
-Gemessen wurden etwa {0} mm. So stark weicht eine Anlage kaum ab. Wahrscheinlich stimmt der Stapel oder der eingetragene Sollwert nicht. Der Unterschied passt zu Blech {1} ({2} mm): Es lag vielleicht zusätzlich im Stapel.	About {0} mm was measured. A system rarely deviates that much. The stack or the entered nominal value is probably wrong. The difference matches plate {1} ({2} mm): it may have been in the stack additionally.
+Bei {0} µm liegt wahrscheinlich ein falsches Blech ({1} %)	Probably a wrong plate at {0} µm ({1} %)
+Gemessen wurden etwa {0} µm. So stark weicht eine Anlage kaum ab. Wahrscheinlich stimmt der Stapel oder der eingetragene Sollwert nicht.	About {0} µm was measured. A system rarely deviates that much. The stack or the entered nominal value is probably wrong.
+Gemessen wurden etwa {0} µm. So stark weicht eine Anlage kaum ab. Wahrscheinlich stimmt der Stapel oder der eingetragene Sollwert nicht. Der Unterschied passt zu Blech {1} ({2} µm): Es fehlte vielleicht im Stapel.	About {0} µm was measured. A system rarely deviates that much. The stack or the entered nominal value is probably wrong. The difference matches plate {1} ({2} µm): it may have been missing from the stack.
+Gemessen wurden etwa {0} µm. So stark weicht eine Anlage kaum ab. Wahrscheinlich stimmt der Stapel oder der eingetragene Sollwert nicht. Der Unterschied passt zu Blech {1} ({2} µm): Es lag vielleicht zusätzlich im Stapel.	About {0} µm was measured. A system rarely deviates that much. The stack or the entered nominal value is probably wrong. The difference matches plate {1} ({2} µm): it may have been in the stack additionally.
 Blechnummern mit dem Messplan vergleichen und die Dicke neu messen. Bis dahin nichts abgleichen.	Compare the plate numbers with the measurement plan and measure the thickness again. Do not adjust anything until then.
 Der Fehler ist weg: Den alten Wert nicht verwenden.	The error is gone: do not use the old value.
 Der Fehler bleibt: Sollwert in der Datei und Zertifikat des Blechsatzes prüfen.	The error remains: check the nominal value in the file and the certificate of the plate set.
@@ -3205,7 +3202,7 @@ Nichts doppelt, alles aus einem Einsatz.	Nothing duplicated, all from one job.
 Kein Wert weicht auffällig weit ab.	No value is conspicuously far off.
 {0}, Zeile {1}: Abweichung in der Datei {2} µm, gerechnet {3} µm	{0}, row {1}: deviation in the file {2} µm, calculated {3} µm
 {0}, Zeile {1}: Abweichung in der Datei {2} %, gerechnet {3} %	{0}, row {1}: deviation in the file {2} %, calculated {3} %
-{0}, Soll {1} mm: {2} mm weicht mehr als 5 % ab. Vertippt?	{0}, nominal {1} mm: {2} mm is more than 5 % off. Typo?
+{0}, Soll {1} µm: {2} µm weicht mehr als 5 % ab. Vertippt?	{0}, nominal {1} µm: {2} µm is more than 5 % off. Typo?
 1 Messung ist doppelt vorhanden (zum Beispiel {0}). Ist eine Datei zweimal geladen?	1 reading is duplicated (for example {0}). Is a file loaded twice?
 {0} Messungen sind doppelt vorhanden (zum Beispiel {1}). Ist eine Datei zweimal geladen?	{0} readings are duplicated (for example {1}). Is a file loaded twice?
 {0} und {1} haben denselben Inhalt.	{0} and {1} have the same content.
@@ -3234,14 +3231,14 @@ Vorläufig. Für das Endergebnis bitte die Messdateien der Anlage laden.	Prelimi
 Ein Kanal weniger	One channel fewer
 Ein Kanal mehr	One channel more
 Dicken aus dem Messplan	Thicknesses from the plan
-Messwert in mm	Reading in mm
+Messwert in µm	Reading in µm
 ＋ Dicke	＋ Thickness
 Letzte Dicke noch einmal messen	Measure the last thickness again
 Alle eingetippten Werte löschen	Delete all typed values
 Keine eingetippte Dicke kommt in den Messdateien vor.	None of the typed thicknesses are in the measurement files.
 Vergleich mit den Messdateien	Comparison with the measurement files
-Deine Werte passen zu den Messdateien. Größter Unterschied {0} % bei {1} mm.	Your values match the measurement files. Largest difference {0} % at {1} mm.
-Deine Werte weichen von den Messdateien ab. Bitte die markierten Dicken prüfen. Größter Unterschied {0} % bei {1} mm.	Your values differ from the measurement files. Please check the marked thicknesses. Largest difference {0} % at {1} mm.
+Deine Werte passen zu den Messdateien. Größter Unterschied {0} % bei {1} µm.	Your values match the measurement files. Largest difference {0} % at {1} µm.
+Deine Werte weichen von den Messdateien ab. Bitte die markierten Dicken prüfen. Größter Unterschied {0} % bei {1} µm.	Your values differ from the measurement files. Please check the marked thicknesses. Largest difference {0} % at {1} µm.
 Von Hand und Datei	By hand and file
 Von Hand %	By hand %
 Datei %	File %
@@ -3366,11 +3363,11 @@ Drehtest ansehen	View rotation test
 Drehtest starten	Start rotation test
 Drehtest löschen	Delete rotation test
 Drehtest gelöscht	Rotation test deleted
-sicher in der Toleranz, bei {0} mm	reliably within tolerance, at {0} mm
-grenzwertig, bei {0} mm	borderline, at {0} mm
-sicher außerhalb, bei {0} mm	reliably outside, at {0} mm
-bei {0} mm	at {0} mm
-{0}, bei {1} mm	{0}, at {1} mm
+sicher in der Toleranz, bei {0} µm	reliably within tolerance, at {0} µm
+grenzwertig, bei {0} µm	borderline, at {0} µm
+sicher außerhalb, bei {0} µm	reliably outside, at {0} µm
+bei {0} µm	at {0} µm
+{0}, bei {1} µm	{0}, at {1} µm
 Unsicherheit	Uncertainty
 Zertifikat eintragen	Enter certificate
 Linearität vom Messwert	Linearity of reading
@@ -3396,8 +3393,8 @@ Nur eine Rechnung. Nach dem Abgleich immer neu messen.	Only a calculation. Alway
 Alle Messungen lägen in der Toleranz. Die Faktoren stehen unter „Diagramme“ in der Tabelle „Je Kanal“.	All readings would be within tolerance. The factors are under “Charts” in the table “Per channel”.
 {0} von {1} Messungen blieben außerhalb. Die Faktoren stehen unter „Diagramme“ in der Tabelle „Je Kanal“.	{0} of {1} readings would stay outside. The factors are under “Charts” in the table “Per channel”.
 Die Messzeit reicht. Das Rauschen ist klein gegen die Toleranz.	The measuring time is sufficient. The noise is small compared with the tolerance.
-Empfohlen sind etwa {0} ms statt {1} ms, gerechnet für {2} mm. Vierfache Zeit halbiert das Rauschen.	About {0} ms instead of {1} ms is recommended, calculated for {2} mm. Four times the time halves the noise.
-Miss etwa {0}-mal so lange, gerechnet für {1} mm. Vierfache Zeit halbiert das Rauschen.	Measure about {0} times as long, calculated for {1} mm. Four times the time halves the noise.
+Empfohlen sind etwa {0} ms statt {1} ms, gerechnet für {2} µm. Vierfache Zeit halbiert das Rauschen.	About {0} ms instead of {1} ms is recommended, calculated for {2} µm. Four times the time halves the noise.
+Miss etwa {0}-mal so lange, gerechnet für {1} µm. Vierfache Zeit halbiert das Rauschen.	Measure about {0} times as long, calculated for {1} µm. Four times the time halves the noise.
 Kein Keil und kein Bogen über die Breite.	No wedge and no crown across the width.
 Die Werte laufen quer über die Breite schräg: {0} % vom ersten bis zum letzten Kanal. Entweder liegt das Blech schräg oder ein Rand ist verschoben. Der Drehtest zeigt, was es ist.	The readings slope across the width: {0} % from the first to the last channel. Either the plate lies at an angle or one edge is shifted. The rotation test shows which it is.
 Die Mitte liegt {0} % über dem Rand. Das kann das Blech sein oder der Abgleich der Ränder.	The centre is {0} % above the edge. This can be the plate or the calibration of the edges.
@@ -3488,8 +3485,8 @@ Weitere Prüfmittel	Other test equipment
 Zum Beispiel Multimeter, Dosisleistungsmessgerät oder Messschieber.	For example multimeter, dose rate meter or calliper.
 Prüfmittel hinzufügen	Add test equipment
 Prüfmittel gelöscht	Test equipment deleted
-{0} Bleche, {1} bis {2} mm	{0} plates, {1} to {2} mm
-{0} Bleche, {1} bis {2} mm · Zertifikat {3}	{0} plates, {1} to {2} mm · Certificate {3}
+{0} Bleche, {1} bis {2} µm	{0} plates, {1} to {2} µm
+{0} Bleche, {1} bis {2} µm · Zertifikat {3}	{0} plates, {1} to {2} µm · Certificate {3}
 Typ oder Hersteller	Type or manufacturer
 Gültig für Monate	Valid for months
 Genauigkeit laut Zertifikat	Accuracy according to certificate
@@ -3668,4 +3665,30 @@ Das Dokument konnte nicht gespeichert werden: {0}.	The document could not be sav
 Dokument entfernt	Document removed
 Das Dokument ist auf diesem Gerät noch nicht da.	The document is not on this device yet.
 Diese Datei öffnest du nach dem Sichern mit Word oder Excel.	After saving, open this file in Word or Excel.
-bestellen	to order`;
+bestellen	to order
+1000 / 1001 / 1000 µm streut wenig. 997 / 1004 / 1000 µm streut stark.	1000 / 1001 / 1000 µm scatters little. 997 / 1004 / 1000 µm scatters a lot.
+999 / 1000 / 1012 µm: Der letzte Wert ist ein Ausreißer.	999 / 1000 / 1012 µm: the last value is an outlier.
+Anzahl Kanäle	Number of channels
+Auf die Zahl tippen und eingeben, oder − und ＋. 1 bis {0}.	Tap the number and type, or use − and ＋. 1 to {0}.
+Bitte eine Zahl von 1 bis {0} eingeben	Please enter a number from 1 to {0}
+Kanäle mit Werten entfernt	Channels with values removed
+{0} Werte hatten keinen Kanal mehr	{0} values had no channel left
+Bitte ohne Punkt: {0}	Without a point, please: {0}
+Nur {0} µm? 1 mm sind 1000 µm.	Only {0} µm? 1 mm is 1000 µm.
+Bitte ohne Punkt eintragen, zum Beispiel {0}.	Please enter without a point, for example {0}.
+Bis {0} µm? Bitte in µm eintragen: 1 mm sind 1000 µm.	Up to {0} µm? Please enter in µm: 1 mm is 1000 µm.
+Bitte ohne Tausenderpunkt eingeben, zum Beispiel 1000 statt 1.000.	Please enter without a thousands separator, for example 1000 instead of 1.000.
+Nicht möglich: {0}. Der Satz reicht von {1} bis {2} µm.	Not possible: {0}. The set reaches from {1} to {2} µm.
+Nicht möglich: {0}. Der Satz reicht von {1} bis {2} µm. Bitte in µm eingeben: 1 mm sind 1000 µm.	Not possible: {0}. The set reaches from {1} to {2} µm. Please enter in µm: 1 mm is 1000 µm.
+Auf dem Foto stehen die Dicken in mm. Die App hat sie in µm umgerechnet.	The photo shows the thicknesses in mm. The app has converted them to µm.
+Blechnummer; Dicke in µm	Plate number; thickness in µm
+Zeile {0} ist unvollständig. Erwartet wird: Nummer; Dicke in µm, ohne Tausenderpunkt.	Row {0} is incomplete. Expected: number; thickness in µm, without a thousands separator.
+mm in der Datei, umgerechnet in µm	mm in the file, converted to µm
+Soll und Messwert in µm	Nominal and reading in µm
+mm in der Datei, umgerechnet in µm, {0} Messungen	mm in the file, converted to µm, {0} readings
+mm in der Datei, umgerechnet in µm, {0} Messung	mm in the file, converted to µm, {0} reading
+Soll und Messwert in µm, {0} Messungen	Nominal and reading in µm, {0} readings
+Soll und Messwert in µm, {0} Messung	Nominal and reading in µm, {0} reading
+Einheit Soll in der Datei	Unit of nominal in the file
+Einheit der Kanäle in der Datei	Unit of the channels in the file
+Einheit in der Datei	Unit in the file`;

@@ -1,5 +1,5 @@
 /* Service Tool – Güte der Messung: gewichtete Gerade, Messunsicherheit, Ursachen der Streuung, Drehtest, Querprofil, Messzeit, Strahleralter, Trend.
-   Rechnet nur mit dem Ergebnis aus mess.js (E) und zeigt nichts an. Längen in mm, Abweichungen in µm oder %. */
+   Rechnet nur mit dem Ergebnis aus mess.js (E) und zeigt nichts an. Längen in µm, Abweichungen in µm oder %. */
 window.IMSGuete = (() => {
   'use strict';
   const mean = a => a.reduce((s, x) => s + x, 0) / a.length,
@@ -32,7 +32,7 @@ window.IMSGuete = (() => {
       xy += g * a * b;
     }
     const N = w * xx - x * x;
-    if (!(Math.abs(N) > 1e-12)) return null;
+    if (!(Math.abs(N) > 1e-12 * w * xx)) return null;
     const b = (w * xy - x * y) / N,
       a = (y - b * x) / w,
       R = P.map(([s, i]) => ({ s, p: ((i - a - b * s) / s) * 100 })),
@@ -84,9 +84,9 @@ window.IMSGuete = (() => {
         n = Math.max(1, Math.min(...g.map(x => x.n))),
         s = df ? Math.sqrt(q.reduce((t, x) => t + x.sd * x.sd * (x.n - 1), 0) / df) : 0,
         uw = s / Math.sqrt(n),
-        p = (c.plan || []).find(p => Math.abs(p.t - z.s) <= Math.max(z.s * 0.005, 0.0005)),
+        p = (c.plan || []).find(p => Math.abs(p.t - z.s) <= Math.max(z.s * 0.005, 0.5)),
         nb = p && p.b && p.b.length ? p.b.length : 1,
-        ub = c.um > 0 ? (c.um / 2) * Math.sqrt(nb) : ((c.bl || 0) * z.s * 10) / 2,
+        ub = c.um > 0 ? (c.um / 2) * Math.sqrt(nb) : ((c.bl || 0) * z.s) / 200,
         ua = Math.min(...g.flatMap(x => x.L.map(m => m.st))) / Math.sqrt(12),
         u = Math.sqrt(uw * uw + ub * ub + ua * ua),
         // Freiheitsgrade nach Welch-Satterthwaite: nur die Streuung stammt aus wenigen Messungen
@@ -120,7 +120,7 @@ window.IMSGuete = (() => {
       w = all.filter(g => g.n > 1);
     if (!w.length) return null;
     const df = w.reduce((a, g) => a + g.n - 1, 0),
-      sw = w.reduce((a, g) => a + ((g.sd / g.s / 10) ** 2) * (g.n - 1), 0) / df,
+      sw = w.reduce((a, g) => a + ((g.sd / g.s) * 100) ** 2 * (g.n - 1), 0) / df,
       nn = all.length / all.reduce((a, g) => a + 1 / g.n, 0),
       zk = T.map(r => mean(r.map(g => g.p))),
       zs = S.map((_, j) => mean(T.map(r => r[j].p))),
@@ -193,7 +193,7 @@ window.IMSGuete = (() => {
       s2 = P2.reduce((s, x) => s + x * x, 0),
       k1 = P1.reduce((s, x, i) => s + x * Y[i], 0) / s1,
       k2 = P2.reduce((s, x, i) => s + x * Y[i], 0) / s2,
-      l = med(E.G.filter(g => g.l && g.s > 0).map(g => g.l / g.s / 10)) || 0.1;
+      l = med(E.G.filter(g => g.l && g.s > 0).map(g => (g.l / g.s) * 100)) || 0.1;
     const o = { keil: 2 * k1, ball: k2, rk: (k1 * k1 * s1) / ss, rb: (k2 * k2 * s2) / ss, l };
     o.k = o.rk > 0.6 && Math.abs(o.keil) > 0.6 * l;
     o.b = o.rb > 0.6 && Math.abs(o.ball) > 0.4 * l;
@@ -257,8 +257,8 @@ window.IMSGuete = (() => {
     const q = new Map(E.KA.map(k => [k.k, 1 + k.mi / 100])),
       neu = x => {
         const i = (x.i ?? x.m) / q.get(x.k),
-          d = (i - x.s) * 1000;
-        return { ...x, ...(x.i != null ? { i } : { m: i }), d, p: x.s ? d / x.s / 10 : null, aus: undefined };
+          d = i - x.s;
+        return { ...x, ...(x.i != null ? { i } : { m: i }), d, p: x.s ? (d / x.s) * 100 : null, aus: undefined };
       },
       M = E.M.map(x => {
         const y = neu(x);
@@ -267,7 +267,7 @@ window.IMSGuete = (() => {
       }),
       G = E.G.map(x => {
         const y = neu(x);
-        y.aus = M.filter(m => m.k === y.k && Math.abs(m.s - y.s) < 1e-9 && m.aus).length;
+        y.aus = M.filter(m => m.k === y.k && Math.abs(m.s - y.s) < 1e-4 && m.aus).length;
         return y;
       });
     return { ...E, M, G, aus: M.filter(m => m.aus).length };
@@ -275,7 +275,7 @@ window.IMSGuete = (() => {
   // ---------- Dokumentnummer: gleiche Messwerte und gleiche Toleranz ergeben immer dieselbe Nummer ----------
   function nummer(LE, tag) {
     let h = 0x811c9dc5;
-    const s = LE.map(E => [E.tol, ...E.M.map(m => [m.k, m.s, m.i])].join(';')).join('|');
+    const s = LE.map(E => [E.tol, ...E.M.map(m => [m.k, ...(m.h || [m.s, m.i])])].join(';')).join('|');
     for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
     return 'M' + tag + '-' + (h >>> 0).toString(16).toUpperCase().padStart(8, '0');
   }

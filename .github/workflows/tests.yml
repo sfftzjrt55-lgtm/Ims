@@ -37,4 +37,4 @@ jobs:
       - run: python3 -m venv /tmp/v && /tmp/v/bin/pip install -q playwright==1.63.0 && /tmp/v/bin/playwright install --with-deps chromium
       - run: /tmp/v/bin/python tests/browser/sicherheit.py
       - run: /tmp/v/bin/python tests/browser/datenschutz.py && /tmp/v/bin/python tests/browser/datenschutz.py en
-      - run: /tmp/v/bin/python tests/browser/felder.py && /tmp/v/bin/python tests/browser/rundgang.py && /tmp/v/bin/python tests/browser/abschluss.py && /tmp/v/bin/python tests/browser/teile.py && /tmp/v/bin/python tests/browser/angriff.py && /tmp/v/bin/python tests/browser/neu.py && /tmp/v/bin/python tests/browser/assistent_angriff.py
+      - run: /tmp/v/bin/python tests/browser/felder.py && /tmp/v/bin/python tests/browser/rundgang.py && /tmp/v/bin/python tests/browser/abschluss.py && /tmp/v/bin/python tests/browser/teile.py && /tmp/v/bin/python tests/browser/mikro.py && /tmp/v/bin/python tests/browser/angriff.py && /tmp/v/bin/python tests/browser/neu.py && /tmp/v/bin/python tests/browser/assistent_angriff.py

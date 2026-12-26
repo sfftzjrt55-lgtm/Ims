@@ -225,7 +225,7 @@ window.IMSTeileLaden = (() => {
           .map(([k, n]) => `<button data-s="${k}" aria-pressed="${k === st}">${n}</button>`)
           .join(
             ''
-          )}</div>${A.length > 1 ? `<label for="tlE">Anlage</label><select id="tlE">${A.map(a => `<option value="${esc(a.id)}"${a.id === H.S().eid ? ' selected' : ''}>${esc(a.n)}</option>`).join('')}</select>` : ''}<ul class="tl" id="tlL"></ul><button class="sm" id="tlP">Weitere Zeile</button>${ziel ? `<label class="chk"><input type="checkbox" id="tlB" checked><span>Auch in den Bericht schreiben, unter „${esc(ziel)}“</span></label>` : ''}<label class="chk"><input type="checkbox" id="tlD" checked><span>Dokument beim Auftrag aufheben. Es kommt im Projekt in den Ordner „Ersatzteile“.</span></label><div class="msg" id="tlF" role="alert"></div>${url.map((u, i) => `<img class="belb" alt="Bild ${i + 1} des Dokuments" src="${u}">`).join('')}`,
+          )}</div>${A.length > 1 ? `<label for="tlE">Anlage</label><select id="tlE">${A.map(a => `<option value="${esc(a.id)}"${a.id === H.S().eid ? ' selected' : ''}>${esc(a.n)}</option>`).join('')}</select>` : ''}<ul class="tei" id="tlL"></ul><button class="sm" id="tlP">Weitere Zeile</button>${ziel ? `<label class="chk"><input type="checkbox" id="tlB" checked><span>Auch in den Bericht schreiben, unter „${esc(ziel)}“</span></label>` : ''}<label class="chk"><input type="checkbox" id="tlD" checked><span>Dokument beim Auftrag aufheben. Es kommt im Projekt in den Ordner „Ersatzteile“.</span></label><div class="msg" id="tlF" role="alert"></div>${url.map((u, i) => `<img class="belb" alt="Bild ${i + 1} des Dokuments" src="${u}">`).join('')}`,
         [
           ['Verwerfen', '', () => H.closeFull()],
           ['Übernehmen', 'pri', ok]

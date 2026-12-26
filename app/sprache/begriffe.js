@@ -6,17 +6,17 @@ window.IMSBegriffe = (() => {
     soll: [
       'Sollwert und Istwert',
       'Sollwert ist die Dicke, die das Prüfblech laut Zertifikat hat. Istwert ist das, was die Anlage anzeigt.',
-      'Blech 1,000 mm, Anzeige 1,001 mm: Soll 1,000, Ist 1,001.'
+      'Blech 1000 µm, Anzeige 1001 µm: Soll 1000, Ist 1001.'
     ],
     abw: [
       'Abweichung',
       'Istwert minus Sollwert. Plus heißt, die Anlage misst zu dick, Minus heißt zu dünn. In Prozent wird durch den Sollwert geteilt.',
-      '+1 µm bei 1 mm sind +0,1 %. Bei 0,1 mm wären es schon +1 %.'
+      '+1 µm bei 1000 µm sind +0,1 %. Bei 100 µm wären es schon +1 %.'
     ],
     tol: [
       'Toleranz',
       'So viel darf die Anlage höchstens abweichen. Standard ist ±0,1 % vom Sollwert. Zusätzlich lassen sich Grenzen in µm festlegen.',
-      '±0,1 % bei 2 mm sind ±2 µm.'
+      '±0,1 % bei 2000 µm sind ±2 µm.'
     ],
     mitte: [
       'Mittendicke',
@@ -31,12 +31,12 @@ window.IMSBegriffe = (() => {
     streu: [
       'Streuung',
       'Wie weit die Werte auseinanderliegen, wenn dasselbe Blech mehrmals gemessen wird (Standardabweichung). Große Streuung heißt unruhiges Signal. Ein Abgleich hilft dagegen nicht.',
-      '1,000 / 1,001 / 1,000 streut wenig. 0,997 / 1,004 / 1,000 streut stark.'
+      '1000 / 1001 / 1000 µm streut wenig. 997 / 1004 / 1000 µm streut stark.'
     ],
     drift: [
       'Drift',
       'Die Werte wandern während der Messung langsam in eine Richtung, zum Beispiel weil sich die Anlage erwärmt. Darum die erste Dicke am Schluss noch einmal messen.',
-      'Morgens 1,000 mm, eine Stunde später 1,002 mm bei demselben Blech.'
+      'Morgens 1000 µm, eine Stunde später 1002 µm bei demselben Blech.'
     ],
     wdh: [
       'Wiederholbarkeit',
@@ -56,7 +56,7 @@ window.IMSBegriffe = (() => {
     aus: [
       'Ausreißer',
       'Ein einzelner Wert, der gar nicht zu den anderen Messungen desselben Blechs passt. Oft lag das Blech schief oder es war Schmutz dazwischen.',
-      '0,999 / 1,000 / 1,012: Der letzte Wert ist ein Ausreißer.'
+      '999 / 1000 / 1012 µm: Der letzte Wert ist ein Ausreißer.'
     ],
     un: [
       'Messunsicherheit',

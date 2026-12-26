@@ -676,12 +676,28 @@ async function drawVgl() {
     err = '';
   if (Tn && Tn.cols.length)
     try {
-      const soll = ns >= 0 && (!Ta || as >= 0);
+      const soll = ns >= 0 && (!Ta || as >= 0),
+        // Dicken immer in µm: Die Einheit steht im Spaltenkopf, sonst gilt die Angabe unten
+        M = IMSMess,
+        dk = /^(mm|µm|um|my)$/i.test(o.einheit.trim()),
+        P = (T, s, i) =>
+          AN.paare(
+            dk
+              ? {
+                  cols: T.cols.map(c => {
+                    const e = M.ein(c.name) || (/^mm$/i.test(o.einheit.trim()) ? 'mm' : 'µm');
+                    return { ...c, v: c.v.map(x => (x == null ? x : M.inUm(x, e))) };
+                  })
+                }
+              : T,
+            s,
+            i
+          );
       altV = AN.vergleich(
-        Ta && ai >= 0 ? AN.paare(Ta, soll ? as : -1, ai) : [],
-        AN.paare(Tn, soll ? ns : -1, ni),
+        Ta && ai >= 0 ? P(Ta, soll ? as : -1, ai) : [],
+        P(Tn, soll ? ns : -1, ni),
         soll,
-        o.einheit,
+        dk ? 'µm' : o.einheit,
         parseFloat(String(o.tol).replace(',', '.'))
       );
       altV.quelle = [fa && fa.name, fn.name];
@@ -691,7 +707,7 @@ async function drawVgl() {
               .map(p => (p[0] ? Math.abs(p[1] / p[0]) : 0))
               .filter(Boolean)
               .sort((a, b) => a - b),
-          q = soll ? v(AN.paare(Tn, ns, ni)) : [],
+          q = soll ? v(P(Tn, ns, ni)) : [],
           m = q[q.length >> 1];
         if (m && (m > 500 || m < 0.002))
           throw new IMSFehler(
@@ -739,7 +755,7 @@ async function drawVgl() {
           ? `<p class="mut" style="margin:0">${esc(L[0].name)}</p>`
           : ''
     }<div class="rf" style="margin-top:6px">${col(T, ka, a, true)}${col(T, kb, b)}</div><label class="drop" style="margin-top:6px">${L.length ? 'Andere Datei laden' : 'Messwerte laden (CSV, TXT, Excel)'}<input type="file" data-f="${wo}" accept=".csv,.txt,.tsv,.xlsx"></label>`;
-  V.innerHTML = `<h2>Messwerte vergleichen</h2>${teil('Vorher', o.mess, 'af', Ta, as, ai, 'as', 'ai', 'alt')}${teil('Jetzt', N, 'nf', Tn, ns, ni, 'ns', 'ni', 'neu')}<div class="rf" style="margin-top:10px"><div><label for="alE">Einheit</label><input id="alE" value="${esc(o.einheit)}" maxlength="8"></div><div><label for="alT">Toleranz ± % (optional)</label><input id="alT" inputmode="decimal" value="${esc(o.tol)}"></div></div>${r ? '<div style="margin-top:12px">' + r + '</div><p class="note">Prüfe kurz, ob die richtigen Spalten gewählt sind.</p><button class="pri sm" data-vgl="1" style="width:100%;margin-top:8px">Vergleich in die Ablage speichern</button><div class="msg" id="alVM" role="status"></div>' : err ? `<p class="msg">${esc(err)}</p>` : ''}`;
+  V.innerHTML = `<h2>Messwerte vergleichen</h2>${teil('Vorher', o.mess, 'af', Ta, as, ai, 'as', 'ai', 'alt')}${teil('Jetzt', N, 'nf', Tn, ns, ni, 'ns', 'ni', 'neu')}<div class="rf" style="margin-top:10px"><div><label for="alE">Einheit in der Datei</label><input id="alE" value="${esc(o.einheit)}" maxlength="8"></div><div><label for="alT">Toleranz ± % (optional)</label><input id="alT" inputmode="decimal" value="${esc(o.tol)}"></div></div>${r ? '<div style="margin-top:12px">' + r + '</div><p class="note">Prüfe kurz, ob die richtigen Spalten gewählt sind.</p><button class="pri sm" data-vgl="1" style="width:100%;margin-top:8px">Vergleich in die Ablage speichern</button><div class="msg" id="alVM" role="status"></div>' : err ? `<p class="msg">${esc(err)}</p>` : ''}`;
   if (f === 'alE' || f === 'alT') {
     const x = $(f);
     x.focus();

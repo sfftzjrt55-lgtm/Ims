@@ -10,12 +10,18 @@ window.IMSMessUI = (() => {
     esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]),
     f = MW.f,
     sg = MW.sg,
+    um = MW.um,
+    us = MW.us,
     kom = x => (x == null || x === '' ? '' : String(x).replace('.', ',')),
     zahl = v => {
       const x = parseFloat(String(v).trim().replace(',', '.'));
       return isFinite(x) ? x : null;
     },
-    viel = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+    viel = (n, a, b) => n + ' ' + (n === 1 ? a : b),
+    // Eingaben in µm: „1.000“ ist nicht eindeutig (1 oder 1000) und wird deshalb nicht angenommen
+    dopp = t => /^\s*\d{1,3}\.\d{3}\s*$/.test(t),
+    dick = t => (dopp(t) ? null : zahl(t)),
+    alsUm = t => (String(t).trim() && zahl(t) != null ? kom(MW.inUm(zahl(t), 'mm')) : String(t));
   let H,
     X = null,
     Nr = 0,
@@ -69,9 +75,13 @@ window.IMSMessUI = (() => {
     sName = (m, i) => (m.sy[i].n || '').trim() || (m.sy.length > 1 ? 'Messsystem ' + (i + 1) : '');
   // Messbereich der Anlage: am System eingetragen, sonst von dieser Anlage gemerkt
   const berei = (m, y) => {
-    if (y.bis > y.von) return [+y.von, +y.bis, ''];
+    // vu, bu: µm. Bis 2.28 stand der Bereich als von, bis in mm im Auftrag und als mb bei der Anlage
+    if (y.bu > y.vu) return [+y.vu, +y.bu, ''];
+    if (y.bis > y.von) return [MW.inUm(+y.von, 'mm'), MW.inUm(+y.bis, 'mm'), ''];
     const a = H.anlage(),
-      g = a && a.mb && (a.mb[nrm(y.n)] || (m.sy.length === 1 ? Object.values(a.mb)[0] : null));
+      hol = o => o && (o[nrm(y.n)] || (m.sy.length === 1 ? Object.values(o)[0] : null)),
+      gm = a && hol(a.mb),
+      g = (a && hol(a.mu)) || (gm && gm.map(x => MW.inUm(+x, 'mm')));
     return g ? [g[0], g[1], 'von dieser Anlage gemerkt'] : [null, null, ''];
   };
   const konf = (m, y) => {
@@ -120,7 +130,7 @@ window.IMSMessUI = (() => {
   }
   const planVon = y => {
     const p = y.pl;
-    return p && p.m && p.m.length ? p.m.map(q => ({ t: q.t / 1000, b: q.b })) : [];
+    return p && p.m && p.m.length ? p.m.map(q => ({ t: q.t, b: q.b })) : [];
   };
   // Alles rechnen: je System ein Ergebnis
   // Zwei Messreihen: Datei als „vorher“ markiert oder alle Zeilen vor der Uhrzeit des Abgleichs. E ist immer die gültige Reihe, B die davor
@@ -192,7 +202,7 @@ window.IMSMessUI = (() => {
           if (x.hand)
             for (const q of x.E.M)
               if (q.p != null && Math.abs(q.p) > 5)
-                x.C.P.push(q.k + ', Soll ' + f(q.s, 3) + ' mm: ' + f(q.i, 4) + ' mm weicht mehr als 5 % ab. Vertippt?');
+                x.C.P.push(q.k + ', Soll ' + us(q.s) + ' µm: ' + um(q.i) + ' µm weicht mehr als 5 % ab. Vertippt?');
           x.C.key = PRk(x.C);
           x.C.ok = !x.C.R.length && !x.C.D.length && !x.C.P.length;
         }
@@ -394,9 +404,10 @@ window.IMSMessUI = (() => {
   let hS = null,
     hT = 0,
     prfK = '';
-  const hName = 'Von Hand eingetragen',
+  const KMAX = 128,
+    hName = 'Von Hand eingetragen',
     hLeer = n => ['', ...Array(n).fill(''), '', ''],
-    hKopf = n => ['Soll [mm]', ...Array.from({ length: n }, (_, i) => 'Kanal ' + (i + 1)), 'Datum', 'Uhrzeit'];
+    hKopf = n => ['Soll [µm]', ...Array.from({ length: n }, (_, i) => 'Kanal ' + (i + 1)), 'Datum', 'Uhrzeit'];
   function handZeig(a, mp) {
     const b = $('mwH');
     if (
@@ -418,7 +429,8 @@ window.IMSMessUI = (() => {
     }
     if (q) {
       const n = Math.max(1, q.rows[0].length - 3),
-        R = q.rows.slice(1).map(r => [...r]);
+        // Bis 2.28 wurde in mm eingetippt: beim Öffnen genau umrechnen
+        R = q.rows.slice(1).map(r => r.map((c, i) => (i < r.length - 2 && q.c.eS === 'mm' ? alsUm(c) : c)));
       hS = { id: q.id, sy: a.y.id, did: S().did, n, R: R.length ? R : [hLeer(n)] };
     } else if (!(hS && hS.neu && hS.sy === a.y.id && hS.did === S().did)) hS = null;
     if (!hS) {
@@ -426,8 +438,8 @@ window.IMSMessUI = (() => {
       return;
     }
     const s = hS;
-    b.innerHTML = `<h2>Von Hand eintippen</h2><p class="note">${a.H ? 'Es sind Messdateien geladen. Sie zählen für das Ergebnis, deine Werte hier dienen zum Vergleich.' : 'Vorläufig. Für das Endergebnis bitte die Messdateien der Anlage laden.'}</p><div class="hnk"><label for="mwHk">Kanäle</label><button class="sm" data-hk="-1" aria-label="Ein Kanal weniger"${s.n < 2 ? ' disabled' : ''}>−</button><input id="mwHk" inputmode="numeric" value="${s.n}" autocomplete="off"><button class="sm" data-hk="1" aria-label="Ein Kanal mehr">＋</button>${a.plan.length ? '<button class="sm ghost" data-hp="1">Dicken aus dem Messplan</button>' : ''}</div>
-  <div class="hnl nowi">${s.R.map((r, i) => `<div class="hnr" data-i="${i}"><div class="hns"><label>Soll in mm<input data-c="0" inputmode="decimal" autocomplete="off" value="${esc(r[0])}"></label><button class="x" data-hx="${i}" aria-label="Zeile ${i + 1} löschen">✕</button></div><div class="hng">${Array.from({ length: s.n }, (_, k) => `<label>${s.n > 1 ? 'Kanal ' + (k + 1) : 'Messwert in mm'}<input data-c="${k + 1}" inputmode="decimal" autocomplete="off" value="${esc(r[k + 1] || '')}"><small></small></label>`).join('')}</div></div>`).join('')}</div>
+    b.innerHTML = `<h2>Von Hand eintippen</h2><p class="note">${a.H ? 'Es sind Messdateien geladen. Sie zählen für das Ergebnis, deine Werte hier dienen zum Vergleich.' : 'Vorläufig. Für das Endergebnis bitte die Messdateien der Anlage laden.'}</p><div class="hnk"><label for="mwHk">Anzahl Kanäle</label><div class="zz"><button data-hk="-1" aria-label="Ein Kanal weniger"${s.n < 2 ? ' disabled' : ''}>−</button><input id="mwHk" inputmode="numeric" enterkeyhint="done" value="${s.n}" autocomplete="off" aria-describedby="mwHkT"><button data-hk="1" aria-label="Ein Kanal mehr"${s.n >= KMAX ? ' disabled' : ''}>＋</button></div><small id="mwHkT">Auf die Zahl tippen und eingeben, oder − und ＋. 1 bis ${KMAX}.</small>${a.plan.length ? '<button class="sm ghost" data-hp="1">Dicken aus dem Messplan</button>' : ''}</div>
+  <div class="hnl nowi">${s.R.map((r, i) => `<div class="hnr" data-i="${i}"><div class="hns"><label>Soll in µm<input data-c="0" inputmode="decimal" autocomplete="off" value="${esc(r[0])}"></label><button class="x" data-hx="${i}" aria-label="Zeile ${i + 1} löschen">✕</button></div><p class="hnh" role="status"></p><div class="hng">${Array.from({ length: s.n }, (_, k) => `<label>${s.n > 1 ? 'Kanal ' + (k + 1) : 'Messwert in µm'}<input data-c="${k + 1}" inputmode="decimal" autocomplete="off" value="${esc(r[k + 1] || '')}"><small></small></label>`).join('')}</div></div>`).join('')}</div>
   <div class="row"><button data-hz="neu">＋ Dicke</button><button class="ghost" data-hz="noch">Letzte Dicke noch einmal messen</button></div><div class="row"><button class="ghost sm" data-hw="1">Alle eingetippten Werte löschen</button></div><div class="msg" id="mwHm" role="status"></div><div id="mwHv"></div>`;
     for (const r of b.querySelectorAll('.hnr')) handAbw(r);
     handVgl(a);
@@ -445,17 +457,25 @@ window.IMSMessUI = (() => {
       return;
     }
     const w = V.D.reduce((p, q) => (Math.abs(q.df) > Math.abs(p.df) ? q : p)),
-      gut = V.D.every(q => !q.l || Math.abs(q.df * q.s * 10) <= q.l);
-    b.innerHTML = `<h3>Vergleich mit den Messdateien</h3><p class="${gut ? 'mut' : 'note'}">${gut ? 'Deine Werte passen zu den Messdateien.' : 'Deine Werte weichen von den Messdateien ab. Bitte die markierten Dicken prüfen.'} Größter Unterschied ${sg(w.df, 3)} % bei ${f(w.s, 3)} mm.</p><div class="scroll mwx" tabindex="0" role="region" aria-label="Von Hand und Datei"><table><thead><tr><th>Soll mm</th><th>Von Hand %</th><th>Datei %</th><th>Unterschied</th></tr></thead><tbody>${V.D.map(q => `<tr><td>${f(q.s, 3)}</td><td>${sg(q.a, 3)}</td><td>${sg(q.n, 3)}</td><td class="w${q.l && Math.abs(q.df * q.s * 10) > q.l ? ' bad' : ''}">${sg(q.df, 3)}</td></tr>`).join('')}</tbody></table></div>`;
+      gut = V.D.every(q => !q.l || Math.abs((q.df * q.s) / 100) <= q.l);
+    b.innerHTML = `<h3>Vergleich mit den Messdateien</h3><p class="${gut ? 'mut' : 'note'}">${gut ? 'Deine Werte passen zu den Messdateien.' : 'Deine Werte weichen von den Messdateien ab. Bitte die markierten Dicken prüfen.'} Größter Unterschied ${sg(w.df, 3)} % bei ${us(w.s)} µm.</p><div class="scroll mwx" tabindex="0" role="region" aria-label="Von Hand und Datei"><table><thead><tr><th>Soll µm</th><th>Von Hand %</th><th>Datei %</th><th>Unterschied</th></tr></thead><tbody>${V.D.map(q => `<tr><td>${us(q.s)}</td><td>${sg(q.a, 3)}</td><td>${sg(q.n, 3)}</td><td class="w${q.l && Math.abs((q.df * q.s) / 100) > q.l ? ' bad' : ''}">${sg(q.df, 3)}</td></tr>`).join('')}</tbody></table></div>`;
   }
   // Abweichung direkt unter dem Feld; mehr als 5 % ist fast immer vertippt
   function handAbw(r) {
     const I = [...r.querySelectorAll('input')],
-      s = zahl(I[0].value),
+      s = dick(I[0].value),
       k = konf(X.m, X.m.sy[X.m.ak] || X.m.sy[0]);
     I[0].classList.toggle('bad', !!I[0].value.trim() && !(s > 0 && handOk(I[0].value)));
+    // 1 µm als Sollwert: fast immer in mm gedacht
+    const t0 = I[0].value.trim(),
+      hi = r.querySelector('.hnh');
+    hi.textContent = dopp(t0)
+      ? 'Bitte ohne Punkt: ' + t0.replace('.', '')
+      : s > 0 && s < 20 && t0
+        ? 'Nur ' + kom(s) + ' µm? 1 mm sind 1000 µm.'
+        : '';
     for (const i of I.slice(1)) {
-      const v = zahl(i.value),
+      const v = dick(i.value),
         m = i.nextElementSibling,
         leer = !i.value.trim();
       i.classList.toggle('bad', !leer && !(v > 0 && handOk(i.value)));
@@ -466,12 +486,12 @@ window.IMSMessUI = (() => {
       }
       const p = ((v - s) / s) * 100,
         g = MW.grenz(s, k),
-        raus = g && Math.abs((v - s) * 1000) > g + 1e-6;
+        raus = g && Math.abs(MW.diff(v, s)) > g + 1e-6;
       m.textContent = Math.abs(p) > 5 ? 'vertippt?' : sg(p, 3) + ' %';
       m.className = Math.abs(p) > 5 || raus ? 'rot' : 'gut';
     }
   }
-  const handOk = t => /^\s*\d{1,3}(?:[.,]\d{1,6})?\s*$/.test(t);
+  const handOk = t => !dopp(t) && /^\s*\d{1,6}(?:[.,]\d{1,4})?\s*$/.test(t);
   async function handSpeich(gleich) {
     const s = hS;
     if (!s || s.did !== S().did) return;
@@ -517,7 +537,7 @@ window.IMSMessUI = (() => {
     d.nrows = rows.length;
     d.v = (d.v || 0) + 1;
     d.preview = rows.slice(0, 3).map(r => r.slice(0, 6));
-    m.f[s.id] = { sy: s.sy, hand: 1, s: 0, k: Array.from({ length: s.n }, (_, i) => i + 1), eS: 'mm', eI: 'mm' };
+    m.f[s.id] = { sy: s.sy, hand: 1, s: 0, k: Array.from({ length: s.n }, (_, i) => i + 1), eS: 'µm', eI: 'µm' };
     const id = s.id;
     await H.queue(() => H.putJ('f:' + id, rows));
     H.cacheWeg(id);
@@ -538,13 +558,56 @@ window.IMSMessUI = (() => {
   function handK(n) {
     const s = hS;
     n = Math.round(n);
-    if (!s || !(n >= 1 && n <= 64) || n === s.n) return;
+    if (!s || !(n >= 1 && n <= KMAX) || n === s.n) return;
     s.R = s.R.map(r => {
       const a = r.slice(1, -2);
       while (a.length < n) a.push('');
       return [r[0], ...a.slice(0, n), ...r.slice(-2)];
     });
     s.n = n;
+  }
+  // Weniger Kanäle: Eingetipptes in den wegfallenden Feldern lässt sich zurückholen
+  async function handN(n) {
+    const s = hS,
+      alt = s.n,
+      R = s.R.map(r => [...r]);
+    n = Math.round(n);
+    if (!(n >= 1 && n <= KMAX)) {
+      $('mwHk').value = s.n;
+      $('mwHm').textContent = '';
+      H.haken('Bitte eine Zahl von 1 bis ' + KMAX + ' eingeben');
+      return;
+    }
+    const voll = R.some(r => r.slice(1 + n, -2).some(x => x.trim()));
+    handK(n);
+    handMal();
+    await handSpeich();
+    if (voll)
+      H.weg('Kanäle mit Werten entfernt', async () => {
+        if (!hS) return;
+        hS.n = alt;
+        hS.R = R;
+        handMal();
+        await handSpeich();
+      });
+  }
+  // Mehrere Werte auf einmal einfügen, zum Beispiel aus Excel: Sie laufen ab dem Feld nach rechts weiter
+  function handEin(e) {
+    const i = e.target,
+      r = i.closest('.hnr');
+    if (!r || !hS || !(+i.dataset.c >= 1)) return;
+    const L = ((e.clipboardData && e.clipboardData.getData('text')) || '').trim().split(/[\t\r\n; ]+/).filter(Boolean);
+    if (L.length < 2 || !L.every(handOk)) return;
+    e.preventDefault();
+    const I = [...r.querySelectorAll('input')].slice(+i.dataset.c);
+    L.slice(0, I.length).forEach((v, k) => {
+      I[k].value = v;
+      hS.R[+r.dataset.i][+I[k].dataset.c] = v;
+    });
+    handAbw(r);
+    clearTimeout(hT);
+    hT = setTimeout(handSpeich, 300);
+    if (L.length > I.length) H.haken(L.length - I.length + ' Werte hatten keinen Kanal mehr');
   }
   const handMal = () => {
     const f = document.activeElement;
@@ -570,7 +633,7 @@ window.IMSMessUI = (() => {
     const y = M().sy[M().ak];
     if (D.hn) {
       const pl = planVon(y),
-        n = Math.max(1, Math.min(64, (akt().V && akt().V.length) || akt().E.KN.length || 1));
+        n = Math.max(1, Math.min(KMAX, (akt().V && akt().V.length) || akt().E.KN.length || 1));
       hS = { neu: true, sy: y.id, did: S().did, n, R: pl.length ? pl.map(q => [kom(+q.t.toFixed(4)), ...hLeer(n).slice(1)]) : [hLeer(n)] };
       handZeig(akt(), true);
       const i = $('mwH').querySelector(pl.length ? '[data-c="1"]' : '[data-c="0"]');
@@ -581,9 +644,7 @@ window.IMSMessUI = (() => {
     clearTimeout(hT);
     const s = hS;
     if (D.hk) {
-      handK(s.n + +D.hk);
-      handMal();
-      return handSpeich();
+      return handN(s.n + +D.hk);
     }
     if (D.hx != null) {
       const alt = s.R.map(r => [...r]),
@@ -646,7 +707,7 @@ window.IMSMessUI = (() => {
       zd = E.Z.filter(z => z.p != null).reduce((p, z) => (!p || Math.abs(z.p) > Math.abs(p.p) ? z : p), null),
       mehr = X.L.filter(x => x.E.M.length).length > 1;
     $('mwE').innerHTML =
-      `<div class="mwu ${u[0]}">${hak(u[0])}<div><h2>${esc(u[1])}</h2><p class="mut">${E.M.length ? `${n ? esc(n) + ': ' : ''}${viel(E.KN.length, 'Kanal', 'Kanäle')}, ${viel(E.SW.length, 'Dicke', 'Dicken')} von ${f(E.SW[0], 3)} bis ${f(E.SW[E.SW.length - 1], 3)} mm, Toleranz ${esc(MW.tolTxt(E.o))}${nurV ? '. Stand vor dem Abgleich' : B ? '. Stand nach dem Abgleich' : ''}${hand ? '. Vorläufig, von Hand eingetragen' : ''}` : mp ? 'Plane zuerst die Messung oder lade gleich die Messdateien der Anlage.' : S().did ? 'Dieses Dokument hat keinen Punkt für Messwerte. Öffne einen IBN-, Service- oder Wartungsauftrag.' : 'Beginne zuerst einen Auftrag. Die Messwerte gehören zu seinem Bericht.'}</p></div></div>${
+      `<div class="mwu ${u[0]}">${hak(u[0])}<div><h2>${esc(u[1])}</h2><p class="mut">${E.M.length ? `${n ? esc(n) + ': ' : ''}${viel(E.KN.length, 'Kanal', 'Kanäle')}, ${viel(E.SW.length, 'Dicke', 'Dicken')} von ${us(E.SW[0])} bis ${us(E.SW[E.SW.length - 1])} µm, Toleranz ${esc(MW.tolTxt(E.o))}${nurV ? '. Stand vor dem Abgleich' : B ? '. Stand nach dem Abgleich' : ''}${hand ? '. Vorläufig, von Hand eingetragen' : ''}` : mp ? 'Plane zuerst die Messung oder lade gleich die Messdateien der Anlage.' : S().did ? 'Dieses Dokument hat keinen Punkt für Messwerte. Öffne einen IBN-, Service- oder Wartungsauftrag.' : 'Beginne zuerst einen Auftrag. Die Messwerte gehören zu seinem Bericht.'}</p></div></div>${
         !E.M.length && mp
           ? `<ol class="mws3">${[
               ['1', 'Messplan', 'Welche Dicken, welche Bleche'],
@@ -674,7 +735,7 @@ window.IMSMessUI = (() => {
   }${E.F.map(x => `<p class="note">${esc(x)}. Bitte unter „Dateien“ prüfen.</p>`).join('')}
   ${
     E.M.length
-      ? `<div class="mwk">${E.KN.length > 1 && zd ? kf(E.multi ? 'Mittendicke' : 'Dicke', sg(zd.p, 3) + ' %', (E.multi ? 'Kanal ' + E.mv + ' bis ' + E.mb + ', ' : 'über alle Kammern, ') + 'bei ' + f(zd.s, 3) + ' mm', E.Z.some(z => z.aus) ? 'rot' : '', E.multi ? 'mitte' : 'soll') : ''}${kf('Größte Abweichung', E.w.p == null ? sg(E.w.d, 2) + ' µm' : sg(E.w.p, 3) + ' %', esc(E.w.k) + ', Soll ' + f(E.w.s, 3) + ' mm', E.w.aus ? 'rot' : '', 'abw')}${unKf(akt(), kf)}${kf('Linearität vom Messwert', E.lg ? f(E.lg.mx, 3) + ' %' : '–', E.lg ? esc(E.lg.k) + ', bei ' + f(E.lg.s, 3) + ' mm' : 'braucht drei Dicken', '', 'lin')}${kf('Linearität vom Endwert', E.lw ? f(E.lw.l.nlp, 3) + ' %' : '–', E.lw ? esc(E.lw.k) : 'braucht drei Dicken', '', 'lin')}${kf('Größte Streuung', E.sd ? f(E.sd.v, 3) + ' %' : '–', E.sd ? esc(E.sd.g.k) + ', Soll ' + f(E.sd.g.s, 3) + ' mm' : 'braucht Wiederholungen', '', 'streu')}</div>
+      ? `<div class="mwk">${E.KN.length > 1 && zd ? kf(E.multi ? 'Mittendicke' : 'Dicke', sg(zd.p, 3) + ' %', (E.multi ? 'Kanal ' + E.mv + ' bis ' + E.mb + ', ' : 'über alle Kammern, ') + 'bei ' + us(zd.s) + ' µm', E.Z.some(z => z.aus) ? 'rot' : '', E.multi ? 'mitte' : 'soll') : ''}${kf('Größte Abweichung', E.w.p == null ? sg(E.w.d, 2) + ' µm' : sg(E.w.p, 3) + ' %', esc(E.w.k) + ', Soll ' + us(E.w.s) + ' µm', E.w.aus ? 'rot' : '', 'abw')}${unKf(akt(), kf)}${kf('Linearität vom Messwert', E.lg ? f(E.lg.mx, 3) + ' %' : '–', E.lg ? esc(E.lg.k) + ', bei ' + us(E.lg.s) + ' µm' : 'braucht drei Dicken', '', 'lin')}${kf('Linearität vom Endwert', E.lw ? f(E.lw.l.nlp, 3) + ' %' : '–', E.lw ? esc(E.lw.k) : 'braucht drei Dicken', '', 'lin')}${kf('Größte Streuung', E.sd ? f(E.sd.v, 3) + ' %' : '–', E.sd ? esc(E.sd.g.k) + ', Soll ' + us(E.sd.g.s) + ' µm' : 'braucht Wiederholungen', '', 'streu')}</div>
   ${X.L.some(x => x.E.aus) ? `<div class="mas${(X.m.mas || '').trim() ? '' : ' fe'}"><label for="mwMas">Begründung oder Maßnahme</label><textarea id="mwMas" rows="2" maxlength="600" placeholder="zum Beispiel: Kanal 3 neu abgeglichen">${esc(X.m.mas || '')}</textarea><p class="mut">Pflicht, solange Messwerte außerhalb liegen. Der Text kommt mit in den Bericht.</p></div>` : ''}<div class="mwz"><button class="pri" data-m="txt">${mehr ? 'Alle Ergebnisse' : 'Ergebnis'} in den Bericht</button><button data-m="pdf">PDF für den Kunden</button><button data-m="xl">Tabelle in Excel</button></div><details class="mwm" data-o="mehr"><summary>Weitere Ausgaben und Hilfe</summary><div class="mwz2"><button data-m="int">Komplette Auswertung, nur intern</button><button data-m="acc">Accuracy-Tabelle füllen (.xlsm)</button><button data-h="alle">Fachbegriffe kurz erklärt</button></div></details>`
       : ''
   }<div class="msg" id="mwM" role="status"></div>${pruefZeile({ C, hand })}`;
@@ -698,7 +759,7 @@ window.IMSMessUI = (() => {
     const U = x.U.reduce((a, u) => (u.l && a.l && u.U / u.l > a.U / a.l ? u : a)),
       r = UU[x.uu];
     return x.cert
-      ? kf('Unsicherheit', '±' + f(U.U / U.s / 10, 3) + ' %', (r ? r[0] + ', ' : '') + 'bei ' + f(U.s, 3) + ' mm', r ? r[1] : '', 'un')
+      ? kf('Unsicherheit', '±' + f((U.U / U.s) * 100, 3) + ' %', (r ? r[0] + ', ' : '') + 'bei ' + us(U.s) + ' µm', r ? r[1] : '', 'un')
       : `<div class="lk"><small>Unsicherheit</small><b>–</b><button class="lnk" data-pm="1">Zertifikat eintragen</button></div>`;
   };
   // ---------- Güte der Messung: Unsicherheit, Ursache der Streuung, Querprofil, Messzeit, Trend, Vorschau ----------
@@ -721,7 +782,7 @@ window.IMSMessUI = (() => {
       U = x.cert ? x.U : [];
     if (U.length)
       o.push(
-        `<details data-o="gu"><summary>Messunsicherheit je Dicke</summary><div class="scroll mwx" tabindex="0" role="region" aria-label="Messunsicherheit"><table><thead><tr><th>Soll mm</th><th>Abw. µm</th><th>Unsicherheit µm</th><th>Toleranz µm</th><th class="t">Urteil</th></tr></thead><tbody>${U.map(u => `<tr class="${u.e === 'aus' ? 'aus' : ''}"><td>${f(u.s, 3)}</td><td>${sg(u.d, 2)}</td><td>±${f(u.U, 2)}</td><td>${u.l ? '±' + f(u.l, 2) : '–'}</td><td class="t">${u.e ? UU[u.e][0] : ''}</td></tr>`).join('')}</tbody></table></div><p class="mut">Etwa 95 % sicher, ${E.KN.length > 1 ? 'für ' + (E.multi ? 'die Mittendicke' : 'die Dicke über alle Kammern') + ', ' : ''}aus Streuung, Blechen und Anzeige. Der Faktor richtet sich nach der Zahl der Messungen.${U.some(u => u.ohne) ? ' Ohne Wiederholungen fehlt der Anteil der Streuung.' : ''}</p></details>`
+        `<details data-o="gu"><summary>Messunsicherheit je Dicke</summary><div class="scroll mwx" tabindex="0" role="region" aria-label="Messunsicherheit"><table><thead><tr><th>Soll µm</th><th>Abw. µm</th><th>Unsicherheit µm</th><th>Toleranz µm</th><th class="t">Urteil</th></tr></thead><tbody>${U.map(u => `<tr class="${u.e === 'aus' ? 'aus' : ''}"><td>${us(u.s)}</td><td>${sg(u.d, 2)}</td><td>±${f(u.U, 2)}</td><td>${u.l ? '±' + f(u.l, 2) : '–'}</td><td class="t">${u.e ? UU[u.e][0] : ''}</td></tr>`).join('')}</tbody></table></div><p class="mut">Etwa 95 % sicher, ${E.KN.length > 1 ? 'für ' + (E.multi ? 'die Mittendicke' : 'die Dicke über alle Kammern') + ', ' : ''}aus Streuung, Blechen und Anzeige. Der Faktor richtet sich nach der Zahl der Messungen.${U.some(u => u.ohne) ? ' Ohne Wiederholungen fehlt der Anteil der Streuung.' : ''}</p></details>`
       );
     const q = GU.quellen(E);
     if (q)
@@ -736,7 +797,7 @@ window.IMSMessUI = (() => {
     const z = GU.messzeit(E);
     if (z)
       o.push(
-        `<details data-o="gz"${z.gut ? '' : ' open'}><summary>Messzeit</summary><p>${z.gut ? 'Die Messzeit reicht. Das Rauschen ist klein gegen die Toleranz.' : (z.soll ? 'Empfohlen sind etwa ' + f(z.soll, 0) + ' ms statt ' + f(z.ist, 0) + ' ms' : 'Miss etwa ' + f(z.f, 1) + '-mal so lange') + ', gerechnet für ' + f(z.s, 3) + ' mm. Vierfache Zeit halbiert das Rauschen.'}</p></details>`
+        `<details data-o="gz"${z.gut ? '' : ' open'}><summary>Messzeit</summary><p>${z.gut ? 'Die Messzeit reicht. Das Rauschen ist klein gegen die Toleranz.' : (z.soll ? 'Empfohlen sind etwa ' + f(z.soll, 0) + ' ms statt ' + f(z.ist, 0) + ' ms' : 'Miss etwa ' + f(z.f, 1) + '-mal so lange') + ', gerechnet für ' + us(z.s) + ' µm. Vierfache Zeit halbiert das Rauschen.'}</p></details>`
       );
     if (E.KA.some(k => Math.abs(k.mi) > 0.005 && k.alt))
       o.push(
@@ -850,7 +911,7 @@ window.IMSMessUI = (() => {
           )
             .map(g =>
               g.Z.length
-                ? `<h3>Systeme zueinander, ${esc(g.str)}</h3><div class="scroll mwx" tabindex="0" role="region" aria-label="Vergleich der Systeme"><table><thead><tr><th>Soll mm</th>${g.g.map(x => `<th>${esc(x.n)} %</th>`).join('')}<th>Unterschied %</th></tr></thead><tbody>${g.Z.map(z => `<tr><td>${f(z.s, 3)}</td>${z.p.map(p => `<td>${sg(p, 3)}</td>`).join('')}<td class="w">${f(z.sp, 3)}</td></tr>`).join('')}</tbody></table></div>`
+                ? `<h3>Systeme zueinander, ${esc(g.str)}</h3><div class="scroll mwx" tabindex="0" role="region" aria-label="Vergleich der Systeme"><table><thead><tr><th>Soll µm</th>${g.g.map(x => `<th>${esc(x.n)} %</th>`).join('')}<th>Unterschied %</th></tr></thead><tbody>${g.Z.map(z => `<tr><td>${us(z.s)}</td>${z.p.map(p => `<td>${sg(p, 3)}</td>`).join('')}<td class="w">${f(z.sp, 3)}</td></tr>`).join('')}</tbody></table></div>`
                 : `<p class="mut">In ${esc(g.str)} haben die Systeme keine gemeinsame Dicke. Ein Vergleich ist so nicht möglich.</p>`
             )
             .join('')}`
@@ -877,7 +938,7 @@ window.IMSMessUI = (() => {
     .join(
       ''
     )}</div><p class="mut">${z === 'ibn' ? 'Die Dicken decken den ganzen Messbereich der Anlage ab, damit die Linearität der kompletten Kurve geprüft ist.' : 'Wenige Dicken reichen: dünn, mittel und dick. Geprüft wird nur, ob die Kalibrierung noch stimmt.'}</p>
-  <div class="rf"><div><label for="mwVo">Messbereich von (mm)</label><input id="mwVo" inputmode="decimal" autocomplete="off" value="${esc(kom(v))}" placeholder="0,1"></div><div><label for="mwBi">bis (mm)</label><input id="mwBi" inputmode="decimal" autocomplete="off" value="${esc(kom(b))}" placeholder="6"></div></div>${q ? `<p class="mut">Messbereich ${q}.</p>` : ''}
+  <div class="rf"><div><label for="mwVo">Messbereich von (µm)</label><input id="mwVo" inputmode="decimal" autocomplete="off" value="${esc(kom(v))}" placeholder="100"></div><div><label for="mwBi">bis (µm)</label><input id="mwBi" inputmode="decimal" autocomplete="off" value="${esc(kom(b))}" placeholder="6000"></div></div>${q ? `<p class="mut">Messbereich ${q}.</p>` : ''}
   <div class="rf" style="margin-top:12px"><div><label for="mwSa">Blechsatz</label><select id="mwSa">${
     saetze().length
       ? `${s ? '' : '<option value="">bitte wählen</option>'}${saetze()
@@ -889,13 +950,13 @@ window.IMSMessUI = (() => {
   }</select></div><div style="align-self:end"><label class="btnl">Blechliste laden<input type="file" id="mwBl" accept=".csv,.txt,.xlsx,.xlsm"></label></div><div style="align-self:end"><label class="btnl">Blechliste fotografieren<input type="file" id="mwFo" accept="image/*"></label></div></div>
   ${
     s
-      ? `<p class="mut">${f(Math.min(...s.p.map(x => x[1])), 2)} bis ${f(Math.max(...s.p.map(x => x[1])), 2)} µm, alle zusammen ${f(s.p.reduce((a, x) => a + x[1], 0) / 1000, 3)} mm. <button class="lnk" data-bx="${esc(s.id)}">Satz entfernen</button></p>
+      ? `<p class="mut">${us(Math.min(...s.p.map(x => x[1])))} bis ${us(Math.max(...s.p.map(x => x[1])))} µm, alle zusammen ${us(s.p.reduce((a, x) => a + x[1], 0))} µm. <button class="lnk" data-bx="${esc(s.id)}">Satz entfernen</button></p>
   <div class="seg" role="group" aria-label="Wie soll geplant werden?" style="margin-top:12px"><button data-mo="b" aria-pressed="${modus === 'b'}">App wählt die Dicken</button><button data-mo="d" aria-pressed="${modus === 'd'}">Ich gebe Dicken vor</button></div>
-  ${modus === 'b' ? `<div class="rf" style="margin-top:12px"><div><label for="mwAn">Anzahl Dicken</label><input id="mwAn" inputmode="numeric" value="${n}"></div><div style="align-self:end"><button class="pri" data-pl="b" style="width:100%">${p ? 'Neu planen' : 'Messplan erstellen'}</button></div></div>` : `<label for="mwWu" style="margin-top:12px">Dicken mit Einheit</label><input id="mwWu" autocomplete="off" value="${esc(y.wu || '')}" placeholder="50 my, 1 mm, 1,5 mm"><button class="pri" data-pl="d" style="margin-top:10px;width:100%">Passende Bleche suchen</button>`}`
+  ${modus === 'b' ? `<div class="rf" style="margin-top:12px"><div><label for="mwAn">Anzahl Dicken</label><input id="mwAn" inputmode="numeric" value="${n}"></div><div style="align-self:end"><button class="pri" data-pl="b" style="width:100%">${p ? 'Neu planen' : 'Messplan erstellen'}</button></div></div>` : `<label for="mwWu" style="margin-top:12px">Dicken in µm</label><input id="mwWu" autocomplete="off" value="${esc(y.wu || '')}" placeholder="50, 1000, 1500"><button class="pri" data-pl="d" style="margin-top:10px;width:100%">Passende Bleche suchen</button>`}`
       : '<p class="mut">Mit der Blechliste sucht die App die passenden Stapel. Spalten: Blechnummer und Dicke.</p>'
   }
   <div class="msg" id="mwPm" role="status">${esc(bmsg)}</div>
-  ${p ? `<ol class="mpl">${p.m.map((x, i) => `<li class="${x.ok ? 'ok' : ''}"><b>${f(x.t / 1000, 3)} mm</b>${x.w ? `<small>Wunsch ${f(x.w / 1000, 3)} mm, ${sg(((x.t - x.w) / x.w) * 100, 1)} %</small>` : ''}<span>${viel(x.b.length, 'Blech', 'Bleche')}: ${esc(BL.kurz(x.b))}</span></li>`).join('')}</ol><div class="row mwb"><button class="pri" data-pl="live">${D ? 'Stapelplan fortsetzen' : 'Stapelplan öffnen'}</button><button data-pl="csv">Bleche als CSV</button><button data-pl="xl">Bleche als Excel</button></div>` : ''}</details>`;
+  ${p ? `<ol class="mpl">${p.m.map((x, i) => `<li class="${x.ok ? 'ok' : ''}"><b>${us(x.t)} µm</b>${x.w ? `<small>Wunsch ${us(x.w)} µm, ${sg(((x.t - x.w) / x.w) * 100, 1)} %</small>` : ''}<span>${viel(x.b.length, 'Blech', 'Bleche')}: ${esc(BL.kurz(x.b))}</span></li>`).join('')}</ol><div class="row mwb"><button class="pri" data-pl="live">${D ? 'Stapelplan fortsetzen' : 'Stapelplan öffnen'}</button><button data-pl="csv">Bleche als CSV</button><button data-pl="xl">Bleche als Excel</button></div>` : ''}</details>`;
   }
   function laden({ i, y, n }, mp, Q) {
     const m = X.m,
@@ -918,11 +979,11 @@ window.IMSMessUI = (() => {
       return `<div class="mwf${q.aus ? ' zu' : ''}"><div class="mh"><b>${esc(q.name)}</b><label class="chk"><input type="checkbox" data-a="${k}"${q.aus ? '' : ' checked'}><span>auswerten</span></label></div>${
         q.aus
           ? ''
-          : `${q.T.ims ? `<p class="mut">Datei aus dem Messsystem${q.T.geraten ? ', Kopfzeile fehlt, bekannte Spaltenfolge benutzt' : ''}. Gemessen wird mit ${esc(c.k.map(x => q.T.cols[x].name).join(', '))}.</p>` : ''}<details data-o="z${q.id}"${q.T.ims || (c.s >= 0 && c.k.length && c.eS) ? '' : ' open'}><summary>Spalten zuordnen</summary><div class="rf"><div><label for="s${k}">Sollwert steht in</label><select id="s${k}" data-s="${k}">${o(c.s, [[-1, 'bitte wählen'], ...N.map(x => [x.i, x.name])])}</select></div><div><label for="u${k}">Einheit Soll</label><select id="u${k}" data-e="${k},eS">${o(c.eS, eh)}</select></div></div><div class="mwc" role="group" aria-label="Messkanäle"><span class="lb">Messkanäle</span><div>${
+          : `${q.T.ims ? `<p class="mut">Datei aus dem Messsystem${q.T.geraten ? ', Kopfzeile fehlt, bekannte Spaltenfolge benutzt' : ''}. Gemessen wird mit ${esc(c.k.map(x => q.T.cols[x].name).join(', '))}.</p>` : ''}<details data-o="z${q.id}"${q.T.ims || (c.s >= 0 && c.k.length && c.eS) ? '' : ' open'}><summary>Spalten zuordnen</summary><div class="rf"><div><label for="s${k}">Sollwert steht in</label><select id="s${k}" data-s="${k}">${o(c.s, [[-1, 'bitte wählen'], ...N.map(x => [x.i, x.name])])}</select></div><div><label for="u${k}">Einheit Soll in der Datei</label><select id="u${k}" data-e="${k},eS">${o(c.eS, eh)}</select></div></div><div class="mwc" role="group" aria-label="Messkanäle"><span class="lb">Messkanäle</span><div>${
               N.filter(x => x.i !== c.s)
                 .map(x => `<button class="sm" data-k="${k},${x.i}" aria-pressed="${c.k.includes(x.i)}">${esc(x.name)}</button>`)
                 .join('') || '<span class="mut">keine weiteren Zahlenspalten</span>'
-            }</div></div><div class="rf"><div><label for="v${k}">Einheit der Kanäle</label><select id="v${k}" data-e="${k},eI">${o(c.eI, eh)}</select></div></div></details>`
+            }</div></div><div class="rf"><div><label for="v${k}">Einheit der Kanäle in der Datei</label><select id="v${k}" data-e="${k},eI">${o(c.eI, eh)}</select></div></div></details>`
       }${vn && !y.ab ? `<div class="seg" role="group" aria-label="Messreihe"><button data-ph="${k},v" aria-pressed="${c.ph === 'v'}">vor dem Abgleich</button><button data-ph="${k},n" aria-pressed="${c.ph !== 'v'}">nach dem Abgleich</button></div>` : ''}${
         L > 1
           ? `<div class="rf"><div><label for="y${k}">Messsystem</label><select id="y${k}" data-y="${k}">${o(
@@ -937,7 +998,7 @@ window.IMSMessUI = (() => {
         const c = q.c,
           M = q.aus ? 0 : (X.L[i].E.M.concat(X.L[i].B ? X.L[i].B.M : [])).filter(m => m.f === q.id || m.q === q.name).length,
           gut = !q.aus && c.s >= 0 && c.k.length && c.eS && c.eI;
-        return [gut || q.aus ? 1 : 0, `<li><i class="mkr ${q.aus ? '' : gut ? 'ok' : 'gelb'}"></i><span><b>${esc(q.name)}</b><small>${q.aus ? 'wird nicht ausgewertet' : gut ? 'Soll in ' + esc(c.eS) + ', Messwert in ' + esc(c.eI) + (M ? ', ' + viel(M, 'Messung', 'Messungen') : '') : 'Spalten oder Einheit bitte unten zuordnen'}</small></span></li>`];
+        return [gut || q.aus ? 1 : 0, `<li><i class="mkr ${q.aus ? '' : gut ? 'ok' : 'gelb'}"></i><span><b>${esc(q.name)}</b><small>${q.aus ? 'wird nicht ausgewertet' : gut ? '' + (c.eS === 'mm' || c.eI === 'mm' ? 'mm in der Datei, umgerechnet in µm' : 'Soll und Messwert in µm') + (M ? ', ' + viel(M, 'Messung', 'Messungen') : '') : 'Spalten oder Einheit bitte unten zuordnen'}</small></span></li>`];
       }),
       erkannt = erk.length ? `<h3>Erkannt</h3><ul class="ve">${erk.sort((a, b) => a[0] - b[0]).map(x => x[1]).join('')}</ul>` : '';
     const chk = `<label class="chk"><input type="checkbox" id="mwVn"${vn ? ' checked' : ''}><span>Vor und nach dem Abgleich gemessen<span class="mut">Zwei Messreihen getrennt auswerten und vergleichen.</span></span></label>`;
@@ -969,7 +1030,7 @@ window.IMSMessUI = (() => {
     }
     if (opt(m, 'cg')) {
       const c = E.M.length && m.T > 0 ? MW.cg(E, +m.T) : null;
-      ex += `<label for="mwT0" style="margin-top:12px">Toleranz des Produkts, ganze Breite in µm</label><input id="mwT0" inputmode="decimal" value="${esc(kom(m.T))}" placeholder="zum Beispiel 20">${c ? (c.zuwenig ? `<p class="note">Höchstens ${c.g.n} Wiederholungen bei ${f(c.g.s, 3)} mm. Für Cg und Cgk braucht es mindestens 25, üblich sind 50.</p>` : `<div class="mwk"><div class="${c.cg < 1.33 ? 'rot' : ''}"><small>Cg</small><b>${f(c.cg, 2)}</b><span>Ziel mindestens 1,33</span></div><div class="${c.cgk < 1.33 ? 'rot' : ''}"><small>Cgk</small><b>${f(c.cgk, 2)}</b><span>${esc(c.g.k)}, ${f(c.g.s, 3)} mm, ${c.g.n} Messungen</span></div></div>`) : ''}`;
+      ex += `<label for="mwT0" style="margin-top:12px">Toleranz des Produkts, ganze Breite in µm</label><input id="mwT0" inputmode="decimal" value="${esc(kom(m.T))}" placeholder="zum Beispiel 20">${c ? (c.zuwenig ? `<p class="note">Höchstens ${c.g.n} Wiederholungen bei ${us(c.g.s)} µm. Für Cg und Cgk braucht es mindestens 25, üblich sind 50.</p>` : `<div class="mwk"><div class="${c.cg < 1.33 ? 'rot' : ''}"><small>Cg</small><b>${f(c.cg, 2)}</b><span>Ziel mindestens 1,33</span></div><div class="${c.cgk < 1.33 ? 'rot' : ''}"><small>Cgk</small><b>${f(c.cgk, 2)}</b><span>${esc(c.g.k)}, ${us(c.g.s)} µm, ${c.g.n} Messungen</span></div></div>`) : ''}`;
     }
     $('mwO').innerHTML =
       `<details data-o="ein" class="gr"><summary><h2>Toleranz und Messsystem</h2><small>${esc(MW.tolTxt(E.o))}</small></summary>
@@ -978,8 +1039,8 @@ window.IMSMessUI = (() => {
   ${
     b
       ? `<p class="mut">${(() => {
-          const D = [...new Set([E.o.von, 0.1, 1, E.o.bis || 5].filter(s => s > 0))].sort((p, q) => p - q);
-          return 'So wird bewertet: ' + D.map(s => f(s, s % 1 ? 2 : 0) + ' mm mit ±' + f(MW.grenz(s, E.o), 2) + ' µm').join(', ') + '.';
+          const D = [...new Set([E.o.von, 100, 1000, E.o.bis || 5000].filter(s => s > 0))].sort((p, q) => p - q);
+          return 'So wird bewertet: ' + D.map(s => us(s) + ' µm mit ±' + f(MW.grenz(s, E.o), 2) + ' µm').join(', ') + '.';
         })()}</p>`
       : ''
   }
@@ -997,8 +1058,8 @@ window.IMSMessUI = (() => {
     const d = MW.abgl(E, B),
       k = (t, w, n, a) =>
         `<div class="${n ? 'rot' : 'gut'}"><small>${t}</small><b>${w.p == null ? sg(w.d, 2) + ' µm' : sg(w.p, 3) + ' %'}</b><span>${n} von ${a} außerhalb</span></div>`,
-      r = (q, p) => (q.l && Math.abs(p * q.s * 10) > q.l + 1e-6 ? ' class="bad"' : '');
-    b.innerHTML = `<h2>Vor und nach dem Abgleich</h2><div class="mwk vn">${k('Vorher', d.a, d.aa, d.an)}${k('Nachher', d.n, d.na, d.nn)}</div>${d.V.D.length ? `<div class="scroll mwx" tabindex="0" role="region" aria-label="Vor und nach dem Abgleich"><table><thead><tr><th>Soll mm</th><th>Vorher %</th><th>Nachher %</th><th>Änderung</th></tr></thead><tbody>${d.V.D.map(q => `<tr><td>${f(q.s, 3)}</td><td${r(q, q.a)}>${sg(q.a, 3)}</td><td${r(q, q.n)}>${sg(q.n, 3)}</td><td class="w">${sg(q.df, 3)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mut">Keine Dicke kommt in beiden Messreihen vor. Miss nach dem Abgleich dieselben Dicken noch einmal.</p>'}<p class="mut">Für das Urteil zählt die Messung nach dem Abgleich.</p>`;
+      r = (q, p) => (q.l && Math.abs((p * q.s) / 100) > q.l + 1e-6 ? ' class="bad"' : '');
+    b.innerHTML = `<h2>Vor und nach dem Abgleich</h2><div class="mwk vn">${k('Vorher', d.a, d.aa, d.an)}${k('Nachher', d.n, d.na, d.nn)}</div>${d.V.D.length ? `<div class="scroll mwx" tabindex="0" role="region" aria-label="Vor und nach dem Abgleich"><table><thead><tr><th>Soll µm</th><th>Vorher %</th><th>Nachher %</th><th>Änderung</th></tr></thead><tbody>${d.V.D.map(q => `<tr><td>${us(q.s)}</td><td${r(q, q.a)}>${sg(q.a, 3)}</td><td${r(q, q.n)}>${sg(q.n, 3)}</td><td class="w">${sg(q.df, 3)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mut">Keine Dicke kommt in beiden Messreihen vor. Miss nach dem Abgleich dieselben Dicken noch einmal.</p>'}<p class="mut">Für das Urteil zählt die Messung nach dem Abgleich.</p>`;
   }
   function vergleich({ V, Vd, VA, E }) {
     const b = $('mwV');
@@ -1011,26 +1072,26 @@ window.IMSMessUI = (() => {
       L.length
         ? `<p class="${c || ''}"><b>${t}:</b> ${esc(L.length > 8 ? L.slice(0, 8).join(', ') + ' und ' + (L.length - 8) + ' weitere' : L.join(', '))}</p>`
         : '';
-    b.innerHTML = `<details data-o="vor" class="gr"><summary><h2>Vergleich mit dem letzten Besuch</h2><small>${Vd ? esc(Vd) + ', ' : ''}${V.neu.length ? viel(V.neu.length, 'Kanal neu außerhalb', 'Kanäle neu außerhalb') : V.D.length ? 'keine neuen Ausfälle' : 'keine gemeinsame Dicke'}</small></summary>${V.D.length ? `<div class="scroll mwx" tabindex="0" role="region" aria-label="Vergleich"><table><thead><tr><th>Soll mm</th><th>vorher %</th><th>jetzt %</th><th>Änderung</th></tr></thead><tbody>${V.D.map(d => `<tr><td>${f(d.s, 3)}</td><td>${sg(d.a, 3)}</td><td>${sg(d.n, 3)}</td><td class="w">${sg(d.df, 3)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mut">Keine Solldicke kommt in beiden Messungen vor.</p>'}${V.la && V.ln ? `<p>Linearitätsfehler: vorher ${f(V.la.l.nlp, 3)} %, jetzt ${f(V.ln.l.nlp, 3)} %.</p>` : ''}${li('Neu außerhalb', V.neu, 'bad')}${li('Wieder in der Toleranz', V.gut)}${li('Weiter außerhalb', V.beide)}</details>`;
+    b.innerHTML = `<details data-o="vor" class="gr"><summary><h2>Vergleich mit dem letzten Besuch</h2><small>${Vd ? esc(Vd) + ', ' : ''}${V.neu.length ? viel(V.neu.length, 'Kanal neu außerhalb', 'Kanäle neu außerhalb') : V.D.length ? 'keine neuen Ausfälle' : 'keine gemeinsame Dicke'}</small></summary>${V.D.length ? `<div class="scroll mwx" tabindex="0" role="region" aria-label="Vergleich"><table><thead><tr><th>Soll µm</th><th>vorher %</th><th>jetzt %</th><th>Änderung</th></tr></thead><tbody>${V.D.map(d => `<tr><td>${us(d.s)}</td><td>${sg(d.a, 3)}</td><td>${sg(d.n, 3)}</td><td class="w">${sg(d.df, 3)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mut">Keine Solldicke kommt in beiden Messungen vor.</p>'}${V.la && V.ln ? `<p>Linearitätsfehler: vorher ${f(V.la.l.nlp, 3)} %, jetzt ${f(V.ln.l.nlp, 3)} %.</p>` : ''}${li('Neu außerhalb', V.neu, 'bad')}${li('Wieder in der Toleranz', V.gut)}${li('Weiter außerhalb', V.beide)}</details>`;
   }
   // ---------- Tabelle: sortieren, filtern ----------
   const SP = {
     alle: [
-      ['s', 'Soll mm'],
+      ['s', 'Soll µm'],
       ['kn', 'Kanal', 1],
       ['b', 'Bleche'],
       ['n', 'Nr.'],
-      ['i', 'Ist mm'],
+      ['i', 'Ist µm'],
       ['d', 'Abw. µm'],
       ['p', 'Abw. %'],
       ['l', 'Tol. µm'],
       ['aus', 'Status']
     ],
     mit: [
-      ['s', 'Soll mm'],
+      ['s', 'Soll µm'],
       ['kn', 'Kanal', 1],
       ['n', 'Anzahl'],
-      ['m', 'Mittelwert mm'],
+      ['m', 'Mittelwert µm'],
       ['d', 'Abw. µm'],
       ['p', 'Abw. %'],
       ['sd', 'Streuung µm'],
@@ -1061,7 +1122,7 @@ window.IMSMessUI = (() => {
     let L = t === 'kan' ? E.KA : t === 'mit' ? E.G : tab === 'aus' ? E.M.filter(m => m.aus) : E.M;
     if (filt && t !== 'kan') {
       const [a, v] = filt.split('|');
-      L = L.filter(m => (a === 'k' ? m.k === v : String(+m.s.toFixed(7)) === v));
+      L = L.filter(m => (a === 'k' ? m.k === v : String(+m.s.toFixed(4)) === v));
     }
     if (sort) {
       const [k, r] = sort;
@@ -1080,8 +1141,8 @@ window.IMSMessUI = (() => {
         p == null
           ? z('–', c)
           : `<td class="${c || ''} bal"><i class="${p < 0 ? 'n' : ''}" style="--w:${Math.min(50, (Math.abs(p) / mx) * 50).toFixed(1)}%"></i><span>${sg(p, 3)}</span></td>`;
-    b.innerHTML = `<div class="mh"><h2>Messwerttabelle</h2>${H.LAP.matches && E.Z.length ? '<small class="mut">Zeile anklicken: Punkt im Diagramm hervorheben</small>' : ''}</div><div class="seg" role="group" aria-label="Tabelle">${[['alle', 'Einzelmessungen'], ['mit', 'Je Dicke'], ...(E.KN.length > 1 ? [['kan', 'Je Kanal']] : []), ...(E.aus ? [['aus', 'Nur außerhalb']] : [])].map(([k, n]) => `<button data-f="${k}" aria-pressed="${tab === k}">${n}</button>`).join('')}</div>${t === 'kan' ? `<p class="mut">BS neu ist ein Vorschlag: Er bringt die größte Abweichung nach oben und unten auf denselben Betrag. ${hq('bs')}</p>` : `<label for="mwFi" class="flt">Anzeigen</label><select id="mwFi"><option value="">alles</option>${E.KN.length > 1 ? `<optgroup label="Kanal">${E.KN.map(k => `<option value="k|${esc(k)}"${filt === 'k|' + k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</optgroup>` : ''}<optgroup label="Dicke">${E.SW.map(s => `<option value="s|${s}"${filt === 's|' + s ? ' selected' : ''}>${f(s, 3)} mm</option>`).join('')}</optgroup></select>`}
-  <div class="scroll mwx" tabindex="0" role="region" aria-label="Messwerttabelle"><table><thead><tr>${K.map(([k, n]) => `<th class="${/^(b|aus|z|kn)$/.test(k) ? 't' : ''}" aria-sort="${sort && sort[0] === k ? (sort[1] > 0 ? 'ascending' : 'descending') : 'none'}"><button data-so="${k}">${n}<i>${sort && sort[0] === k ? (sort[1] > 0 ? '▲' : '▼') : ''}</i></button></th>`).join('')}</tr></thead><tbody>${(TL = L.slice(0, 600)).map((x, j) => `<tr data-mk="${j}" class="${x.aus ? 'aus' : ''}${mark && mark.x === x ? ' mk' : ''}">${t === 'kan' ? z(esc(x.k), 't') + z(x.aus + ' von ' + x.n, 't') + z(sg(x.lo, 3)) + z(sg(x.hi, 3)) + z(sg(x.mi, 3)) + z(f(x.alt, 5)) + z(f(x.neu, 5)) + z(f(x.rest, 3)) + z(x.z, 't s') : t === 'mit' ? z(MW.mm(x.s)) + z(esc(x.k), 't') + z(x.n) + z(MW.mm(x.m)) + z(sg(x.d, 2)) + bal(x.p, 'w') + z(f(x.sd, 2)) + z(sg(x.mx, 3)) : z(MW.mm(x.s)) + z(esc(x.k), 't') + (hatB ? z(esc(x.b), 't') : '') + z(x.n) + z(MW.mm(x.i)) + z(sg(x.d, 2)) + bal(x.p, 'w') + z(x.l == null ? '–' : f(x.l, 2)) + z(x.l == null ? 'nicht bewertet' : x.aus ? '✕ außerhalb' : x.out ? '! Ausreißer' : '✓ in Ordnung', 't s')}</tr>`).join('')}</tbody></table></div>${L.length > 600 ? `<p class="mut">Hier stehen die ersten 600 von ${L.length} Zeilen. In der Excel-Datei stehen alle.</p>` : ''}`;
+    b.innerHTML = `<div class="mh"><h2>Messwerttabelle</h2>${H.LAP.matches && E.Z.length ? '<small class="mut">Zeile anklicken: Punkt im Diagramm hervorheben</small>' : ''}</div><div class="seg" role="group" aria-label="Tabelle">${[['alle', 'Einzelmessungen'], ['mit', 'Je Dicke'], ...(E.KN.length > 1 ? [['kan', 'Je Kanal']] : []), ...(E.aus ? [['aus', 'Nur außerhalb']] : [])].map(([k, n]) => `<button data-f="${k}" aria-pressed="${tab === k}">${n}</button>`).join('')}</div>${t === 'kan' ? `<p class="mut">BS neu ist ein Vorschlag: Er bringt die größte Abweichung nach oben und unten auf denselben Betrag. ${hq('bs')}</p>` : `<label for="mwFi" class="flt">Anzeigen</label><select id="mwFi"><option value="">alles</option>${E.KN.length > 1 ? `<optgroup label="Kanal">${E.KN.map(k => `<option value="k|${esc(k)}"${filt === 'k|' + k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</optgroup>` : ''}<optgroup label="Dicke">${E.SW.map(s => `<option value="s|${s}"${filt === 's|' + s ? ' selected' : ''}>${us(s)} µm</option>`).join('')}</optgroup></select>`}
+  <div class="scroll mwx" tabindex="0" role="region" aria-label="Messwerttabelle"><table><thead><tr>${K.map(([k, n]) => `<th class="${/^(b|aus|z|kn)$/.test(k) ? 't' : ''}" aria-sort="${sort && sort[0] === k ? (sort[1] > 0 ? 'ascending' : 'descending') : 'none'}"><button data-so="${k}">${n}<i>${sort && sort[0] === k ? (sort[1] > 0 ? '▲' : '▼') : ''}</i></button></th>`).join('')}</tr></thead><tbody>${(TL = L.slice(0, 600)).map((x, j) => `<tr data-mk="${j}" class="${x.aus ? 'aus' : ''}${mark && mark.x === x ? ' mk' : ''}">${t === 'kan' ? z(esc(x.k), 't') + z(x.aus + ' von ' + x.n, 't') + z(sg(x.lo, 3)) + z(sg(x.hi, 3)) + z(sg(x.mi, 3)) + z(f(x.alt, 5)) + z(f(x.neu, 5)) + z(f(x.rest, 3)) + z(x.z, 't s') : t === 'mit' ? z(um(x.s)) + z(esc(x.k), 't') + z(x.n) + z(um(x.m)) + z(sg(x.d, 2)) + bal(x.p, 'w') + z(f(x.sd, 2)) + z(sg(x.mx, 3)) : z(um(x.s)) + z(esc(x.k), 't') + (hatB ? z(esc(x.b), 't') : '') + z(x.n) + z(um(x.i)) + z(sg(x.d, 2)) + bal(x.p, 'w') + z(x.l == null ? '–' : f(x.l, 2)) + z(x.l == null ? 'nicht bewertet' : x.aus ? '✕ außerhalb' : x.out ? '! Ausreißer' : '✓ in Ordnung', 't s')}</tr>`).join('')}</tbody></table></div>${L.length > 600 ? `<p class="mut">Hier stehen die ersten 600 von ${L.length} Zeilen. In der Excel-Datei stehen alle.</p>` : ''}`;
   }
   // ---------- Ausgaben ----------
   const kopfEn = { Kunde: 'Customer', Anlage: 'Plant', Projekt: 'Project', Auftrag: 'Order', Anlagentyp: 'Type', Einsatz: 'Service order', 'Gemessen am': 'Measured on', 'Erstellt am': 'Created on', Messunsicherheit: 'Uncertainty', App: 'App', Dokument: 'Document' };
@@ -1092,7 +1153,7 @@ window.IMSMessUI = (() => {
     const x = L.filter(q => q.E.M.length);
     if (x.length !== 1 || !x[0].cert || !x[0].U.length) return [];
     const U = x[0].U.reduce((a, u) => (u.l && a.l && u.U / u.l > a.U / a.l ? u : a));
-    return [['Messunsicherheit', '±' + f(U.U / U.s / 10, 3) + ' %, ' + f(U.s, 3) + ' mm, 95 %']];
+    return [['Messunsicherheit', '±' + f((U.U / U.s) * 100, 3) + ' %, ' + us(U.s) + ' µm, 95 %']];
   };
   const kopfM = L => {
     const k = H.kopf(),
@@ -1151,8 +1212,8 @@ window.IMSMessUI = (() => {
               const z = g.Z.reduce((a, q) => (q.sp > a.sp ? q : a)),
                 N = (x, n) => (en ? x.toFixed(n) : f(x, n));
               return en
-                ? `Systems compared, ${g.str}: largest difference ${N(z.sp, 3)} % at ${N(z.s, 3)} mm.`
-                : `Systeme zueinander, ${g.str}: größter Unterschied ${N(z.sp, 3)} % bei ${N(z.s, 3)} mm.`;
+                ? `Systems compared, ${g.str}: largest difference ${N(z.sp, 3)} % at ${+z.s.toFixed(2)} µm.`
+                : `Systeme zueinander, ${g.str}: größter Unterschied ${N(z.sp, 3)} % bei ${us(z.s)} µm.`;
             })
         : []),
       // Sicherheit des Urteils und Ergebnis des Drehtests, nur wenn beides eindeutig vorliegt
@@ -1177,7 +1238,7 @@ window.IMSMessUI = (() => {
       en = s.lang === 'en',
       T = (a, b) => (en ? b : a),
       Q = R.Q.filter(q => q.pid === pid && !q.aus && !q.ruht),
-      N = (x, n) => (x == null ? '' : en ? x.toFixed(n) : f(x, n)),
+      N = (x, n) => (x == null ? '' : en ? x.toFixed(n) : MW.fu(x, n)),
       G = (x, n) => (x == null ? '' : ((x = +x.toFixed(n)), (x > 0 ? '+' : x < 0 ? '-' : '') + N(Math.abs(x), n)));
     let o = null;
     if (Q.length && (Q.length > 3 || Q.some(q => q.T.ims || q.T.cols.length > 8))) {
@@ -1198,16 +1259,16 @@ window.IMSMessUI = (() => {
                 : T('Mittelwerte je Dicke', 'Mean per thickness')),
             rows: [
               [
-                T('Soll (mm)', 'Nominal (mm)'),
-                T('Mittel (mm)', 'Mean (mm)'),
+                T('Soll (µm)', 'Nominal (µm)'),
+                T('Mittel (µm)', 'Mean (µm)'),
                 T('Abweichung (µm)', 'Deviation (µm)'),
                 T('Abweichung (%)', 'Deviation (%)'),
                 T('Toleranz (µm)', 'Tolerance (µm)'),
                 v ? T('Kanäle außerhalb', 'Channels outside') : T('Messungen', 'Readings')
               ],
               ...E.Z.map(z => [
-                N(z.s, 4),
-                N(z.m, 4),
+                N(z.s, 2),
+                N(z.m, 2),
                 G(z.d, 2),
                 G(z.p, 3),
                 z.l ? '±' + N(z.l, 2) : '',
@@ -1221,13 +1282,13 @@ window.IMSMessUI = (() => {
               t: (n ? n + ': ' : '') + T('Vor und nach dem Abgleich', 'Before and after adjustment'),
               rows: [
                 [
-                  T('Soll (mm)', 'Nominal (mm)'),
+                  T('Soll (µm)', 'Nominal (µm)'),
                   T('Vorher (%)', 'Before (%)'),
                   T('Nachher (%)', 'After (%)'),
                   T('Änderung (%)', 'Change (%)'),
                   T('Toleranz (µm)', 'Tolerance (µm)')
                 ],
-                ...C.D.map(q => [N(q.s, 4), G(q.a, 3), G(q.n, 3), G(q.df, 3), q.l ? '±' + N(q.l, 2) : ''])
+                ...C.D.map(q => [N(q.s, 2), G(q.a, 3), G(q.n, 3), G(q.df, 3), q.l ? '±' + N(q.l, 2) : ''])
               ]
             });
           for (const [a, t] of [
@@ -1256,6 +1317,22 @@ window.IMSMessUI = (() => {
           )
         });
       }
+    }
+    // Kleine Dateien stehen ganz im Bericht. Sind sie in mm, kommen sie genau umgerechnet in µm hinein
+    if (!o && Q.some(q => q.c.eS === 'mm' || q.c.eI === 'mm')) {
+      o = Q.map(q => {
+        const eh = i => (i === q.c.s ? q.c.eS : q.c.k.includes(i) ? q.c.eI : '');
+        return {
+          t: q.name,
+          rows: q.rows.map((r, z) =>
+            r.map((c, i) => {
+              if (eh(i) !== 'mm') return c;
+              const v = window.IMSAna.num(c);
+              return v == null ? String(c).replace(/\bmm\b/, 'µm') + (z === 0 && !/\bmm\b|µm/.test(c) && c ? ' [µm]' : '') : String(MW.inUm(v, 'mm')).replace('.', en ? '.' : ',');
+            })
+          )
+        };
+      });
     }
     berM = { key, o };
     return o;
@@ -1333,10 +1410,10 @@ window.IMSMessUI = (() => {
         s = kan ? null : x.s,
         t =
           x.k +
-          (s == null ? '' : '\nSoll ' + MW.mm(s) + ' mm') +
-          (x.i != null ? '\nIst ' + MW.mm(x.i) + ' mm' : x.m != null ? '\nMittel ' + MW.mm(x.m) + ' mm' : '') +
+          (s == null ? '' : '\nSoll ' + um(s) + ' µm') +
+          (x.i != null ? '\nIst ' + um(x.i) + ' µm' : x.m != null ? '\nMittel ' + um(x.m) + ' µm' : '') +
           (x.p != null ? '\n' + sg(x.p, 3) + ' %' : kan ? '\nVersatz ' + sg(x.mi, 3) + ' %' : '');
-      mark = { x, s: s == null ? null : +s.toFixed(7), p: kan ? null : x.p, kn: a.E.N.get(x.k), k: x.k, t };
+      mark = { x, s: s == null ? null : +s.toFixed(4), p: kan ? null : x.p, kn: a.E.N.get(x.k), k: x.k, t };
       if (kan && dia !== 'farbe') dia = 'kanal';
       else if (!kan && !/^(dicke|kanal|farbe)$/.test(dia)) dia = 'dicke';
     }
@@ -1501,7 +1578,7 @@ window.IMSMessUI = (() => {
         SW = E.SW.filter(q => q > 0),
         mitB = SW.map(q => {
           const p = pl.find(p => Math.abs(p.t - q) <= q * 0.005);
-          return { t: +(q * 1000).toFixed(4), b: p ? p.b : [] };
+          return { t: +q.toFixed(4), b: p ? p.b : [] };
         }),
         G = new Map(E.G.map(g => [g.k + '|' + g.s, g])),
         n = E.KN.length > 1 ? Math.max(...E.KN.map(q => E.N.get(q))) : 1,
@@ -1514,7 +1591,7 @@ window.IMSMessUI = (() => {
           n: kn ? (E.KN.length > 1 ? kn : q ? q.name : kn) : '',
           v: SW.map(w => {
             const g = kn && G.get(kn + '|' + w);
-            return g ? +(g.m * 1000).toFixed(4) : null;
+            return g ? +g.m.toFixed(4) : null;
           })
         });
       }
@@ -1640,18 +1717,19 @@ window.IMSMessUI = (() => {
     }
     if (zu) return;
     const url = URL.createObjectURL(new Blob([j.bytes], { type: 'image/jpeg' })),
-      mm = L.filter(x => x[2] === 'mm').length > L.length / 2;
+      dz = L.map(x => zahl(x[1])),
+      // Ohne Einheit und alles unter 20: gemeint sind mm
+      mm = L.length > 0 && (L.filter(x => x[2] === 'mm').length > L.length / 2 || (L.every(x => !x[2]) && dz.every(x => x < 20)));
     H.full(
       'Bitte prüfen',
-      `<p class="${L.length ? 'mut' : 'note'}">${L.length ? viel(L.length, 'Blech', 'Bleche') + ' erkannt. Vergleiche jede Zeile mit dem Foto. 0 und O oder 1 und I werden leicht verwechselt.' : 'Auf dem Foto war keine Blechliste lesbar. Du kannst die Zeilen selbst eintragen: Nummer; Dicke.'}</p><label for="bfN">Name des Blechsatzes</label><input id="bfN" autocomplete="off" placeholder="zum Beispiel DS-Al 5"><div class="seg" role="group" aria-label="Einheit der Dicken" id="bfE" style="margin-top:12px"><button data-u="µm" aria-pressed="${!mm}">Dicken in µm</button><button data-u="mm" aria-pressed="${mm}">Dicken in mm</button></div><label for="bfT" style="margin-top:12px">Blechnummer; Dicke</label><textarea id="bfT" rows="${Math.min(18, Math.max(6, L.length + 1))}" spellcheck="false" autocapitalize="off" autocorrect="off" class="mono">${esc(L.map(x => x[0] + '; ' + x[1]).join('\n'))}</textarea><p class="msg" id="bfM" role="status"></p><img class="belb" alt="Foto der Blechliste" src="${url}">`,
+      `<p class="${L.length ? 'mut' : 'note'}">${L.length ? viel(L.length, 'Blech', 'Bleche') + ' erkannt. Vergleiche jede Zeile mit dem Foto. 0 und O oder 1 und I werden leicht verwechselt.' : 'Auf dem Foto war keine Blechliste lesbar. Du kannst die Zeilen selbst eintragen: Nummer; Dicke.'}</p><label for="bfN">Name des Blechsatzes</label><input id="bfN" autocomplete="off" placeholder="zum Beispiel DS-Al 5">${mm ? '<p class="note">Auf dem Foto stehen die Dicken in mm. Die App hat sie in µm umgerechnet.</p>' : ''}<label for="bfT" style="margin-top:12px">Blechnummer; Dicke in µm</label><textarea id="bfT" rows="${Math.min(18, Math.max(6, L.length + 1))}" spellcheck="false" autocapitalize="off" autocorrect="off" class="mono">${esc(L.map(x => x[0] + '; ' + (x[2] === 'mm' || (mm && !x[2]) ? alsUm(x[1]) : x[1])).join('\n'))}</textarea><p class="msg" id="bfM" role="status"></p><img class="belb" alt="Foto der Blechliste" src="${url}">`,
       [
         ['Verwerfen', '', () => H.closeFull()],
         [
           'Blechsatz anlegen',
           'pri',
           () => {
-            const u = $('bfE').querySelector('[aria-pressed=true]').dataset.u,
-              m = $('bfM'),
+            const m = $('bfM'),
               n = $('bfN').value.trim(),
               R = [],
               no = [];
@@ -1661,12 +1739,12 @@ window.IMSMessUI = (() => {
                 if (!l.trim()) return;
                 const q = l.split(';'),
                   t = BL.num((q[1] || '').trim());
-                if (q.length < 2 || !q[0].trim() || !(t > 0)) no.push(i + 1);
-                else R.push([q[0].trim(), Math.round(t * (u === 'mm' ? 1000 : 1) * 1000) / 1000]);
+                if (q.length < 2 || !q[0].trim() || !(t > 0) || dopp(q[1])) no.push(i + 1);
+                else R.push([q[0].trim(), t]);
               });
             if (no.length || !R.length) {
               m.textContent = no.length
-                ? 'Zeile ' + no.slice(0, 6).join(', ') + ' ist unvollständig. Erwartet wird: Nummer; Dicke.'
+                ? 'Zeile ' + no.slice(0, 6).join(', ') + ' ist unvollständig. Erwartet wird: Nummer; Dicke in µm, ohne Tausenderpunkt.'
                 : 'Bitte mindestens ein Blech eintragen.';
               return;
             }
@@ -1687,10 +1765,6 @@ window.IMSMessUI = (() => {
       ],
       () => URL.revokeObjectURL(url)
     );
-    $('bfE').onclick = e => {
-      const b = e.target.closest('[data-u]');
-      if (b) for (const q of $('bfE').children) q.setAttribute('aria-pressed', q === b);
-    };
   }
   async function satzNeu(q) {
     const W = H.W(),
@@ -1737,49 +1811,39 @@ window.IMSMessUI = (() => {
         return malen();
       }
       const n = Math.max(2, Math.min(18, Math.round(zahl($('mwAn').value) || MW.autoN(b / v, zweck(m))))),
-        r = BL.bereich(s.p, v * 1000, b * 1000, n);
+        r = BL.bereich(s.p, v, b, n);
       if (r.L.length < 2) {
         bmsg =
           'Mit diesem Blechsatz lässt sich der Messbereich nicht prüfen. Er reicht von ' +
-          f(r.mn / 1000, 3) +
+          us(r.mn) +
           ' bis ' +
-          f(r.mx / 1000, 3) +
-          ' mm.';
+          us(r.mx) +
+          ' µm.';
         return malen();
       }
       y.pl = { satz: s.id, m: r.L.map(q => ({ t: q.t, b: q.b })) };
-      const u = r.L[0].t / 1000,
-        o = r.L[r.L.length - 1].t / 1000,
+      const u = r.L[0].t,
+        o = r.L[r.L.length - 1].t,
         F = [];
-      if (u > v * 1.1 && u - v > (b - v) * 0.005) F.push('unten von ' + f(v, 3) + ' bis ' + f(u, 3) + ' mm');
-      if (o < b * 0.97) F.push('oben von ' + f(o, 3) + ' bis ' + f(b, 3) + ' mm');
+      if (u > v * 1.1 && u - v > (b - v) * 0.005) F.push('unten von ' + us(v) + ' bis ' + us(u) + ' µm');
+      if (o < b * 0.97) F.push('oben von ' + us(o) + ' bis ' + us(b) + ' µm');
       bmsg = F.length
         ? 'Der Blechsatz deckt den Messbereich nicht ganz ab. Es fehlt ' + F.join(' und ') + '.'
         : 'Der Messbereich ist von unten bis oben abgedeckt.' +
           (r.L.length < n ? ' Mehr als ' + r.L.length + ' gut verteilte Dicken gibt der Satz nicht her.' : '');
     } else {
       const t = $('mwWu').value,
-        D = [...new Set(BL.dicken(t, y.eh || ''))];
+        D = [...new Set(BL.dicken(t))];
       y.wu = t;
-      if (!D.length) {
-        bmsg = 'Bitte Dicken eingeben, zum Beispiel 50 my, 1 mm, 1,5 mm.';
+      if (D.some(isNaN)) {
+        bmsg = 'Bitte ohne Tausenderpunkt eingeben, zum Beispiel 1000 statt 1.000.';
         H.saveMeta();
         return malen();
       }
-      if (D.some(isNaN)) {
-        H.ask('Welche Einheit haben Zahlen ohne Angabe?', `<p class="mut">${esc(t)}</p>`, [
-          ['µm', 'µm (my)'],
-          ['mm', 'mm'],
-          ['x', 'Abbrechen']
-        ]).then(v => {
-          if (v === 'mm' || v === 'µm') {
-            y.eh = v;
-            $('mwWu').value = t;
-            planen('d');
-            delete y.eh;
-          }
-        });
-        return;
+      if (!D.length) {
+        bmsg = 'Bitte Dicken eingeben, zum Beispiel 50, 1000, 1500.';
+        H.saveMeta();
+        return malen();
       }
       const no = [],
         P = [],
@@ -1797,12 +1861,13 @@ window.IMSMessUI = (() => {
       if (no.length)
         bmsg =
           'Nicht möglich: ' +
-          no.map(w => f(w / 1000, 3) + ' mm').join(', ') +
+          no.map(w => us(w) + ' µm').join(', ') +
           '. Der Satz reicht von ' +
-          f(mn / 1000, 3) +
+          us(mn) +
           ' bis ' +
-          f(mx / 1000, 3) +
-          ' mm. Stimmt die Einheit?';
+          us(mx) +
+          ' µm.' +
+          (no.some(w => w < 20) ? ' Bitte in µm eingeben: 1 mm sind 1000 µm.' : '');
       if (P.length) y.pl = { satz: s.id, m: P.sort((a, b) => a.t - b.t) };
     }
     H.saveMeta();
@@ -1831,7 +1896,7 @@ window.IMSMessUI = (() => {
         B = [...x.q.b].sort((a, b) => (d.get(a) || 0) - (d.get(b) || 0)),
         fertig = n === L.length;
       $('fuIn').innerHTML =
-        `<div class="lpl"><div class="lb" role="progressbar" aria-valuemin="0" aria-valuemax="${L.length}" aria-valuenow="${n}" aria-label="Fortschritt"><i style="width:${(n / L.length) * 100}%"></i></div>${fertig ? '<div class="now"><h2>Alle Dicken sind gemessen</h2><p>Lade jetzt die Messdateien. Die Stapelung steht später in der Messwerttabelle.</p></div>' : `<div class="now" aria-live="polite"><small>${x.t || 'Messung ' + (c + 1) + ' von ' + p.m.length}</small><b>${f(x.q.t / 1000, 3)} mm</b>${weg.length ? `<p class="ab">Wegnehmen: ${esc(BL.kurz(weg))}</p>` : ''}<div class="pl">${B.map(k => `<div class="${c && !vor.has(k) ? 'n' : ''}"><span>${esc(k)}${c && !vor.has(k) ? '<em>dazulegen</em>' : ''}</span><span>${d.has(k) ? f(d.get(k), 2) + ' µm' : ''}</span></div>`).join('')}</div><p class="mut">${viel(B.length, 'Blech', 'Bleche')}, das dickste liegt unten.</p></div>`}<h3>Alle Messungen</h3><div class="ls">${L.map((q, j) => `<button data-j="${j}" class="${q.q[q.k] ? 'ok' : ''}"${j === c && !fertig ? ' aria-current="step"' : ''}><i>${q.q[q.k] ? '✓' : j + 1}</i><span>${q.k === 'dr' ? 'Drift, ' : ''}${f(q.q.t / 1000, 3)} mm</span><small>${esc(BL.kurz(q.q.b))}</small></button>`).join('')}</div></div>`;
+        `<div class="lpl"><div class="lb" role="progressbar" aria-valuemin="0" aria-valuemax="${L.length}" aria-valuenow="${n}" aria-label="Fortschritt"><i style="width:${(n / L.length) * 100}%"></i></div>${fertig ? '<div class="now"><h2>Alle Dicken sind gemessen</h2><p>Lade jetzt die Messdateien. Die Stapelung steht später in der Messwerttabelle.</p></div>' : `<div class="now" aria-live="polite"><small>${x.t || 'Messung ' + (c + 1) + ' von ' + p.m.length}</small><b>${us(x.q.t)} µm</b>${weg.length ? `<p class="ab">Wegnehmen: ${esc(BL.kurz(weg))}</p>` : ''}<div class="pl">${B.map(k => `<div class="${c && !vor.has(k) ? 'n' : ''}"><span>${esc(k)}${c && !vor.has(k) ? '<em>dazulegen</em>' : ''}</span><span>${d.has(k) ? us(d.get(k)) + ' µm' : ''}</span></div>`).join('')}</div><p class="mut">${viel(B.length, 'Blech', 'Bleche')}, das dickste liegt unten.</p></div>`}<h3>Alle Messungen</h3><div class="ls">${L.map((q, j) => `<button data-j="${j}" class="${q.q[q.k] ? 'ok' : ''}"${j === c && !fertig ? ' aria-current="step"' : ''}><i>${q.q[q.k] ? '✓' : j + 1}</i><span>${q.k === 'dr' ? 'Drift, ' : ''}${us(q.q.t)} µm</span><small>${esc(BL.kurz(q.q.b))}</small></button>`).join('')}</div></div>`;
       $('fuB').innerHTML = fertig
         ? '<button data-l="neu">Haken löschen</button><button class="pri" data-l="ende">Fertig, zu den Dateien</button>'
         : `<button data-l="z"${c ? '' : ' disabled'}>Zurück</button><button class="pri" data-l="ok">Gemessen, weiter</button>`;
@@ -1982,7 +2047,7 @@ window.IMSMessUI = (() => {
       return setz(q, { k: q.c.k.includes(k) ? q.c.k.filter(x => x !== k) : [...q.c.k, k].sort((a, b) => a - b), kc: -1 });
     }
     if (D.sp) {
-      m.sy.push({ id: 's' + H.uid().slice(0, 6), n: '', str: y.str || 'Straße 1', von: y.von, bis: y.bis });
+      m.sy.push({ id: 's' + H.uid().slice(0, 6), n: '', str: y.str || 'Straße 1', von: y.von, bis: y.bis, vu: y.vu, bu: y.bu });
       m.ak = m.sy.length - 1;
       await speich();
       $('mwN' + m.ak).focus();
@@ -2119,9 +2184,7 @@ window.IMSMessUI = (() => {
       D = x.dataset;
     if (x.closest('#mwH')) {
       if (x.id === 'mwHk') {
-        handK(zahl(x.value));
-        handMal();
-        return handSpeich();
+        return handN(zahl(x.value));
       }
       clearTimeout(hT);
       return handSpeich();
@@ -2241,17 +2304,22 @@ window.IMSMessUI = (() => {
       return speich();
     }
     if (x.id === 'mwVo' || x.id === 'mwBi') {
-      const a = zahl($('mwVo').value),
-        b = zahl($('mwBi').value);
-      if (!(v > 0)) return falsch('Bitte eine Dicke in mm eintragen.');
+      const a = dick($('mwVo').value),
+        b = dick($('mwBi').value);
+      if (dopp(x.value)) return falsch('Bitte ohne Punkt eintragen, zum Beispiel ' + x.value.trim().replace('.', '') + '.');
+      if (!(v > 0)) return falsch('Bitte eine Dicke in µm eintragen.');
       if (a > 0 && b > 0) {
-        if (a >= b) return falsch('„Von“ muss kleiner sein als „bis“. Beide Werte in mm.');
-        y.von = a;
-        y.bis = b;
+        if (a >= b) return falsch('„Von“ muss kleiner sein als „bis“. Beide Werte in µm.');
+        if (b < 20) return falsch('Bis ' + kom(b) + ' µm? Bitte in µm eintragen: 1 mm sind 1000 µm.');
+        y.vu = a;
+        y.bu = b;
+        delete y.von;
+        delete y.bis;
         delete y.anz;
         const g = H.anlage();
         if (g) {
-          (g.mb = g.mb || {})[nrm(y.n)] = [a, b];
+          (g.mu = g.mu || {})[nrm(y.n)] = [a, b];
+          if (g.mb) delete g.mb[nrm(y.n)];
           H.saveW();
         }
         bmsg = '';
@@ -2303,6 +2371,9 @@ window.IMSMessUI = (() => {
     v.addEventListener('click', klick);
     v.addEventListener('change', aendern);
     $('mwH').addEventListener('input', handTipp);
+    $('mwH').addEventListener('paste', handEin);
+    $('mwH').addEventListener('focusin', e => e.target.id === 'mwHk' && e.target.select());
+    $('mwH').addEventListener('keydown', e => e.target.id === 'mwHk' && e.key === 'Enter' && e.target.blur());
     v.addEventListener(
       'toggle',
       e => {

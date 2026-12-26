@@ -7,7 +7,13 @@ window.IMSMess = (() => {
   const f = (x, n) =>
       x == null || !isFinite(x) ? '–' : (+x).toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n }),
     sg = (x, n) => (x == null || !isFinite(x) ? '–' : ((x = +(+x).toFixed(n)), (x > 0 ? '+' : x < 0 ? '−' : '') + f(Math.abs(x), n))),
-    mm = x => f(x, 4);
+    // Dicken stehen überall in µm, ohne Tausenderpunkt: 1.000 könnte sonst als 1 gelesen werden
+    fu = (x, n) =>
+      x == null || !isFinite(x)
+        ? '–'
+        : (+x).toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n, useGrouping: false }),
+    um = x => fu(x, 2),
+    us = x => (x == null || !isFinite(x) ? '–' : String(+(+x).toFixed(2)).replace('.', ','));
   const sort = a => a.filter(x => x != null && isFinite(x)).sort((p, q) => p - q),
     med = a => {
       const s = sort(a),
@@ -19,7 +25,17 @@ window.IMSMess = (() => {
       const m = mean(a);
       return Math.sqrt(a.reduce((t, x) => t + (x - m) ** 2, 0) / (a.length - 1));
     };
-  const EH = { mm: 1, µm: 0.001 },
+  // ---------- Umrechnung in µm: Das Komma wird verschoben, nicht mal 1000 gerechnet. So entsteht kein Rundungsfehler ----------
+  // 0,0041 mm · 1000 ergibt am Rechner 4,1000000000000005, verschoben genau 4,1
+  const EH = { mm: 3, µm: 0 },
+    komma = (x, n) => {
+      if (!n || !x) return x;
+      const [a, e] = String(x).split('e');
+      return +(a + 'e' + (+(e || 0) + n));
+    },
+    inUm = (x, e) => komma(x, EH[e] ?? 3),
+    // Differenz zweier Dicken ohne die Reste der Zweierzahlen (1000,5 − 1000,4 = 0,1)
+    diff = (a, b) => +(a - b).toFixed(9),
     ein = t => (/µm|μm|\bum\b|\bmy\b|micron|mikro/i.test(t) ? 'µm' : /\bmm\b/i.test(t) ? 'mm' : '');
   const runs = a => {
     const r = [];
@@ -176,7 +192,7 @@ window.IMSMess = (() => {
     };
   // ---------- Toleranz: Prozent vom Sollwert, wahlweise nicht enger als mi und nicht weiter als mx (µm) ----------
   const grenz = (s, o) => {
-    let l = o.tol > 0 ? Math.abs(s) * o.tol * 10 : 0;
+    let l = o.tol > 0 ? (Math.abs(s) * o.tol) / 100 : 0;
     if (o.art === 'b') {
       if (o.mx > 0) l = Math.min(l || o.mx, o.mx);
       if (o.mi > 0) l = Math.max(l, o.mi);
@@ -201,7 +217,7 @@ window.IMSMess = (() => {
       q = Math.floor((n - c) / 2);
     return [q + 1, q + c];
   };
-  // ---------- Rechnen: intern alles in mm ----------
+  // ---------- Rechnen: intern alles in µm ----------
   // Q: Dateien eines Messsystems [{id,name,T,c}], o: {tol,art,mi,mx,zw,von,bis,typ,mv,mb,opt}
   function rechne(Q, o) {
     if (typeof o !== 'object' || !o) o = { tol: o };
@@ -230,13 +246,13 @@ window.IMSMess = (() => {
         F.push(q.name + (c.s < 0 ? ': Sollwert nicht erkannt' : ': kein Messkanal gewählt'));
         continue;
       }
-      const eS = EH[c.eS] || 1,
-        eI = EH[c.eI] || 1,
+      const eI = EH[c.eI] ?? 3,
+        alt = e => (e === 'µm' ? 0.001 : 1),
         allein = c.k.length === 1 && Q.length > 1,
         S = T.cols[c.s],
         x = c.x || {},
         kz = T.ims && (c.kc >= 0 || c.k.length > 1);
-      if (!c.eS || !c.eI) F.push(q.name + ': Einheit steht nicht in der Datei, angenommen wird mm');
+      if (!c.eS || !c.eI) F.push(q.name + ': Einheit steht nicht in der Datei, gelesen wird mm und in µm umgerechnet');
       const nl = c.kc >= 0 ? (Math.min(...T.cols[c.kc].v.filter(v => v != null)) === 0 ? 1 : 0) : 0,
         koepfe = c.kc >= 0 && x.hd >= 0 ? [...new Set(T.cols[x.hd].v)] : [];
       T.D.forEach((d, j) => {
@@ -270,9 +286,9 @@ window.IMSMess = (() => {
             W.push({ q: q.name, z: d.z, t: d.r.join('; '), g: n + ' nicht lesbar' });
             return;
           }
-          const a = s * eS,
-            b = v * eI,
-            df = (b - a) * 1000,
+          const a = inUm(s, c.eS),
+            b = inUm(v, c.eI),
+            df = diff(b, a),
             l = grenz(a, o),
             dz = (/[.,](\d+)\s*$/.exec(roh) || [0, ''])[1].length,
             hol = i => (i >= 0 && i != null ? T.cols[i].v[j] : null);
@@ -285,13 +301,15 @@ window.IMSMess = (() => {
             s: a,
             i: b,
             d: df,
-            p: a ? df / a / 10 : null,
+            p: a ? (df / a) * 100 : null,
             l,
             aus: l != null && Math.abs(df) > l + 1e-6,
             b: c.b >= 0 ? d.r[c.b] || '' : '',
             t,
             j,
-            st: 10 ** -dz * eI * 1000,
+            st: 10 ** (eI - dz),
+            // Bis 2.28 stand hier mm. Die Dokumentnummer rechnet weiter damit, sonst passte sie nicht mehr zu alten Berichten
+            h: [s * alt(c.eS), v * alt(c.eI)],
             sd: hol(x.sd),
             mm: hol(x.mm),
             mv: hol(x.mv),
@@ -311,7 +329,7 @@ window.IMSMess = (() => {
       for (const k of KN) N.set(k, +N.get(k));
       KN.sort((a, b) => N.get(a) - N.get(b));
     } else KN.forEach((k, i) => N.set(k, i + 1));
-    const key = s => +s.toFixed(7),
+    const key = s => +s.toFixed(4),
       SW = [...new Set(M.map(m => key(m.s)))].sort((a, b) => a - b),
       nr = new Map(),
       grp = new Map();
@@ -342,9 +360,9 @@ window.IMSMess = (() => {
           kn: N.get(k),
           n: L.length,
           m: a,
-          d: (a - s) * 1000,
+          d: diff(a, s),
           p: s ? ((a - s) / s) * 100 : null,
-          sd: L.length > 1 ? sdev(I) * 1000 : null,
+          sd: L.length > 1 ? sdev(I) : null,
           mi: Math.min(...I),
           ma: Math.max(...I),
           mx: L.reduce((t, m) => (Math.abs(m.d) > Math.abs(t.d) ? m : t)).p,
@@ -366,7 +384,7 @@ window.IMSMess = (() => {
         alt = bs[k] || 1,
         aus = L.filter(m => m.aus).length;
       const q = 1 + mi / 100,
-        geht = P.length > 0 && g.every(x => !x.l || Math.abs(x.m / q - x.s) * 1000 <= x.l + 1e-6);
+        geht = P.length > 0 && g.every(x => !x.l || Math.abs(x.m / q - x.s) <= x.l + 1e-6);
       return {
         k,
         kn: N.get(k),
@@ -392,14 +410,14 @@ window.IMSMess = (() => {
         const g = G.filter(x => x.s === s && (!multi || (x.kn >= mv && x.kn <= mb)));
         if (!g.length) return null;
         const m = mean(g.map(x => x.m)),
-          d = (m - s) * 1000,
+          d = diff(m, s),
           l = grenz(s, o),
           A = G.filter(x => x.s === s);
         return {
           s,
           m,
           d,
-          p: s ? d / s / 10 : null,
+          p: s ? (d / s) * 100 : null,
           l,
           aus: l != null && Math.abs(d) > l + 1e-6,
           n: g.length,
@@ -413,7 +431,7 @@ window.IMSMess = (() => {
     const w = M.length ? M.reduce((t, m) => (rel(m) > rel(t) ? m : t)) : null,
       lw = KA.filter(k => k.l && k.l.nlp != null).reduce((t, k) => (!t || k.l.nlp > t.l.nlp ? k : t), null),
       sd = G.filter(g => g.sd != null && g.s).reduce((t, g) => {
-        const v = (g.sd / 1000 / g.s) * 100;
+        const v = (g.sd / g.s) * 100;
         return !t || v > t.v ? { v, g } : t;
       }, null),
       aus = M.filter(m => m.aus).length,
@@ -498,7 +516,7 @@ window.IMSMess = (() => {
       P = [];
     const v = +o.von,
       b = +o.bis,
-      z = s => f(s, s < 1 ? 3 : 2) + ' mm';
+      z = s => us(s) + ' µm';
     if (!SW.length) return P;
     const S = SW.filter(s => s > 0),
       lo = S[0],
@@ -554,12 +572,12 @@ window.IMSMess = (() => {
     return P;
   }
   const KNmin = E => E.G.map(g => g.n);
-  const nahe = (a, b) => Math.abs(a - b) <= Math.max(b * 0.005, 0.0005);
+  const nahe = (a, b) => Math.abs(a - b) <= Math.max(b * 0.005, 0.5);
   // Geplante Dicken, die noch fehlen, und Kanäle ohne Messung bei einzelnen Dicken
   function fehlt(E, add, kl) {
     const S = E.SW.filter(s => s > 0),
       P = (E.o.plan || []).filter(p => p.t > 0),
-      z = s => f(s, 3) + ' mm',
+      z = s => us(s) + ' µm',
       li = L => L.slice(0, 6).map(z).join(', ') + (L.length > 6 ? ' und ' + (L.length - 6) + ' weitere' : '');
     if (P.length) {
       const da = new Set();
@@ -567,7 +585,7 @@ window.IMSMess = (() => {
         const q = P.filter(p => nahe(s, p.t)).sort((a, b) => Math.abs(a.t - s) - Math.abs(b.t - s))[0];
         if (q) da.add(q);
       }
-      const L = P.filter(p => !da.has(p) && !S.some(s => Math.abs(s - p.t) <= 0.0005)).map(p => p.t);
+      const L = P.filter(p => !da.has(p) && !S.some(s => Math.abs(s - p.t) <= 0.5)).map(p => p.t);
       E.fehlt = da.size ? L : [];
       if (!da.size)
         add(
@@ -615,8 +633,8 @@ window.IMSMess = (() => {
       L = B.filter(([n, t]) => v.d < 0 === p.b.includes(n) && Math.abs(t - a) <= Math.max(2, a * 0.01));
     if (L.length !== 1) return '';
     return v.d < 0
-      ? 'Der Unterschied passt zu Blech ' + L[0][0] + ' (' + f(L[0][1] / 1000, 3) + ' mm): Es fehlte vielleicht im Stapel.'
-      : 'Der Unterschied passt zu Blech ' + L[0][0] + ' (' + f(L[0][1] / 1000, 3) + ' mm): Es lag vielleicht zusätzlich im Stapel.';
+      ? 'Der Unterschied passt zu Blech ' + L[0][0] + ' (' + us(L[0][1]) + ' µm): Es fehlte vielleicht im Stapel.'
+      : 'Der Unterschied passt zu Blech ' + L[0][0] + ' (' + us(L[0][1]) + ' µm): Es lag vielleicht zusätzlich im Stapel.';
   }
   // Zwei vollständige Durchgänge hintereinander? Dann könnte dazwischen abgeglichen worden sein. Liefert die Uhrzeit dazwischen
   function naht(E) {
@@ -624,7 +642,7 @@ window.IMSMess = (() => {
     const S = new Map();
     for (const m of E.M)
       if (m.s > 0) {
-        const k = +m.s.toFixed(7),
+        const k = +m.s.toFixed(4),
           a = S.get(k);
         a ? ((a[0] = Math.min(a[0], m.t)), (a[1] = Math.max(a[1], m.t))) : S.set(k, [m.t, m.t]);
       }
@@ -672,7 +690,7 @@ window.IMSMess = (() => {
     {
       const L = SW.filter(s => s > 0).map(s => {
           const d = med(G.filter(x => x.s === s).map(x => x.d));
-          return { s, d, p: d / s / 10, l: lm(s) };
+          return { s, d, p: (d / s) * 100, l: lm(s) };
         }),
         B = L.filter(v => Math.abs(v.p) > 5 && Math.abs(v.d) > 10 && (!v.l || Math.abs(v.d) > 10 * v.l));
       if (B.length >= 2 && B.length >= L.length * 0.7) {
@@ -693,10 +711,10 @@ window.IMSMess = (() => {
           add(
             'warn',
             'blech' + v.s,
-            'Bei ' + f(v.s, 3) + ' mm liegt wahrscheinlich ein falsches Blech (' + sg(v.p, 1) + ' %)',
+            'Bei ' + us(v.s) + ' µm liegt wahrscheinlich ein falsches Blech (' + sg(v.p, 1) + ' %)',
             'Gemessen wurden etwa ' +
-              f(v.s + v.d / 1000, 3) +
-              ' mm. So stark weicht eine Anlage kaum ab. Wahrscheinlich stimmt der Stapel oder der eingetragene Sollwert nicht.' +
+              us(v.s + v.d) +
+              ' µm. So stark weicht eine Anlage kaum ab. Wahrscheinlich stimmt der Stapel oder der eingetragene Sollwert nicht.' +
               (h ? ' ' + h : ''),
             'Blechnummern mit dem Messplan vergleichen und die Dicke neu messen. Bis dahin nichts abgleichen.',
             'Der Fehler ist weg: Den alten Wert nicht verwenden.',
@@ -715,8 +733,8 @@ window.IMSMess = (() => {
         'Die Anzeige ist zu grob für die Toleranz',
         'Bei ' +
           (s.length === 1 ? '' : 'bis zu ') +
-          f(Math.max(...s), 3) +
-          ' mm sind nur ±' +
+          us(Math.max(...s)) +
+          ' µm sind nur ±' +
           f(lm(Math.max(...s)), 3) +
           ' µm erlaubt, die Datei zeigt aber nur Schritte von ' +
           f(q, q < 1 ? 2 : 0) +
@@ -729,8 +747,8 @@ window.IMSMess = (() => {
     for (const g of G)
       if (g.n >= 4) {
         const m = med(g.L.map(x => x.i)),
-          s = Math.max(med(g.L.map(x => Math.abs(x.i - m))) * 1.4826 * 1000, 0.02),
-          L = g.L.filter(x => Math.abs(x.i - m) * 1000 > Math.max(8 * s, (g.l || 0) * 0.8));
+          s = Math.max(med(g.L.map(x => Math.abs(diff(x.i, m)))) * 1.4826, 0.02),
+          L = g.L.filter(x => Math.abs(diff(x.i, m)) > Math.max(8 * s, (g.l || 0) * 0.8));
         if (L.length && L.length <= g.n * 0.25)
           L.forEach(x => {
             x.out = true;
@@ -744,7 +762,7 @@ window.IMSMess = (() => {
         'ausr',
         L.length === 1 ? 'Ein einzelner Ausreißer' : L.length + ' einzelne Ausreißer',
         L.slice(0, 4)
-          .map(m => (wo(m.k) ? m.k + ', ' : '') + f(m.s, 3) + ' mm, ' + m.n + '. Messung: ' + sg(m.p, 3) + ' %')
+          .map(m => (wo(m.k) ? m.k + ', ' : '') + us(m.s) + ' µm, ' + m.n + '. Messung: ' + sg(m.p, 3) + ' %')
           .join('; ') +
           (L.length > 4 ? ' …' : '') +
           '. Die übrigen Wiederholungen liegen beieinander.',
@@ -789,7 +807,7 @@ window.IMSMess = (() => {
           se = Math.sqrt(Math.max(0, syy - b * sxy) / fg / sxx),
           t = Math.abs(b) / (se || 1e-12);
         E.drift = { b, t, n };
-        const lp = med(SW.filter(s => s > 0).map(s => lm(s) / s / 10));
+        const lp = med(SW.filter(s => s > 0).map(s => (lm(s) / s) * 100));
         if (t > 3.5 && Math.abs(b) > lp / 2)
           add(
             'warn',
@@ -827,7 +845,7 @@ window.IMSMess = (() => {
               )
             )
           );
-        return { s, d, p: d / s / 10, l: lm(s) };
+        return { s, d, p: (d / s) * 100, l: lm(s) };
       }),
       ref = V.filter(v => v.l && !falsch.has(v.s)),
       vb = ref.length >= 2 ? med(ref.map(v => v.d / v.l)) : 0;
@@ -843,7 +861,7 @@ window.IMSMess = (() => {
       add(
         'warn',
         'stapel',
-        'Nur ' + f(v.s, 3) + ' mm fällt heraus (' + sg(v.p, 3) + ' %)',
+        'Nur ' + us(v.s) + ' µm fällt heraus (' + sg(v.p, 3) + ' %)',
         'Der Stapel lag falsch, zwischen den Blechen war Luft oder Schmutz, oder ein Blech hat eine andere Dicke als eingetragen.',
         'Bleche reinigen, neu stapeln und dieselbe Dicke möglichst aus anderen Blechen legen.',
         'Der Fehler ist weg: Es lag am Stapel. Den alten Wert nicht verwenden.',
@@ -862,7 +880,7 @@ window.IMSMess = (() => {
             r0 = R.reduce((s, v, i) => s + w[i] * v.d ** 2, 0);
           return { b, r: 1 - r / (r0 || 1), m: Math.max(...R.map((v, i) => Math.abs(b * x[i]) / v.l)) };
         },
-        pz = Q(v => v.s * 10),
+        pz = Q(v => v.s / 100),
         um = Q(() => 1),
         pc = pz.r >= um.r;
       const q = pc ? pz : um;
@@ -918,11 +936,14 @@ window.IMSMess = (() => {
         if (!g.length) continue;
         const d = g.map(
             x =>
-              mean(
-                x.L.filter(m => !m.out)
-                  .map(m => m.d)
-                  .concat(x.L.every(m => m.out) ? [x.d] : [])
-              ) - gem.get(x.s)
+              diff(
+                mean(
+                  x.L.filter(m => !m.out)
+                    .map(m => m.d)
+                    .concat(x.L.every(m => m.out) ? [x.d] : [])
+                ),
+                gem.get(x.s)
+              )
           ),
           mx = Math.max(...d.map((v, i) => Math.abs(v) / g[i].l));
         if (mx > 1) {
@@ -996,7 +1017,7 @@ window.IMSMess = (() => {
           const v = g.L.filter(m => !m.out).map(m => m.i);
           if (v.length < 2) continue;
           const q = rk.get(g.k) || [0, 0];
-          q[0] += (v.length - 1) * ((sdev(v) * 1000) / g.l) ** 2;
+          q[0] += (v.length - 1) * (sdev(v) / g.l) ** 2;
           q[1] += v.length - 1;
           rk.set(g.k, q);
         }
@@ -1021,7 +1042,7 @@ window.IMSMess = (() => {
         'warn',
         'offen',
         (E.aus === 1 ? 'Eine Messung liegt' : E.aus + ' Messungen liegen') + ' außerhalb, ein klares Muster gibt es nicht',
-        (KN.length > 1 ? kl(K) + ' bei ' : 'Betroffen: ') + D.slice(0, 6).map(s => f(s, 3) + ' mm').join(', ') + (D.length > 6 ? ' und weitere' : '') + '.',
+        (KN.length > 1 ? kl(K) + ' bei ' : 'Betroffen: ') + D.slice(0, 6).map(s => us(s) + ' µm').join(', ') + (D.length > 6 ? ' und weitere' : '') + '.',
         'Die betroffenen Dicken noch dreimal messen, ohne etwas zu verändern.',
         'Der Fehler ist weg: einmalige Störung. Im Bericht erwähnen.',
         'Der Fehler bleibt: Stapel, Fenster und Abgleich an dieser Dicke prüfen.'
@@ -1046,7 +1067,7 @@ window.IMSMess = (() => {
         s = g.map(x => x.sd).filter(x => x != null),
         n = Math.max(1, Math.min(...g.map(x => x.n))),
         sr = s.length ? Math.sqrt(mean(s.map(x => x * x))) / Math.sqrt(n) : 0,
-        ub = ((bl || 0) * z.s * 10) / 2,
+        ub = ((bl || 0) * z.s) / 200,
         ua = Math.min(...g.flatMap(x => x.L.map(m => m.st))) / Math.sqrt(12),
         U = 2 * Math.sqrt(sr * sr + ub * ub + ua * ua),
         a = Math.abs(z.d);
@@ -1077,7 +1098,7 @@ window.IMSMess = (() => {
   // Vergleich mit einer früheren Messung desselben Systems
   function vergl(E, A) {
     if (!A || !A.M.length || !E.M.length) return null;
-    const nah = (a, b) => Math.abs(a - b) <= Math.max(Math.abs(b) * 0.005, 1e-6),
+    const nah = (a, b) => Math.abs(a - b) <= Math.max(Math.abs(b) * 0.005, 1e-3),
       D = E.Z.map(z => {
         const q = A.Z.filter(x => nah(x.s, z.s)).sort((x, y) => Math.abs(x.s - z.s) - Math.abs(y.s - z.s))[0];
         return q && z.p != null ? { s: z.s, a: q.p, n: z.p, df: z.p - q.p, l: z.l } : null;
@@ -1137,7 +1158,7 @@ window.IMSMess = (() => {
       d = E.w,
       T = (a, b) => (en ? b : a),
       X = (x, n) => (en ? String(+x.toFixed(n)) : f(x, n)),
-      N = x => (en ? String(+x.toFixed(4)) : f(x, 3)),
+      N = x => (en ? String(+x.toFixed(2)) : us(x)),
       G = x => (x == null ? '' : (x > 0 ? '+' : x < 0 ? (en ? '-' : '−') : '') + X(Math.abs(x), 3) + ' %');
     if (!u) return '';
     const all = !E.W.length && !E.ohneP,
@@ -1151,7 +1172,7 @@ window.IMSMess = (() => {
           N(E.SW[0]) +
           T(' bis ', ' to ') +
           N(E.SW[E.SW.length - 1]) +
-          ' mm.'
+          ' µm.'
       );
     else if (E.o.zw === 'wart')
       o.push(
@@ -1162,7 +1183,7 @@ window.IMSMess = (() => {
           N(E.SW[0]) +
           T(' bis ', ' to ') +
           N(E.SW[E.SW.length - 1]) +
-          ' mm.'
+          ' µm.'
       );
     o.push(
       (en
@@ -1185,7 +1206,7 @@ window.IMSMess = (() => {
         (E.KN.length > 1 ? kn(d.k) + ', ' : '') +
         T('Soll ', 'nominal ') +
         N(d.s) +
-        ' mm).'
+        ' µm).'
     );
     if (E.KN.length > 1 && E.Z.length) {
       const z = E.Z.filter(z => z.p != null).reduce((a, z) => (!a || Math.abs(z.p) > Math.abs(a.p) ? z : a), null);
@@ -1212,12 +1233,12 @@ window.IMSMess = (() => {
           T(' % vom größten Sollwert', ' % of the largest nominal value') +
           (E.KN.length > 1 ? ' (' + kn(E.lw.k) + ')' : '') +
           (E.lg
-            ? T(', vom Messwert höchstens ', ', of the reading at most ') + X(E.lg.mx, 3) + T(' % bei ', ' % at ') + N(E.lg.s) + ' mm'
+            ? T(', vom Messwert höchstens ', ', of the reading at most ') + X(E.lg.mx, 3) + T(' % bei ', ' % at ') + N(E.lg.s) + ' µm'
             : '') +
           '.'
       );
     if (E.aus) {
-      const S = [...new Set(E.M.filter(m => m.aus).map(m => (E.KN.length > 1 ? kn(m.k) + T(' bei ', ' at ') : '') + N(m.s) + ' mm'))];
+      const S = [...new Set(E.M.filter(m => m.aus).map(m => (E.KN.length > 1 ? kn(m.k) + T(' bei ', ' at ') : '') + N(m.s) + ' µm'))];
       o.push(
         T('Außerhalb: ', 'Outside: ') +
           S.slice(0, 6).join(', ') +
@@ -1272,7 +1293,7 @@ window.IMSMess = (() => {
     return { O, X, Y, L, R, T, B };
   }
   const sx = (S, en) =>
-    S.map(s => [s, en ? String(+s.toFixed(3)) : f(s, s % 1 ? (+(s * 10).toFixed(4) % 1 ? (+(s * 100).toFixed(4) % 1 ? 3 : 2) : 1) : 0)]);
+    S.map(s => [s, en ? String(+s.toFixed(s < 100 ? 1 : 0)) : String(+s.toFixed(s < 100 ? 1 : 0)).replace('.', ',')]);
   const wfarbe = E => {
     const nr = E.KA.filter(k => k.aus).length,
       viel = E.KN.length > 3 || (E.KN.length > 1 && nr > 0 && nr < E.KN.length),
@@ -1294,7 +1315,7 @@ window.IMSMess = (() => {
       { viel, wk, c } = wfarbe(E),
       lp = s => {
         const l = grenz(s, E.o);
-        return l && s ? l / s / 10 : null;
+        return l && s ? (l / s) * 100 : null;
       },
       S = E.SW.filter(s => s > 0);
     const H = hide instanceof Set && hide.size ? hide : null,
@@ -1307,7 +1328,7 @@ window.IMSMess = (() => {
         mx =
           Math.max((med(S.map(s => lp(s) || 0)) || 0) * 1.25, ...P.map(m => Math.abs(m.p)), ...(X2 ? X2.D.map(d => Math.abs(d.a)) : [])) *
             1.15 || 0.1,
-        a = achsen(w, h, { x0, x1, y0: -mx, y1: mx, xl: T('Soll in mm', 'Nominal in mm'), xt: sx(S, en) }),
+        a = achsen(w, h, { x0, x1, y0: -mx, y1: mx, xl: T('Soll in µm', 'Nominal in µm'), xt: sx(S, en) }),
         O = [];
       const n = 120,
         B = x1 > x0 ? [...Array(n + 1)].map((_, i) => x0 + ((x1 - x0) * i) / n) : [x0];
@@ -1353,9 +1374,9 @@ window.IMSMess = (() => {
             r: m.aus ? 4.6 : 3.6,
             c: c(m.k),
             au: m.aus,
-            t: m.k + '\nSoll ' + mm(m.s) + ' mm\nIst ' + mm(m.i) + ' mm\n' + sg(m.p, 3) + ' %'
+            t: m.k + '\nSoll ' + um(m.s) + ' µm\nIst ' + um(m.i) + ' µm\n' + sg(m.p, 3) + ' %'
           });
-      if (HL && HL.p != null && HL.s >= x0 - 1e-9 && HL.s <= x1 + 1e-9) O.push(...ziel(a.X(HL.s), a.Y(HL.p), HL.t));
+      if (HL && HL.p != null && HL.s >= x0 - 1e-6 && HL.s <= x1 + 1e-6) O.push(...ziel(a.X(HL.s), a.Y(HL.p), HL.t));
       return O;
     }
     if (art === 'kanal') {
@@ -1405,7 +1426,7 @@ window.IMSMess = (() => {
               r: x.aus ? 4 : 2.8,
               c: r,
               au: !!x.aus,
-              t: x.k + '\nSoll ' + mm(s) + ' mm\nMittel ' + mm(x.m) + ' mm\n' + sg(x.p, 3) + ' %'
+              t: x.k + '\nSoll ' + um(s) + ' µm\nMittel ' + um(x.m) + ' µm\n' + sg(x.p, 3) + ' %'
             });
         else
           for (const x of g)
@@ -1417,13 +1438,13 @@ window.IMSMess = (() => {
                 r: 3.4,
                 c: r,
                 au: true,
-                t: x.k + '\nSoll ' + mm(s) + ' mm\n' + sg(x.p, 3) + ' %'
+                t: x.k + '\nSoll ' + um(s) + ' µm\n' + sg(x.p, 3) + ' %'
               });
       });
       if (HL && HL.kn != null)
         for (const x of P)
           if (x.kn === HL.kn && (HL.s == null || x.s === HL.s))
-            O.push(...ziel(a.X(x.kn), a.Y(x.p), x.k + '\nSoll ' + mm(x.s) + ' mm\nMittel ' + mm(x.m) + ' mm\n' + sg(x.p, 3) + ' %'));
+            O.push(...ziel(a.X(x.kn), a.Y(x.p), x.k + '\nSoll ' + um(x.s) + ' µm\nMittel ' + um(x.m) + ' µm\n' + sg(x.p, 3) + ' %'));
       return O;
     }
     // Farbtafel: eine Spalte je Kanal, eine Zeile je Dicke
@@ -1455,10 +1476,10 @@ window.IMSMess = (() => {
               t:
                 g.k +
                 '\nSoll ' +
-                mm(s) +
-                ' mm\nMittel ' +
-                mm(g.m) +
-                ' mm\n' +
+                um(s) +
+                ' µm\nMittel ' +
+                um(g.m) +
+                ' µm\n' +
                 sg(g.p, 3) +
                 ' %' +
                 (g.l ? '\n' + f((Math.abs(g.d) / g.l) * 100, 0) + ' % der Toleranz' : '')
@@ -1482,8 +1503,8 @@ window.IMSMess = (() => {
         x: w - R,
         y: h - 4,
         s: E.multi
-          ? T('Kanal, nach oben Soll in mm', 'Channel, upwards nominal in mm')
-          : T('Kammer, nach oben Soll in mm', 'Chamber, upwards nominal in mm'),
+          ? T('Kanal, nach oben Soll in µm', 'Channel, upwards nominal in µm')
+          : T('Kammer, nach oben Soll in µm', 'Chamber, upwards nominal in µm'),
         an: 'e',
         c: 'mut'
       });
@@ -1497,7 +1518,7 @@ window.IMSMess = (() => {
       const gm = new Map(E.G.map(g => [g.k + '|' + g.s, g])),
         P = E.M.filter(m => m.p != null && zeig(m.k))
           .map(m => {
-            const g = gm.get(m.k + '|' + +m.s.toFixed(7));
+            const g = gm.get(m.k + '|' + +m.s.toFixed(4));
             return { m, g, y: m.p - g.p };
           })
           .filter(q => q.g.n > 1);
@@ -1529,8 +1550,8 @@ window.IMSMess = (() => {
             t:
               q.m.k +
               '\nSoll ' +
-              mm(q.m.s) +
-              ' mm\n' +
+              um(q.m.s) +
+              ' µm\n' +
               (q.m.t ? new Date(q.m.t).toISOString().slice(11, 19) + '\n' : q.m.n + '. Messung\n') +
               sg(q.y, 3) +
               ' % zum Mittel'
@@ -1550,9 +1571,9 @@ window.IMSMess = (() => {
     if (art === 'linear') {
       const L = E.KA.filter(k => k.l && k.l.nl != null && zeig(k.k));
       if (!L.length || S.length < 3) return null;
-      const g = L.flatMap(k => E.G.filter(x => x.k === k.k).map(x => ({ x, k, y: (x.m - k.l.a - k.l.b * x.s) * 1000 }))),
+      const g = L.flatMap(k => E.G.filter(x => x.k === k.k).map(x => ({ x, k, y: x.m - k.l.a - k.l.b * x.s }))),
         mx = Math.max(...g.map(q => Math.abs(q.y))) * 1.2 || 0.1,
-        a = achsen(w, h, { x0: S[0], x1: S[S.length - 1], y0: -mx, y1: mx, xl: T('Soll in mm', 'Nominal in mm'), xt: sx(S, en) }),
+        a = achsen(w, h, { x0: S[0], x1: S[S.length - 1], y0: -mx, y1: mx, xl: T('Soll in µm', 'Nominal in µm'), xt: sx(S, en) }),
         O = [...a.O];
       for (const k of [...L].sort((p, q) => (viel ? (p.k === wk) - (q.k === wk) : 0))) {
         const q = g.filter(y => y.k === k);
@@ -1565,7 +1586,7 @@ window.IMSMess = (() => {
               y: a.Y(y.y),
               r: 3.6,
               c: c(k.k),
-              t: k.k + '\nSoll ' + mm(y.x.s) + ' mm\n' + sg(y.y, 2) + ' µm zur Geraden'
+              t: k.k + '\nSoll ' + um(y.x.s) + ' µm\n' + sg(y.y, 2) + ' µm zur Geraden'
             });
       }
       return O;
@@ -1576,8 +1597,8 @@ window.IMSMess = (() => {
     const P = L.map(x => x.E.Z.filter(z => z.p != null && z.s > 0)),
       S = [...new Set(P.flat().map(z => z.s))].sort((a, b) => a - b);
     if (!S.length) return null;
-    const mx = Math.max(med(P.flat().map(z => (z.l ? z.l / z.s / 10 : 0))), ...P.flat().map(z => Math.abs(z.p))) * 1.15 || 0.1,
-      a = achsen(w, h, { x0: S[0], x1: S[S.length - 1], y0: -mx, y1: mx, xl: en ? 'Nominal in mm' : 'Soll in mm', xt: sx(S, en) }),
+    const mx = Math.max(med(P.flat().map(z => (z.l ? (z.l / z.s) * 100 : 0))), ...P.flat().map(z => Math.abs(z.p))) * 1.15 || 0.1,
+      a = achsen(w, h, { x0: S[0], x1: S[S.length - 1], y0: -mx, y1: mx, xl: en ? 'Nominal in µm' : 'Soll in µm', xt: sx(S, en) }),
       O = [...a.O];
     P.forEach((z, i) => {
       const c = 's' + (i % 6);
@@ -1590,7 +1611,7 @@ window.IMSMess = (() => {
           r: q.aus ? 4.6 : 3.6,
           c,
           au: q.aus,
-          t: L[i].n + '\nSoll ' + mm(q.s) + ' mm\n' + sg(q.p, 3) + ' %'
+          t: L[i].n + '\nSoll ' + um(q.s) + ' µm\n' + sg(q.p, 3) + ' %'
         });
     });
     return O;
@@ -1721,7 +1742,7 @@ window.IMSMess = (() => {
         ...(E.aus ? [['au', T('mindestens eine Messung außerhalb', 'at least one reading outside')]] : [])
       ];
     if (art === 'kanal')
-      return S.map((s, i) => ['r' + (S.length === 1 ? 4 : Math.round((i / (S.length - 1)) * 5)), sx([s], en)[0][1] + ' mm']).concat(
+      return S.map((s, i) => ['r' + (S.length === 1 ? 4 : Math.round((i / (S.length - 1)) * 5)), sx([s], en)[0][1] + ' µm']).concat(
         E.multi ? [['feld', T('Mitte', 'Centre')]] : []
       );
     const L = viel
@@ -1752,10 +1773,12 @@ window.IMSMess = (() => {
         L.map(x =>
           c(
             x,
-            /\((mm|µm|%|mV)\)|^\d.* mm$|^(Wiederholung|Messungen|Außerhalb|Steigung|R²|Nr\.|Zeile|Kanal Nr\.|BS .*)$/.test(x) ? 'hr' : 'h'
+            /\((mm|µm|%|mV)\)|^\d.* µm$|^(Wiederholung|Messungen|Außerhalb|Steigung|R²|Nr\.|Zeile|Kanal Nr\.|BS .*)$/.test(x) ? 'hr' : 'h'
           )
         ),
       z = (v, n, r, q) => (v == null || !isFinite(v) ? '' : c(+v.toFixed(n), (r ? 'r' : 'm') + n, q)),
+      // Dicke in µm: gezeigt werden 2 Stellen, gespeichert 6. So rechnen die Formeln mit dem vollen Wert
+      di = (v, q) => (v == null || !isFinite(v) ? '' : c(+v.toFixed(6), 'm2', q)),
       u = urteil(E),
       B = [],
       mi = E.o.art === 'b' && E.o.mi > 0 ? E.o.mi : '',
@@ -1769,16 +1792,16 @@ window.IMSMess = (() => {
         ...o.kopf.filter(x => x[1]).map(([a, b]) => [c(a, 'b'), b]),
         [c('Messsystem', 'b'), o.sys || ''],
         [c('Zweck', 'b'), E.o.zw === 'ibn' ? 'IBN, ganze Messkurve' : E.o.zw === 'wart' ? 'Kalibrierprüfung' : ''],
-        [c('Gemessen', 'b'), E.SW.length ? mm(E.SW[0]) + ' bis ' + mm(E.SW[E.SW.length - 1]) + ' mm' : '']
+        [c('Gemessen', 'b'), E.SW.length ? um(E.SW[0]) + ' bis ' + um(E.SW[E.SW.length - 1]) + ' µm' : '']
       ];
-    if (E.o.bis > E.o.von) R1.push([c('Messbereich der Anlage', 'b'), f(E.o.von, 3) + ' bis ' + f(E.o.bis, 3) + ' mm']);
+    if (E.o.bis > E.o.von) R1.push([c('Messbereich der Anlage', 'b'), us(E.o.von) + ' bis ' + us(E.o.bis) + ' µm']);
     R1.push([c('Toleranz ± %', 'b'), z(E.tol, 2)]);
     name.t = "'Übersicht'!$B$" + R1.length;
     R1.push([c('Mindestens erlaubt ± µm', 'b'), mi === '' ? '' : z(mi, 2)]);
     name.mi = "'Übersicht'!$B$" + R1.length;
     R1.push([c('Höchstens erlaubt ± µm', 'b'), mx === '' ? '' : z(mx, 2)]);
     name.mx = "'Übersicht'!$B$" + R1.length;
-    const LF = s => `MAX(${name.mi},IF(${name.mx}="",ABS(${s})*${name.t}*10,MIN(${name.mx},ABS(${s})*${name.t}*10)))`,
+    const LF = s => `MAX(${name.mi},IF(${name.mx}="",ABS(${s})*${name.t}/100,MIN(${name.mx},ABS(${s})*${name.t}/100)))`,
       nM = E.M.length + 1,
       SP = { s: 'E', i: b ? 'H' : 'G' };
     const cI = b ? 8 : 7,
@@ -1795,15 +1818,15 @@ window.IMSMess = (() => {
       [c('Außerhalb', 'b'), c(E.aus, 'l', `COUNTIF(${rg(cs)},"außerhalb")`)],
       [
         c('Größte Abweichung', 'b'),
-        E.w ? (E.w.p == null ? sg(E.w.d, 2) + ' µm' : sg(E.w.p, 3) + ' %') + ', ' + E.w.k + ', Soll ' + mm(E.w.s) + ' mm' : ''
+        E.w ? (E.w.p == null ? sg(E.w.d, 2) + ' µm' : sg(E.w.p, 3) + ' %') + ', ' + E.w.k + ', Soll ' + um(E.w.s) + ' µm' : ''
       ]
     );
     if (E.P.length) R1.push([], [c('Auffällig', 'b')], ...E.P.map(p => [c('', 'b'), p.t + '. ' + p.w]));
     R1.push(
       [],
       hd([
-        E.multi ? 'Mittendicke, Soll (mm)' : 'Dicke, Soll (mm)',
-        'Mittel (mm)',
+        E.multi ? 'Mittendicke, Soll (µm)' : 'Dicke, Soll (µm)',
+        'Mittel (µm)',
         'Abweichung (µm)',
         'Abweichung (%)',
         'Toleranz (µm)',
@@ -1812,7 +1835,7 @@ window.IMSMess = (() => {
       ])
     );
     const z0 = R1.length + 1;
-    E.Z.forEach(q => R1.push([z(q.s, 4), z(q.m, 4), z(q.d, 2, q.aus), z(q.p, 3, q.aus), z(q.l, 2), z(q.lo, 3), z(q.hi, 3)]));
+    E.Z.forEach(q => R1.push([di(q.s), di(q.m), z(q.d, 2, q.aus), z(q.p, 3, q.aus), z(q.l, 2), z(q.lo, 3), z(q.hi, 3)]));
     const z1 = R1.length;
     R1.push(
       [],
@@ -1837,7 +1860,7 @@ window.IMSMess = (() => {
         z(k.w.p, 3, k.aus),
         z(k.l && k.l.nlp, 3),
         z(k.l && k.l.b, 6),
-        z(k.l && k.l.a * 1000, 3),
+        z(k.l && k.l.a, 3),
         z(k.l && k.l.r2, 8),
         z(k.mi, 3),
         z(k.alt, 6),
@@ -1853,10 +1876,10 @@ window.IMSMess = (() => {
         'Datei',
         'Zeile',
         'Kanal',
-        'Soll (mm)',
+        'Soll (µm)',
         ...(b ? ['Bleche'] : []),
         'Wiederholung',
-        'Ist (mm)',
+        'Ist (µm)',
         'Abweichung (µm)',
         'Abweichung (%)',
         'Toleranz (µm)',
@@ -1873,11 +1896,11 @@ window.IMSMess = (() => {
           m.q,
           c(m.z, 'lr'),
           m.k,
-          z(m.s, 4),
+          di(m.s),
           ...(b ? [m.b] : []),
           c(m.n, 'lr'),
-          z(m.i, 4),
-          z(m.d, 2, m.aus, `(${I}-${s})*1000`),
+          di(m.i),
+          z(m.d, 2, m.aus, `${I}-${s}`),
           m.p == null ? '' : z(m.p, 3, m.aus, `(${I}-${s})/${s}*100`),
           m.l == null ? '' : z(m.l, 3, 0, LF(s)),
           m.l == null
@@ -1900,30 +1923,30 @@ window.IMSMess = (() => {
     ];
     const R3 = [
       hd([
-        'Soll (mm)',
+        'Soll (µm)',
         'Kanal',
         'Messungen',
-        'Mittelwert (mm)',
+        'Mittelwert (µm)',
         'Abweichung (µm)',
         'Abweichung (%)',
         'Streuung s (µm)',
-        'Kleinster Wert (mm)',
-        'Größter Wert (mm)',
+        'Kleinster Wert (µm)',
+        'Größter Wert (µm)',
         'Größte Einzelabweichung (%)',
         'Außerhalb'
       ]),
       ...E.G.map((g, i) => {
         const r = i + 2;
         return [
-          z(g.s, 4),
+          di(g.s),
           g.k,
           c(g.n, 'lr', `COUNTIFS(${rg('D')},B${r},${rg('E')},A${r})`),
-          z(g.m, 4, 0, `AVERAGEIFS(${rg(CL(cI))},${rg('D')},B${r},${rg('E')},A${r})`),
-          z(g.d, 2, 0, `(D${r}-A${r})*1000`),
+          di(g.m, `AVERAGEIFS(${rg(CL(cI))},${rg('D')},B${r},${rg('E')},A${r})`),
+          z(g.d, 2, 0, `D${r}-A${r}`),
           g.p == null ? '' : z(g.p, 3, 0, `(D${r}-A${r})/A${r}*100`),
           z(g.sd, 3),
-          z(g.mi, 4),
-          z(g.ma, 4),
+          di(g.mi),
+          di(g.ma),
           z(g.mx, 3, g.aus),
           c(g.aus, 'lr', `COUNTIFS(${rg('D')},B${r},${rg('E')},A${r},${rg(cs)},"außerhalb")`)
         ];
@@ -1933,7 +1956,7 @@ window.IMSMess = (() => {
     const D = E.SW.filter(s => s > 0),
       gm = new Map(E.G.map(g => [g.k + '|' + g.s, g])),
       R4 = [
-        hd(['Kanal', 'Kanal Nr.', ...D.map(s => f(s, 3) + ' mm')]),
+        hd(['Kanal', 'Kanal Nr.', ...D.map(s => us(s) + ' µm')]),
         ...E.KN.map(k => [
           k,
           c(E.N.get(k), 'lr'),
@@ -1949,7 +1972,7 @@ window.IMSMess = (() => {
         t: E.multi ? 'Mittendicke: Abweichung in %' : 'Dicke: Abweichung in %',
         x: "'Übersicht'!$A$" + z0 + ':$A$' + z1,
         xv: E.Z.map(q => q.s),
-        xl: 'Soll in mm',
+        xl: 'Soll in µm',
         S: [
           ['D', E.multi ? 'Mittendicke' : 'Dicke', 'p'],
           ['F', 'Kleinster Kanal', 'lo'],
@@ -2023,7 +2046,7 @@ window.IMSMess = (() => {
               xv: E.KN.map(k => E.N.get(k)),
               xl: 'Kanal',
               S: D.map((s, i) => ({
-                n: f(s, 3) + ' mm',
+                n: us(s) + ' µm',
                 r: `'Abweichung je Kanal'!$${CL(i + 3)}$2:$${CL(i + 3)}$${E.KN.length + 1}`,
                 v: E.KN.map(k => (gm.get(k + '|' + s) || {}).p)
               })),
@@ -2044,13 +2067,13 @@ window.IMSMess = (() => {
           [c('Außerhalb der Toleranz', 'b'), c(d.aa, 'lr'), c(d.na, 'lr')],
           [c('Größte Abweichung (%)', 'b'), z(d.a.p, 3, d.aa), z(d.n.p, 3, d.na)],
           [],
-          hd(['Soll (mm)', 'Vorher (%)', 'Nachher (%)', 'Änderung (%)', 'Toleranz (µm)']),
+          hd(['Soll (µm)', 'Vorher (%)', 'Nachher (%)', 'Änderung (%)', 'Toleranz (µm)']),
           ...d.V.D.map((q, i) => {
             const r = 9 + i;
             return [
-              z(q.s, 4),
-              z(q.a, 3, q.l && Math.abs(q.a * q.s * 10) > q.l + 1e-6),
-              z(q.n, 3, q.l && Math.abs(q.n * q.s * 10) > q.l + 1e-6),
+              di(q.s),
+              z(q.a, 3, q.l && Math.abs((q.a * q.s) / 100) > q.l + 1e-6),
+              z(q.n, 3, q.l && Math.abs((q.n * q.s) / 100) > q.l + 1e-6),
               z(q.df, 3, 0, `C${r}-B${r}`),
               z(q.l, 2)
             ];
@@ -2086,9 +2109,9 @@ window.IMSMess = (() => {
                 'Datei',
                 'Zeile',
                 'Kanal',
-                'Soll (mm)',
+                'Soll (µm)',
                 'Wiederholung',
-                'Ist (mm)',
+                'Ist (µm)',
                 'Abweichung (µm)',
                 'Abweichung (%)',
                 'Toleranz (µm)',
@@ -2099,9 +2122,9 @@ window.IMSMess = (() => {
                 m.q,
                 c(m.z, 'lr'),
                 m.k,
-                z(m.s, 4),
+                di(m.s),
                 c(m.n, 'lr'),
-                z(m.i, 4),
+                di(m.i),
                 z(m.d, 2, m.aus),
                 z(m.p, 3, m.aus),
                 z(m.l, 3),
@@ -2126,7 +2149,7 @@ window.IMSMess = (() => {
       B.push([
         'Stapelung',
         {
-          R: [hd(['Messung', 'Dicke (mm)', 'Aufgelegte Bleche']), ...o.plan.map((p, i) => [i + 1, z(p.t, 4), p.b.join(' + ')])],
+          R: [hd(['Messung', 'Dicke (µm)', 'Aufgelegte Bleche']), ...o.plan.map((p, i) => [i + 1, di(p.t), p.b.join(' + ')])],
           W: [
             [1, 1, 10],
             [2, 2, 14],
@@ -2218,7 +2241,7 @@ window.IMSMess = (() => {
         s = safe(TX(String(s)));
         pg.drawText(s, { x: re ? x - F.widthOfTextAtSize(s, z) : x, y: yy, size: z, font: F, color: c });
       },
-      N = (x, n) => (x == null || !isFinite(x) ? '-' : en ? x.toFixed(n) : f(x, n)),
+      N = (x, n) => (x == null || !isFinite(x) ? '-' : en ? x.toFixed(n) : fu(x, n)),
       G = (x, n) => (x == null || !isFinite(x) ? '-' : ((x = +x.toFixed(n)), (x > 0 ? '+' : x < 0 ? '-' : '') + N(Math.abs(x), n))),
       kn = k => (en ? k.replace(/^Kanal /, 'Channel ').replace(/^Messkanal$/, 'Measuring channel') : k);
     const neu = () => {
@@ -2365,7 +2388,7 @@ window.IMSMess = (() => {
         z = n > 24 ? 6.4 : 8,
         lh = z * 1.42,
         c0 = n > 24 ? 20 : 54,
-        cw = z * 7.6,
+        cw = z * 8.6,
         ps = Math.max(1, Math.floor((495 - c0) / cw));
       for (let a = 0; a < D.length; a += ps) {
         const Q = D.slice(a, a + ps),
@@ -2377,7 +2400,7 @@ window.IMSMess = (() => {
           need(90);
           if (y < 250 && ((n - i) / bb) * lh > y - 90) neu();
           S(
-            T('Mittelwert je Kanal in mm, daneben Abweichung in %', 'Mean per channel in mm, deviation in %') +
+            T('Mittelwert je Kanal in µm, daneben Abweichung in %', 'Mean per channel in µm, deviation in %') +
               (i || a ? T(' (Fortsetzung)', ' (continued)') : ''),
             50,
             y - 11,
@@ -2391,7 +2414,7 @@ window.IMSMess = (() => {
           for (let b = 0; b < bb && i < n; b++) {
             const x = 50 + b * (bw + 8);
             S(n > 24 ? T('K', 'Ch') : T('Kanal', 'Channel'), x, y0 - z, z, B);
-            Q.forEach((s, j) => S(N(s, 3) + ' mm', x + c0 + (j + 1) * cw - 2, y0 - z, z, B, ink, true));
+            Q.forEach((s, j) => S(N(s, s < 1000 ? 2 : 1) + ' µm', x + c0 + (j + 1) * cw - 2, y0 - z, z, B, ink, true));
             for (let r = 1; r <= rows && i < n; r++, i++) {
               const k = E.KN[i],
                 yy = y0 - r * lh - z,
@@ -2403,7 +2426,7 @@ window.IMSMess = (() => {
                 const g = gm.get(k + '|' + s);
                 if (!g) return;
                 const xx = x + c0 + j * cw;
-                S(N(g.m, 4), xx + cw * 0.5, yy, z, A, ink, true);
+                S(N(g.m, 2), xx + cw * 0.52, yy, z, A, ink, true);
                 S(G(g.p, 3), xx + cw - 2, yy, z, g.aus ? B : A, g.aus ? rot : mut, true);
               });
               tief = Math.max(tief, r);
@@ -2465,7 +2488,7 @@ window.IMSMess = (() => {
         ...(ein1
           ? [
               [T('Messsystem', 'Gauge'), LS[0].n],
-              [T('Gemessen', 'Measured'), N(E0.SW[0], 3) + ' - ' + N(E0.SW[E0.SW.length - 1], 3) + ' mm']
+              [T('Gemessen', 'Measured'), N(E0.SW[0], 2) + ' - ' + N(E0.SW[E0.SW.length - 1], 2) + ' µm']
             ]
           : []),
         [T('Prüfer', 'Inspector'), kd.pr],
@@ -2497,8 +2520,8 @@ window.IMSMess = (() => {
           h(T('Systeme zueinander, ', 'Systems compared, ') + g.str);
           const w = (495 - 75) / (g.g.length + 1);
           tab(
-            [T('Soll (mm)', 'Nominal (mm)'), ...g.g.map(x => x.n + ' (%)'), T('Unterschied (%)', 'Difference (%)')],
-            g.Z.map(z => [N(z.s, 3), ...z.p.map(q => G(q, 3)), N(z.sp, 3)]),
+            [T('Soll (µm)', 'Nominal (µm)'), ...g.g.map(x => x.n + ' (%)'), T('Unterschied (%)', 'Difference (%)')],
+            g.Z.map(z => [N(z.s, 2), ...z.p.map(q => G(q, 3)), N(z.sp, 3)]),
             [75, ...g.g.map(() => w), w]
           );
         }
@@ -2525,17 +2548,17 @@ window.IMSMess = (() => {
         if (vor.V.D.length)
           tab(
             [
-              T('Soll (mm)', 'Nominal (mm)'),
+              T('Soll (µm)', 'Nominal (µm)'),
               T('Vorher (%)', 'Before (%)'),
               T('Nachher (%)', 'After (%)'),
               T('Änderung (%)', 'Change (%)'),
               T('Toleranz (µm)', 'Tolerance (µm)')
             ],
-            vor.V.D.map(q => [N(q.s, 4), G(q.a, 3), G(q.n, 3), G(q.df, 3), q.l ? '±' + N(q.l, 2) : '-']),
+            vor.V.D.map(q => [N(q.s, 2), G(q.a, 3), G(q.n, 3), G(q.df, 3), q.l ? '±' + N(q.l, 2) : '-']),
             [95, 100, 100, 100, 100],
             (r, c) => {
               const q = vor.V.D[r];
-              return q.l && ((c === 1 && Math.abs(q.a * q.s * 10) > q.l + 1e-6) || (c === 2 && Math.abs(q.n * q.s * 10) > q.l + 1e-6));
+              return q.l && ((c === 1 && Math.abs((q.a * q.s) / 100) > q.l + 1e-6) || (c === 2 && Math.abs((q.n * q.s) / 100) > q.l + 1e-6));
             }
           );
       }
@@ -2544,14 +2567,14 @@ window.IMSMess = (() => {
         y -= 18;
         tab(
           [
-            T('Soll (mm)', 'Nominal (mm)'),
-            T('Mittel (mm)', 'Mean (mm)'),
+            T('Soll (µm)', 'Nominal (µm)'),
+            T('Mittel (µm)', 'Mean (µm)'),
             T('Abw. (µm)', 'Dev. (µm)'),
             T('Abw. (%)', 'Dev. (%)'),
             T('Toleranz (µm)', 'Tolerance (µm)'),
             T('Kanäle außerhalb', 'Channels outside')
           ],
-          E.Z.map(z => [N(z.s, 4), N(z.m, 4), G(z.d, 2), G(z.p, 3), z.l ? '±' + N(z.l, 2) : '-', z.ka + T(' von ', ' of ') + z.kn]),
+          E.Z.map(z => [N(z.s, 2), N(z.m, 2), G(z.d, 2), G(z.p, 3), z.l ? '±' + N(z.l, 2) : '-', z.ka + T(' von ', ' of ') + z.kn]),
           [80, 83, 83, 83, 83, 83],
           (r, c) => (c === 3 && E.Z[r].aus) || (c === 5 && E.Z[r].ka > 0)
         );
@@ -2575,14 +2598,14 @@ window.IMSMess = (() => {
         y -= 18;
         tab(
           [
-            T('Soll (mm)', 'Nominal (mm)'),
+            T('Soll (µm)', 'Nominal (µm)'),
             T('Messungen', 'Readings'),
-            T('Mittel (mm)', 'Mean (mm)'),
+            T('Mittel (µm)', 'Mean (µm)'),
             T('Abw. (µm)', 'Dev. (µm)'),
             T('Abw. (%)', 'Dev. (%)'),
             T('Toleranz (µm)', 'Tolerance (µm)')
           ],
-          E.G.map(g => [N(g.s, 4), g.n, N(g.m, 4), G(g.d, 2), G(g.p, 3), g.l ? '±' + N(g.l, 2) : '-']),
+          E.G.map(g => [N(g.s, 2), g.n, N(g.m, 2), G(g.d, 2), G(g.p, 3), g.l ? '±' + N(g.l, 2) : '-']),
           [80, 83, 83, 83, 83, 83],
           (r, c) => c === 4 && E.G[r].aus > 0
         );
@@ -2609,7 +2632,7 @@ window.IMSMess = (() => {
         }
         if (x.plan && x.plan.length) {
           h('Stapelung der Bleche');
-          x.plan.forEach((q, j) => text(j + 1 + '. ' + f(q.t, 4) + ' mm: ' + q.b.join(' + '), 9, A, ink, 1));
+          x.plan.forEach((q, j) => text(j + 1 + '. ' + us(q.t) + ' µm: ' + q.b.join(' + '), 9, A, ink, 1));
         }
       }
       if (E.W.length)
@@ -2714,9 +2737,15 @@ window.IMSMess = (() => {
     autoN,
     runs,
     f,
+    fu,
     sg,
-    mm,
+    um,
+    us,
     EH,
+    ein,
+    komma,
+    inUm,
+    diff,
     ORD,
     med
   };
