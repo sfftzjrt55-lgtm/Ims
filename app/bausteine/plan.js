@@ -743,6 +743,7 @@ window.IMSPlan = (() => {
         if (p) form(p);
       };
     }
+    if (H.bereit) H.bereit();
     renderKonto();
     const K = [
       ['Einsatztage', s.t, p.t],
@@ -1872,7 +1873,7 @@ window.IMSPlan = (() => {
     },
     lock() {
       pos = null;
-      for (const i of ['plG', 'plL', 'plJ', 'plK', 'kontoNote']) $(i).innerHTML = '';
+      for (const i of ['plG', 'plL', 'plB', 'plJ', 'plK', 'kontoNote']) $(i).innerHTML = '';
       $('kontoNote').hidden = true;
       $('plH').textContent = '';
     }

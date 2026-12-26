@@ -1510,8 +1510,10 @@ async function parseXlsx(buf, frag) {
   } catch (e) {}
   const sh = z.file(path);
   if (!sh) throw new IMSFehler('Tabellenblatt nicht gefunden');
-  const rows = [];
-  for (const r of gt(P(await sh.async('string')), 'row')) {
+  const rows = [],
+    nrn = [],
+    blatt = P(await sh.async('string'));
+  for (const r of gt(blatt, 'row')) {
     const row = [];
     for (const c of gt(r, 'c')) {
       const ref = c.getAttribute('r') || '';
@@ -1539,8 +1541,18 @@ async function parseXlsx(buf, frag) {
       row[col] = val;
     }
     for (let i = 0; i < row.length; i++) if (row[i] == null) row[i] = '';
-    if (row.some(x => x !== '')) rows.push(row);
+    if (row.some(x => x !== '')) {
+      nrn.push(+r.getAttribute('r') || nrn.length + 1);
+      rows.push(row);
+    }
   }
+  // Verbundene Zellen einer Zeile: [Zeile, erste Spalte, letzte Spalte]. Nur der Einsatzplan braucht sie
+  rows.mz = gt(blatt, 'mergeCell').flatMap(m => {
+    const q = /^([A-Z]+)(\d+):([A-Z]+)(\d+)$/.exec(m.getAttribute('ref') || ''),
+      sp = s => [...s].reduce((a, c) => a * 26 + c.charCodeAt(0) - 64, 0) - 1,
+      i = q ? nrn.indexOf(+q[2]) : -1;
+    return i < 0 ? [] : [[i, sp(q[1]), sp(q[3])]];
+  });
   return rows;
 }
 $('fCam').onchange = $('fIn').onchange = async ev => {

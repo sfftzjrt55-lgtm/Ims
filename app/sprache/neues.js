@@ -5,6 +5,12 @@ window.IMSNeues = (() => {
   'use strict';
   const V = [
     [
+      '2.38',
+      '26.12.2026',
+      ['Planung: Termine aus Kalenderdatei, Excel, CSV, PDF, Word, Foto oder E-Mail laden. Von Hand eintragen geht weiter wie bisher.', 'Eigene Einsätze als Kalenderdatei für iPhone und Outlook speichern.', '„Bereit für den Einsatz?“ zeigt Dokument, Zertifikate, Ersatzteile und Packliste für den nächsten Termin.', 'Beim Stempeln lässt sich jede andere Uhrzeit wählen. Zeitverschiebung wird erklärt.', 'Hinweise auf andere Feiertage am Einsatzort und auf fehlende Ersatzruhetage.'],
+      ['Planning: load appointments from a calendar file, Excel, CSV, PDF, Word, photo or e-mail. Entering by hand still works as before.', 'Save your own jobs as a calendar file for iPhone and Outlook.', '“Ready for the job?” shows document, certificates, spare parts and packing list for the next appointment.', 'When clocking you can choose any other time. Time differences are explained.', 'Notes on different public holidays at the job site and on missing compensatory rest days.']
+    ],
+    [
       '2.37',
       '26.12.2026',
       ['„Was habe ich gerade gemacht?“: kurze Notiz mit Uhrzeit, direkt unter der Stempeluhr.', 'Entwurf für „Durchgeführte Arbeiten“ aus Notizen, behobenen Mängeln, eingebauten Teilen und Messwerten. Du liest und bestätigst.', 'Checkliste nach Baugruppen: nur Auffälliges antippen, den Rest mit einer Bestätigung auf i.O.', 'Der Ansprechpartner vom letzten Besuch wird vorgeschlagen.'],

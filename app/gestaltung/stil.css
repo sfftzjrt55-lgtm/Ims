@@ -401,3 +401,4 @@ html[lang=en] body.auf::after{content:"Release: the app recognises what it is"}
 .noe{border-top:1px solid var(--line);padding:10px 0}.noe .chk{margin:0 0 6px}
 .abw{border-top:1px solid var(--line);padding:14px 0 18px}.abw h3{margin:0 0 8px;font-size:17px}.abw h3 small{color:var(--mut);font-weight:500}
 .abc{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:10px}.abc button{min-height:52px;display:grid;align-content:center;justify-items:start;text-align:left;padding:8px 12px;font-weight:500;line-height:1.25}.abc small{font-weight:700}.abc .no{border-color:var(--bad);color:var(--bad);background:color-mix(in srgb,var(--bad) 9%,var(--card))}.abc .nv{border-color:var(--mut);background:var(--card2)}.abw>.pri{width:100%}
+.frh .rz{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;color:inherit;flex:1 1 190px}.frh .rz input{width:auto;flex:1;min-width:104px;min-height:44px}

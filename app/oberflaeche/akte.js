@@ -26,6 +26,7 @@ const azS = () => ({ r: 11, t: 10, a: 1, ...((W_ && W_.azh) || {}) }),
   azZ = () => {
     const o = azS();
     $('azA').checked = !!o.a;
+    $('azM2').checked = !!o.m;
     $('azR').value = String(o.r).replace('.', ',');
     $('azT').value = String(o.t).replace('.', ',');
   };
@@ -38,7 +39,7 @@ $('secAz').onchange = () => {
     return;
   }
   $('azM').textContent = '';
-  W_.azh = { r, t, a: $('azA').checked ? 1 : 0 };
+  W_.azh = { r, t, a: $('azA').checked ? 1 : 0, ...($('azM2').checked ? { m: 1 } : {}) };
   saveW();
   if (ZT) ZT.render && ZT.render();
   haken('Gespeichert');

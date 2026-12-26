@@ -709,7 +709,7 @@ addEventListener('unhandledrejection', e => {
   const r = e.reason || {};
   fehl(r.message || r, ((r.stack || '').match(/[\w-]+\.js:\d+:\d+/) || [''])[0]);
 });
-const APPV = 'Service Tool 2.37';
+const APPV = 'Service Tool 2.38';
 $('bFehl').onclick = () => {
   const t = [
     APPV,
@@ -790,6 +790,7 @@ $('secStep').addEventListener('input', () => {
 
 if (PL)
   PL.attach({
+    bereit: () => renderBereit(),
     widerruf: (t, fn) => widerruf(t, fn),
     W: () => KEY && W_,
     LAP,
@@ -835,6 +836,7 @@ if (ZT)
     gesp: () => istZu(),
     widerruf: (t, fn) => widerruf(t, fn),
     azh: () => azS(),
+    geplant: () => ((W_ && W_.plan) || []).filter(p => !p.k).map(p => [p.v, p.b]),
     getJ,
     putJ,
     getB,

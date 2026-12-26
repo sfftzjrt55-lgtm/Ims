@@ -190,6 +190,9 @@ $('heuteCard').onclick = e => {
   if (b.dataset.r) return ZT.frueher(+b.dataset.r);
   if (b.dataset.q && ZT.tippe(b.dataset.q, b.dataset.t, b.dataset.at)) view('time');
 };
+$('heuteCard').addEventListener('focusout', e => {
+  if (e.target.dataset.rz) ZT.genau(e.target.value);
+});
 // ---------- Laptop: Menü mit Aufträgen, Seitentitel, Tastatur und Dateien per Maus ----------
 const LAP = matchMedia('(min-width:1150px) and (min-height:560px) and (hover:hover) and (pointer:fine)'),
   TI = {

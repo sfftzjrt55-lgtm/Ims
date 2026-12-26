@@ -1739,22 +1739,48 @@ Iran:isfahan,ahvaz,mobarakeh`;
   function said(t, e, before, fr) {
     undo = { id: e.id, days: before, fin: undoFin, fr: fr || null };
     const m = $('zStampMsg');
-    m.innerHTML = `<span>${esc(t)}</span><button class="sm" data-u="1">Rückgängig</button>${fr ? '<div class="frh" role="group" aria-label="Stempel früher setzen"><small>Zu spät gestempelt?</small>' + [5, 10, 15, 30].map(n => `<button class="sm" data-r="${n}">−${n} min</button>`).join('') + '</div>' : ''}`;
+    m.innerHTML = `<span>${esc(t)}</span><button class="sm" data-u="1">Rückgängig</button>${fr ? '<div class="frh" role="group" aria-label="Stempel früher setzen"><small>Zu spät gestempelt?</small>' + [5, 10, 15, 30].map(n => `<button class="sm" data-r="${n}">−${n} min</button>`).join('') + '<label class="rz">Andere Uhrzeit<input type="time" data-rz="1"></label></div>' : ''}`;
     lockBtns();
     kurz();
   }
+  // Zeitzone je Stempel (Minuten vor UTC). Der Nachweis rechnet mit der Ortszeit, die Zone erklärt nur den Unterschied
+  function zoneMerken(e, undoAlt) {
+    const A = JSON.parse(undoAlt),
+      z = -new Date().getTimezoneOffset();
+    for (const [k, d] of Object.entries(e.days))
+      for (const f of ['s', 'k', 'x', 'e']) if (d[f] && (!A[k] || A[k][f] !== d[f])) (d.tz = d.tz || {})[f] = z;
+  }
+  // [Verschiebung in Minuten, Reise laut Nachweis, wirklich unterwegs] oder null
+  function zoneWeg(d) {
+    if (!d.tz || !isTravel(d) || !d.s || !d.e || d.tz.s == null || d.tz.e == null || d.tz.s === d.tz.e) return null;
+    const v = d.tz.e - d.tz.s,
+      n = mins(d.e) - mins(d.s);
+    return n - v > 0 ? [v, n, n - v] : null;
+  }
   // Letzten Stempel ein paar Minuten zurücksetzen, nie vor den Stempel davor
-  function frueher(n) {
+  const frueher = n => setzeAuf(m => m - n);
+  // Uhrzeit frei wählen: nicht vor dem Stempel davor und nicht in der Zukunft
+  function genau(t) {
+    const m = mins(t);
+    if (m == null || !undo || !undo.fr) return;
+    if (m > mins(nowRaw())) {
+      $('zStampMsg').querySelector('span').textContent = 'Diese Uhrzeit liegt in der Zukunft.';
+      return kurz();
+    }
+    setzeAuf(() => m);
+  }
+  function setzeAuf(fn) {
     const e = undo && ein(undo.id),
       r = undo && undo.fr,
       d = e && r && e.days[r.k];
     if (!d || !d[r.f]) return;
     const F = ['s', 'k', 'x', 'e'],
       vor = r.f === 'k' && d.fa ? 0 : Math.max(0, ...F.slice(0, F.indexOf(r.f)).map(q => mins(d[q]) || 0)),
-      z = mins(d[r.f]) - n;
+      z = fn(mins(d[r.f]));
+    if (z === mins(d[r.f])) return;
     if (z < vor) {
       $('zStampMsg').querySelector('span').textContent = 'Früher geht nicht, davor liegt schon der Stempel um ' + hhmm(vor) + '.';
-      return;
+      return kurz();
     }
     const alt = d[r.f];
     d[r.f] = hhmm(z);
@@ -1966,6 +1992,7 @@ Iran:isfahan,ahvaz,mobarakeh`;
       recalc(e);
     }
     if (e.fin) m += (/\.$/.test(m) ? '' : '.') + ' Arbeitsnachweis gestempelt.';
+    zoneMerken(e, b);
     kind = null;
     if ((q === 'k' || ((q === 'new' || q === 'go') && !TR[t])) && scDue(e)) scAuf = e.id;
     save();
@@ -2450,10 +2477,11 @@ Iran:isfahan,ahvaz,mobarakeh`;
         const a = [d.s, d.k, d.x, d.e].map(mins).filter(v => v != null);
         if (a.length < 2) continue;
         const t = dk(k),
-          x = T.get(t) || { a: 1e9, b: -1, z: 0, e: new Set() };
+          x = T.get(t) || { a: 1e9, b: -1, z: 0, w: 0, e: new Set() };
+        x.w += calc(d).az;
         x.a = Math.min(x.a, ...a);
         x.b = Math.max(x.b, ...a);
-        x.z += calc(d).az;
+        x.z += calc(d).az + (o.m ? calc(d).rz : 0);
         x.n = (x.n || 0) + (d.k && d.x ? 1 : 0);
         x.p = (x.p || 0) + (+d.p || 0);
         x.q = x.q || !!d.aq;
@@ -2465,14 +2493,14 @@ Iran:isfahan,ahvaz,mobarakeh`;
       n = k => Math.round(noon(k).getTime() / 864e5);
     L.forEach(([k, x], i) => {
       if (x.e.has(e.id) && x.z > o.t * 60 && o.t !== 10)
-        w.push(deD(k) + ': ' + hm(x.z) + ' h Arbeitszeit, mehr als ' + String(o.t).replace('.', ',') + ' Stunden');
+        w.push(deD(k) + ': ' + hm(x.z) + (o.m ? ' h Arbeits- und Reisezeit, mehr als ' : ' h Arbeitszeit, mehr als ') + String(o.t).replace('.', ',') + ' Stunden');
       {
-        const m = x.n === 1 && !x.q ? pauseMin(x.z) : 0;
+        const m = x.n === 1 && !x.q ? pauseMin(x.w) : 0;
         if (x.e.has(e.id) && m > x.p)
           w.push(
             deD(k) +
               ': ' +
-              hm(x.z) +
+              hm(x.w) +
               ' h Arbeit ' +
               (x.p ? 'mit ' + x.p + ' min' : 'ohne') +
               ' Pause, vorgeschrieben sind mindestens ' +
@@ -2498,6 +2526,38 @@ Iran:isfahan,ahvaz,mobarakeh`;
             ' Stunden'
         );
     });
+    return w;
+  }
+  // Feiertage, die am Einsatzort anders sind als in NRW, und fehlende Ersatzruhetage
+  function sonderTage(e, ds) {
+    const w = [],
+      l = landOf(e),
+      T = window.IMSTage;
+    if (l && l.in) {
+      const a = T.anders((e.fields || {}).ANLPLZORT, ds.map(([k]) => dk(k)));
+      if (a)
+        for (const [k, n, da] of a.L) {
+          if (da && ds.some(([q, d]) => dk(q) === k && d.f)) continue;
+          w.push(da ? deD(k).slice(0, 6) + ' ist in ' + a.land + ' Feiertag (' + n + '). Hake am Tag „Feiertag im Einsatzland“ an, falls er bei euch zählt.' : deD(k).slice(0, 6) + ' ist in ' + a.land + ' kein Feiertag, in NRW schon (' + n + ').');
+        }
+    }
+    if ((H.azh ? H.azh() : {}).a) {
+      const A = new Map(),
+        S1 = new Set(),
+        frei = k => !!holiday(k);
+      for (const q of Z.list)
+        for (const [k, d] of daysOf(q)) {
+          const c = calc(d),
+            t = dk(k);
+          if (!(c.az || c.rz)) continue;
+          A.set(t, true);
+          if (c.az && (noon(k).getDay() === 0 || holiday(k, d))) S1.add(t);
+        }
+      for (const [v, b] of H.geplant ? H.geplant() : []) for (let k = v, i = 0; k <= b && i < 400; k = addDay(k, 1), i++) A.set(k, true);
+      const M = new Set(ds.map(([k]) => dk(k)));
+      for (const x of T.ersatz(A, S1, frei))
+        if (!x.r && M.has(x.k) && x.bis >= ymd(new Date())) w.push('Für ' + (x.so ? 'Sonntag, ' : 'den Feiertag ') + deD(x.k).slice(0, 6) + ' fehlt ein freier Tag bis ' + deD(x.bis) + '. Bis dahin ist jeder Werktag belegt oder verplant.');
+    }
     return w;
   }
   function renderDays() {
@@ -2531,6 +2591,11 @@ Iran:isfahan,ahvaz,mobarakeh`;
       const r = ruhe(e);
       if (r.length) w.push(r.slice(0, 4).join('. ') + '.');
     }
+    for (const [k, d] of ds) {
+      const z = zoneWeg(d);
+      if (z) w.push(deD(k).slice(0, 6) + ' ' + 'Zeitverschiebung ' + (z[0] > 0 ? '+' : '−') + hm(Math.abs(z[0])) + ' h: Im Nachweis stehen ' + hm(z[1]) + ' h Reise, wirklich unterwegs warst du ' + hm(z[2]) + ' h.');
+    }
+    w.push(...sonderTage(e, ds));
     if (ds.some(([, d]) => calc(d).az > 600))
       w.push('Rot markierte Tage haben mehr als 10 Stunden Arbeitszeit, auch das PDF färbt sie rot.');
     if (ov.length)
@@ -2705,7 +2770,7 @@ Iran:isfahan,ahvaz,mobarakeh`;
       ([v, n]) => `<option value="${v}"${v === (isTravel(d) && (d.s || d.k) ? (TR[d.t] ? d.t : 'r') : '') ? ' selected' : ''}>${n}</option>`
     )
     .join('')}</select>
-  <label class="chk"><input type="checkbox" id="zeF"${d.f ? ' checked' : ''}><span>Feiertag im Einsatzland<span class="mut">Feiertage in NRW erkennt die App von selbst.</span></span></label>
+  <label class="chk"><input type="checkbox" id="zeF"${d.f ? ' checked' : ''}><span>Feiertag im Einsatzland<span class="mut">Feiertage in NRW erkennt die App von selbst. Auf andere am Einsatzort weist sie hin.</span></span></label>
   <div class="msg" id="zeM" role="alert"></div>
   <div class="row" style="margin-top:12px"><button class="pri" id="zeS">Speichern</button><button id="zeC">Abbrechen</button>${k ? '<button id="zeX" class="ghost">Löschen</button>' : ''}</div></div>`;
     box.hidden = false;
@@ -3137,6 +3202,9 @@ Iran:isfahan,ahvaz,mobarakeh`;
       const r = ev.target.closest('[data-r]');
       if (r) frueher(+r.dataset.r);
     };
+    $('zStampMsg').addEventListener('focusout', ev => {
+      if (ev.target.dataset.rz) genau(ev.target.value);
+    });
     $('zFzV').onclick = ev => {
       const b = ev.target.closest('[data-v]');
       if (b) setFz(b.dataset.v);
@@ -3552,6 +3620,7 @@ Iran:isfahan,ahvaz,mobarakeh`;
     nochDa,
     zurueck: doUndo,
     frueher,
+    genau: t => genau(t),
     tippe(q, t, at) {
       const e = act();
       stamp(q, t, at);

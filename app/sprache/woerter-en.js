@@ -3963,4 +3963,64 @@ Geprüft: {0} auffällig	Checked: {0} unusual
 Alle Baugruppen sind geprüft.	All assemblies are checked.
 1 Mangel beschreiben	Describe 1 defect
 {0} Mängel beschreiben	Describe {0} defects
-{0} geprüft	{0} checked`;
+{0} geprüft	{0} checked
+Termine aus Dokument	Appointments from document
+In den Kalender	To the calendar
+Termine	Appointments
+In die Planung	Into the planning
+Reisezeit mitzählen	Include travel time
+Zählt die Fahrt bei „Arbeitstag höchstens“ mit. Frag nach, wie es bei euch geregelt ist.	Includes travel in “Maximum working day”. Ask how this is regulated in your company.
+Ruhezeit, lange Tage, Pausen und Ersatzruhetage	Rest periods, long days, breaks and compensatory rest days
+Welches Blatt enthält die Termine?	Which sheet contains the appointments?
+Die PDF ist ein Scan ohne Text. Trage den Termin von Hand ein oder lade ein Foto davon	The PDF is a scan without text. Enter the appointment by hand or load a photo of it
+Diese Dateiart kann die App nicht lesen. Es gehen Kalender (.ics), Excel, CSV, PDF, Word, Fotos, ZIP und E-Mails	The app cannot read this file type. Calendar (.ics), Excel, CSV, PDF, Word, photos, ZIP and e-mails work
+Termine werden gelesen …	Reading appointments …
+Vom Foto gelesen: Bitte jede Zahl vergleichen.	Read from the photo: please compare every number.
+In „{0}“ steht kein Termin, den die App erkennt.	“{0}” contains no appointment that the app recognises.
+Kein Termin gefunden.	No appointment found.
+Steht schon im Plan	Already in the plan
+Schon vorbei	Already past
+Ersetzt {0} bis {1}	Replaces {0} to {1}
+Überschneidet sich mit {0}	Overlaps with {0}
+Wähle oben, wessen Termine du übernehmen willst.	Choose above whose appointments you want to take over.
+1 Termin übernehmen	Take over 1 appointment
+{0} Termine übernehmen	Take over {0} appointments
+1 Termin übernommen	1 appointment taken over
+{0} Termine übernommen	{0} appointments taken over
+Das hat die App gelesen. Prüfe Datum und Kunde. Übernommen wird nur, was angehakt ist.	This is what the app has read. Check date and customer. Only ticked entries are taken over.
+Wessen Termine?	Whose appointments?
+Bitte bei jedem Einsatz den Kunden eintragen.	Please enter the customer for every job.
+Bitte Beginn und Ende prüfen: Das Ende liegt vor dem Beginn oder fehlt.	Please check start and end: the end is before the start or missing.
+Es gibt noch keinen kommenden Termin.	There is no upcoming appointment yet.
+1 Termin in der Kalenderdatei. Änderst du später etwas, speichere sie neu: Der Kalender erkennt dieselben Termine wieder.	1 appointment in the calendar file. If you change something later, save it again: the calendar recognises the same appointments.
+{0} Termine in der Kalenderdatei. Änderst du später etwas, speichere sie neu: Der Kalender erkennt dieselben Termine wieder.	{0} appointments in the calendar file. If you change something later, save it again: the calendar recognises the same appointments.
+Bei wiederkehrenden Terminen steht nur der erste in der Liste.	For recurring appointments only the first one is listed.
+1 Zeile ohne Datum übersprungen.	1 row without a date skipped.
+{0} Zeilen ohne Datum übersprungen.	{0} rows without a date skipped.
+Bereit für den Einsatz?	Ready for the job?
+Alles bereit	Everything ready
+Anlagennummer fehlt	System number missing
+Damit findet die App alte Unterlagen und offene Teile.	With it the app finds old documents and open parts.
+Dokument vorbereitet	Document prepared
+Dokument vorbereiten	Prepare document
+Mit den offenen Punkten vom letzten Mal.	With the open items from last time.
+Noch kein Dokument	No document yet
+Von dieser Anlage liegt kein alter Bericht in der App.	There is no old report of this system in the app.
+An dieser Anlage warst du mit der App noch nicht.	You have not been to this system with the app yet.
+Keine Prüfmittel eingetragen	No test equipment entered
+Trage Blechsatz und Geräte ein, dann warnt die App vor abgelaufenen Zertifikaten.	Enter plate set and devices, then the app warns about expired certificates.
+{0}: Zertifikat läuft vor dem Einsatzende ab	{0}: certificate expires before the end of the job
+{0} Zertifikate laufen vor dem Einsatzende ab	{0} certificates expire before the end of the job
+1 Prüfmittel ohne Kalibrierdatum	1 item of test equipment without calibration date
+{0} Prüfmittel ohne Kalibrierdatum	{0} items of test equipment without calibration date
+Zertifikate gültig bis nach dem Einsatz	Certificates valid until after the job
+1 Ersatzteil noch zu bestellen	1 spare part still to be ordered
+{0} Ersatzteile noch zu bestellen	{0} spare parts still to be ordered
+Ersatzteile sind bestellt	Spare parts are ordered
+Keine Packliste	No packing list
+Ein Vorschlag passend zur Art liegt bereit.	A suggestion matching the type is ready.
+Alles eingepackt	Everything packed
+{0} von {1} eingepackt	{0} of {1} packed
+Andere Uhrzeit	Other time
+Diese Uhrzeit liegt in der Zukunft.	This time is in the future.
+Feiertage in NRW erkennt die App von selbst. Auf andere am Einsatzort weist sie hin.	The app recognises holidays in NRW by itself. It points out others at the job site.`;

@@ -7,6 +7,7 @@ const EIN = {
   bleche: ['Blechliste', 'Prüfmittel'],
   alt: ['Alter Bericht oder Checkliste', 'Offene Punkte auswerten'],
   teile: ['Ersatzteile', 'Teile auslesen'],
+  termine: ['Termine', 'In die Planung'],
   foto: ['Foto oder Beleg', 'Auftrag oder Reisekosten'],
   vorlage: ['Vorlage', 'Leere Berichtsvorlage'],
   paket: ['Vorlagenpaket', 'Alle Vorlagen auf einmal'],
@@ -14,9 +15,10 @@ const EIN = {
 };
 // Was passt zu welcher Endung? Nur diese Möglichkeiten stehen zur Wahl
 const EWAHL = {
-  tab: ['messen', 'altmess', 'bleche', 'teile', 'nicht'],
-  pdf: ['nachweis', 'alt', 'teile', 'foto', 'nicht'],
-  word: ['alt', 'vorlage', 'teile', 'nicht'],
+  tab: ['messen', 'altmess', 'bleche', 'teile', 'termine', 'nicht'],
+  pdf: ['nachweis', 'alt', 'teile', 'foto', 'termine', 'nicht'],
+  word: ['alt', 'vorlage', 'teile', 'termine', 'nicht'],
+  kal: ['termine', 'nicht'],
   bild: ['foto', 'teile', 'nicht'],
   xml: ['nachweis', 'nicht']
 };
@@ -25,6 +27,7 @@ async function einKenn(f) {
   const n = f.name.toLowerCase(),
     e = (/\.([a-z0-9]+)$/.exec(n) || [])[1] || '';
   if (/^(xfdf|xml)$/.test(e) || /xfdf/.test(f.type)) return { typ: 'xml', art: 'nachweis', sicher: true };
+  if (e === 'ics' || f.type === 'text/calendar') return { typ: 'kal', art: 'termine', sicher: true };
   if (/^image\//.test(f.type) || /^(jpe?g|png|heic|heif|webp)$/.test(e)) return { typ: 'bild', art: 'foto', sicher: true };
   if (e === 'pdf') {
     const x = await ZT.pdfDaten(f).catch(() => null);
@@ -95,7 +98,7 @@ async function eingang(fs) {
   // Kleine Bilder aus einer E-Mail sind fast immer Logos
   for (const x of L) if (x.von && !/\.zip$/i.test(x.von) && x.typ === 'bild' && x.f.size < 30000) x.art = 'nicht';
   if (!L.length) {
-    sag('Damit kann die App nichts anfangen: ' + err.join(', ') + '. Es gehen XFDF, PDF, Word, Excel, CSV, Bilder, ZIP und E-Mails.');
+    sag('Damit kann die App nichts anfangen: ' + err.join(', ') + '. Es gehen XFDF, PDF, Word, Excel, CSV, Kalender (.ics), Bilder, ZIP und E-Mails.');
     return true;
   }
   const arten = new Set(L.map(x => x.art)),
@@ -117,7 +120,7 @@ async function einFrage(L, err) {
     else G.push({ art: x.art, typ: x.typ, L: [x] });
   }
   const mitDoc = S.points.length > 0,
-    wahl = g => (EWAHL[g.typ] || [g.art]).filter(a => a === g.art || mitDoc || /^(nachweis|vorlage|nicht)$/.test(a));
+    wahl = g => (EWAHL[g.typ] || [g.art]).filter(a => a === g.art || mitDoc || /^(nachweis|vorlage|termine|nicht)$/.test(a));
   const v = ask(
     'Das habe ich erkannt',
     `<ul class="einL">${G.map(
@@ -125,7 +128,7 @@ async function einFrage(L, err) {
         `<li><b data-nt="1">${esc(g.L[0].f.name)}</b>${g.L.length > 1 ? `<small>und ${einZahl(g.L.length - 1)} mehr</small>` : g.L[0].info ? `<small>${esc(g.L[0].info)}</small>` : ''}<select data-ein="${i}" aria-label="Verwenden als">${wahl(g)
           .map(a => `<option value="${a}"${a === g.art ? ' selected' : ''}>${EIN[a][0]}</option>`)
           .join('')}</select></li>`
-    ).join('')}</ul>${err.length ? `<p class="note">Nicht erkannt: ${esc(err.join(', '))}</p>` : ''}${!mitDoc && G.some(g => !/^(nachweis|vorlage|paket|nicht)$/.test(g.art)) ? '<p class="mut">Für Messwerte, alte Berichte und Teile braucht es zuerst einen Auftrag. Lade den Arbeitsnachweis mit oder lege den Auftrag an.</p>' : ''}`,
+    ).join('')}</ul>${err.length ? `<p class="note">Nicht erkannt: ${esc(err.join(', '))}</p>` : ''}${!mitDoc && G.some(g => !/^(nachweis|vorlage|paket|termine|nicht)$/.test(g.art)) ? '<p class="mut">Für Messwerte, alte Berichte und Teile braucht es zuerst einen Auftrag. Lade den Arbeitsnachweis mit oder lege den Auftrag an.</p>' : ''}`,
     [
       ['ok', 'Übernehmen', 'pri'],
       ['x', 'Abbrechen']

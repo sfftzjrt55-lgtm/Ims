@@ -86,6 +86,19 @@ async def main():
             ok('Filter getauscht.' in t and 'Kühlung, Pumpe: Pumpe undicht, Dichtung ersetzt. Behoben.' in t, wo + 'Entwurf', t); await g.locator('[data-ni="1"]').click(); await g.locator('#fuB .pri').click(); await W(400); t = await J("getAns(cur())"); ok('Filter getauscht.' in t and 'Kanal 3 abgeglichen' not in t, wo + 'nur Bestätigtes im Bericht', t)
             ok(await J("()=>{const a=akCur();if(!a)return true;S.points.push({id:'kt',label:'Ansprechpartner',hint:'',lay:'s',chap:'Kopf',ctx:'',type:'text'});a.kp={kontakt:'Frau Muster',tel:'',mobil:'',email:''};go(S.points.length-1);return document.querySelector('#noB').innerText.includes('Frau Muster')&&!getAns(cur())}"), wo + 'Ansprechpartner nur als Vorschlag')
             await J("()=>{S.points=S.points.filter(p=>!['x1','x2','wa','kt'].includes(p.id));for(const i of['x1','x2','wa','kt'])delete S.ans[i];trip().nt=[];S.idx=0;saveMeta();renderAll()}"); await W(300)
+            # ---------- Planung: Termine aus Dokument, von Hand, Kalenderdatei ----------
+            pl = "PL.liste().filter(p=>/^(Musterwerk|Demo)/.test(p.n)).map(p=>[p.v,p.b,p.n,p.o,p.anl,p.art].join('|')).join(' / ')"
+            await J("()=>{W_.planAlt=W_.plan||[];W_.plan=[];view('plan')}"); await W(500)
+            await g.set_input_files('#plDok', [F('Plan.csv', 'Kunde;Ort;Von;Bis;Anlage;Art\r\nMusterwerk GmbH;Duisburg;18.01.2099;22.01.2099;4711;Wartung\r\nDemo AG;Ulm;02.02.2020;03.02.2020;;Service\r\n')]); await W(900)
+            ok(await g.locator('#teL li').count() == 2 and '1 Termin übernehmen' in await text('#fuB'), wo + 'Termine aus CSV, Vergangenes nicht angehakt', await text('#full')); await g.locator('#fuB .pri').click(); await W(500)
+            ok(await J(pl) == '2099-01-18|2099-01-22|Musterwerk GmbH|Duisburg|4711|Wartung', wo + 'Termin im Plan', await J(pl))
+            ics = 'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20990125\r\nDTEND;VALUE=DATE:20990130\r\nSUMMARY:Wartung Musterwerk GmbH\r\nEND:VEVENT\r\nEND:VCALENDAR'
+            await g.set_input_files('#plDok', [F('Verschoben.ics', ics)]); await W(900); ok('Ersetzt 18.01.2099' in await text('#teL'), wo + 'Verschiebung erkannt', await text('#teL')); await g.locator('#fuB .pri').click(); await W(500); ok(await J(pl) == '2099-01-25|2099-01-29|Musterwerk GmbH|Duisburg|4711|Wartung', wo + 'verschoben statt doppelt', await J(pl))
+            await g.locator('#wegP button').last.click(); await W(300); ok('2099-01-18' in await J(pl), wo + 'rückgängig'); await g.set_input_files('#plDok', [F('Leer.txt', 'Rechnung vom 10.12.2026')]); await W(700); ok('kein Termin' in await text('#plH'), wo + 'Meldung ohne Termin', await text('#plH'))
+            async with g.expect_download() as dl: await g.click('#plCal')
+            d = open(await (await dl.value).path(), encoding='utf-8').read(); ok('DTSTART;VALUE=DATE:20990118' in d and 'DTEND;VALUE=DATE:20990123' in d and 'Musterwerk' in d, wo + 'Kalenderdatei', d)
+            await g.click('#plAdd'); await W(400); await g.fill('#pfN', 'Demo AG'); await g.locator('#fuB .pri').click(); await W(400); ok('Demo AG' in await J(pl) and await g.locator('#plB:not([hidden])').count() == 1, wo + 'von Hand eintragen, Karte erscheint', await J(pl))
+            await J("()=>{W_.plan=W_.planAlt;delete W_.planAlt;saveW();view('fill');setFocus(false);renderAll()}"); await W(300)
             # ---------- Ein Ladefeld für alles ----------
             await leer(); await J("()=>{view('fill');setFocus(false)}"); await W(400); q0 = await J("ZT.roh().list.length")
             await g.set_input_files('#allF', [F('M_K%d.csv' % k, ims(k)) for k in (1, 2, 3)]); await W(2000); ok(await J("$('dlg').hidden") and '3 Kanäle' in await text('#mwE'), wo + 'Messdateien gehen ohne Rückfrage zur Auswertung', (await text('#mwE'))[:200])
