@@ -1576,6 +1576,8 @@ function renderOut() {
       .filter(d => d.tpl && an(d))
       .map(d => sl(esc(docNm(d)) + ', ' + (d.kind === 'bereit' ? 'Formular' : 'an den Kunden'), (d.kind === 'bereit' ? 'bereit' : 'kunde') + ',' + esc(d.id), d.se))
       .join('') + (go1 && RK && tripEins(t).length && RK.started(t) ? sl('Reisekosten, ans Büro', 'buero', t.rkSe) : '');
+  // Frisch rechnen: Beim Stempeln ändert sich, was noch fehlt
+  renderNoch();
   datZeig();
   renderSend();
 }
