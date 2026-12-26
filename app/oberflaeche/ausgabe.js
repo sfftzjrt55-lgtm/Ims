@@ -1931,7 +1931,7 @@ async function docxToPdf(xml, z, rels, opt = {}) {
       pp = pdf.getPages(),
       g = L.rgb(0.6, 0.6, 0.6),
       T = pdfSafe(berT || 'IMS'),
-      V = pdfSafe(vers);
+      V = pdfSafe([vers, fassFuss()].filter(Boolean).join('  ·  '));
     pp.forEach((p, i) => {
       if (!i) return;
       if (b) p.drawImage(b, { x: PW - M - 42, y: PH_ - 41, width: 42, height: (42 * b.height) / b.width });
@@ -1951,6 +1951,7 @@ async function docxToPdf(xml, z, rels, opt = {}) {
         const m = /Vers\.:\s*[\d.]+/.exec((await z.file(n).async('string')).replace(/<[^>]+>/g, ''));
         if (m) ver = m[0];
       }
+    ver = pdfSafe([ver, fassFuss()].filter(Boolean).join('  ·  '));
     const b = await logo(false),
       pp = pdf.getPages(),
       g = L.rgb(0.6, 0.6, 0.6);
@@ -1968,6 +1969,12 @@ async function docxToPdf(xml, z, rels, opt = {}) {
   return pdf.save();
 }
 
+// Fassung für die Fußzeile der PDF. Im Word-Dokument bleibt die Fußzeile der Firma unverändert
+const fassFuss = () => {
+  const t = trip(),
+    d = t && t.docs.find(x => x.id === S.did);
+  return d ? (S.lang === 'en' ? 'Issue ' : 'Fassung ') + fassNr(d) : '';
+};
 // ---------- Ordner / ZIP erzeugen ----------
 const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function anchorSave(name, blob) {

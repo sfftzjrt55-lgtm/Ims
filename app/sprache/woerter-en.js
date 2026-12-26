@@ -3604,4 +3604,25 @@ Projekt in den Ordner exportieren	Export project to the folder
 Messergebnisse als PDF für den Kunden	Measurement results as PDF for the customer
 {0}, antippen und ergänzen	{0}, tap to complete
 {0} von {1} Fragen beantwortet	{0} of {1} questions answered
-Rechnungen {0} €	Invoices {0} €`;
+Rechnungen {0} €	Invoices {0} €
+Auf einen Blick	At a glance
+Letzter Besuch	Last visit
+noch keiner	none yet
+vom letzten Mal	from last time
+noch nichts gemerkt	nothing recorded yet
+überfällig	overdue
+seit {0}	since {0}
+{0} Tag	{0} day
+kein Termin eingetragen	no date entered
+Letzte Messung	Last measurement
+keine gespeichert	none saved
+Verlauf als Tabelle speichern	Save history as table
+Vorgang	Action
+Betrifft	Concerns
+Auftrag abschließen?	Complete the job?
+Alles ist gespeichert und gesendet. Der Auftrag kommt dann ins Archiv und lässt sich dort jederzeit wieder öffnen.	Everything is saved and sent. The job then goes to the archive and can be reopened there at any time.
+Abschließen	Complete
+Ein Zertifikat braucht Aufmerksamkeit	One certificate needs attention
+{0} Zertifikate brauchen Aufmerksamkeit	{0} certificates need attention
+Prüfmittel öffnen	Open test equipment
+In einer Woche erinnern	Remind me in a week`;

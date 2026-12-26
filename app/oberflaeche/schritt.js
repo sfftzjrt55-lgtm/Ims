@@ -17,7 +17,7 @@ const SC_D = /^(n|d|bad|pics|mess|kind|eid|lang|tpl|name|zr|h|sg|wi|mg|mu|zu|fs|
 const scIgn = {
   S: p => p[0] === 'set' || p[0] === 'idx' || p[0] === 'did' || (p[0] === 'mw' && p[1] === 'u') || (p[0] === 'ans' && p[2] === 'nl'),
   W: (p, a, b) =>
-    /^(act|hist|bak|bakX|abl[A-Z]|abl|ablAus|verl|csvf|geo|anl|wz|v|log)$/.test(p[0]) ||
+    /^(act|hist|bak|bakX|abl[A-Z]|abl|ablAus|verl|csvf|geo|anl|wz|v|log|arf|pmX)$/.test(p[0]) ||
     (p[0] === 'ak' &&
       p.length > 1 &&
       !(p.length === 2 && b === undefined) &&

@@ -118,7 +118,7 @@
     BIN = /^(dt:|f:|o:|x:|fo:|lb:|zp:)/,
     mit = k => typeof k === 'string' && (JS.test(k) || BIN.test(k));
   // Bleibt auf jedem Gerät für sich: was gerade offen ist, Ordner am Laptop, Datum der Sicherung
-  const EIGEN = { wsp: ['act', 'abl', 'ablS', 'ablAus', 'ablB', 'ablJ', 'bak', 'bakX'], zeit: ['act'], doc: ['idx', 'set'] };
+  const EIGEN = { wsp: ['act', 'abl', 'ablS', 'ablAus', 'ablB', 'ablJ', 'bak', 'bakX', 'arf', 'pmX'], zeit: ['act'], doc: ['idx', 'set'] };
   const art = k => (k.startsWith('doc:') ? 'doc' : k),
     ohne = (k, o) => {
       const E = EIGEN[art(k)];

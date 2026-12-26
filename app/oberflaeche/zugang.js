@@ -9,7 +9,7 @@ function renderBakN() {
     tg = W_ && W_.bak ? Math.floor((Date.now() - W_.bak) / 864e5) : null,
     z = t && (tg == null || tg >= 14) && !(W_.bakX && Date.now() - W_.bakX < 7 * 864e5) && W_.list.some(x => x.saved);
   $('bakT').textContent =
-    tg == null ? 'Noch keine Sicherung gemacht.' : 'Letzte Sicherung: ' + new Date(W_.bak).toLocaleDateString('de-DE');
+    tg == null ? 'Noch keine Sicherung gemacht.' : 'Letzte Sicherung: ' + new Date(W_.bak).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
   b.hidden = !z;
   b.innerHTML = z
     ? `<b>${tg == null ? 'Noch keine Sicherungskopie' : 'Letzte Sicherung vor ' + tg + ' Tagen'}</b><p class="mut" style="margin:4px 0 8px">Geht das Handy verloren, sind die Daten sonst weg.</p><div class="row"><button class="sm" data-b="1">Jetzt sichern</button><button class="sm ghost" data-b="0">Später</button></div>`

@@ -445,7 +445,7 @@ $('akCsv').onclick = () => {
         a.gps ? isoDe(a.gps.d) : '',
         isoDe((a.b[0] || {}).bis),
         a.b.length,
-        kalAm(a) ? kalAm(a).toLocaleDateString('de-DE') : '',
+        kalAm(a) ? kalAm(a).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '',
         a.notiz || ''
       ];
     })
@@ -505,6 +505,15 @@ function akVerlauf(a) {
     }`;
   }).join('');
 }
+// Das Wichtigste vor dem Einsatz auf einen Blick
+function akBlick(a, n, O, lz) {
+  const l = [...a.b].filter(b => b.bis).sort((x, y) => y.bis.localeCompare(x.bis))[0],
+    m = [...a.b].filter(b => b.mess && b.mess[0] && b.bis).sort((x, y) => y.bis.localeCompare(x.bis))[0],
+    U = { ok: ['in Ordnung', ''], aus: ['außerhalb', 'rot'], prüf: ['prüfen', 'gelb'] },
+    u = m && (m.mess.map(x => x.u).find(x => x === 'aus') || m.mess.map(x => x.u).find(x => x === 'prüf') || m.mess[0].u),
+    k = (t, w, s, c) => `<div class="${c || ''}"><small>${t}</small><b>${w}</b><span>${s}</span></div>`;
+  return `<section class="card"><h2>Auf einen Blick</h2><div class="mwk akb">${k('Letzter Besuch', l ? isoDe(l.bis) : '–', l ? esc([l.art, l.nr].filter(Boolean).join(', ')) : 'noch keiner')}${k('Offene Punkte', lz ? O.length : '–', lz ? (O.length ? 'vom letzten Mal' : 'nichts offen') : 'noch nichts gemerkt', O.length ? 'gelb' : '')}${k('Kalibrierung', n == null ? '–' : n < 0 ? 'überfällig' : n + (n === 1 ? ' Tag' : ' Tage'), n == null ? 'kein Termin eingetragen' : n < 0 ? 'seit ' + kalAm(a).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : 'bis ' + kalAm(a).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }), n == null ? '' : n < 0 ? 'rot' : n <= 30 ? 'gelb' : '')}${k('Letzte Messung', u && U[u] ? U[u][0] : '–', m ? isoDe(m.bis) : 'keine gespeichert', u && U[u] ? U[u][1] : '')}</div></section>`;
+}
 function openAk(k) {
   const a = (W_.ak || {})[k];
   if (!a) return;
@@ -515,7 +524,7 @@ function openAk(k) {
     O = lz ? Object.values(lz.off).flat() : [];
   full(
     akName(a),
-    `<div class="akd"><section class="card"><dl>${[
+    `<div class="akd">${akBlick(a, n, O, lz)}<section class="card"><dl>${[
       ['Kunde', a.kunde],
       ['Anlage', a.anlage],
       ['Typ', a.typ],
@@ -526,7 +535,7 @@ function openAk(k) {
       .map(([t, v]) => `<dt>${t}</dt><dd>${esc(v)}</dd>`)
       .join('')}</dl></section>
   <section class="card" style="margin-top:10px"><h2>Standort</h2>${a.gps ? `<p><b>${a.gps.lat.toFixed(6)}, ${a.gps.lon.toFixed(6)}</b><br><span class="mut">${esc(a.gps.name || '')}${esc(', ' + akBy(a.gps) + ', gespeichert am ' + isoDe(a.gps.d))}</span></p>` : `<p class="mut">${p ? 'Bisher nur die Mitte von ' + esc(a.ort) + '. Miss den Standort, wenn du an der Anlage bist.' : 'Der Ort wurde nicht gefunden. Miss den Standort oder trag Koordinaten ein.'}</p>`}<div class="row"><button class="${a.gps ? '' : 'pri'}" data-q="gps" style="flex:1 1 150px">${a.gps ? 'Standort ändern' : 'Standort speichern'}</button>${p ? '<button class="ghost" data-q="map" style="flex:1 1 150px">In Karten-App öffnen</button>' : ''}</div>${p ? '<p class="mut" style="margin-top:6px">Die Karten-App bekommt dabei die Koordinaten.</p>' : ''}</section>
-  <section class="card" style="margin-top:10px"><h2>Kalibrierung</h2>${n != null ? `<p class="${n <= 30 ? 'note' : ''}">${kalTxt(n)} (${kalAm(a).toLocaleDateString('de-DE')})</p>` : ''}<div class="rf"><div><label for="kaD">Zuletzt am</label><input id="kaD" type="date" value="${esc((a.kal && a.kal.d) || '')}"></div><div><label for="kaM">Alle … Monate</label><input id="kaM" type="number" min="1" max="120" inputmode="numeric" value="${esc((a.kal && a.kal.m) || 12)}"></div></div></section>
+  <section class="card" style="margin-top:10px"><h2>Kalibrierung</h2>${n != null ? `<p class="${n <= 30 ? 'note' : ''}">${kalTxt(n)} (${kalAm(a).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })})</p>` : ''}<div class="rf"><div><label for="kaD">Zuletzt am</label><input id="kaD" type="date" value="${esc((a.kal && a.kal.d) || '')}"></div><div><label for="kaM">Alle … Monate</label><input id="kaM" type="number" min="1" max="120" inputmode="numeric" value="${esc((a.kal && a.kal.m) || 12)}"></div></div></section>
   <section class="card" style="margin-top:10px"><h2>Offen beim letzten Mal</h2>${lz ? (O.length ? '<ul>' + O.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '<p>Nichts offen.</p>') + `<p class="mut">Stand vom ${isoDe(lz.bis) || 'letzten Speichern'}</p>` : '<p class="mut">Wird beim Speichern eines Auftrags gemerkt.</p>'}</section>
   <section class="card" style="margin-top:10px"><h2>Messverlauf</h2>${akVerlauf(a)}${(h => (h ? '<h3>Trend</h3>' + h : ''))(trendHtml('', 0, a))}</section>
   <section class="card" style="margin-top:10px"><h2>Strahler</h2>${strahlForm(a.str || {})}</section>

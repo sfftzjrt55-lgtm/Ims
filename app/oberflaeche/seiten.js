@@ -24,7 +24,7 @@ function renderVerl() {
           tag = d;
           return `${k}<li><i class="mkr ${LOGI[x.a] || ''}"></i><span><b>${LOGN[x.a] || ''}</b><small>${esc(x.n)}</small></span><time>${new Date(x.t).toTimeString().slice(0, 5)}</time></li>`;
         })
-        .join('')}</ul></section>`
+        .join('')}</ul><button data-vc="1" style="width:100%;margin-top:12px">Verlauf als Tabelle speichern</button></section>`
     : '<section class="card leerS"><h2>Noch kein Verlauf</h2><p class="mut">Ab jetzt merkt sich die App hier Freigaben, Unterschriften, Speichern und Senden.</p></section>';
 }
 
@@ -80,6 +80,7 @@ const pmListe = () => [...((W_ && W_.bleche) || []).map(x => ({ x, art: 'b', ...
 const pmTxt = q => (q.st === 'leer' ? 'Kein Kalibrierdatum' : q.st === 'aus' ? 'Abgelaufen am ' + q.bis : q.st === 'bald' ? 'Läuft in ' + q.t + (q.t === 1 ? ' Tag ab' : ' Tagen ab') : 'Gültig bis ' + q.bis),
   PMF = { ok: 'ok', bald: 'gelb', aus: 'rot', leer: '' };
 function renderPm() {
+  renderPmNote();
   const L = pmListe(),
     li = q => {
       const x = q.x,
@@ -349,6 +350,27 @@ function kopfSeite(weiter) {
   );
 }
 
+$('veB').onclick = e => {
+  if (!e.target.closest('[data-vc]')) return;
+  const z = x => '"' + String(x).replace(/^[=+@-]/, "'$&").replace(/"/g, '""') + '"',
+    L = [[TX('Datum'), TX('Uhrzeit'), TX('Vorgang'), TX('Betrifft')], ...(W_.log || []).map(x => [new Date(x.t).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }), new Date(x.t).toTimeString().slice(0, 5), TX(LOGN[x.a] || ''), x.n])];
+  download('Verlauf ' + today() + '.csv', new Blob(['\uFEFF' + L.map(r => r.map(z).join(';')).join('\r\n')], { type: 'text/csv' }));
+};
+// Läuft ein Zertifikat ab, steht das rechtzeitig auf Heute
+function renderPmNote() {
+  const b = $('pmNote'),
+    L = W_ && !(W_.pmX && Date.now() - W_.pmX < 7 * 864e5) ? pmListe().filter(q => q.st === 'aus' || q.st === 'bald') : [];
+  b.hidden = !L.length;
+  b.innerHTML = L.length ? `<b>${L.length === 1 ? 'Ein Zertifikat braucht Aufmerksamkeit' : L.length + ' Zertifikate brauchen Aufmerksamkeit'}</b><ul class="ve">${L.slice(0, 3).map(q => `<li><i class="mkr ${PMF[q.st]}"></i><span><b>${esc(q.x.n)}</b><small>${esc(pmTxt(q))}</small></span></li>`).join('')}</ul><div class="row" style="margin-top:8px"><button class="sm" data-pn="1">Prüfmittel öffnen</button><button class="sm ghost" data-pn="0">In einer Woche erinnern</button></div>` : '';
+}
+$('pmNote').onclick = e => {
+  const b = e.target.closest('[data-pn]');
+  if (!b) return;
+  if (b.dataset.pn === '1') return view('pm');
+  W_.pmX = Date.now();
+  saveW();
+  renderPmNote();
+};
 $('bKopf').onclick = () => kopfSeite();
 $('pmB').onclick = e => {
   const b = e.target.closest('button');

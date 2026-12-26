@@ -901,6 +901,7 @@ const ARI = {
   },
   arI = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ARI[k]}"/></svg>`;
 function renderArchiv() {
+  if (AR.neu && W_.arf != null) AR.f = W_.arf;
   const all = arListe(),
     J = arJahre(all);
   if (!AR.y) AR.y = J[J.length - 1] === String(new Date().getFullYear() + 1) ? String(new Date().getFullYear()) : J[J.length - 1];
@@ -909,6 +910,7 @@ function renderArchiv() {
     if (y) AR.y = y;
   }
   AR.neu = false;
+  if (AR.f && !all.some(x => x.art === AR.f || x.D.some(d => d.kind === AR.f))) AR.f = '';
   const F = arFil(all),
     q = !!AR.q.trim(),
     L = q ? F : F.filter(x => !x.von || (x.von.slice(0, 4) <= AR.y && x.bis.slice(0, 4) >= AR.y)),
@@ -1333,7 +1335,8 @@ $('arY').onclick = e => {
 $('arF').onclick = e => {
   const b = e.target.closest('[data-f]');
   if (b) {
-    AR.f = b.dataset.f;
+    AR.f = W_.arf = b.dataset.f;
+    saveW();
     renderAbl();
   }
 };

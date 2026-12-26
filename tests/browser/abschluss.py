@@ -58,6 +58,10 @@ async def main():
         await J("view('pm');pmForm()"); await g.fill('#pfN', '<img src=x onerror=window.boese=1>'); await g.locator('#fuB .pri').click(); await W(400)
         ok(await J("W_.pm.length===1&&!window.boese&&!$('pmB').querySelector('img')"), 'Prüfmittel gespeichert, Text bleibt Text')
 
+        await J("(()=>{W_.pm=[{id:'p9',n:'Alt',kal:'2020-01-01',mon:12}];delete W_.pmX;renderPm()})()"); ok(await J("!$('pmNote').hidden&&/Abgelaufen am 01.01.2021/.test($('pmNote').textContent)"), 'Abgelaufenes Zertifikat steht auf Heute')
+        await J("$('pmNote').querySelector('[data-pn=\"0\"]').click()"); ok(await J("$('pmNote').hidden"), 'Erinnerung verschoben')
+        ok(await J("fassFuss()") == 'Fassung 1', 'Fassung in der Fußzeile')
+
         # ---- Sicherheitscheck erst nach dem Lesen
         await J("(()=>{const e=ZT.ein(S.eid);delete e.sc;ZT.setAct(e.id);view('time');ZT.scOpen()})()"); await W(500)
         if await J("$('zSafe').classList.contains('open')&&$('zSafe').scrollHeight>$('zSafe').clientHeight+30"):

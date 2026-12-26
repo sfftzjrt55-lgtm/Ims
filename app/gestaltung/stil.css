@@ -377,3 +377,4 @@ body[data-view=time] #hStat,#hStat:not(.live){display:none}
 /* Nebensächliches als reiner Text statt als leerer Kasten */
 .mh button.ghost.sm:not(.x),.ctxhead button.ghost.sm,.zl button.ghost{border:0;background:none;color:var(--acc);padding:0 8px}.panel .zl button.ghost{color:var(--acc)}
 #kapD>summary>span{min-width:0}#kapD small{display:block;color:var(--mut);font-size:14px;font-weight:400}#kapD summary{font-size:16px}
+.akb{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin:8px 0 0}.akb b{font-size:20px;white-space:normal}

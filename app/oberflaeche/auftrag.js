@@ -1422,7 +1422,7 @@ $('tripMenu').onclick = () => {
   }
   const t = trip();
   const li = x =>
-      `<li><button data-t="${esc(x.id)}"${x === t ? ' aria-current="step"' : ''}><span class="dot${x === t ? ' ok' : ''}"></span><span><b>${esc(x.docs.length ? tripName(x) : 'Neuer Auftrag')}</b><br><span class="s">${x.docs.map(d => KN[d.kind] || 'Bericht').join(', ') || 'noch leer'}${x.fertig ? ', fertig am ' + new Date(x.fertig).toLocaleDateString('de-DE') : ''}</span></span></button></li>`,
+      `<li><button data-t="${esc(x.id)}"${x === t ? ' aria-current="step"' : ''}><span class="dot${x === t ? ' ok' : ''}"></span><span><b>${esc(x.docs.length ? tripName(x) : 'Neuer Auftrag')}</b><br><span class="s">${x.docs.map(d => KN[d.kind] || 'Bericht').join(', ') || 'noch leer'}${x.fertig ? ', fertig am ' + new Date(x.fertig).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : ''}</span></span></button></li>`,
     fe = W_.list.filter(x => x.fertig);
   b.innerHTML = `<ul class="plist">${W_.list
     .filter(x => !x.fertig)

@@ -15,8 +15,8 @@ function renderSend() {
         ? '<p class="mut" style="margin-top:14px">Dieser Auftrag ist abgeschlossen und liegt im Archiv.</p>'
         : '';
 }
-$('doneBox').onclick = async e => {
-  if (!e.target.closest('[data-f]')) return;
+$('doneBox').onclick = e => e.target.closest('[data-f]') && abschliessen();
+async function abschliessen() {
   syncDoc();
   const t = trip();
   t.fertig = Date.now();
@@ -26,7 +26,7 @@ $('doneBox').onclick = async e => {
   const n = W_.list.find(x => !x.fertig);
   if (n) await openTrip(n.id);
   else await newTrip();
-};
+}
 $('outDocs').onclick = $('outSend').onclick = async e => {
   const q = e.target.closest('button');
   if (!q) return;
@@ -212,4 +212,14 @@ async function senden(b) {
     m.textContent = 'Fehler: ' + fehlerText(q);
   }
   renderOut();
+  // Alles gespeichert und jedes Dokument mindestens einmal gesendet: dann ist der Auftrag fertig
+  if (KEY && k !== 'buero' && t === trip() && t.saved && !t.fertig && !t.fragF && t.docs.every(d => !d.tpl || d.se)) {
+    t.fragF = 1;
+    saveW();
+    const v = await ask('Auftrag abschließen?', '<p>Alles ist gespeichert und gesendet. Der Auftrag kommt dann ins Archiv und lässt sich dort jederzeit wieder öffnen.</p>', [
+      ['ja', 'Abschließen', 'pri'],
+      ['x', 'Offen lassen']
+    ]);
+    if (v === 'ja' && KEY && t === trip()) await abschliessen();
+  }
 }
