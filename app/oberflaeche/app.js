@@ -557,6 +557,7 @@ if (TE)
   });
 if (MW) {
   MW.attach({
+    wach: an => wach(an),
     cacheWeg: id => {
       delete rowsCache[id];
     },
@@ -619,8 +620,8 @@ if (MW) {
 
 // ---------- Anleitung: liegt als fertige Seite mit Bildern im Ordner „anleitung“, dazu als PDF ----------
 const AN_SUM = {
-    de: 'sha384-ZOtPDP7fbxAGA97PFs/7/DTOEPhtKSg6kgEMizDLW7BIcaKpk1zaIm/XhpwMhtvG',
-    en: 'sha384-IGWgn7TyZnAqQkqXNksNKcrpiGIgrfo6ZszE/fcCMnkEP3gpn9lpLE1H/W+PRPcR'
+    de: 'sha384-uQtZDmtHUBiIf/sskONHWSyNkzqLnQSDRaCoRHDuDgkZRfZRzXyYvp7ooeuWrG0h',
+    en: 'sha384-OK68Gcq7T7LEdfSRrmfZMy/MGELa8c2nvUSEA9xqwEc3UwXzaHOKvKymUpcg7JwP'
   },
   AN_D = IMSSprache.en ? 'anleitung/en/' : 'anleitung/';
 let anT = [],
@@ -709,7 +710,7 @@ addEventListener('unhandledrejection', e => {
   const r = e.reason || {};
   fehl(r.message || r, ((r.stack || '').match(/[\w-]+\.js:\d+:\d+/) || [''])[0]);
 });
-const APPV = 'Service Tool 2.38';
+const APPV = 'Service Tool 2.39';
 $('bFehl').onclick = () => {
   const t = [
     APPV,

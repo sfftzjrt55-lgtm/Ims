@@ -14,6 +14,21 @@ function closeFull() {
 }
 $('fuX').onclick = () => closeFull();
 let fuZu = null;
+// Bildschirm anlassen, solange ein geführter Ablauf offen ist. Kann das Gerät das nicht, bleibt alles wie bisher
+let waL = null,
+  waAn = false;
+async function wach(an) {
+  waAn = an;
+  try {
+    if (an && !waL && navigator.wakeLock && document.visibilityState === 'visible') {
+      const l = await navigator.wakeLock.request('screen');
+      if (!waAn) return void l.release();
+      waL = l;
+      l.addEventListener('release', () => (waL = null));
+    } else if (!an && waL) await waL.release();
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => waAn && wach(!$('full').hidden));
 function full(title, html, btns, zu) {
   fuId++;
   fuZu = zu || null;

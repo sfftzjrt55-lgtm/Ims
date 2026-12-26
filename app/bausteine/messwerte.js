@@ -739,7 +739,7 @@ window.IMSMessUI = (() => {
   }${E.F.map(x => `<p class="note">${esc(x)}. Bitte unter „Dateien“ prüfen.</p>`).join('')}
   ${
     E.M.length
-      ? `<div class="mwk">${E.KN.length > 1 && zd ? kf(E.multi ? 'Mittendicke' : 'Dicke', sg(zd.p, 3) + ' %', (E.multi ? 'Kanal ' + E.mv + ' bis ' + E.mb + ', ' : 'über alle Kammern, ') + 'bei ' + us(zd.s) + ' µm', E.Z.some(z => z.aus) ? 'rot' : '', E.multi ? 'mitte' : 'soll') : ''}${kf('Größte Abweichung', E.w.p == null ? sg(E.w.d, 2) + ' µm' : sg(E.w.p, 3) + ' %', esc(E.w.k) + ', Soll ' + us(E.w.s) + ' µm', E.w.aus ? 'rot' : '', 'abw')}${unKf(akt(), kf)}${kf('Linearität vom Messwert', E.lg ? f(E.lg.mx, 3) + ' %' : '–', E.lg ? esc(E.lg.k) + ', bei ' + us(E.lg.s) + ' µm' : 'braucht drei Dicken', '', 'lin')}${kf('Linearität vom Endwert', E.lw ? f(E.lw.l.nlp, 3) + ' %' : '–', E.lw ? esc(E.lw.k) : 'braucht drei Dicken', '', 'lin')}${kf('Größte Streuung', E.sd ? f(E.sd.v, 3) + ' %' : '–', E.sd ? esc(E.sd.g.k) + ', Soll ' + us(E.sd.g.s) + ' µm' : 'braucht Wiederholungen', '', 'streu')}</div>
+      ? `${kennwerte([E.KN.length > 1 && zd ? kf(E.multi ? 'Mittendicke' : 'Dicke', sg(zd.p, 3) + ' %', (E.multi ? 'Kanal ' + E.mv + ' bis ' + E.mb + ', ' : 'über alle Kammern, ') + 'bei ' + us(zd.s) + ' µm', E.Z.some(z => z.aus) ? 'rot' : '', E.multi ? 'mitte' : 'soll') : '', kf('Größte Abweichung', E.w.p == null ? sg(E.w.d, 2) + ' µm' : sg(E.w.p, 3) + ' %', esc(E.w.k) + ', Soll ' + us(E.w.s) + ' µm', E.w.aus ? 'rot' : '', 'abw'), kf('Linearität vom Messwert', E.lg ? f(E.lg.mx, 3) + ' %' : '–', E.lg ? esc(E.lg.k) + ', bei ' + us(E.lg.s) + ' µm' : 'braucht drei Dicken', '', 'lin')], [unKf(akt(), kf), kf('Linearität vom Endwert', E.lw ? f(E.lw.l.nlp, 3) + ' %' : '–', E.lw ? esc(E.lw.k) + ', bezogen auf die dickste Dicke' : 'braucht drei Dicken', '', 'lin'), kf('Größte Streuung', E.sd ? f(E.sd.v, 3) + ' %' : '–', E.sd ? esc(E.sd.g.k) + ', Soll ' + us(E.sd.g.s) + ' µm' : 'braucht Wiederholungen', '', 'streu')])}
   ${X.L.some(x => x.E.aus) ? `<div class="mas${(X.m.mas || '').trim() ? '' : ' fe'}"><label for="mwMas">Begründung oder Maßnahme</label><textarea id="mwMas" rows="2" maxlength="600" placeholder="zum Beispiel: Kanal 3 neu abgeglichen">${esc(X.m.mas || '')}</textarea><p class="mut">Pflicht, solange Messwerte außerhalb liegen. Der Text kommt mit in den Bericht.</p></div>` : ''}<div class="mwz"><button class="pri" data-m="txt">${mehr ? 'Alle Ergebnisse' : 'Ergebnis'} in den Bericht</button><button data-m="pdf">PDF für den Kunden</button><button data-m="xl">Tabelle in Excel</button></div><details class="mwm" data-o="mehr"><summary>Weitere Ausgaben und Hilfe</summary><div class="mwz2"><button data-m="int">Komplette Auswertung, nur intern</button><button data-m="acc">Accuracy-Tabelle füllen (.xlsm)</button><button data-h="alle">Fachbegriffe kurz erklärt</button></div></details>`
       : ''
   }<div class="msg" id="mwM" role="status"></div>${pruefZeile({ C, hand })}`;
@@ -780,6 +780,13 @@ window.IMSMessUI = (() => {
     zuReiter('plan', 'mwP');
   }
   const UU = { gut: ['sicher in der Toleranz', ''], grenz: ['grenzwertig', 'gelb'], aus: ['sicher außerhalb', 'rot'] };
+  // Drei Kennwerte sofort, der Rest eingeklappt. Fehlt einer der drei, rückt der nächste nach
+  const kennwerte = (A, B) => {
+    const L = [...A, ...B].filter(Boolean),
+      V = L.slice(0, 3),
+      W = L.slice(3);
+    return `<div class="mwk k3">${V.join('')}</div>${W.length ? `<details class="mwm kwm" data-o="kw"><summary>Weitere Kennwerte</summary><div class="mwk k3">${W.join('')}</div></details>` : ''}`;
+  };
   const unKf = (x, kf) => {
     if (!x.U.length) return '';
     const U = x.U.reduce((a, u) => (u.l && a.l && u.U / u.l > a.U / a.l ? u : a)),
@@ -2001,10 +2008,12 @@ window.IMSMessUI = (() => {
         : `<button data-l="z"${c ? '' : ' disabled'}>Zurück</button><button class="pri" data-l="ok">Gemessen, weiter</button>`;
     };
     H.full(rueck ? 'Stapelplan rückwärts' : 'Stapelplan', '', [], () => {
+      H.wach(false);
       $('fuIn').onclick = $('fuB').onclick = null;
       zeig();
     });
     mal();
+    H.wach(true);
     $('fuIn').onclick = e => {
       const b = e.target.closest('[data-j]');
       if (b) {

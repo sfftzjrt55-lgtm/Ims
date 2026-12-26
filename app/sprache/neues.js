@@ -5,6 +5,12 @@ window.IMSNeues = (() => {
   'use strict';
   const V = [
     [
+      '2.39',
+      '26.12.2026',
+      ['Ergebnis der Messung: erst die drei wichtigsten Kennwerte, der Rest auf einen Tipp.', 'Alle Knöpfe sind am Handy mindestens so groß wie eine Fingerkuppe, mit „Große Knöpfe“ noch größer.', 'Kein Reiter mehr am Rand abgeschnitten.', 'Der Bildschirm bleibt an, solange der Stapelplan offen ist.', 'Weltkarte: besuchte Länder sind grün und sehen nicht mehr wie Meer aus. Unter „Mehr“ gibt es jetzt den Bereich „Hilfe“.'],
+      ['Measurement result: first the three most important figures, the rest with one tap.', 'On the phone all buttons are at least as large as a fingertip, even larger with “Large buttons”.', 'No more tabs cut off at the edge.', 'The screen stays on while the stacking plan is open.', 'World map: visited countries are green and no longer look like sea. Under “More” there is now a section “Help”.']
+    ],
+    [
       '2.38',
       '26.12.2026',
       ['Planung: Termine aus Kalenderdatei, Excel, CSV, PDF, Word, Foto oder E-Mail laden. Von Hand eintragen geht weiter wie bisher.', 'Eigene Einsätze als Kalenderdatei für iPhone und Outlook speichern.', '„Bereit für den Einsatz?“ zeigt Dokument, Zertifikate, Ersatzteile und Packliste für den nächsten Termin.', 'Beim Stempeln lässt sich jede andere Uhrzeit wählen. Zeitverschiebung wird erklärt.', 'Hinweise auf andere Feiertage am Einsatzort und auf fehlende Ersatzruhetage.'],

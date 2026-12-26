@@ -130,3 +130,4 @@
 .teL{list-style:none;margin:12px 0 0;padding:0}.teL li{border-top:1px solid var(--line);padding:12px 0 14px}.teL li.aus>:not(.chk){opacity:.55}.teL .chk{margin:0 0 6px}.teL .chk span{font-weight:600}.teL small{display:block;font-weight:500}
 .beL li>button,.beL li>div{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:6px 0;border:0;background:none;box-shadow:none;text-align:left;color:var(--ink);justify-content:flex-start;font-weight:500}.beL li span{flex:1;min-width:0}.beL li small{display:block;color:var(--mut);font-weight:400;font-size:14px;margin-top:2px}.beL svg{flex:none;color:var(--mut)}
 .bz{font-weight:700;font-size:14px;padding:4px 12px;border-radius:20px;background:var(--card2)}.bz.ok{color:var(--ok)}
+

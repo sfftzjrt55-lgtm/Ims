@@ -4023,4 +4023,6 @@ Alles eingepackt	Everything packed
 {0} von {1} eingepackt	{0} of {1} packed
 Andere Uhrzeit	Other time
 Diese Uhrzeit liegt in der Zukunft.	This time is in the future.
-Feiertage in NRW erkennt die App von selbst. Auf andere am Einsatzort weist sie hin.	The app recognises holidays in NRW by itself. It points out others at the job site.`;
+Feiertage in NRW erkennt die App von selbst. Auf andere am Einsatzort weist sie hin.	The app recognises holidays in NRW by itself. It points out others at the job site.
+Weitere Kennwerte	More figures
+{0}, bezogen auf die dickste Dicke	{0}, relative to the largest thickness`;
