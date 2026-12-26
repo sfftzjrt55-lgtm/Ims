@@ -179,12 +179,13 @@ function heute(o) {
     b.innerHTML = '';
     return;
   }
-  b.innerHTML = `<div class="mh"><b>${o.laeuft ? 'Uhr läuft' : 'Stempeluhr'}</b><button class="ghost sm" data-z="1">Alle Zeiten</button></div><p class="mut">${esc(o.name)}<br><b class="hz">${esc(o.txt)}</b></p>${o.frage ? '<button class="pri" data-z="1" style="width:100%">Pause eintragen</button>' : `<div class="hb">${o.btn}</div>`}${o.msg ? `<div class="msg hm">${o.msg}</div>` : ''}`;
+  b.innerHTML = `<div class="mh"><b>${o.laeuft ? 'Uhr läuft' : 'Stempeluhr'}</b><button class="ghost sm" data-z="1">Alle Zeiten</button></div><p class="mut">${esc(o.name)}<br><b class="hz">${esc(o.txt)}</b></p>${o.frage ? '<button class="pri" data-z="1" style="width:100%">Pause eintragen</button>' : `<div class="hb">${o.btn}</div>`}${o.msg ? `<div class="msg hm">${o.msg}</div>` : ''}<div class="nob">${ntKnopf()}</div>`;
 }
 $('heuteCard').onclick = e => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.z) return view('time');
+  if (b.dataset.noz) return ntAuf();
   if (b.dataset.u) return ZT.zurueck();
   if (b.dataset.r) return ZT.frueher(+b.dataset.r);
   if (b.dataset.q && ZT.tippe(b.dataset.q, b.dataset.t, b.dataset.at)) view('time');

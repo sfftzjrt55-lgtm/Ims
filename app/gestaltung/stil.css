@@ -394,3 +394,10 @@ body[data-view=time] #hStat,#hStat:not(.live){display:none}
 @media(min-width:700px){.einL li{grid-template-columns:minmax(0,1fr) 250px;align-items:center}.einL select{grid-column:2;grid-row:1/3;margin:0}}
 body.auf::after{content:"Loslassen: Die App erkennt, was es ist";position:fixed;inset:12px;display:grid;place-items:center;border:3px dashed var(--acc);border-radius:18px;background:color-mix(in srgb,var(--card) 82%,transparent);font-size:24px;font-weight:700;z-index:90;pointer-events:none}
 html[lang=en] body.auf::after{content:"Release: the app recognises what it is"}
+
+/* Notizen, Entwurf und Prüfen nach Baugruppen */
+.nob{margin:10px 0 0}.nob button{width:100%;min-height:48px}#heuteCard .nob{grid-column:1/-1}#heuteCard .nob button{background:none;border:1px solid rgba(255,255,255,.3);color:#fff;font-size:15px;box-shadow:none}
+.noz{display:grid;grid-template-columns:auto 1fr 44px;gap:10px;align-items:start;border-top:1px solid var(--line);padding:8px 0}.noz b{font-variant-numeric:tabular-nums;padding-top:12px}.noz textarea,.noe textarea{min-height:48px;margin:0}
+.noe{border-top:1px solid var(--line);padding:10px 0}.noe .chk{margin:0 0 6px}
+.abw{border-top:1px solid var(--line);padding:14px 0 18px}.abw h3{margin:0 0 8px;font-size:17px}.abw h3 small{color:var(--mut);font-weight:500}
+.abc{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:10px}.abc button{min-height:52px;display:grid;align-content:center;justify-items:start;text-align:left;padding:8px 12px;font-weight:500;line-height:1.25}.abc small{font-weight:700}.abc .no{border-color:var(--bad);color:var(--bad);background:color-mix(in srgb,var(--bad) 9%,var(--card))}.abc .nv{border-color:var(--mut);background:var(--card2)}.abw>.pri{width:100%}

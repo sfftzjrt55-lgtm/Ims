@@ -3927,4 +3927,40 @@ Die App durchsucht den Ordner, sortiert die Funde nach Besuchen und wählt den n
 {0} Dokumente	{0} documents
 1 Messdatei	1 measurement file
 {0} Messdateien	{0} measurement files
-Im Ordner suchen	Search in folder`;
+Im Ordner suchen	Search in folder
+Was habe ich gerade gemacht?	What have I just done?
+Kurz sprechen oder schreiben, zum Beispiel: Filter an der Kühlung getauscht	Speak or write briefly, for example: replaced filter on the cooling unit
+Notiz merken	Keep note
+Notiz gemerkt	Note kept
+Notiz entfernen	Remove note
+Notiz entfernt	Note removed
+Diktieren geht mit der Mikrofontaste der Tastatur.	Dictate with the microphone key of the keyboard.
+Ich höre zu.	I am listening.
+Beim Punkt „Durchgeführte Arbeiten“ macht die App daraus einen Entwurf.	At “Work carried out” the app turns this into a draft.
+Noch keine Notiz. Jede Notiz bekommt die Uhrzeit dazu, der Bericht schreibt sich am Abend dann fast allein.	No note yet. Every note gets the time, so in the evening the report almost writes itself.
+1 Notiz heute	1 note today
+{0} Notizen heute	{0} notes today
+Notiz {0}	Note {0}
+Checkliste, behoben	Checklist, corrected
+Checkliste, vollständig geprüft	Checklist, fully checked
+Eingebaute Ersatzteile	Installed spare parts
+Entwurf aus diesem Einsatz	Draft from this job
+Lies jede Zeile. Haken weg heißt: kommt nicht in den Bericht. Den Text kannst du hier ändern.	Read every line. No tick means: does not go into the report. You can change the text here.
+Notizen stehen so da, wie du sie eingegeben hast. Der Bericht ist auf Englisch.	Notes are shown as you entered them. The report is in English.
+Noch nichts da. Der Entwurf entsteht aus deinen Notizen, behobenen Mängeln der Checkliste, eingebauten Ersatzteilen und Messwerten.	Nothing there yet. The draft is made from your notes, corrected defects of the checklist, installed spare parts and measurements.
+Notiz ergänzen	Add note
+Notiz schreiben	Write note
+Gelesen, in den Bericht	Read, into the report
+1 Zeile übernommen	1 line taken over
+{0} Zeilen übernommen	{0} lines taken over
+Wie beim letzten Besuch:	As on the last visit:
+Ansprechpartner übernommen	Contact person taken over
+Nach Baugruppen prüfen	Check by assembly
+Erst prüfen, dann bestätigen. Tippe an, was auffällt: einmal „n. I.O.“, zweimal „n. vorh.“. Alles andere wird i.O.	Check first, then confirm. Tap what is unusual: once for “not OK”, twice for “not present”. Everything else becomes OK.
+Geprüft: alles i.O.	Checked: all OK
+Geprüft: {0} auffällig, {1} i.O.	Checked: {0} unusual, {1} OK
+Geprüft: {0} auffällig	Checked: {0} unusual
+Alle Baugruppen sind geprüft.	All assemblies are checked.
+1 Mangel beschreiben	Describe 1 defect
+{0} Mängel beschreiben	Describe {0} defects
+{0} geprüft	{0} checked`;

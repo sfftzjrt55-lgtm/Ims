@@ -401,6 +401,7 @@ function renderStep() {
   zuZeigen();
   fachZeig();
   mLade();
+  ntZeig();
   fussZeig();
 }
 async function fileURL(f) {
@@ -859,6 +860,7 @@ function renderMx() {
     (p.virt ? '' : mKopf(p)) +
     (S.set.werk ? werkNav(p) : '') +
     `<div class="mq"${rest ? '' : ' hidden'}>${p.virt ? '<button class="sm" data-all="1">Rest: Nein</button><button class="sm" data-all="0">Rest: Ja</button>' : '<button class="sm" data-all="0">Rest: I.O.</button><button class="sm" data-all="4">Rest: nicht vorhanden</button>'}</div>` +
+    (!p.virt && abwP().filter(abwN).length ? '<button data-abw="1" style="width:100%;margin-bottom:8px">Nach Baugruppen prüfen</button>' : '') +
     (p.virt || S.set.werk
       ? ''
       : '<button class="ghost sm" data-werk="1" style="width:100%;margin-bottom:8px">Werksmodus: eine Zeile, sehr große Knöpfe</button>') +
@@ -1008,6 +1010,7 @@ $('mxBox').onclick = e => {
   const p = cur();
   if (!p || p.lay !== 'm' || istZu()) return;
   if (e.target.closest('[data-mvg]')) return mVergl();
+  if (e.target.closest('[data-abw]')) return abwAuf();
   if (e.target.closest('[data-werk]')) return werk(true);
   {
     const w = e.target.closest('[data-wz]');

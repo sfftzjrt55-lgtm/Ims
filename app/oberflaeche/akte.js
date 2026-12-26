@@ -121,6 +121,7 @@ function akSync() {
     a.b.sort((p, q) => (q.bis || '9').localeCompare(p.bis || '9'));
   }
   if (JSON.stringify(M) !== vor) saveW();
+  kpMerk();
   akOrte();
 }
 // Orte ohne gemessenen Standort aus dem Ortsverzeichnis ergänzen

@@ -5,6 +5,12 @@ window.IMSNeues = (() => {
   'use strict';
   const V = [
     [
+      '2.37',
+      '26.12.2026',
+      ['„Was habe ich gerade gemacht?“: kurze Notiz mit Uhrzeit, direkt unter der Stempeluhr.', 'Entwurf für „Durchgeführte Arbeiten“ aus Notizen, behobenen Mängeln, eingebauten Teilen und Messwerten. Du liest und bestätigst.', 'Checkliste nach Baugruppen: nur Auffälliges antippen, den Rest mit einer Bestätigung auf i.O.', 'Der Ansprechpartner vom letzten Besuch wird vorgeschlagen.'],
+      ['“What have I just done?”: a short note with the time, right below the time clock.', 'Draft for “Work carried out” from notes, corrected defects, installed parts and measurements. You read and confirm.', 'Checklist by assembly: only tap what is unusual, set the rest to OK with one confirmation.', 'The contact person of the last visit is suggested.']
+    ],
+    [
       '2.36',
       '26.12.2026',
       ['Ein Ladefeld für alles: Die App erkennt selbst, ob es Arbeitsnachweis, Messwerte, alter Bericht, Blechliste, Teile oder Fotos sind.', 'ZIP und E-Mails (.eml, Outlook .msg) packt sie selbst aus. Am Laptop einfach auf die Seite ziehen.', 'Neuer Ordner-Assistent: Nummer genügt, Funde nach Besuchen sortiert, der neueste ist vorgewählt.', 'Steht alles in der PDF, braucht es keine XFDF-Datei mehr.'],

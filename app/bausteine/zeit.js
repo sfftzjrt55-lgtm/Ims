@@ -3381,6 +3381,16 @@ Iran:isfahan,ahvaz,mobarakeh`;
 
   return {
     ruhe,
+    feldVon: p => srcFor(p),
+    kontakt: () => {
+      const o = {};
+      for (const p of H.S().points) {
+        const k = /^(kontakt|tel|mobil|email)$/.test(srcFor(p)) && srcFor(p),
+          t = k && ((H.S().ans[p.id] || {}).text || '').trim();
+        if (t && !o[k]) o[k] = t;
+      }
+      return o;
+    },
     attach(h) {
       H = h;
       wire();
