@@ -4335,4 +4335,6 @@ Auch andere Bleche weichen von ihrer eingetragenen Dicke ab. Für die Anlage spr
 Alle Bleche reinigen, dann den Blechsatz wichten.	Clean all plates, then weight the plate set.
 Mehr Sicherheit gibt nur ein Blechsatz mit genauerem Zertifikat.	Only a plate set with a more accurate certificate gives more certainty.
 Messdatei entfernen	Remove measurement file
-1 Datei wird aus dem Bericht entfernt.	1 file will be removed from the report.`;
+1 Datei wird aus dem Bericht entfernt.	1 file will be removed from the report.
+{0} Blech ist dicker als dein Messbereich und bleibt ohne Wichtung: {1}	{0} plate is thicker than your measuring range and stays unweighted: {1}
+{0} Bleche sind dicker als dein Messbereich und bleiben ohne Wichtung: {1}	{0} plates are thicker than your measuring range and stay unweighted: {1}`;

@@ -63,7 +63,9 @@ window.IMSWichtUI = (() => {
       zw = wp && wp.dg === 1 ? 1 : 2,
       ok = wp ? wp.m.filter(q => q.ok && (zw === 1 || q.ok2)).length : 0,
       w = werte(x, s),
-      ge = s && s.w;
+      ge = s && s.w,
+      im = new Set(wp ? wp.m.flatMap(q => q.b) : []),
+      dick = wp ? auswahl(s, y).filter(p => !im.has(p[0]) && p[1] > bis) : [];
     if (!s) return '<p class="mut">Lade zuerst die Blechliste. Sie enthält die mechanische Dicke jedes Blechs.</p>';
     const vor = ge
       ? `<p class="note">Dieser Blechsatz wurde am ${esc(ge.tag)} gewichtet${ge.anl ? ', an Anlage ' + esc(ge.anl) : ''}${ge.sysn ? ', Messsystem ' + esc(ge.sysn) : ''}.</p>`
@@ -74,7 +76,7 @@ window.IMSWichtUI = (() => {
   <button class="${wp ? '' : 'pri'}" data-wpl="neu" style="width:100%;margin-top:12px">${wp ? 'Neu planen' : 'Plan zum Wichten erstellen'}</button>
   ${
     wp
-      ? `<ol class="mpl">${wp.m.map(q => `<li class="${q.ok && (zw === 1 || q.ok2) ? 'ok' : ''}"><b>${us(q.t)} µm</b><span>${viel(q.b.length, 'Blech', 'Bleche')}: ${esc(q.b.join(', '))}</span></li>`).join('')}</ol>
+      ? `<ol class="mpl">${wp.m.map(q => `<li class="${q.ok && (zw === 1 || q.ok2) ? 'ok' : ''}"><b>${us(q.t)} µm</b><span>${viel(q.b.length, 'Blech', 'Bleche')}: ${esc(q.b.join(', '))}</span></li>`).join('')}</ol>${dick.length ? `<p class="note">${viel(dick.length, 'Blech ist', 'Bleche sind')} dicker als dein Messbereich und ${dick.length === 1 ? 'bleibt' : 'bleiben'} ohne Wichtung: ${esc(dick.map(p => p[0]).slice(0, 6).join(', ') + (dick.length > 6 ? ' …' : ''))}</p>` : ''}
   <button class="pri" data-wpl="live" style="width:100%">${ok ? 'Stapelplan fortsetzen' : 'Stapelplan öffnen'}</button>
   <p class="mut" style="margin-top:12px">Miss alles zweimal: erst von 1 bis ${wp.m.length}, dann zurück. Trag an der Anlage genau diese Dicken als Sollwert ein.</p>
   <label class="drop${x.W ? '' : ' main'}">Messdateien vom Wichten laden<small>${x.W ? 'geladen, ' + viel(x.W.M.length, 'Messung', 'Messungen') : 'Sie zählen nicht zum Ergebnis der Prüfung'}</small><input type="file" data-mu="w" multiple accept=".csv,.txt,.tsv,.xlsx,.xlsm,.zip,text/csv,text/plain"></label>${x.W ? '<button class="ghost sm" data-wpl="weg">Messdateien vom Wichten entfernen</button>' : ''}`

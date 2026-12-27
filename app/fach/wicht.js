@@ -234,12 +234,15 @@ window.IMSWicht = (() => {
     for (const q of fest) nimm(zeile(B, ix, q, lo, hi).x);
     const out = [],
       da = new Set(fest.map(q => [...q.b].sort().join()));
-    const KY = K.map(q => [...q.b].sort().join());
+    const KY = K.map(q => [...q.b].sort().join()),
+      offen = o.jedes ? new Set(B.filter(b => b[1] <= o.bis * 1.03).map(b => b[0])) : null;
     while (out.length < N) {
       let b = -1,
         bw = -1;
+      // Jedes Blech kommt mindestens einmal vor: Reichen die restlichen Messungen gerade noch, geht es nur um die fehlenden Bleche
+      const eng = offen && offen.size && offen.size >= N - out.length;
       K.forEach((q, i) => {
-        if (da.has(KY[i])) return;
+        if (da.has(KY[i]) || (eng && q.b.filter(x => offen.has(x)).length !== 1)) return;
         // Weniger Bleche sind schneller aufgelegt: bei fast gleichem Nutzen gewinnt der kleinere Stapel
         const z = wert(X[i]) * (1 - 0.01 * q.b.length);
         if (z > bw) {
@@ -251,6 +254,7 @@ window.IMSWicht = (() => {
       da.add(KY[b]);
       nimm(X[b]);
       out.push(K[b]);
+      if (offen) for (const x of K[b].b) offen.delete(x);
     }
     return out;
   }
@@ -269,11 +273,11 @@ window.IMSWicht = (() => {
         }
       return L;
     };
-  const stufen = n => [n, n + Math.max(3, Math.round(n * 0.2)), n + Math.max(6, Math.round(n * 0.5))];
+  const stufen = n => [n + 1, n + Math.max(3, Math.round(n * 0.2)), n + Math.max(6, Math.round(n * 0.5))];
   // Plan zum Wichten. u(Dicke): Genauigkeit des Blechs als 1 s in µm
   function plan(P, N, bis, u) {
     const B = mitS(P, u),
-      L = such(B, [], N, { bis, lang: 7 });
+      L = such(B, [], N, { bis, lang: 7, jedes: true });
     return ordne(L.map(q => ({ t: summe(P, q.b), b: P.filter(p => q.b.includes(p[0])).map(p => p[0]) })));
   }
   // Kontrollmessungen aus demselben Satz: andere Bleche mit fast gleicher Dicke, einzeln aufgelegt.

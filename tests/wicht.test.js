@@ -73,4 +73,17 @@ for (const [n, f, gut, art, ns, min, um] of FAELLE) {
   const b = lauf('ibn', (pl, P, w) => { w.set(P[0][0], P[0][1] + 0.5); return {}; }, 1); ok(B.bsSperre(b.E, b.T, 0.06, true) === 'ursache', 'falsches Blech: kein neuer BS-Faktor'); }
 // ---------- Große Sätze bleiben schnell ----------
 { const P = [...Array(120)].map((_, i) => ['G' + i, 100 + ((i * 17.3) % 900)]), t = Date.now(), p = W.plan(P, W.stufen(120)[1], 2800, () => 0.5); ok(p.length === 144 && Date.now() - t < 4000, 'Plan für 120 Bleche', [p.length, Date.now() - t]); }
+// ---------- Jedes Blech im Messbereich kommt im Plan vor ----------
+for (const n of [3, 5, 9, 13, 27, 40]) { const P = [...Array(n)].map((_, i) => ['H' + i, [50, 100, 200, 500, 750, 1000, 1500, 2000][i % 8] + i * 0.37]); for (const [i, N] of W.stufen(n).entries()) { const p = W.plan(P, N, 2800, () => 0.5), da = new Set(p.flatMap(q => q.b)); ok(P.every(q => da.has(q[0])), 'Plan enthält jedes Blech', [n, i, P.length - da.size]); } }
+{ const p = W.plan([['D1', 100], ['D2', 200], ['D3', 4000]], 4, 2800, () => 0.5); ok(!p.some(q => q.b.includes('D3')) && p.length > 1, 'zu dickes Blech bleibt draußen', p); }
+// ---------- Unruhig ist nicht dasselbe wie wandern ----------
+for (const [n, an, id] of [['unruhiger Kanal', c => (c === 5 ? g() * 0.09 : g() * 0.012), 'streu'], ['wandernder Kanal', (c, u) => g() * 0.012 + (c === 5 ? 0.3 * u : 0), 'kdrift']]) {
+  let c = 0;
+  for (let z = 0; z < 30; z++) {
+    const S = [100, 200, 400, 700, 1000, 1500, 2000, 2800], q = [...S, ...[...S].reverse()], Q = [];
+    for (let kn = 1; kn <= 6; kn++) { const T = M.lese([['Soll [µm]', 'Kanal ' + kn + ' [µm]'], ...q.map((s, j) => [k(s, 2), k(s * (1 + an(kn, j / 15) / 100), 5)])]); Q.push({ id: kn, name: 'K' + kn + '.csv', T, c: M.rate(T) }); }
+    const E = M.rechne(Q, { tol: 0.1, zw: 'ibn' }); const h = B.haupt(E); if (h && h.id === id) c++;
+  }
+  ok(c >= 27, n + ' richtig benannt', c);
+}
 ende();
