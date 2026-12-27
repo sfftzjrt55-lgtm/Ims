@@ -4328,4 +4328,9 @@ Mehrere Bleche weichen etwas von ihrer eingetragenen Dicke ab, ohne gemeinsames 
 Bleche reinigen und die auffälligen Dicken neu messen.	Clean the plates and measure the conspicuous thicknesses again.
 Die Werte passen jetzt: Es war Schmutz.	The values fit now: it was dirt.
 Die Abweichungen bleiben gleich: Blechsatz wichten. Die Anlage nicht verstellen.	The deviations stay the same: weight the plate set. Do not adjust the system.
-Mehrere Bleche weichen etwas ab.	Several plates deviate slightly.`;
+Mehrere Bleche weichen etwas ab.	Several plates deviate slightly.
+Vor allem Blech {0} ist wahrscheinlich etwa {1} µm dünner als eingetragen	Above all, plate {0} is probably about {1} µm thinner than entered
+Vor allem Blech {0} ist wahrscheinlich etwa {1} µm dicker als eingetragen	Above all, plate {0} is probably about {1} µm thicker than entered
+Auch andere Bleche weichen von ihrer eingetragenen Dicke ab. Für die Anlage spricht nichts.	Other plates also deviate from their entered thickness. Nothing points to the system.
+Alle Bleche reinigen, dann den Blechsatz wichten.	Clean all plates, then weight the plate set.
+Mehr Sicherheit gibt nur ein Blechsatz mit genauerem Zertifikat.	Only a plate set with a more accurate certificate gives more certainty.`;

@@ -495,6 +495,8 @@ window.IMSWicht = (() => {
       g,
       ruhig,
       klar,
+      // Außer der genannten Ursache sind auch die übrigen Bleche spürbar ungenau
+      mehr: klar && top.k === 'blech' && Math.min(...be.map(b => d0.get(b) / (top.w * du.get(b) || 1e-9))) < 200 / g,
       ur: U.map(h => ({ k: h.k, b: h.b, ...wert(h) })),
       drift: zeit ? von('drift') : null,
       null: von('null'),

@@ -43,9 +43,9 @@ window.IMSBefund = (() => {
     if (B.length === 1 && U.length === 1)
       return neu(
         'sollblech',
-        'Blech ' + B[0].b + ' ist wahrscheinlich etwa ' + f(Math.abs(B[0].v), 2) + ' µm ' + (B[0].v < 0 ? 'dünner' : 'dicker') + ' als eingetragen',
-        'Die Stapel mit diesem Blech liegen daneben, die ohne dieses Blech stimmen. Die Anlage ist in Ordnung.',
-        'Blech reinigen, Nummer prüfen und einzeln neu messen.',
+        (T.mehr ? 'Vor allem Blech ' : 'Blech ') + B[0].b + ' ist wahrscheinlich etwa ' + f(Math.abs(B[0].v), 2) + ' µm ' + (B[0].v < 0 ? 'dünner' : 'dicker') + ' als eingetragen',
+        T.mehr ? 'Auch andere Bleche weichen von ihrer eingetragenen Dicke ab. Für die Anlage spricht nichts.' : 'Die Stapel mit diesem Blech liegen daneben, die ohne dieses Blech stimmen. Die Anlage ist in Ordnung.',
+        T.mehr ? 'Alle Bleche reinigen, dann den Blechsatz wichten.' : 'Blech reinigen, Nummer prüfen und einzeln neu messen.',
         'Der Fehler ist weg: Es war Schmutz oder ein falsches Blech. Betroffene Dicken neu messen.',
         'Der Fehler bleibt: Blechsatz wichten oder ohne dieses Blech planen. Die Anlage nicht verstellen.',
         'w'

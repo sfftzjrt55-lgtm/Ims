@@ -5,6 +5,12 @@ window.IMSNeues = (() => {
   'use strict';
   const V = [
     [
+      '2.42',
+      '27.12.2026',
+      ['Wichten: Du wählst, ob alle Bleche oder nur die aus dem Messplan gewichtet werden. Alle Bleche sind genauer.', 'Suche nach der Ursache: Die App berücksichtigt jetzt, dass jedes Blech ein wenig ungenau ist. Ein falsches Blech und ein falscher zweiter Blechsatz werden viel sicherer erkannt.', 'Bleche mit fast gleicher Dicke werden nicht mehr verwechselt.', 'Die Suche nach der Ursache läuft auch, wenn der Messbereich nicht ganz geprüft wurde.', 'Misst die Anlage ruhig in der Toleranz, steht das Ergebnis auf Grün. Sind nur die Bleche nicht genau genug bekannt, sagt die App das getrennt.', 'Pläne für sehr große Blechsätze sind sofort fertig.'],
+      ['Weighting: you choose whether all plates or only those in the plan are weighted. All plates are more accurate.', 'Search for the cause: the app now takes into account that each plate is slightly inaccurate. A wrong plate and a wrong second plate set are recognised far more reliably.', 'Plates of almost the same thickness are no longer mixed up.', 'The search for the cause also works if the measuring range was not fully checked.', 'If the system measures steadily within tolerance, the result is green. If only the plates are not known accurately enough, the app says so separately.', 'Plans for very large plate sets are ready immediately.']
+    ],
+    [
       '2.41',
       '27.12.2026',
       ['Bleche wichten: Aus Einzelmessungen und Stapeln berechnet die App für jedes Blech einen genaueren Sollwert und den Sampleset-Faktor für das Messsystem. Dazu gibt es ein Protokoll mit Anlage, Stapelung und beiden Durchgängen.', 'Der Messplan fragt, ob du einen oder zwei Blechsätze dabei hast, und rechnet danach. Eine kurze Kontrolle trennt auch mit einem Satz den Nullpunkt von einem falschen Blech.', 'Genauigkeit der mechanischen Dicke: wählbar in µm oder in Prozent.', 'Der Stapelplan führt durch zwei Durchgänge, hin und zurück.', 'Deine interne Auswertung zeigt jetzt immer alle Diagramme und Prüfpunkte, auch wenn alles in der Toleranz ist.', 'Auffälligkeiten kommen nur ins PDF für den Kunden und in den Bericht, wenn du zustimmst.', 'Kein neuer BS-Faktor mehr, wenn die Ursache am Blech, Nullpunkt oder Stapel liegt.', 'Ein einzelner Ausreißer wird als solcher erkannt. Bis zu 190 Kanäle.'],

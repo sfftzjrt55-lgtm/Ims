@@ -777,7 +777,7 @@ window.IMSMessUI = (() => {
             ? '<button class="pri" data-heute="1" style="width:100%;margin-top:14px">Auftrag beginnen</button>'
             : ''
       }
-  ${GU && ax.cert && ax.uu === 'blech' && !E.aus ? `<p class="mut">Die Anlage misst ruhig und in der Toleranz. Die mechanische Dicke der Bleche ist aber nicht genau genug bekannt, um das für jede Dicke sicher zu beweisen. ${satzVon(ax.y) ? 'Genauer wird es mit gewichteten Blechen.' : 'Genauer wird es mit einem besseren Zertifikat.'}</p>` : ''}${grenz ? '<p class="note">Alle Messungen liegen in der Toleranz. Mit der Messunsicherheit gerechnet ist das an mindestens einer Dicke aber nicht sicher. Mehr Wiederholungen oder genauere Bleche helfen.</p>' : ''}${zertNote(ax)}${ursache(akt())}${
+  ${GU && ax.cert && ax.uu === 'blech' && !E.aus ? `<p class="mut">Die Anlage misst ruhig und in der Toleranz. Die mechanische Dicke der Bleche ist aber nicht genau genug bekannt, um das für jede Dicke sicher zu beweisen. ${ax.y.sw === 1 ? 'Mehr Sicherheit gibt nur ein Blechsatz mit genauerem Zertifikat.' : satzVon(ax.y) ? 'Genauer wird es mit gewichteten Blechen.' : 'Genauer wird es mit einem besseren Zertifikat.'}</p>` : ''}${grenz ? '<p class="note">Alle Messungen liegen in der Toleranz. Mit der Messunsicherheit gerechnet ist das an mindestens einer Dicke aber nicht sicher. Mehr Wiederholungen oder genauere Bleche helfen.</p>' : ''}${zertNote(ax)}${ursache(akt())}${
     E.W.length
       ? `<details class="mww" data-o="w"><summary>${E.W.length === 1 ? '1 Wert ist nicht lesbar und fehlt in der Auswertung' : E.W.length + ' Werte sind nicht lesbar und fehlen in der Auswertung'}</summary><ul>${E.W.slice(
           0,
