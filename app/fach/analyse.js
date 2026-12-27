@@ -966,7 +966,9 @@ window.IMSAna = (() => {
     );
     return p.save();
   }
-  return {
+  // Die Messung des Plans, die am nächsten liegt. Bleche mit fast gleicher Dicke dürfen nicht verwechselt werden
+  const imPlan = (plan, s, g) => (plan || []).reduce((a, p) => (Math.abs(p.t - s) <= g && (!a || Math.abs(p.t - s) < Math.abs(a.t - s) - 1e-9) ? p : a), null);
+  return { imPlan,
     showPdf,
     pdfZeilen,
     pdfBild,

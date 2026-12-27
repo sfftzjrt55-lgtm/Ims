@@ -78,7 +78,10 @@ window.IMSPruef = (() => {
           }
           gelesen++;
           n++;
-          const s = hoch(a, c.eS),
+          const s0 = hoch(a, c.eS),
+            // Gewichtete Bleche: der Sollwert des Stapels, auf 0,0001 µm genau
+            ge = o.soll && o.soll.find(q => Math.abs(q.t0 - um(s0)) <= Math.max(0.03, q.t0 * 2e-5)),
+            s = ge ? BigInt(Math.round(ge.t * 1e4)) * 100000n : s0,
             v = hoch(b, c.eI || c.eS),
             df = v - s,
             dm = um(df),

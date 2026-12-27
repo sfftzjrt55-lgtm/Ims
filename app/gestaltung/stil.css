@@ -412,3 +412,12 @@ body.handschuh .seg button,body.handschuh .fzv button,body.handschuh #plG~button
 @media not all and (min-width:1150px) and (min-height:560px) and (hover:hover) and (pointer:fine){#mwD .mws,#mwT>.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));overflow:visible;margin-left:0;margin-right:0}#mwD .mws button,#mwT>.seg button{padding:0 6px;white-space:normal;line-height:1.15}}
 .mwk.k3{grid-template-columns:repeat(3,1fr)}@media(max-width:699px){.mwk.k3{grid-template-columns:1fr 1fr}.mwk.k3>:last-child:nth-child(odd){grid-column:1/-1}}.kwm{margin:0 0 14px}.kwm .mwk{margin:10px 0 0}
 @media(max-width:699px){.view[data-view=mw] .seg button,#tlT button,.seg button:has(small){white-space:normal;line-height:1.15;padding:4px 6px}body.handschuh .tabbar button{font-size:clamp(11px,3.4vw,14px);padding-left:1px;padding-right:1px}}
+/* Messplan 2.41: Genauigkeit der Bleche, zwei Blechsätze, Wichten */
+.btol{margin-top:12px;align-items:end}.btol .seg{margin:0}.btol .seg button{min-height:44px}
+.lb{color:var(--mut);font-size:14px}
+.urs button+button{margin-left:8px}
+.sfr p,.wti p{margin:0 0 10px}.sfr .row{display:flex;gap:8px}.sfr .row button{flex:1}
+.lpl .now .s2{font-weight:700;color:var(--warn);margin:4px 0 0}.lpl .ls .zr{font-style:normal;font-weight:500;color:var(--mut);margin-left:6px;font-size:13px}
+#kpFu ul{margin:6px 0 10px;padding-left:20px}#kpFu .seg button{min-height:44px;white-space:normal}
+@media(max-width:480px){.gr .seg button{padding:0 5px;white-space:normal}#mwT .seg button{padding:0 9px}}
+@media(max-width:699px){.view[data-view=mw] .seg button:has(small){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;padding:6px 4px}.view[data-view=mw] .seg button small{margin:0;font-size:12px;line-height:1.15;overflow-wrap:anywhere;hyphens:auto}.lpl .now+h3,.lpl .now+h2,.lpl h3{margin-top:18px}}

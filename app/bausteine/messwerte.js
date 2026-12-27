@@ -6,6 +6,9 @@ window.IMSMessUI = (() => {
     PR = window.IMSPruef,
     GU = window.IMSGuete,
     BL = window.IMSBlech,
+    BE = window.IMSBefund,
+    WI = window.IMSWicht,
+    WU = window.IMSWichtUI,
     $ = i => document.getElementById(i),
     esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]),
     f = MW.f,
@@ -128,9 +131,27 @@ window.IMSMessUI = (() => {
         }
     return L;
   }
+  // Gewichtete Dicke jedes Blechs, wenn der Satz gewichtet ist und dieses Messsystem sie benutzen soll
+  const gewVon = y => {
+    const s = satzVon(y);
+    return y.sw === 1 && s && s.w && s.w.d ? s.w : null;
+  };
   const planVon = y => {
-    const p = y.pl;
-    return p && p.m && p.m.length ? p.m.map(q => ({ t: q.t, b: q.b })) : [];
+    const p = y.pl,
+      w = gewVon(y),
+      s2 = satz2Von(y),
+      F = w && y.sf === 1 && w.sys && w.sys[sysKey(y)] ? w.sys[sysKey(y)].f : 1;
+    if (!p || !p.m || !p.m.length) return [];
+    return p.m.map(q => {
+      // Bleche des zweiten Satzes können gleich heißen: Sie bekommen einen eigenen Namen
+      const b = q.s === 2 ? q.b.map(x => x + (s2 ? ' (' + s2.n + ')' : ' (2)')) : q.b,
+        t = w && q.s !== 2 ? +(q.b.reduce((a, x) => a + (w.d[x] || 0), q.t) * F).toFixed(4) : q.t;
+      return { t, t0: q.t, b, ...(q.s ? { s: q.s } : {}), ...(q.ko ? { ko: 1 } : {}) };
+    });
+  };
+  const sysKey = y => {
+    const a = H.anlage && H.anlage();
+    return ((a && a.id) || ((S().job || {}).name || '-')) + '|' + nrm(y.n);
   };
   // Alles rechnen: je System ein Ergebnis
   // Zwei Messreihen: Datei als „vorher“ markiert oder alle Zeilen vor der Uhrzeit des Abgleichs. E ist immer die gültige Reihe, B die davor
@@ -147,9 +168,10 @@ window.IMSMessUI = (() => {
     const m = lesen(),
       Q = await dateien(),
       L = m.sy.map((y, i) => {
-        const dr = Q.filter(q => q.sy === i && !q.aus && q.c.ph === 'g'),
+        const wq = Q.filter(q => q.sy === i && !q.aus && q.c.ph === 'w'),
+          dr = Q.filter(q => q.sy === i && !q.aus && q.c.ph === 'g'),
           rue = Q.filter(q => q.sy === i && !q.aus && q.c.ph === 'd'),
-          da = Q.filter(q => q.sy === i && !q.aus && !/^[gd]$/.test(q.c.ph || '')),
+          da = Q.filter(q => q.sy === i && !q.aus && !/^[gdw]$/.test(q.c.ph || '')),
           HA = da.filter(q => q.hand),
           dt = da.some(q => !q.hand);
         if (dt) for (const q of HA) q.ruht = true;
@@ -158,7 +180,15 @@ window.IMSMessUI = (() => {
             y
           ),
           plan = planVon(y),
-          k = { ...konf(m, y), plan, satz: (satzVon(y) || {}).p || [], ab: !!(y.vn || y.ab) },
+          sa = satzVon(y),
+          gw = gewVon(y),
+          k = {
+            ...konf(m, y),
+            plan,
+            satz: (sa || {}).p || [],
+            ab: !!(y.vn || y.ab),
+            ...(gw ? { soll: plan.filter(q => q.t !== q.t0).map(q => ({ t0: q.t0, t: q.t })) } : {})
+          },
           x = { i, y, n: sName(m, i), str: y.str || '', E: MW.rechne(N, k), plan },
           B = V.length ? MW.rechne(V, k) : null;
         if (B && B.M.length) {
@@ -178,11 +208,31 @@ window.IMSMessUI = (() => {
         }
         // Unsicherheit mit dem Zertifikat des Blechsatzes, sonst mit dem von Hand eingetragenen Wert
         {
-          const s = satzVon(y) || {},
-            c = s.um > 0 ? { um: s.um } : { bl: s.u > 0 ? s.u : +m.bl || 0 };
-          x.cert = !!(c.um || c.bl);
+          const s = sa || {},
+            // Bleche ohne Gewichtung behalten die Unsicherheit ihrer mechanischen Dicke
+            ue = gw && new Map([...sa.p.map(p => [p[0], 2 * BE.genau(sa)(p[1])]), ...((s2 => (s2 ? s2.p.map(p => [p[0] + ' (' + s2.n + ')', 2 * BE.genau(s2)(p[1])]) : []))(satz2Von(y))), ...Object.entries(gw.u || {})]),
+            c = gw ? { ue, ug: gw.ug || 0 } : s.um > 0 ? { um: s.um } : { bl: s.u > 0 ? s.u : +m.bl || 0 };
+          x.cert = !!(c.um || c.bl || c.ue);
           x.U = GU && opt(m, 'un') && x.E.M.length ? GU.unsicher(x.E, { ...c, plan }) : [];
           x.uu = GU ? GU.urteil(x.U) : '';
+          if (GU && GU.nurBlech(x.U)) x.uu = 'blech';
+        }
+        // Fehler trennen: Anlage, Blech, Kennlinie, Drift. Mit einem oder zwei Blechsätzen
+        if (sa && plan.length && x.E.M.length) {
+          const s2 = satz2Von(y),
+            um = BE.genau(sa),
+            u = gw ? t => Math.max(0.01, t * 0.0005) : um,
+            u2 = s2 ? BE.genau(s2) : null,
+            P = [...sa.p.map(p => [p[0], p[1] + (gw ? gw.d[p[0]] || 0 : 0), gw && gw.u && gw.u[p[0]] > 0 ? gw.u[p[0]] / 2 : um(p[1])]), ...(s2 ? s2.p.map(p => [p[0] + ' (' + s2.n + ')', p[1], u2(p[1])]) : [])];
+          x.T = WI.trenne(x.E, plan, P, k.tol, x.R);
+          x.uS = BE.satzGenau(sa.p.filter(p => plan.some(q => q.b.includes(p[0]))), u);
+          if (x.T) BE.klaeren(x.E, x.T, y.ns);
+        }
+        if (x.E.M.length) BE.einzeln(x.E);
+        for (const e of [x.E, x.B]) if (e && e.M.length) BE.sperre(e, BE.bsSperre(x.E, x.T, x.uS, !(x.T && x.T.zwei)));
+        if (wq.length && y.wp) {
+          const d = MW.rechne(wq, { ...konf(m, y), plan: [] });
+          if (d.M.length) x.W = d;
         }
         x.hand = !dt && x.E.M.length > 0;
         if (dt && HA.length) {
@@ -409,7 +459,7 @@ window.IMSMessUI = (() => {
   let hS = null,
     hT = 0,
     prfK = '';
-  const KMAX = 128,
+  const KMAX = 190,
     hName = 'Von Hand eingetragen',
     hLeer = n => ['', ...Array(n).fill(''), '', ''],
     hKopf = n => ['Soll [µm]', ...Array.from({ length: n }, (_, i) => 'Kanal ' + (i + 1)), 'Datum', 'Uhrzeit'];
@@ -727,7 +777,7 @@ window.IMSMessUI = (() => {
             ? '<button class="pri" data-heute="1" style="width:100%;margin-top:14px">Auftrag beginnen</button>'
             : ''
       }
-  ${grenz ? '<p class="note">Alle Messungen liegen in der Toleranz. Mit der Messunsicherheit gerechnet ist das an mindestens einer Dicke aber nicht sicher. Mehr Wiederholungen oder genauere Bleche helfen.</p>' : ''}${zertNote(ax)}${ursache(akt())}${
+  ${GU && ax.cert && ax.uu === 'blech' && !E.aus ? `<p class="mut">Die Anlage misst ruhig und in der Toleranz. Die mechanische Dicke der Bleche ist aber nicht genau genug bekannt, um das für jede Dicke sicher zu beweisen. ${satzVon(ax.y) ? 'Genauer wird es mit gewichteten Blechen.' : 'Genauer wird es mit einem besseren Zertifikat.'}</p>` : ''}${grenz ? '<p class="note">Alle Messungen liegen in der Toleranz. Mit der Messunsicherheit gerechnet ist das an mindestens einer Dicke aber nicht sicher. Mehr Wiederholungen oder genauere Bleche helfen.</p>' : ''}${zertNote(ax)}${ursache(akt())}${
     E.W.length
       ? `<details class="mww" data-o="w"><summary>${E.W.length === 1 ? '1 Wert ist nicht lesbar und fehlt in der Auswertung' : E.W.length + ' Werte sind nicht lesbar und fehlen in der Auswertung'}</summary><ul>${E.W.slice(
           0,
@@ -756,10 +806,28 @@ window.IMSMessUI = (() => {
   function ursache(x) {
     const p = x.E.P.find(p => p.st === 'warn');
     if (!p) return '';
-    return `<div class="urs"><small>${UG[p.g] || UG.v}</small><b>${esc(p.t)}</b><p>${esc(opt(X.m, 'test') ? p.te : p.w)}</p>${DREH.test(p.id) || x.D ? `<button data-dt="1">${x.D ? 'Drehtest ansehen' : 'Drehtest starten'}</button>` : ''}${driftKnopf(x)}</div>${klarHtml(x)}`;
+    return `<div class="urs"><small>${UG[p.g] || UG.v}</small><b>${esc(p.t)}</b><p>${esc(opt(X.m, 'test') ? p.te : p.w)}</p>${DREH.test(p.id) || x.D ? `<button data-dt="1">${x.D ? 'Drehtest ansehen' : 'Drehtest starten'}</button>` : ''}${driftKnopf(x)}${zusatzKnopf(x, p)}</div>${satzFrage(x, p)}${wichtTipp(x, p)}${klarHtml(x)}`;
   }
   // Der Drift-Test ist eine Zusatzmessung. Angeboten wird er nur, wenn etwas auffällt und Drift noch nicht geklärt ist
   const driftKnopf = x => (x.R || MW.driftFrage(x.E) ? `<button data-df="1">${x.R ? 'Drift-Test ansehen' : 'Drift-Test starten'}</button>` : '');
+  // Ohne diese Angabe weiß die App nicht, welcher Test vor Ort überhaupt möglich ist
+  const SF = /^(null|versatz|krumm|offen|sollblech|stapel)$/;
+  const satzFrage = (x, p) =>
+    !x.y.ns && satzVon(x.y) && SF.test(p.id)
+      ? '<div class="note sfr"><p><b>Hast du einen oder zwei Blechsätze dabei?</b> Danach richtet sich, welcher Test hilft und wie gerechnet wird.</p><div class="row"><button class="sm" data-ns="1">Einen</button><button class="sm" data-ns="2">Zwei</button></div></div>'
+      : '';
+  const zusatzKnopf = (x, p) => {
+    const L = (x.y.pl && x.y.pl.m) || [];
+    if (!x.y.ns || !satzVon(x.y) || !L.length || !SF.test(p.id) || p.id === 'sollblech') return '';
+    if (x.y.ns === 2) return L.some(q => q.s === 2) ? '' : '<button data-zus="1">Zweiten Blechsatz einplanen</button>';
+    return L.some(q => q.ko) || (x.T && !(x.T.ur.some(u => u.k === 'blech') || p.id === 'offen')) ? '' : '<button data-zus="1">Kontrolle mit anderen Blechen einplanen</button>';
+  };
+  // Liegt es wahrscheinlich an den Blechen, hilft kein Abgleich, sondern das Wichten
+  const wichtTipp = (x, p) => {
+    const s = satzVon(x.y);
+    if (!s || x.y.sw === 1 || !(p.id === 'sollblech' || (x.E.bsWarum === 'satz' && p.id === 'versatz'))) return '';
+    return `<div class="note wti"><p><b>Wichten empfohlen.</b> ${p.id === 'sollblech' ? 'Der Fehler folgt dem Blech, nicht der Anlage. Einen BS-Faktor zu ändern wäre falsch.' : 'Die Abweichung ist nicht größer als die Genauigkeit deiner Bleche (± ' + f(x.uS, 3) + ' % für den ganzen Satz). Sie kann an den Blechen liegen.'}</p><button class="sm" data-zw="wich">Bleche wichten</button></div>`;
+  };
   const klarHtml = x => {
     const K = MW.klar(x.E);
     return K.length ? `<div class="note klar"><p>Mit ${K.length === 1 ? 'einer weiteren Dicke' : 'zwei weiteren Dicken'} wird die Ursache klarer: etwa ${K.map(s => us(s) + ' µm').join(' und ')}.</p>${satzVon(x.y) ? '<button class="sm" data-kl="1">In den Messplan aufnehmen</button>' : ''}</div>` : '';
@@ -780,7 +848,7 @@ window.IMSMessUI = (() => {
     zeig();
     zuReiter('plan', 'mwP');
   }
-  const UU = { gut: ['sicher in der Toleranz', ''], grenz: ['grenzwertig', 'gelb'], aus: ['sicher außerhalb', 'rot'] };
+  const UU = { gut: ['sicher in der Toleranz', ''], grenz: ['grenzwertig', 'gelb'], blech: ['Bleche nicht genauer bekannt', ''], aus: ['sicher außerhalb', 'rot'] };
   // Drei Kennwerte sofort, der Rest eingeklappt. Fehlt einer der drei, rückt der nächste nach
   const kennwerte = (A, B) => {
     const L = [...A, ...B].filter(Boolean),
@@ -866,6 +934,10 @@ window.IMSMessUI = (() => {
             [w, h] = mass();
           return `<p>${n.aus ? n.aus + ' von ' + n.M.length + ' Messungen blieben außerhalb.' : 'Alle Messungen lägen in der Toleranz.'} ${E.KN.length > 1 ? 'Alle Faktoren stehen unter „Diagramme“ in der Tabelle „Je Kanal“.' : ''}</p>${bsTab(E)}<div class="mwp">${MW.svg(MW.bild('dicke', n, w, h), w, h, 'Vorschau nach dem Abgleich')}</div><p class="mut">Nur eine Rechnung. Nach dem Abgleich immer neu messen.</p>`;
         })()}</details>`
+      );
+    if (E.bsWarum)
+      o.push(
+        `<details data-o="gb" open><summary>Kein neuer BS-Faktor vorgeschlagen</summary><p>${E.bsWarum === 'satz' ? 'Die Abweichung ist nicht größer als die Genauigkeit der Bleche. Ein neuer Faktor könnte den Fehler der Bleche in die Anlage übertragen.' : 'Ein neuer Faktor behebt diese Ursache nicht. Kläre zuerst, was unter dem Ergebnis steht, und miss dann neu.'}</p></details>`
       );
     const tr = H.trend && H.trend(x.n, X.L.length);
     if (tr) o.push(`<details data-o="gt" open><summary>Trend dieser Anlage</summary>${tr}</details>`);
@@ -972,9 +1044,9 @@ window.IMSMessUI = (() => {
   // Kanäle ein- und ausblenden: nur die Ansicht. Die Messwerte und die gespeicherte Datei behalten alle Kanäle.
   const kvRow = E =>
     E.KN.length > 1
-      ? `<div class="mwkv" role="group" aria-label="Kanäle ein- und ausblenden"><span class="mut">Kanäle:</span>${E.KN.map(
+      ? `${E.KN.length > 24 ? `<details class="mwm" data-o="kv"><summary>Kanäle ein- und ausblenden${versteckt.size ? ', ' + versteckt.size + ' ausgeblendet' : ''}</summary>` : ''}<div class="mwkv" role="group" aria-label="Kanäle ein- und ausblenden"><span class="mut">Kanäle:</span>${E.KN.map(
           k => `<button data-kv="${esc(k)}" aria-pressed="${!versteckt.has(k)}">${esc(k)}</button>`
-        ).join('')}${versteckt.size ? '<button class="ghost" data-kv="*">Alle</button>' : ''}</div>`
+        ).join('')}${versteckt.size ? '<button class="ghost" data-kv="*">Alle</button>' : ''}</div>${E.KN.length > 24 ? '</details>' : ''}`
       : '';
   function diagramm({ E, V, B }) {
     const b = $('mwD');
@@ -1016,7 +1088,9 @@ window.IMSMessUI = (() => {
   }
   // ---------- Messplan ----------
   const saetze = () => H.W().bleche || [],
-    satzVon = y => saetze().find(s => s.id === (y.pl && y.pl.satz)) || (saetze().length === 1 ? saetze()[0] : null);
+    satzVon = y => saetze().find(s => s.id === (y.pl && y.pl.satz)) || (saetze().length === 1 ? saetze()[0] : null),
+    // Der zweite Blechsatz ist immer ein anderer als der erste
+    satz2Von = y => (y.ns === 2 ? saetze().find(s => s.id === y.s2 && s !== satzVon(y)) || null : null);
 
   function messplan({ y, E }) {
     const m = X.m,
@@ -1026,15 +1100,20 @@ window.IMSMessUI = (() => {
       p = y.pl && y.pl.m && y.pl.m.length ? y.pl : null,
       modus = y.mod || 'b',
       n = y.anz || (v ? MW.autoN(b / v, z) : z === 'ibn' ? 10 : 4),
-      D = p ? p.m.filter(x => x.ok).length : 0;
+      zwei = y.dg !== 1,
+      D = p ? p.m.filter(x => x.ok && (!zwei || x.ok2)).length : 0,
+      wi = !!y.wm,
+      s2 = satz2Von(y),
+      art = s && s.u > 0 && !(s.um > 0) ? 'p' : y.ba === 'p' ? 'p' : 'm',
+      gk = s && s.w && s.w.sys && s.w.sys[sysKey(y)];
     $('mwP').innerHTML =
-      `<details data-o="plan" class="gr"><summary><h2>Messplan</h2><small>${p ? viel(p.m.length, 'Dicke', 'Dicken') + ' geplant' + (D ? ', ' + D + ' gemessen' : '') : ZW[z]}</small></summary>
+      `<details data-o="plan" class="gr"><summary><h2>Messplan</h2><small>${wi ? 'Bleche wichten' : p ? viel(p.m.length, 'Dicke', 'Dicken') + ' geplant' + (D ? ', ' + D + ' gemessen' : '') : ZW[z]}</small></summary>
   <div class="seg" role="group" aria-label="Wofür wird gemessen?">${Object.entries(ZW)
-    .map(([k, t]) => `<button data-zw="${k}" aria-pressed="${z === k}">${t.replace(': ', '<small>')}</small></button>`)
+    .map(([k, t]) => `<button data-zw="${k}" aria-pressed="${!wi && z === k}">${t.replace(': ', '<small>')}</small></button>`)
     .join(
       ''
-    )}</div><p class="mut">${z === 'ibn' ? 'Die Dicken decken den ganzen Messbereich der Anlage ab, damit die Linearität der kompletten Kurve geprüft ist.' : 'Wenige Dicken reichen: dünn, mittel und dick. Geprüft wird nur, ob die Kalibrierung noch stimmt.'}</p>
-  <div class="rf"><div><label for="mwVo">Messbereich von (µm)</label><input id="mwVo" inputmode="decimal" autocomplete="off" value="${esc(kom(v))}" placeholder="100"></div><div><label for="mwBi">bis (µm)</label><input id="mwBi" inputmode="decimal" autocomplete="off" value="${esc(kom(b))}" placeholder="6000"></div></div>${q ? `<p class="mut">Messbereich ${q}.</p>` : ''}
+    )}<button data-zw="wich" aria-pressed="${wi}">Wichten<small>Bleche genauer machen</small></button></div>${wi ? '' : `<p class="mut">${z === 'ibn' ? 'Die Dicken decken den ganzen Messbereich der Anlage ab, damit die Linearität der kompletten Kurve geprüft ist.' : 'Wenige Dicken reichen: dünn, mittel und dick. Geprüft wird nur, ob die Kalibrierung noch stimmt.'}</p>`}
+  <div class="rf"${wi ? ' style="margin-top:12px"' : ''}><div><label for="mwVo">Messbereich von (µm)</label><input id="mwVo" inputmode="decimal" autocomplete="off" value="${esc(kom(v))}" placeholder="100"></div><div><label for="mwBi">bis (µm)</label><input id="mwBi" inputmode="decimal" autocomplete="off" value="${esc(kom(b))}" placeholder="6000"></div></div>${q ? `<p class="mut">Messbereich ${q}.</p>` : ''}
   <div class="rf" style="margin-top:12px"><div><label for="mwSa">Blechsatz</label><select id="mwSa">${
     saetze().length
       ? `${s ? '' : '<option value="">bitte wählen</option>'}${saetze()
@@ -1047,12 +1126,30 @@ window.IMSMessUI = (() => {
   ${
     s
       ? `<p class="mut">${us(Math.min(...s.p.map(x => x[1])))} bis ${us(Math.max(...s.p.map(x => x[1])))} µm, alle zusammen ${us(s.p.reduce((a, x) => a + x[1], 0))} µm. <button class="lnk" data-bx="${esc(s.id)}">Satz entfernen</button></p>
+  <div class="rf btol"><div><label for="mwBt">Genauigkeit der mechanischen Dicke ±</label><input id="mwBt" inputmode="decimal" autocomplete="off" value="${esc(kom(art === 'p' ? s.u : s.um))}" placeholder="${art === 'p' ? '0,1' : '1'}"></div><div class="seg" role="group" aria-label="Einheit der Genauigkeit"><button data-ba="m" aria-pressed="${art === 'm'}">µm je Blech</button><button data-ba="p" aria-pressed="${art === 'p'}">% der Dicke</button></div></div>${s.um > 0 || s.u > 0 ? '' : '<p class="mut">Steht im Zertifikat des Blechsatzes. Ohne Angabe rechnet die App beim Suchen der Ursache mit ± 1 µm.</p>'}
+  ${wi ? WU.karte({ y, E, n: sName(m, m.ak), W: akt().W }, s, b, H, sName(m, m.ak)) : `<span class="lb" style="margin-top:14px;display:block">Wie viele Blechsätze hast du dabei?</span><div class="seg" role="group" aria-label="Wie viele Blechsätze hast du dabei?"><button data-ns="1" aria-pressed="${y.ns === 1}">Einen</button><button data-ns="2" aria-pressed="${y.ns === 2}">Zwei</button></div>${
+    y.ns === 2
+      ? saetze().length > 1
+        ? `<label for="mwS2" style="margin-top:12px">Zweiter Blechsatz</label><select id="mwS2"><option value="">bitte wählen</option>${saetze()
+            .filter(x => x !== s)
+            .map(x => `<option value="${esc(x.id)}"${s2 === x ? ' selected' : ''}>${esc(x.n)} (${viel(x.p.length, 'Blech', 'Bleche')})</option>`)
+            .join('')}</select><p class="mut">${s2 ? 'Der Messplan enthält zusätzlich drei Stapel aus diesem Satz. So trennt die App den Abgleich vom Blechsatz.' : 'Wähle den zweiten Satz. Danach neu planen.'}</p>`
+        : '<p class="note">Lade auch die Blechliste des zweiten Satzes. Danach wählst du hier beide aus.</p>'
+      : y.ns === 1
+        ? `<label class="chk"><input type="checkbox" id="mwKo"${kontrolleAn(y, z) ? ' checked' : ''}><span>Kontrolle mit anderen Blechen<span class="mut">Bis zu drei kurze Messungen mehr. Damit trennt die App auch mit einem Satz den Nullpunkt von einem falschen Blech.</span></span></label>`
+        : ''
+  }${
+    s.w
+      ? `<span class="lb" style="margin-top:14px;display:block">Welche Dicken gelten als Soll?</span><div class="seg" role="group" aria-label="Welche Dicken gelten als Soll?"><button data-sw="0" aria-pressed="${y.sw !== 1}">Mechanisch</button><button data-sw="1" aria-pressed="${y.sw === 1}">Gewichtet<small>vom ${esc(s.w.tag)}</small></button></div>${y.sw === 1 ? (gk ? `<label class="chk"><input type="checkbox" id="mwSf"${y.sf === 1 ? ' checked' : ''}><span>Sampleset-Faktor ${f(gk.f, 5)} anwenden<span class="mut">Bestimmt am ${esc(gk.tag)} für dieses Messsystem.</span></span></label>` : '<p class="mut">Für dieses Messsystem ist noch kein Sampleset-Faktor bestimmt. Es gelten die Faktoren je Blech.</p>') : ''}`
+      : ''
+  }
   <div class="seg" role="group" aria-label="Wie soll geplant werden?" style="margin-top:12px"><button data-mo="b" aria-pressed="${modus === 'b'}">App wählt die Dicken</button><button data-mo="d" aria-pressed="${modus === 'd'}">Ich gebe Dicken vor</button></div>
-  ${modus === 'b' ? `<div class="rf" style="margin-top:12px"><div><label for="mwAn">Anzahl Dicken</label><input id="mwAn" inputmode="numeric" value="${n}"></div><div style="align-self:end"><button class="pri" data-pl="b" style="width:100%">${p ? 'Neu planen' : 'Messplan erstellen'}</button></div></div>` : `<label for="mwWu" style="margin-top:12px">Dicken in µm</label><input id="mwWu" autocomplete="off" value="${esc(y.wu || '')}" placeholder="50, 1000, 1500"><button class="pri" data-pl="d" style="margin-top:10px;width:100%">Passende Bleche suchen</button>`}`
+  ${modus === 'b' ? `<div class="rf" style="margin-top:12px"><div><label for="mwAn">Anzahl Dicken</label><input id="mwAn" inputmode="numeric" value="${n}"></div><div style="align-self:end"><button class="pri" data-pl="b" style="width:100%">${p ? 'Neu planen' : 'Messplan erstellen'}</button></div></div>` : `<label for="mwWu" style="margin-top:12px">Dicken in µm</label><input id="mwWu" autocomplete="off" value="${esc(y.wu || '')}" placeholder="50, 1000, 1500"><button class="pri" data-pl="d" style="margin-top:10px;width:100%">Passende Bleche suchen</button>`}
+  <span class="lb" style="margin-top:14px;display:block">Durchgänge</span><div class="seg" role="group" aria-label="Durchgänge"><button data-dg="2" aria-pressed="${zwei}">Zwei<small>hin und zurück, empfohlen</small></button><button data-dg="1" aria-pressed="${!zwei}">Einer<small>ohne Drift-Prüfung</small></button></div>`}`
       : '<p class="mut">Mit der Blechliste sucht die App die passenden Stapel. Spalten: Blechnummer und Dicke.</p>'
   }
   <div class="msg" id="mwPm" role="status">${esc(bmsg)}</div>
-  ${p ? `<ol class="mpl">${p.m.map((x, i) => `<li class="${x.ok ? 'ok' : ''}"><b>${us(x.t)} µm</b>${x.w ? `<small>Wunsch ${us(x.w)} µm, ${sg(((x.t - x.w) / x.w) * 100, 1)} %</small>` : ''}<span>${viel(x.b.length, 'Blech', 'Bleche')}: ${esc(BL.kurz(x.b))}</span></li>`).join('')}</ol><div class="row mwb"><button class="pri" data-pl="live">${D ? 'Stapelplan fortsetzen' : 'Stapelplan öffnen'}</button><button data-pl="csv">Bleche als CSV</button><button data-pl="xl">Bleche als Excel</button></div>` : ''}</details>`;
+  ${p && !wi ? `<ol class="mpl">${p.m.map((x, i) => `<li class="${x.ok && (!zwei || x.ok2) ? 'ok' : ''}"><b>${us(x.t)} µm</b>${x.s === 2 ? `<small>Zweiter Blechsatz${s2 ? ', ' + esc(s2.n) : ''}</small>` : x.ko ? '<small>Kontrolle mit einem anderen Blech</small>' : ''}${x.w ? `<small>Wunsch ${us(x.w)} µm, ${sg(((x.t - x.w) / x.w) * 100, 1)} %</small>` : ''}<span>${viel(x.b.length, 'Blech', 'Bleche')}: ${esc(BL.kurz(x.b))}</span></li>`).join('')}</ol><div class="row mwb"><button class="pri" data-pl="live">${D ? 'Stapelplan fortsetzen' : 'Stapelplan öffnen'}</button><button data-pl="csv">Bleche als CSV</button><button data-pl="xl">Bleche als Excel</button></div>` : ''}</details>`;
   }
   function laden({ i, y, n }, mp, Q) {
     const m = X.m,
@@ -1063,7 +1160,7 @@ window.IMSMessUI = (() => {
         ['mm', 'mm'],
         ['µm', 'µm (my)']
       ],
-      D = Q.map((q, k) => [q, k]).filter(([q]) => q.sy === i && !q.hand && !/^[gd]$/.test(q.c.ph || '')),
+      D = Q.map((q, k) => [q, k]).filter(([q]) => q.sy === i && !q.hand && !/^[gdw]$/.test(q.c.ph || '')),
       ims = D.length > 2 && D.every(([q]) => q.T.ims),
       vn = !!(y.vn || y.ab),
       vo = D.filter(([q]) => q.c.ph === 'v').length,
@@ -1280,6 +1377,110 @@ window.IMSMessUI = (() => {
         vor: x.B
       })
     );
+  // ---------- Bleche wichten ----------
+  const wichtName = d => H.safeName(['Wichtung', d.satz, d.anlage && 'Anlage ' + d.anlage, d.sys].filter(Boolean).join(' '));
+  const wichtPdf = d => {
+    let lo = '';
+    try {
+      lo = localStorage.getItem('ims-logo') || '';
+    } catch (e) {}
+    const me = H.mich();
+    return WU.pdf(d, { safe: H.pdfSafe, logo: lo, pr: me.voll, sp: null, ver: H.ver(), heute: H.heute() });
+  };
+  const gewText = (y, en) => {
+    const w = gewVon(y),
+      g = y.sf === 1 && w.sys && w.sys[sysKey(y)];
+    return en
+      ? `Nominal values: weighted plate set of ${w.tag}${g ? ', sample set factor ' + g.f.toFixed(5) : ''}.`
+      : `Sollwerte: gewichteter Blechsatz vom ${w.tag}${g ? ', Sampleset-Faktor ' + f(g.f, 5) : ''}.`;
+  };
+  async function wichtKlick(a, b) {
+    const m = M(),
+      y = m.sy[m.ak],
+      x = akt(),
+      s = satzVon(y);
+    if (!s) return;
+    if (a === 'live') return live(false, true);
+    if (a === 'neu') {
+      const bis = berei(m, y)[1];
+      if (!(bis > 0)) {
+        bmsg = 'Trag zuerst den Messbereich der Anlage ein.';
+        return malen();
+      }
+      if (
+        y.wp && y.wp.m && x.W &&
+        (await H.ask('Neu planen?', '<p>Die geladenen Messdateien passen dann vielleicht nicht mehr zum Plan.</p>', [
+          ['x', 'Plan behalten', 'pri'],
+          ['ok', 'Neu planen']
+        ])) !== 'ok'
+      )
+        return;
+      const st = (y.wp && y.wp.st) ?? 1,
+        nur = y.wp && y.wp.nur ? 1 : 0,
+        P = WU.auswahl(s, y);
+      b.disabled = true;
+      b.textContent = 'Plan wird berechnet …';
+      await new Promise(r => setTimeout(r, 30));
+      y.wp = { satz: s.id, st, nur, m: WI.plan(P, WI.stufen(P.length)[st], bis, BE.genau(s)) };
+      bmsg = 'Plan mit ' + y.wp.m.length + ' Messungen erstellt.';
+      return speich();
+    }
+    if (a === 'weg') {
+      const zr = await dateiWeg(X.Q.filter(q => q.c.ph === 'w' && q.sy === x.i));
+      await zeig();
+      return H.weg('Messdateien vom Wichten entfernt', zr);
+    }
+    const w = WU.werte(x, s);
+    if (!w || !w.r) return;
+    const st = WU.stand(x, s, w, H.kopf().x, H.heute());
+    if (a === 'pdf') {
+      try {
+        await H.zeigePdf('Protokoll vom Wichten', await wichtPdf(y.wi && JSON.stringify(y.wi.b) === JSON.stringify(st.b) ? y.wi : st), wichtName(st) + '.pdf');
+      } catch (e) {
+        $('mwPm').textContent = 'Fehler: ' + fehlerText(e);
+      }
+      return;
+    }
+    if (a === 'nimm') {
+      const v = await H.ask(
+        'Faktoren übernehmen?',
+        `<p>Ab jetzt rechnet die App bei diesem Auftrag mit den gewichteten Dicken. Im Bericht steht das dabei.</p><p>Sampleset-Faktor für dieses Messsystem: <b>${f(w.r.faktor.f, 5)}</b>. Benutze ihn nur, wenn die Anlage vorher abgeglichen war. Sonst verdeckt er einen Fehler der Anlage.</p>`,
+        [
+          ['b', 'Nur die Faktoren je Blech', 'pri'],
+          ['s', 'Auch den Sampleset-Faktor'],
+          ['x', 'Abbrechen']
+        ]
+      );
+      if (v !== 'b' && v !== 's') return;
+      const alt = s.w ? JSON.parse(JSON.stringify(s.w)) : null,
+        k = sysKey(y);
+      s.w = {
+        tag: st.tag,
+        anl: st.anlage,
+        sysn: st.sys,
+        ug: 0,
+        d: Object.fromEntries(w.r.bleche.map(q => [q.n, +q.d.toFixed(5)])),
+        u: Object.fromEntries(w.r.bleche.map(q => [q.n, +q.U.toFixed(5)])),
+        sys: { ...((alt && alt.sys) || {}), [k]: { f: +w.r.faktor.f.toFixed(7), U: +w.r.faktor.U.toFixed(7), tag: st.tag, anl: st.anlage, n: st.sys } }
+      };
+      // Bei einem anderen Wichten bestimmte Bleche, die jetzt nicht dabei waren, behalten ihren Wert
+      if (alt && alt.d) for (const n of Object.keys(alt.d)) if (!(n in s.w.d)) ((s.w.d[n] = alt.d[n]), (s.w.u[n] = (alt.u || {})[n] || 0));
+      const vor = { sw: y.sw, sf: y.sf, wi: y.wi };
+      y.sw = 1;
+      y.sf = v === 's' ? 1 : 0;
+      y.wi = st;
+      H.saveW();
+      await speich();
+      H.weg('Faktoren übernommen', () => {
+        if (alt) s.w = alt;
+        else delete s.w;
+        Object.assign(y, vor);
+        H.saveW();
+        speich();
+      });
+      await H.zeigePdf('Protokoll vom Wichten', await wichtPdf(st), wichtName(st) + '.pdf');
+    }
+  }
   async function fuerOrdner() {
     const v = X,
       R = await rechnen();
@@ -1287,6 +1488,11 @@ window.IMSMessUI = (() => {
     try {
       const o = [];
       for (const x of R.L) if (x.E.M.length) o.push({ name: dName(x, 'Messwerttabelle') + '.xlsx', data: await mappe(x) });
+      for (const x of R.L)
+        if (x.y.wi) {
+          const n = wichtName(x.y.wi);
+          o.push({ name: n + '.pdf', data: await wichtPdf(x.y.wi) }, { name: n + '.csv', data: new Blob([WU.csv(x.y.wi)], { type: 'text/csv' }) });
+        }
       return o;
     } finally {
       X = v || R;
@@ -1296,12 +1502,22 @@ window.IMSMessUI = (() => {
     t + (X.L.some(q => q.hand) ? (S().lang === 'en' ? ' (preliminary, entered by hand)' : ' (vorläufig, von Hand eingetragen)') : '');
   const vorl = en => (en ? ' Values entered by hand, preliminary.' : ' Werte von Hand eingetragen, vorläufig.');
   const UT = {
+      mittel: ['Der Mittelwert jeder Dicke liegt sicher in der Toleranz, einzelne Messungen nicht.', 'The mean of every thickness is reliably within tolerance, single readings are not.'],
       gut: ['Mit Messunsicherheit (95 %) sicher in der Toleranz.', 'Reliably within tolerance, measurement uncertainty (95 %) included.'],
+      blech: ['Die Anlage misst ruhig in der Toleranz. Die Unsicherheit kommt von der Genauigkeit der Bleche.', 'The system measures steadily within tolerance. The uncertainty comes from the accuracy of the plates.'],
       grenz: ['Mit Messunsicherheit (95 %) grenzwertig.', 'Borderline when measurement uncertainty (95 %) is included.'],
       aus: ['Auch mit Messunsicherheit (95 %) außerhalb der Toleranz.', 'Outside tolerance even with measurement uncertainty (95 %).']
     },
     DB = { drift: ['die Anzeige wandert, die Kennlinie ist in Ordnung', 'the reading drifts, the characteristic is fine'], beides: ['die Anzeige wandert, zusätzlich bleibt eine Abweichung', 'the reading drifts, and a deviation remains'], fest: ['keine Drift', 'no drift'], nichts: ['keine Drift', 'no drift'] },
     DT = { kanal: ['der Fehler liegt am Kanal', 'the error is caused by the channel'], blech: ['der Fehler liegt am Blech', 'the error is caused by the plate'] };
+  // Auffälliges für den Kunden: Die Antwort gilt nur für genau diese Funde. Ändert sich etwas, fragt die App neu
+  const fundL = R => R.L.filter(x => x.E.M.length).flatMap(x => BE.funde(x).map(q => ({ ...q, sys: R.L.length > 1 ? x.n : '' }))),
+    fundKey = R => JSON.stringify(fundL(R).map(q => [q.sys, q.n, q.st])),
+    mitFund = R => {
+      const q = (R.m || {}).mit;
+      return !!q && q.v === 1 && q.k === fundKey(R);
+    },
+    fundHtml = R => `<ul>${fundL(R).map(q => `<li><b>${q.sys ? esc(q.sys) + ', ' : ''}${esc(q.n)}</b>, ${BE.ST[q.st]}: ${esc(q.t)}</li>`).join('')}</ul>`;
   const satz = (R, en) => {
     const L = R.L.filter(x => x.E.M.length),
       v = L.length > 1,
@@ -1323,16 +1539,19 @@ window.IMSMessUI = (() => {
             })
         : []),
       // Sicherheit des Urteils und Ergebnis des Drehtests, nur wenn beides eindeutig vorliegt
-      ...L.filter(x => x.cert && x.uu && UT[x.uu]).map(x => (v ? x.n + ': ' : '') + UT[x.uu][en ? 1 : 0]),
-      ...L.flatMap(x => {
+      ...L.filter(x => x.cert && x.uu && UT[x.uu] && !(x.E.aus && /^(grenz|blech)$/.test(x.uu))).map(x => (v ? x.n + ': ' : '') + UT[x.uu === 'gut' && x.E.aus ? 'mittel' : x.uu][en ? 1 : 0]),
+      ...L.filter(x => gewVon(x.y)).map(x => (v ? x.n + ': ' : '') + gewText(x.y, en)),
+      // Funde kommen nur in das Dokument, wenn du das bestätigt hast
+      ...(mitFund(R) ? L.flatMap(x => {
         const r = x.D && GU.drehtest(x.E, x.D);
         return r ? r.A.filter(a => DT[a.f]).map(a => (en ? `Rotation test: channel ${a.k}, ${DT[a.f][1]}.` : `Drehtest: Kanal ${a.k}, ${DT[a.f][0]}.`)) : [];
-      }),
-      ...L.flatMap(x => {
+      }) : []),
+      ...(mitFund(R) ? L.flatMap(x => {
         const r = x.R && drRes(x),
           t = r && DB[r.art];
         return t ? [(v ? x.n + ': ' : '') + (en ? 'Drift test: ' + t[1] : 'Drift-Test: ' + t[0]) + (r.art === 'drift' || r.art === 'beides' ? ' (' + (en ? (r.b > 0 ? '+' : '-') + Math.abs(r.b).toFixed(3) : sg(r.b, 3)) + ' %)' : '') + '.'] : [];
-      }),
+      }) : []),
+      ...(mitFund(R) ? L.flatMap(x => BE.fundText(BE.funde(x).filter(q => q.n !== 'Drehtest' && !(q.n === 'Drift' && x.R)), en).map(t => (v ? x.n + ': ' : '') + t)) : []),
       ...(mas ? [(en ? 'Reason or action: ' : 'Begründung oder Maßnahme: ') + mas] : [])
     ].join('\n');
   };
@@ -1448,6 +1667,31 @@ window.IMSMessUI = (() => {
     berM = { key, o };
     return o;
   }
+  // Was die PDF je Messsystem zusätzlich braucht: intern alle Prüfpunkte und Tests, beim Kunden nur bestätigte Funde
+  const fuerPdf = (R, kunde, en) =>
+    R.L.filter(q => q.E.M.length).map(x => {
+      const o = { ...x, gt: gewVon(x.y) ? gewText(x.y, en) : '' };
+      if (kunde) {
+        o.funde = mitFund(R) ? BE.fundText(BE.funde(x), en) : [];
+        return o;
+      }
+      o.PP = BE.punkte(x);
+      o.un = [
+        x.cert && x.uu && !(x.E.aus && /^(grenz|blech)$/.test(x.uu)) ? UT[x.uu === 'gut' && x.E.aus ? 'mittel' : x.uu][0] : '',
+        x.y.ns === 2 && x.T && x.T.zwei ? 'Gemessen mit zwei Blechsätzen.' : satzVon(x.y) ? 'Gemessen mit einem Blechsatz. Er bestätigt den Abgleich im Ganzen auf ± ' + f(x.uS, 3) + ' % genau.' : ''
+      ].filter(Boolean).join(' ');
+      o.tests = [];
+      const r = drRes(x);
+      if (r)
+        o.tests.push({
+          t: 'Drift-Test',
+          w: DA[r.art][0] + (r.art === 'drift' || r.art === 'beides' ? ': ' + sg(r.b, 3) + ' %' : '') + '. ' + DA[r.art][1] + ' ' + DA[r.art][2],
+          ...(r.art === 'folge' ? {} : { K: ['Soll (µm)', 'Hin (%)', 'Zurück (%)', /^(drift|beides)$/.test(r.art) ? 'Ohne Drift (%)' : 'Mittel (%)'], R: r.P.map(p => [f(p.s, 2), sg(p.h, 3), sg(p.r, 3), sg(p.m, 3)]), b: [95, 100, 100, 100] })
+        });
+      const d = x.D && GU.drehtest(x.E, x.D);
+      if (d) o.tests.push({ t: 'Drehtest', w: d.A.length ? d.A.map(a => 'Kanal ' + a.k + ' ' + DF[a.f][0] + '. ' + DF[a.f][1]).join(' ') : 'Kein Kanal liegt gegenüber den anderen außerhalb. Der Drehtest ist unauffällig.' });
+      return o;
+    });
   async function aus(b) {
     if (/^(pdf|txt|acc)$/.test(b.dataset.m) && !(await freiC())) return;
     if (b.dataset.m === 'pdf') return kundePdf();
@@ -1473,7 +1717,7 @@ window.IMSMessUI = (() => {
           kunde = D === 'pdf',
           e2 = en && kunde,
           y = await MW.pdf(
-            X.L.filter(q => q.E.M.length),
+            fuerPdf(X, kunde, e2),
             { titel: vTit(k.titel), kopf: e2 ? k.kopf.map(([a, q]) => [kopfEn[a] || a, q]) : k.kopf, en: e2, kunde, heute: H.heute() },
             H.pdfSafe,
             lo
@@ -1487,6 +1731,14 @@ window.IMSMessUI = (() => {
       } else {
         const p = S().points.find(p => p.type === 'mess' && X.Q.some(q => q.pid === p.id));
         if (!p) return;
+        if (fundL(X).length) {
+          const v = await H.ask('Soll das mit in den Bericht?', `<p>Bei der Messung ist etwas aufgefallen:</p>${fundHtml(X)}<p class="mut">Werte außerhalb der Toleranz stehen in jedem Fall im Bericht. Die interne Auswertung enthält immer alles.</p>`, [
+            ['n', 'Nein, nur die Werte', 'pri'],
+            ['j', 'Ja, mit aufnehmen']
+          ]);
+          if (v !== 'j' && v !== 'n') return void (b.disabled = false);
+          X.m.mit = M().mit = { k: fundKey(X), v: v === 'j' ? 1 : 0 };
+        }
         const a = H.A(p.id),
           t = satz(X, en),
           q = M(),
@@ -1556,7 +1808,7 @@ window.IMSMessUI = (() => {
     };
     H.full(
       'PDF für den Kunden',
-      `<p class="mut">Diese Angaben stehen im PDF. Leere Felder lässt die App weg.</p><div class="rf"><div><label for="kpP">Prüfer</label><input id="kpP" value="${esc(kd.pr ?? me.voll)}" autocomplete="off"></div><div><label for="kpT">Temperatur in °C</label><input id="kpT" inputmode="decimal" value="${esc(kd.temp || '')}" placeholder="zum Beispiel 21" autocomplete="off"></div><div><label for="kpS">Blechsatz</label><input id="kpS" value="${esc(s ? s.n : kd.satz || '')}"${s ? ' readonly' : ''} autocomplete="off"></div><div><label for="kpK">Blechsatz kalibriert am</label><input id="kpK" type="date" value="${esc(q.kal || '')}"></div><div><label for="kpZ">Zertifikat Nr.</label><input id="kpZ" value="${esc(q.zert || '')}" autocomplete="off"></div><div><label for="kpO">Ort</label><input id="kpO" value="${esc(kd.ort ?? ((H.kopf().x || {}).ort || ''))}" autocomplete="off"></div></div><p class="mut" id="kpW">${alter(q.kal || '')}</p>
+      `${fundL(X).length ? `<div class="note" id="kpFu"><p><b>Bei der Messung ist etwas aufgefallen:</b></p>${fundHtml(X)}<p>Soll das mit in das Dokument für den Kunden?</p><div class="seg" role="group" aria-label="Soll das mit in das Dokument für den Kunden?"><button data-mit="0" aria-pressed="${!!(m.mit && m.mit.k === fundKey(X) && !m.mit.v)}">Nein, nur die Werte</button><button data-mit="1" aria-pressed="${mitFund(X)}">Ja, mit aufnehmen</button></div><p class="mut">Werte außerhalb der Toleranz stehen in jedem Fall im PDF.</p></div>` : ''}<p class="mut">Diese Angaben stehen im PDF. Leere Felder lässt die App weg.</p><div class="rf"><div><label for="kpP">Prüfer</label><input id="kpP" value="${esc(kd.pr ?? me.voll)}" autocomplete="off"></div><div><label for="kpT">Temperatur in °C</label><input id="kpT" inputmode="decimal" value="${esc(kd.temp || '')}" placeholder="zum Beispiel 21" autocomplete="off"></div><div><label for="kpS">Blechsatz</label><input id="kpS" value="${esc(s ? s.n : kd.satz || '')}"${s ? ' readonly' : ''} autocomplete="off"></div><div><label for="kpK">Blechsatz kalibriert am</label><input id="kpK" type="date" value="${esc(q.kal || '')}"></div><div><label for="kpZ">Zertifikat Nr.</label><input id="kpZ" value="${esc(q.zert || '')}" autocomplete="off"></div><div><label for="kpO">Ort</label><input id="kpO" value="${esc(kd.ort ?? ((H.kopf().x || {}).ort || ''))}" autocomplete="off"></div></div><p class="mut" id="kpW">${alter(q.kal || '')}</p>
   <label class="chk"><input type="checkbox" id="kpF"${kd.feld === 0 ? '' : ' checked'}><span>Unterschriftsfelder am Ende<span class="mut">Eine Zeile für den Prüfer, eine für den Kunden. Zum Ausdrucken oder gleich hier unterschreiben.</span></span></label>
   <div id="kpU"${kd.feld === 0 ? ' hidden' : ''}>${me.sig && me.sig.s && me.sig.s.length ? `<label class="chk"><input type="checkbox" id="kpI"${kd.ich ? ' checked' : ''}><span>Meine gespeicherte Unterschrift einsetzen</span></label>` : ''}<label for="kpN">Name des Kunden (optional)</label><input id="kpN" value="${esc(kd.kn || '')}" autocapitalize="words" autocomplete="off">${alt ? `<p class="note">Der Kunde hat dieses Ergebnis schon unterschrieben. Neu unterschreiben ersetzt die alte Unterschrift.</p>` : ''}<label for="kpC" style="margin-top:10px">Kunde unterschreibt hier (optional)</label><canvas id="kpC" class="pad" width="640" height="240" role="img" aria-label="Unterschrift des Kunden"></canvas><button class="ghost sm" id="kpX">Unterschrift löschen</button></div><p class="msg" id="kpM" role="status"></p>`,
       [
@@ -1565,6 +1817,15 @@ window.IMSMessUI = (() => {
           'PDF erstellen',
           'pri',
           async ev => {
+            if ($('kpFu')) {
+              const q = $('kpFu').querySelector('[data-mit][aria-pressed=true]');
+              if (!q) {
+                $('kpM').textContent = 'Bitte zuerst oben auswählen, ob die Auffälligkeiten mit ins Dokument sollen.';
+                $('kpFu').scrollIntoView({ block: 'center' });
+                return;
+              }
+              X.m.mit = m.mit = { k: fundKey(X), v: +q.dataset.mit };
+            }
             const g = i => $(i).value.trim(),
               n = (m.kd = {
                 pr: g('kpP'),
@@ -1596,7 +1857,7 @@ window.IMSMessUI = (() => {
               const k = kopfM(X.L),
                 tz = zahl(n.temp),
                 y = await MW.pdf(
-                  X.L.filter(q => q.E.M.length),
+                  fuerPdf(X, true, en),
                   {
                     titel: vTit(k.titel),
                     kopf: en ? k.kopf.map(([a, q]) => [kopfEn[a] || a, q]) : k.kopf,
@@ -1629,6 +1890,11 @@ window.IMSMessUI = (() => {
         ]
       ]
     );
+    if ($('kpFu'))
+      $('kpFu').onclick = e => {
+        const q = e.target.closest('[data-mit]');
+        if (q) for (const x of $('kpFu').querySelectorAll('[data-mit]')) x.setAttribute('aria-pressed', String(x === q));
+      };
     pad = H.sigPad($('kpC'));
     $('kpX').onclick = () => {
       pad.leer();
@@ -1688,7 +1954,7 @@ window.IMSMessUI = (() => {
         pl = x.plan,
         SW = E.SW.filter(q => q > 0),
         mitB = SW.map(q => {
-          const p = pl.find(p => Math.abs(p.t - q) <= q * 0.005);
+          const p = window.IMSAna.imPlan(pl, q, q * 0.005);
           return { t: +q.toFixed(4), b: p ? p.b : [] };
         }),
         G = new Map(E.G.map(g => [g.k + '|' + g.s, g])),
@@ -1777,13 +2043,13 @@ window.IMSMessUI = (() => {
         await H.queue(() => H.putB('o:' + id, new Uint8Array(ab)));
         if (!H.da()) return;
         H.A(p.id).files.push({ id, kind: 'data', name: d.name, nrows: rows.length, preview: rows.slice(0, 3).map(r => r.slice(0, 6)) });
-        M().f[id] = { sy, ...(/^[vgd]$/.test(ph || '') ? { ph } : {}) };
+        M().f[id] = { sy, ...(/^[vgdw]$/.test(ph || '') ? { ph } : {}) };
         n++;
       } catch (e) {
         er += d.name + ': ' + fehlerText(e) + '. ';
       }
     msg = er;
-    if (n && !/^[gd]$/.test(ph || '')) {
+    if (n && !/^[gdw]$/.test(ph || '')) {
       for (const k of ['ein']) offen.delete(k);
       mt = 'erg';
     }
@@ -1886,11 +2152,18 @@ window.IMSMessUI = (() => {
       () => URL.revokeObjectURL(url)
     );
   }
+  // Gleicher Satz neu geladen: Zertifikat, Gültigkeit und Genauigkeit bleiben. Gewichtete Werte bleiben nur, wenn sich keine Dicke geändert hat
+  const behalten = (alt, p) => {
+    const { p: vor, w, ...rest } = alt,
+      m = new Map(vor.map(x => [x[0], x[1]])),
+      gleich = vor.length === p.length && p.every(x => Math.abs((m.get(x[0]) ?? -1) - x[1]) < 1e-6);
+    return { ...rest, ...(w && gleich ? { w } : {}) };
+  };
   async function satzNeu(q) {
     const W = H.W(),
       alt = saetze().find(s => s.n === q.n),
       id = alt ? alt.id : 'b' + H.uid().slice(0, 8);
-    W.bleche = [...saetze().filter(s => s !== alt), { ...(alt ? { kal: alt.kal, zert: alt.zert } : {}), id, n: q.n, p: q.p }].sort((a, b) =>
+    W.bleche = [...saetze().filter(s => s !== alt), { ...(alt ? behalten(alt, q.p) : {}), id, n: q.n, p: q.p }].sort((a, b) =>
       a.n.localeCompare(b.n)
     );
     H.saveW();
@@ -1918,6 +2191,48 @@ window.IMSMessUI = (() => {
       $('mwPm').textContent = d.name + ': ' + fehlerText(e) + '.';
     }
   }
+  // Kontrolle mit anderen Blechen: bei der IBN von selbst, bei der Wartung nur auf Wunsch
+  const kontrolleAn = (y, z) => y.ns === 1 && (y.ko ?? (z === 'ibn' ? 1 : 0)) === 1;
+  // Zusätzliche Stapel, die Anlage und Bleche voneinander trennen
+  function mitZusatz(L, y, s, z) {
+    const s2 = satz2Von(y);
+    let o = L;
+    if (kontrolleAn(y, z)) o = [...o, ...WI.kontrolle(s.p, L)];
+    if (s2) {
+      const T = L.map(q => q.t),
+        Z = [T[0], T[Math.floor(T.length / 2)], T[T.length - 1]];
+      for (const w of [...new Set(Z)]) {
+        const r = BL.wunsch(s2.p, w);
+        if (r && Math.abs(r.ab) <= 30 && !o.some(q => q.s === 2 && q.b.join() === r.b.join())) o = [...o, { t: r.t, b: r.b, s: 2 }];
+      }
+    }
+    return o === L ? L : WI.ordne(o);
+  }
+  // Nach einer Auffälligkeit: die Zusatzmessungen in den bestehenden Plan aufnehmen
+  function zusatzPlan() {
+    const m = M(),
+      y = m.sy[m.ak],
+      s = satzVon(y);
+    if (!s) return;
+    if (y.ns === 2 && !satz2Von(y)) {
+      bmsg = 'Wähle den zweiten Blechsatz aus.';
+      offen.add('plan');
+      zeig();
+      return zuReiter('plan', 'mwP');
+    }
+    if (y.ns !== 2) y.ko = 1;
+    const vor = y.pl && y.pl.m ? y.pl.m : [],
+      L = vor.filter(q => !q.ko && q.s !== 2),
+      neu = mitZusatz(L, y, s, zweck(m)),
+      alt = new Map(vor.map(q => [(q.s || 1) + q.b.join(), q]));
+    y.pl = { ...(y.pl || {}), satz: s.id, m: neu.map(q => alt.get((q.s || 1) + q.b.join()) || q) };
+    const n = y.pl.m.length - vor.length;
+    bmsg = n > 0 ? (n === 1 ? 'Eine Messung ergänzt.' : n + ' Messungen ergänzt.') + ' Miss nur diese und lade die Dateien dazu.' : 'Der Messplan enthält diese Messungen schon.';
+    H.saveMeta();
+    offen.add('plan');
+    zeig();
+    zuReiter('plan', 'mwP');
+  }
   function planen(art) {
     const m = M(),
       y = m.sy[m.ak],
@@ -1941,7 +2256,7 @@ window.IMSMessUI = (() => {
           ' µm.';
         return malen();
       }
-      y.pl = { satz: s.id, m: r.L.map(q => ({ t: q.t, b: q.b })) };
+      y.pl = { satz: s.id, m: mitZusatz(r.L.map(q => ({ t: +q.t.toFixed(6), b: q.b })), y, s, zweck(m)) };
       const u = r.L[0].t,
         o = r.L[r.L.length - 1].t,
         F = [];
@@ -1966,6 +2281,7 @@ window.IMSMessUI = (() => {
         return malen();
       }
       const no = [],
+        weit = [],
         P = [],
         mx = s.p.reduce((a, x) => a + x[1], 0),
         mn = Math.min(...s.p.map(x => x[1]));
@@ -1973,6 +2289,11 @@ window.IMSMessUI = (() => {
         const r = w <= mx * 1.2 && w >= mn * 0.45 ? BL.wunsch(s.p, w) : null;
         if (!r) {
           no.push(w);
+          continue;
+        }
+        r.t = +r.t.toFixed(6);
+        if (Math.abs(r.ab) > 10) {
+          weit.push(us(w) + ' µm (am nächsten liegen ' + us(r.t) + ' µm)');
           continue;
         }
         if (P.some(q => q.b.join() === r.b.join())) continue;
@@ -1988,40 +2309,49 @@ window.IMSMessUI = (() => {
           us(mx) +
           ' µm.' +
           (no.some(w => w < 20) ? ' Bitte in µm eingeben: 1 mm sind 1000 µm.' : '');
-      if (P.length) y.pl = { satz: s.id, m: P.sort((a, b) => a.t - b.t) };
+      if (weit.length) bmsg += (bmsg ? ' ' : '') + 'Mit diesem Satz nicht zu legen: ' + weit.join(', ') + '.';
+      if (P.length) y.pl = { satz: s.id, m: mitZusatz(P.sort((a, b) => a.t - b.t), y, s, zweck(m)) };
     }
     H.saveMeta();
     zeig();
   }
   // ---------- Stapelplan: Schritt für Schritt auflegen und abhaken ----------
-  function live(rueck) {
+  function live(rueck, wicht) {
     const m = M(),
       y = m.sy[m.ak],
-      p = y.pl,
+      p = wicht ? y.wp : y.pl,
+      zwei = wicht || y.dg !== 1,
       s = satzVon(y);
     if (!p || !p.m.length) return;
-    const d = new Map((s ? s.p : []).map(x => [x[0], x[1]])),
+    const s2 = satz2Von(y),
+      d1 = new Map((s ? s.p : []).map(x => [x[0], x[1]])),
+      d2 = new Map((s2 ? s2.p : []).map(x => [x[0], x[1]])),
+      dik = (q, b) => (q.s === 2 ? d2 : d1).get(b),
       L = rueck ? p.m.map((q, i) => ({ q, i, k: 'rk' })).reverse() : [
         ...p.m.map((q, i) => ({ q, i, k: 'ok' })),
-        ...(opt(m, 'drift') ? [{ q: p.m[0], i: 0, k: 'dr', t: 'Drift: die erste Dicke noch einmal messen' }] : [])
+        ...(zwei ? p.m.map((q, i) => ({ q, i, k: 'ok2' })).reverse() : []),
+        ...(!zwei && opt(m, 'drift') ? [{ q: p.m[0], i: 0, k: 'dr', t: 'Drift: die erste Dicke noch einmal messen' }] : [])
       ];
     let c = L.findIndex(x => !x.q[x.k]);
     if (c < 0) c = 0;
     const mal = () => {
       const n = L.filter(x => x.q[x.k]).length,
         x = L[c],
-        vor = c ? new Set(L[c - 1].q.b) : new Set(),
+        gleich = c > 0 && (L[c - 1].q.s || 1) === (x.q.s || 1),
+        vor = c ? new Set(L[c - 1].q.b.map(b => (gleich ? b : '\u0000' + b))) : new Set(),
         jetzt = new Set(x.q.b),
-        weg = [...vor].filter(b => !jetzt.has(b)),
-        B = [...x.q.b].sort((a, b) => (d.get(a) || 0) - (d.get(b) || 0)),
+        weg = [...vor].filter(b => !jetzt.has(b)).map(b => b.replace('\u0000', '')),
+        B = [...x.q.b].sort((a, b) => (dik(x.q, a) || 0) - (dik(x.q, b) || 0)),
+        n1 = p.m.length,
+        dg = x.k === 'ok2' ? 2 : 1,
         fertig = n === L.length;
       $('fuIn').innerHTML =
-        `<div class="lpl"><div class="lb" role="progressbar" aria-valuemin="0" aria-valuemax="${L.length}" aria-valuenow="${n}" aria-label="Fortschritt"><i style="width:${(n / L.length) * 100}%"></i></div>${fertig ? '<div class="now"><h2>Alle Dicken sind gemessen</h2><p>Lade jetzt die Messdateien. Die Stapelung steht später in der Messwerttabelle.</p></div>' : `<div class="now" aria-live="polite"><small>${x.t || 'Messung ' + (c + 1) + ' von ' + p.m.length}</small><b>${us(x.q.t)} µm</b>${weg.length ? `<p class="ab">Wegnehmen: ${esc(BL.kurz(weg))}</p>` : ''}<div class="pl">${B.map(k => `<div class="${c && !vor.has(k) ? 'n' : ''}"><span>${esc(k)}${c && !vor.has(k) ? '<em>dazulegen</em>' : ''}</span><span>${d.has(k) ? us(d.get(k)) + ' µm' : ''}</span></div>`).join('')}</div><p class="mut">${viel(B.length, 'Blech', 'Bleche')}, das dickste liegt unten.</p></div>`}<h3>Alle Messungen</h3><div class="ls">${L.map((q, j) => `<button data-j="${j}" class="${q.q[q.k] ? 'ok' : ''}"${j === c && !fertig ? ' aria-current="step"' : ''}><i>${q.q[q.k] ? '✓' : j + 1}</i><span>${q.k === 'dr' ? 'Drift, ' : ''}${us(q.q.t)} µm</span><small>${esc(BL.kurz(q.q.b))}</small></button>`).join('')}</div></div>`;
+        `<div class="lpl"><div class="lb" role="progressbar" aria-valuemin="0" aria-valuemax="${L.length}" aria-valuenow="${n}" aria-label="Fortschritt"><i style="width:${(n / L.length) * 100}%"></i></div>${fertig ? '<div class="now"><h2>Alle Dicken sind gemessen</h2><p>Lade jetzt die Messdateien. Die Stapelung steht später in der Messwerttabelle.</p></div>' : `<div class="now" aria-live="polite"><small>${x.t || (zwei && !rueck ? 'Durchgang ' + dg + ' von 2, Messung ' + (dg === 2 ? c - n1 + 1 : c + 1) + ' von ' + n1 : 'Messung ' + (c + 1) + ' von ' + n1)}</small><b>${us(x.q.t)} µm</b>${x.q.s === 2 ? `<p class="s2">Zweiter Blechsatz${s2 ? ': ' + esc(s2.n) : ''}</p>` : ''}${c === n1 && zwei && !rueck ? '<p class="mut">Jetzt zurück: Dieser Stapel liegt noch auf. Miss ihn ein zweites Mal, ohne ihn anzufassen.</p>' : ''}${weg.length ? `<p class="ab">Wegnehmen: ${esc(BL.kurz(weg))}</p>` : ''}<div class="pl">${B.map(k => `<div class="${c && !vor.has(k) ? 'n' : ''}"><span>${esc(k)}${c && !vor.has(k) ? '<em>dazulegen</em>' : ''}</span><span>${dik(x.q, k) != null ? us(dik(x.q, k)) + ' µm' : ''}</span></div>`).join('')}</div><p class="mut">${viel(B.length, 'Blech', 'Bleche')}, das dickste liegt unten.</p></div>`}<h3>Alle Messungen</h3><div class="ls">${L.map((q, j) => `<button data-j="${j}" class="${q.q[q.k] ? 'ok' : ''}"${j === c && !fertig ? ' aria-current="step"' : ''}><i>${q.q[q.k] ? '✓' : j + 1}</i><span>${q.k === 'dr' ? 'Drift, ' : ''}${us(q.q.t)} µm${q.k === 'ok2' ? '<em class="zr">zurück</em>' : ''}</span><small>${esc(BL.kurz(q.q.b))}</small></button>`).join('')}</div></div>`;
       $('fuB').innerHTML = fertig
         ? '<button data-l="neu">Haken löschen</button><button class="pri" data-l="ende">Fertig, zu den Dateien</button>'
         : `<button data-l="z"${c ? '' : ' disabled'}>Zurück</button><button class="pri" data-l="ok">Gemessen, weiter</button>`;
     };
-    H.full(rueck ? 'Stapelplan rückwärts' : 'Stapelplan', '', [], () => {
+    H.full(wicht ? 'Stapelplan zum Wichten' : rueck ? 'Stapelplan rückwärts' : 'Stapelplan', '', [], () => {
       H.wach(false);
       $('fuIn').onclick = $('fuB').onclick = null;
       zeig();
@@ -2055,7 +2385,7 @@ window.IMSMessUI = (() => {
       } else {
         H.saveMeta();
         H.closeFull();
-        setTimeout(() => (rueck ? driften() : zuReiter('dat', 'mwQ')), 200);
+        setTimeout(() => (wicht ? zuReiter('plan', 'mwP') : rueck ? driften() : zuReiter('dat', 'mwQ')), 200);
         return;
       }
       H.saveMeta();
@@ -2148,7 +2478,52 @@ window.IMSMessUI = (() => {
       const [i, p] = D.ph.split(',');
       return setz(X.Q[i], { ph: p === 'v' ? 'v' : undefined });
     }
+    if (D.zw === 'wich') {
+      y.wm = 1;
+      offen.add('plan');
+      const von = b.closest('#mwE');
+      await speich();
+      if (von) zuReiter('plan', 'mwP');
+      return;
+    }
+    if (D.ns) {
+      y.ns = +D.ns;
+      if (b.closest('#mwE')) return speich();
+      offen.add('plan');
+      return speich();
+    }
+    if (D.zus) return zusatzPlan();
+    if (D.dg) {
+      y.dg = +D.dg;
+      return speich();
+    }
+    if (D.sw) {
+      y.sw = +D.sw;
+      return speich();
+    }
+    if (D.ba) {
+      y.ba = D.ba;
+      const s = satzVon(y);
+      if (s) {
+        // Der Zahlenwert bleibt stehen und gilt ab jetzt in der anderen Einheit
+        const v = s.um > 0 ? s.um : s.u;
+        s.um = D.ba === 'm' && v > 0 ? v : '';
+        s.u = D.ba === 'p' && v > 0 ? v : '';
+        H.saveW();
+      }
+      return speich();
+    }
+    if (D.wst) {
+      y.wp = { ...(y.wp || {}), st: +D.wst };
+      return speich();
+    }
+    if (D.wnur) {
+      y.wp = { ...(y.wp || {}), nur: +D.wnur };
+      return speich();
+    }
+    if (D.wpl) return wichtKlick(D.wpl, b);
     if (D.zw) {
+      delete y.wm;
       m.zw = D.zw;
       delete y.anz;
       return speich();
@@ -2204,7 +2579,7 @@ window.IMSMessUI = (() => {
       }
     }
     if (D.lw) {
-      const L = X.Q.filter(q => q.sy === m.ak && !q.hand && !/^[gd]$/.test(q.c.ph || ''));
+      const L = X.Q.filter(q => q.sy === m.ak && !q.hand && !/^[gdw]$/.test(q.c.ph || ''));
       if (
         (await H.ask('Messdateien entfernen?', `<p>${viel(L.length, 'Datei wird', 'Dateien werden')} aus dem Bericht entfernt.</p>`, [
           ['x', 'Behalten', 'pri'],
@@ -2396,6 +2771,35 @@ window.IMSMessUI = (() => {
     }
     if (D.sr != null) {
       m.sy[D.sr].str = x.value.trim();
+      return speich();
+    }
+    if (x.id === 'mwBt') {
+      const s = satzVon(y),
+        v = zahl(x.value),
+        art = document.querySelector('[data-ba=p][aria-pressed=true]') ? 'p' : 'm';
+      if (!s) return;
+      if (x.value.trim() && !(v > 0 && v < (art === 'p' ? 10 : 200))) {
+        x.classList.add('bad');
+        x.setAttribute('aria-invalid', 'true');
+        $('mwPm').textContent = art === 'p' ? 'Bitte eine Zahl in % über 0 und unter 10 eintragen.' : 'Bitte eine Zahl in µm über 0 und unter 200 eintragen.';
+        return;
+      }
+      s.um = art === 'm' && v > 0 ? v : '';
+      s.u = art === 'p' && v > 0 ? v : '';
+      y.ba = art;
+      H.saveW();
+      return speich();
+    }
+    if (x.id === 'mwS2') {
+      y.s2 = x.value;
+      return speich();
+    }
+    if (x.id === 'mwKo') {
+      y.ko = x.checked ? 1 : 0;
+      return speich();
+    }
+    if (x.id === 'mwSf') {
+      y.sf = x.checked ? 1 : 0;
       return speich();
     }
     if (x.id === 'mwSa') {
@@ -2601,7 +3005,7 @@ window.IMSMessUI = (() => {
       return sName(m, Math.max(0, i));
     },
     // Zusatzmessungen wie der Drehtest zählen nicht zum Ergebnis
-    neben: id => /^[gd]$/.test((lesen().f[id] || {}).ph || ''),
+    neben: id => /^[gdw]$/.test((lesen().f[id] || {}).ph || ''),
     vorher: id => (lesen().f[id] || {}).ph === 'v',
     spalten: id => {
       const m = lesen(),

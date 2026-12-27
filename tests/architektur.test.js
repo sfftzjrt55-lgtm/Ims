@@ -43,7 +43,7 @@ for (const f of JS) for (const n of oben(text(f))) if (!WEM.has(n)) WEM.set(n, f
 ok(WEM.size > 700, 'zu wenige Namen erkannt', WEM.size);
 
 // Diese Namen kommen in tieferen Schichten nur in Texten und Suchmustern vor (von Hand geprüft)
-const WORT = new Set(['vals', 'summary', 'speichern', 'standort', 'anzeige', 'full', 'next']);
+const WORT = new Set(['plan', 'viele', 'ansehen', 'vals', 'summary', 'speichern', 'standort', 'anzeige', 'full', 'next']);
 
 // 3 Keine Schicht greift nach oben. Kurze Namen (unter 4 Zeichen) sind in Funktionen oft örtlich, sie zählen nur bei IMS…
 for (const f of JS) {

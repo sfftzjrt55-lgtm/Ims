@@ -53,6 +53,16 @@ window.IMSBegriffe = (() => {
       'BS ist der Korrekturfaktor eines Kanals. BS alt stand bei der Messung in der Anlage. BS neu ist ein Vorschlag, mit dem die größte Abweichung nach oben und unten gleich groß wird. BS Total ist der gesamte Faktor: Die Anzeige LS ist LW mal BS Total. Der Korrekturwert ist neu geteilt durch alt.',
       'Nach dem Eintragen immer noch einmal messen.'
     ],
+    wi: [
+      'Wichten',
+      'Eine Rechnung, die aus vielen Messungen für jedes Prüfblech eine genauere Dicke bestimmt. Jedes Blech wird einzeln und in Stapeln gemessen.',
+      'Mechanisch 100,00 µm, gewichtet 99,68 µm: Das Blech ist in Wirklichkeit etwas dünner.'
+    ],
+    sf: [
+      'Sampleset-Faktor',
+      'Anzeige des Messsystems geteilt durch die mechanische Dicke, gemittelt über den ganzen Blechsatz. Er gilt nur für diesen Blechsatz an diesem Messsystem.',
+      '1,00050 heißt: Das Messsystem zeigt diesen Satz 0,05 % dicker an.'
+    ],
     aus: [
       'Ausreißer',
       'Ein einzelner Wert, der gar nicht zu den anderen Messungen desselben Blechs passt. Oft lag das Blech schief oder es war Schmutz dazwischen.',

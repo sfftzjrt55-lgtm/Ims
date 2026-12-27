@@ -4050,4 +4050,282 @@ BS ist der Korrekturfaktor eines Kanals. BS alt stand bei der Messung in der Anl
 alt	old
 BS Total	BS Total
 BS Customer	BS Customer
-BS-Faktor	BS factor`;
+BS-Faktor	BS factor
+Genauer wird es mit gewichteten Blechen.	Weighted plates make it more accurate.
+Genauer wird es mit einem besseren Zertifikat.	A better certificate makes it more accurate.
+Hast du einen oder zwei Blechsätze dabei?	Do you have one or two plate sets with you?
+Danach richtet sich, welcher Test hilft und wie gerechnet wird.	This decides which test helps and how the app calculates.
+Einen	One
+Zwei	Two
+Einer	One
+Wie viele Blechsätze hast du dabei?	How many plate sets do you have with you?
+Kontrolle mit anderen Blechen einplanen	Plan a check with other plates
+Zweiten Blechsatz einplanen	Plan the second plate set
+Wichten empfohlen.	Weighting recommended.
+Bleche wichten	Weight the plates
+Bleche genauer machen	make plates more accurate
+Wichten	Weighting
+Der Fehler folgt dem Blech, nicht der Anlage. Einen BS-Faktor zu ändern wäre falsch.	The error follows the plate, not the system. Changing a BS factor would be wrong.
+Die Abweichung ist nicht größer als die Genauigkeit deiner Bleche (± {0} % für den ganzen Satz). Sie kann an den Blechen liegen.	The deviation is not larger than the accuracy of your plates (± {0} % for the whole set). It may be caused by the plates.
+Bleche nicht genauer bekannt	plates not known more accurately
+Die Abweichung ist nicht größer als die Genauigkeit der Bleche. Ein neuer Faktor könnte den Fehler der Bleche in die Anlage übertragen.	The deviation is not larger than the accuracy of the plates. A new factor could transfer the error of the plates to the system.
+Ein neuer Faktor behebt diese Ursache nicht. Kläre zuerst, was unter dem Ergebnis steht, und miss dann neu.	A new factor does not fix this cause. First clarify what is stated below the result, then measure again.
+Kein neuer BS-Faktor vorgeschlagen	No new BS factor suggested
+Steht im Zertifikat des Blechsatzes. Ohne Angabe rechnet die App beim Suchen der Ursache mit ± 1 µm.	Stated in the certificate of the plate set. Without it the app assumes ± 1 µm when looking for the cause.
+Der Messplan enthält zusätzlich drei Stapel aus diesem Satz. So trennt die App den Abgleich vom Blechsatz.	The plan also contains three stacks from this set. This lets the app separate the adjustment from the plate set.
+Wähle den zweiten Satz. Danach neu planen.	Choose the second set. Then plan again.
+Lade auch die Blechliste des zweiten Satzes. Danach wählst du hier beide aus.	Load the plate list of the second set too. Then select both here.
+Zweiter Blechsatz	Second plate set
+Zweiter Blechsatz: {0}	Second plate set: {0}
+Für dieses Messsystem ist noch kein Sampleset-Faktor bestimmt. Es gelten die Faktoren je Blech.	No sampleset factor has been determined for this gauge yet. The factors per plate apply.
+Kontrolle mit einem anderen Blech	Check with a different plate
+Genauigkeit der mechanischen Dicke ±	Accuracy of the mechanical thickness ±
+Einheit der Genauigkeit	Unit of the accuracy
+Kontrolle mit anderen Blechen	Check with other plates
+Bis zu drei kurze Messungen mehr. Damit trennt die App auch mit einem Satz den Nullpunkt von einem falschen Blech.	Up to three more short measurements. This lets the app separate the zero point from a wrong plate even with one set.
+Durchgänge	Passes
+hin und zurück, empfohlen	there and back, recommended
+ohne Drift-Prüfung	without drift check
+Die geladenen Messdateien passen dann vielleicht nicht mehr zum Plan.	The loaded measurement files may then no longer match the plan.
+Plan behalten	Keep plan
+Plan wird berechnet …	Calculating plan …
+Plan mit {0} Messungen erstellt.	Plan with {0} measurements created.
+Faktoren übernehmen?	Apply factors?
+Ab jetzt rechnet die App bei diesem Auftrag mit den gewichteten Dicken. Im Bericht steht das dabei.	From now on the app uses the weighted thicknesses for this job. The report says so.
+Sampleset-Faktor für dieses Messsystem:	Sampleset factor for this gauge:
+. Benutze ihn nur, wenn die Anlage vorher abgeglichen war. Sonst verdeckt er einen Fehler der Anlage.	. Only use it if the system was adjusted beforehand. Otherwise it hides a fault of the system.
+Nur die Faktoren je Blech	Only the factors per plate
+Auch den Sampleset-Faktor	Also the sampleset factor
+Faktoren übernehmen	Apply factors
+Faktoren übernommen	Factors applied
+Protokoll ansehen	View record
+Protokoll vom Wichten	Weighting record
+Der Mittelwert jeder Dicke liegt sicher in der Toleranz, einzelne Messungen nicht.	The mean of each thickness is safely within tolerance, individual readings are not.
+Die Anlage misst ruhig in der Toleranz. Die Unsicherheit kommt von der Genauigkeit der Bleche.	The system measures steadily within tolerance. The uncertainty comes from the accuracy of the plates.
+Die Anlage misst ruhig und in der Toleranz. Die mechanische Dicke der Bleche ist aber nicht genau genug bekannt, um das für jede Dicke sicher zu beweisen. {0}	The system measures steadily and within tolerance. However, the mechanical thickness of the plates is not known accurately enough to prove this for every thickness. {0}
+Gemessen mit zwei Blechsätzen.	Measured with two plate sets.
+Gemessen mit einem Blechsatz. Er bestätigt den Abgleich im Ganzen auf ± {0} %.	Measured with one plate set. It confirms the adjustment as a whole to ± {0} %.
+Ohne Drift (%)	Without drift (%)
+Soll das mit in den Bericht?	Should this go into the report?
+Soll das mit in das Dokument für den Kunden?	Should this go into the document for the customer?
+Bei der Messung ist etwas aufgefallen:	Something was noticed during the measurement:
+Werte außerhalb der Toleranz stehen in jedem Fall im PDF.	Values out of tolerance are in the PDF in any case.
+Nein, nur die Werte	No, only the values
+Ja, mit aufnehmen	Yes, include it
+Bitte zuerst oben auswählen, ob die Auffälligkeiten mit ins Dokument sollen.	Please first choose above whether the findings should go into the document.
+Wähle den zweiten Blechsatz aus.	Choose the second plate set.
+Miss nur diese und lade die Dateien dazu.	Measure only these and add the files.
+Der Messplan enthält diese Messungen schon.	The plan already contains these measurements.
+Mit diesem Satz nicht zu legen: {0}	Cannot be stacked with this set: {0}
+Durchgang {0} von 2, Messung {1} von {2}	Pass {0} of 2, measurement {1} of {2}
+Durchgang {0}	Pass {0}
+Jetzt zurück: Dieser Stapel liegt noch auf. Miss ihn ein zweites Mal, ohne ihn anzufassen.	Now backwards: this stack is still in place. Measure it a second time without touching it.
+Stapelplan zum Wichten	Stacking plan for weighting
+Bitte eine Zahl in % über 0 und unter 10 eintragen.	Please enter a number in % above 0 and below 10.
+Bitte eine Zahl in µm über 0 und unter 200 eintragen.	Please enter a number in µm above 0 and below 200.
+% zur Mitte	% from the centre
+Zahl der Bleche im Stapel	Number of plates in the stack
+je Stapel	per stack
+Hinweise zur Messung	Notes on the measurement
+unauffällig	inconspicuous
+auffällig	conspicuous
+möglich	possible
+nicht prüfbar	cannot be checked
+Drift: Abstand zum Mittel derselben Dicke in %, nach der Zeit	Drift: distance from the mean of the same thickness in %, over time
+Kennlinie: Abstand zur Ausgleichsgeraden in µm	Characteristic: distance from the best-fit line in µm
+Nullpunkt: Abweichung in µm über der Dicke	Zero point: deviation in µm over the thickness
+Versatz: Abweichung in % über der Dicke	Offset: deviation in % over the thickness
+Ausreißer: Abstand jeder Messung zur Mitte ihrer Wiederholungen in %	Outliers: distance of each reading from the centre of its repeats in %
+Stapel: Abweichung in % nach Zahl der Bleche	Stack: deviation in % by number of plates
+Steigt oder fällt die Linie, wandern die Werte während der Messung.	If the line rises or falls, the values drift during the measurement.
+Ein Bogen heißt: Die Kennlinie ist krumm. Zacken ohne Muster sind normale Streuung.	A curve means the characteristic is bent. Spikes without a pattern are normal scatter.
+Liegen alle Punkte gleich weit neben null, ist der Nullpunkt verschoben.	If all points are equally far from zero, the zero point has shifted.
+Liegen alle Punkte um denselben Prozentsatz daneben, stimmt der Abgleich nicht oder der ganze Blechsatz.	If all points are off by the same percentage, the adjustment or the whole plate set is wrong.
+Eine Linie, die bei einem Kanal bei allen Dicken ausschlägt, zeigt einen verschobenen Kanal.	A line that deviates at one channel for all thicknesses shows a shifted channel.
+Ein einzelner Punkt weit weg von den anderen ist ein Ausreißer.	A single point far from the others is an outlier.
+Ein Balken über der gestrichelten Linie heißt: Dieser Kanal ist unruhig.	A bar above the dashed line means this channel is unsteady.
+Wächst die Abweichung mit der Zahl der Bleche, liegt es an Blechen, Schmutz oder Luft im Stapel.	If the deviation grows with the number of plates, the cause is plates, dirt or air in the stack.
+Alle Prüfpunkte im Überblick	All checks at a glance
+{0}: Für ein Diagramm reichen die Messungen nicht.	{0}: Not enough measurements for a chart.
+{0} (Kontrolle)	{0} (check)
+Blech {0} ist wahrscheinlich etwa {1} µm dünner als eingetragen	Plate {0} is probably about {1} µm thinner than entered
+Blech {0} ist wahrscheinlich etwa {1} µm dicker als eingetragen	Plate {0} is probably about {1} µm thicker than entered
+Die Stapel mit diesem Blech liegen daneben, die ohne dieses Blech stimmen. Die Anlage ist in Ordnung.	The stacks with this plate are off, those without it are right. The system is fine.
+Blech reinigen, Nummer prüfen und einzeln neu messen.	Clean the plate, check its number and measure it again on its own.
+Der Fehler ist weg: Es war Schmutz oder ein falsches Blech. Betroffene Dicken neu messen.	The error is gone: it was dirt or a wrong plate. Measure the affected thicknesses again.
+Der Fehler bleibt: Blechsatz wichten oder ohne dieses Blech planen. Die Anlage nicht verstellen.	The error remains: weight the plate set or plan without this plate. Do not adjust the system.
+Nullpunkt oder Blech {0} ({1})	Zero point or plate {0} ({1})
+{0} oder {1}	{0} or {1}
+Dieses Blech liegt in jedem Stapel. Mit den bisherigen Messungen lässt sich beides nicht trennen.	This plate is in every stack. The measurements so far cannot separate the two.
+Diese Bleche liegen in jedem Stapel. Mit den bisherigen Messungen lässt sich beides nicht trennen.	These plates are in every stack. The measurements so far cannot separate the two.
+Zwei andere Bleche mit fast gleicher Dicke einzeln messen.	Measure two other plates of almost the same thickness on their own.
+Sie zeigen denselben Fehler: Es ist der Nullpunkt. Fenster reinigen, danach Nullabgleich.	They show the same error: it is the zero point. Clean the window, then zero the system.
+Sie stimmen: Es liegt am Blech. Den Abgleich nicht ändern.	They are right: it is the plate. Do not change the adjustment.
+Ein Blech stimmt nicht: {0}	One plate is wrong: {0}
+Diese Bleche liegen immer zusammen im Stapel. Welches es ist, zeigen erst einzelne Messungen.	These plates are always stacked together. Only single measurements show which one it is.
+Diese Bleche reinigen und einzeln messen.	Clean these plates and measure them one by one.
+Der Fehler ist weg: Es war Schmutz. Betroffene Dicken neu messen.	The error is gone: it was dirt. Measure the affected thicknesses again.
+Der Fehler bleibt bei einem Blech: Blechsatz wichten oder ohne dieses Blech planen.	The error stays with one plate: weight the plate set or plan without this plate.
+Die beiden Blechsätze passen nicht zusammen ({0} %)	The two plate sets do not match ({0} %)
+Blechsatz {0} liegt daneben, der andere stimmt. Die Anlage ist wahrscheinlich in Ordnung.	Plate set {0} is off, the other one is right. The system is probably fine.
+Zertifikat und Material von Blechsatz {0} prüfen.	Check certificate and material of plate set {0}.
+Er hat ein anderes Material: Legierungskorrektur einstellen und neu messen.	It is a different material: set the alloy correction and measure again.
+Material und Zertifikat stimmen: Blechsatz {0} wichten.	Material and certificate are right: weight plate set {0}.
+Größter Abstand etwa {0} %. Drift ist es nicht, hin und zurück kommt dasselbe heraus.	Largest distance about {0} %. It is not drift, there and back give the same result.
+Größter Abstand etwa {0} %. Das kann die Kennlinie sein oder Drift, weil jede Dicke nur einmal gemessen wurde.	Largest distance about {0} %. This can be the characteristic or drift, because each thickness was measured only once.
+Zwei weitere Dicken in der größten Lücke messen.	Measure two more thicknesses in the largest gap.
+Dieselben Dicken noch einmal messen, diesmal von dick nach dünn.	Measure the same thicknesses again, this time from thick to thin.
+Die Werte haben sich verschoben: Es ist Drift.	The values have shifted: it is drift.
+Beide Blechsätze zeigen dieselbe Abweichung. Es liegt am Abgleich oder an der Legierungskorrektur.	Both plate sets show the same deviation. The cause is the adjustment or the alloy correction.
+Eingestelltes Material und Legierungskorrektur prüfen.	Check the material set and the alloy correction.
+Das Material war falsch: richtig einstellen und neu messen.	The material was wrong: set it correctly and measure again.
+Das Material stimmt: Anlage neu abgleichen.	The material is right: adjust the system again.
+Der Abgleich stimmt nicht mehr, oder der ganze Blechsatz liegt gleich weit daneben. Mit einem Blechsatz allein ist das nicht zu trennen.	The adjustment is no longer right, or the whole plate set is off by the same amount. One plate set alone cannot separate the two.
+Eingestelltes Material prüfen. Dann mit dem letzten Besuch vergleichen, bei dem derselbe Blechsatz benutzt wurde.	Check the material set. Then compare with the last visit at which the same plate set was used.
+Damals stimmten die Werte: Die Anlage hat sich verstellt. Neu abgleichen.	The values were right then: the system has shifted. Adjust again.
+Damals war es genauso: Es liegt am Blechsatz. Den Faktor nicht ändern, den Satz wichten.	It was the same then: it is the plate set. Do not change the factor, weight the set.
+Eine einzelne Messung fällt aus der Reihe	A single reading is out of line
+Eine einzelne Messung fällt aus der Reihe.	A single reading is out of line.
+{0} bei {1} µm liegt ein Wert {2} % daneben. Die Wiederholung und alle anderen Messungen passen.	{0} at {1} µm: one value is off by {2} %. The repeat and all other measurements fit.
+Bei {0} µm liegt ein Wert {1} % daneben. Die Wiederholung und alle anderen Messungen passen.	At {0} µm one value is off by {1} %. The repeat and all other measurements fit.
+Der Fehler kommt wieder: Kontakt, Kabel und Detektor dieses Kanals prüfen.	The error returns: check contact, cable and detector of this channel.
+Erst Ursache klären	Clarify cause first
+Der Drift-Test zeigt {0} % vom Anfang bis zum Ende.	The drift test shows {0} % from start to end.
+Der Drift-Test zeigt keine Drift.	The drift test shows no drift.
+{0} % vom Anfang bis zum Ende der Messung.	{0} % from start to end of the measurement.
+{0} % vom Anfang bis zum Ende der Messung. Ein Kanal wandert anders als die übrigen.	{0} % from start to end of the measurement. One channel drifts differently from the others.
+Jede Dicke wurde nur einmal gemessen. Ein zweiter Durchgang von dick nach dünn zeigt, ob die Werte wandern.	Each thickness was measured only once. A second pass from thick to thin shows whether the values drift.
+Kennlinie	Characteristic
+Dafür braucht es mindestens vier Dicken.	This needs at least four thicknesses.
+Linearitätsfehler {0} % vom größten Sollwert.	Linearity error {0} % of the largest nominal value.
+Linearitätsfehler {0} % vom größten Sollwert. Bogen etwa {1} %.	Linearity error {0} % of the largest nominal value. Curve about {1} %.
+Nullpunkt	Zero point
+Dafür braucht es mindestens zwei Dicken.	This needs at least two thicknesses.
+{0} µm bei allen Dicken.	{0} µm at all thicknesses.
+{0} µm bei allen Dicken. Es kann auch an einem Blech liegen.	{0} µm at all thicknesses. It may also be caused by a plate.
+Die dünnste Dicke liegt {0} µm neben dem Soll.	The thinnest thickness is {0} µm off nominal.
+Im Mittel liegen die Dicken {0} % neben dem Soll.	On average the thicknesses are {0} % off nominal.
+Ob es der Abgleich oder der Blechsatz ist, zeigt ein zweiter Blechsatz.	A second plate set shows whether it is the adjustment or the plate set.
+Es gibt nur einen Kanal.	There is only one channel.
+Am weitesten von den anderen entfernt ist {0} mit {1} %.	Furthest from the others is {0} with {1} %.
+Jede Dicke wurde nur einmal gemessen.	Each thickness was measured only once.
+Kein einzelner Wert fällt aus der Reihe.	No single value is out of line.
+Kein einzelner Wert fällt aus der Reihe. Bei zwei Wiederholungen sind nur große Sprünge erkennbar.	No single value is out of line. With two repeats only large jumps can be seen.
+Größte Streuung {0} % bei {1}, {2} µm.	Largest scatter {0} % at {1}, {2} µm.
+Stapel und Bleche	Stacks and plates
+Ohne Messplan weiß die App nicht, welche Bleche auflagen.	Without a plan the app does not know which plates were used.
+Infrage kommt Blech {0}.	Plate {0} is a possible cause.
+Kein Blech und kein Stapel fällt auf.	No plate and no stack is conspicuous.
+µm je Blech	µm per plate
+% der Dicke	% of thickness
+± {0} µm je Blech	± {0} µm per plate
+± {0} % der Dicke	± {0} % of thickness
+± 1 µm je Blech angenommen	± 1 µm per plate assumed
+In den Dateien stehen Sollwerte, die nicht im Plan vorkommen: {0} µm. Trag an der Anlage genau die Dicken aus dem Stapelplan ein.	The files contain nominal values that are not in the plan: {0} µm. Enter exactly the thicknesses from the stacking plan on the system.
+Es fehlt noch eine Messung: {0}.	One measurement is still missing: {0}.
+Es fehlen noch {0} Messungen: {1}.	{0} measurements are still missing: {1}.
+{0} Blech kommt im Plan nicht vor und behält die mechanische Dicke.	{0} plate is not in the plan and keeps its mechanical thickness.
+{0} Bleche kommen im Plan nicht vor und behalten die mechanische Dicke.	{0} plates are not in the plan and keep their mechanical thickness.
+Nur ein Durchgang geladen. Mit dem zweiten, rückwärts gemessen, trennt die App eine Drift sicher ab.	Only one pass loaded. With the second one, measured backwards, the app reliably separates drift.
+Messung {0} passt nicht zu den übrigen. Stapel und Blechnummern prüfen und neu messen.	Measurement {0} does not fit the others. Check stack and plate numbers and measure again.
+Die Messung streut zu stark ({0} %). Messzeit verlängern, Bleche reinigen und neu messen.	The measurement scatters too much ({0} %). Extend the measuring time, clean the plates and measure again.
+Die Anlage ist während der Messung um {0} % gewandert. Die App hat das herausgerechnet. Lass die Anlage vor dem nächsten Messen länger warm werden.	The system drifted by {0} % during the measurement. The app has removed this. Let the system warm up longer before the next measurement.
+Lade zuerst die Blechliste. Sie enthält die mechanische Dicke jedes Blechs.	Load the plate list first. It contains the mechanical thickness of each plate.
+Plan zum Wichten erstellen	Create weighting plan
+Miss alles zweimal: erst von 1 bis {0}, dann zurück. Trag an der Anlage genau diese Dicken als Sollwert ein.	Measure everything twice: first from 1 to {0}, then back. Enter exactly these thicknesses as nominal values on the system.
+Messdateien vom Wichten laden	Load weighting measurement files
+Messdateien vom Wichten entfernen	Remove weighting measurement files
+Sie zählen nicht zum Ergebnis der Prüfung	They do not count towards the check result
+Die Sollwerte in der Datei sind gerundet. Die App hat die Messungen nach ihrer Reihenfolge zugeordnet.	The nominal values in the file are rounded. The app assigned the measurements by their order.
+Ergebnis vom Wichten	Weighting result
+Sampleset-Faktor	Sampleset factor
+± {0}, Anzeige geteilt durch mechanische Dicke	± {0}, display divided by mechanical thickness
+{0} Blech gewichtet	{0} plate weighted
+{0} Bleche gewichtet	{0} plates weighted
+{0} Stapelmessungen	{0} stack measurements
+{0} prüfen	check {0}
+Gewichtet	Weighted
+Mechanisch	Mechanical
+mechanisch	mechanical
+gewichtet	weighted
+mechanisch µm	mechanical µm
+gewichtet µm	weighted µm
+Gewichtete Bleche	Weighted plates
+{0} weicht um {1} µm ab	{0} deviates by {1} µm
+{0}. Das ist mehr als die angegebene Genauigkeit. Blech reinigen, Nummer prüfen und neu messen.	{0}. That is more than the stated accuracy. Clean the plate, check its number and measure again.
+Misst jedes Blech einzeln und in Stapeln. Daraus berechnet die App für jedes Blech einen genaueren Sollwert und für dieses Messsystem den Sampleset-Faktor. Die Anlage muss warm und abgeglichen sein.	Measures each plate alone and in stacks. From this the app calculates a more accurate nominal value for each plate and the sampleset factor for this gauge. The system must be warm and adjusted.
+Dieser Blechsatz wurde am {0} gewichtet.	This plate set was weighted on {0}.
+Dieser Blechsatz wurde am {0} gewichtet, an Anlage {1}.	This plate set was weighted on {0}, on system {1}.
+Dieser Blechsatz wurde am {0} gewichtet, an Anlage {1}, Messsystem {2}.	This plate set was weighted on {0}, on system {1}, gauge {2}.
+Übernommen am {0}. Protokoll und Faktorenliste kommen beim Export in den Ordner „Messwerte“.	Applied on {0}. Record and list of factors go into the “Messwerte” folder on export.
+Blechsatz gewichtet	Plate set weighted
+Blechsatz {0}, Anlage {1}	Plate set {0}, system {1}
+Sampleset-Faktor für dieses Messsystem: {0}	Sampleset factor for this gauge: {0}
+Sampleset-Faktor für {0}: {1}	Sampleset factor for {0}: {1}
+Unsicherheit ± {0} (95 %). Faktor = Anzeige des Messsystems geteilt durch mechanische Dicke.	Uncertainty ± {0} (95 %). Factor = display of the gauge divided by mechanical thickness.
+Er gilt nur für diesen Blechsatz an diesem Messsystem und nur, wenn die Anlage vorher abgeglichen war.	It applies only to this plate set on this gauge and only if the system was adjusted beforehand.
+Faktor je Blech	Factor per plate
+Faktor	Factor
+Mechanisch (µm)	Mechanical (µm)
+Gewichtet (µm)	Weighted (µm)
+Unterschied (µm)	Difference (µm)
+Unsicherheit ± (µm)	Uncertainty ± (µm)
+Übernommen am	Applied on
+Mech. Dicke	Mech. thickness
+Faktor je Blech = gewichtete Dicke geteilt durch mechanische Dicke. Gewichtet heißt: aus allen Stapeln gemeinsam berechnet.	Factor per plate = weighted thickness divided by mechanical thickness. Weighted means: calculated jointly from all stacks.
+So wurden die Bleche gelegt und gemessen	How the plates were stacked and measured
+Durchgang 1 lief von Messung 1 bis {0}. Durchgang 2 lief zurück, von {1} bis 1. Das dickste Blech lag jeweils unten. Die Anzeige ist der Mittelwert aller {2} Kanäle.	Pass 1 ran from measurement 1 to {0}. Pass 2 ran back, from {1} to 1. The thickest plate was at the bottom. The display is the mean of all {2} channels.
+Durchgang 1 lief von Messung 1 bis {0}. Durchgang 2 lief zurück, von {1} bis 1. Das dickste Blech lag jeweils unten. Die Anzeige ist der Mittelwert der Messungen.	Pass 1 ran from measurement 1 to {0}. Pass 2 ran back, from {1} to 1. The thickest plate was at the bottom. The display is the mean of the readings.
+Es gab nur einen Durchgang.	There was only one pass.
+Aufgelegte Bleche, von unten nach oben	Plates used, from bottom to top
+Soll mech. (µm)	Nominal mech. (µm)
+Anzeige 1 (µm)	Display 1 (µm)
+Anzeige 2 (µm)	Display 2 (µm)
+Abw. 1 (%)	Dev. 1 (%)
+Abw. 2 (%)	Dev. 2 (%)
+Kontrolle: vorher und nachher	Check: before and after
+Dieselben Messungen, einmal gegen die mechanische und einmal gegen die gewichtete Dicke gerechnet. Die gleichmäßige Abweichung des Messsystems steckt im Sampleset-Faktor und ist hier abgezogen.	The same measurements, calculated once against the mechanical and once against the weighted thickness. The uniform deviation of the gauge is contained in the sampleset factor and is subtracted here.
+Soll mechanisch (µm)	Nominal mechanical (µm)
+Soll gewichtet (µm)	Nominal weighted (µm)
+Was die Rechnung noch gefunden hat	What else the calculation found
+Größe	Quantity
+Nullpunkt der Anlage	Zero point of the system
+Drift vom Anfang bis zum Ende	Drift from start to end
+Bogen der Kennlinie	Curve of the characteristic
+Streuung einer Messung	Scatter of one measurement
+Diese Anteile sind in den Blechfaktoren nicht enthalten. Sind alle Bleche um denselben Prozentsatz falsch, sieht die Rechnung das nicht: Es steckt dann im Sampleset-Faktor.	These parts are not contained in the plate factors. If all plates are wrong by the same percentage, the calculation cannot see it: it is then contained in the sampleset factor.
+Dicke mechanisch [µm]	Mechanical thickness [µm]
+Dicke gewichtet [µm]	Weighted thickness [µm]
+Unsicherheit [µm]	Uncertainty [µm]
+Soll mechanisch [µm]	Nominal mechanical [µm]
+Anzeige Durchgang 1 [µm]	Display pass 1 [µm]
+Anzeige Durchgang 2 [µm]	Display pass 2 [µm]
+Kurz	Short
+Genau	Accurate
+Eine Rechnung, die aus vielen Messungen für jedes Prüfblech eine genauere Dicke bestimmt. Jedes Blech wird einzeln und in Stapeln gemessen.	A calculation that determines a more accurate thickness for each test plate from many measurements. Each plate is measured alone and in stacks.
+Anzeige des Messsystems geteilt durch die mechanische Dicke, gemittelt über den ganzen Blechsatz. Er gilt nur für diesen Blechsatz an diesem Messsystem.	Display of the gauge divided by the mechanical thickness, averaged over the whole plate set. It applies only to this plate set on this gauge.
+Mechanisch 100,00 µm, gewichtet 99,68 µm: Das Blech ist in Wirklichkeit etwas dünner.	Mechanical 100.00 µm, weighted 99.68 µm: the plate is in fact slightly thinner.
+1,00050 heißt: Das Messsystem zeigt diesen Satz 0,05 % dicker an.	1.00050 means: the gauge shows this set 0.05 % thicker.
+Welche Bleche?	Which plates?
+Alle Bleche	All plates
+Nur aus dem Messplan	Only those in the plan
+genauer	more accurate
+schneller	faster
+{0} Bleche, {1}	{0} plates, {1}
+Bleche nicht genauer bekannt, bei {0} µm	plates not known more accurately, at {0} µm
+Kanäle ein- und ausblenden	Show and hide channels
+Blechsatz {0} gewichtet	Plate set {0} weighted
+Größte Abweichung {0} % Linearitätsfehler {1} %	Largest deviation {0} % Linearity error {1} %
+Gemessen mit einem Blechsatz. Er bestätigt den Abgleich im Ganzen auf ± {0} % genau.	Measured with one plate set. It confirms the adjustment as a whole to ± {0} %.
+Streuung bei Wiederholung je Kanal in %	Scatter on repetition per channel in %
+{0} von {1} Messungen außerhalb der Toleranz ({2}).	{0} of {1} readings outside the tolerance ({2}).
+Kennlinie: Linearitätsfehler {0} % vom größten Sollwert. Bogen etwa {1} %.	Characteristic: Linearity error {0} % of the largest nominal value. Curve about {1} %.
+{0}, auffällig: Linearitätsfehler {1} % vom größten Sollwert. Bogen etwa {2} %.	{0}, conspicuous: linearity error {1} % of the largest nominal value. Curve about {2} %.
+, auffällig: Linearitätsfehler {0} % vom größten Sollwert. Bogen etwa {1} %.	, conspicuous: linearity error {0} % of the largest nominal value. Curve about {1} %.
+{0}. Die Messwerte wandern ({1} % vom Anfang bis zum Ende)	{0}. The readings drift ({1} % from start to end)
+Die Bleche sind nicht genau genug für diese Prüfung	The plates are not accurate enough for this check
+Mehrere Bleche weichen etwas von ihrer eingetragenen Dicke ab, ohne gemeinsames Muster. Für die Anlage spricht nichts.	Several plates deviate slightly from their entered thickness, without a common pattern. Nothing points to the system.
+Bleche reinigen und die auffälligen Dicken neu messen.	Clean the plates and measure the conspicuous thicknesses again.
+Die Werte passen jetzt: Es war Schmutz.	The values fit now: it was dirt.
+Die Abweichungen bleiben gleich: Blechsatz wichten. Die Anlage nicht verstellen.	The deviations stay the same: weight the plate set. Do not adjust the system.
+Mehrere Bleche weichen etwas ab.	Several plates deviate slightly.`;

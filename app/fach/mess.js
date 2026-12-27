@@ -333,7 +333,10 @@ window.IMSMess = (() => {
             W.push({ q: q.name, z: d.z, t: d.r.join('; '), g: n + ' nicht lesbar' });
             return;
           }
-          const a = inUm(s, c.eS),
+          // Gewichtete Bleche: Statt der eingetragenen Dicke gilt die gewichtete Summe des Stapels
+          const a0 = inUm(s, c.eS),
+            ge = o.soll && o.soll.find(q => Math.abs(q.t0 - a0) <= Math.max(0.03, q.t0 * 2e-5)),
+            a = ge ? ge.t : a0,
             b = inUm(v, c.eI),
             df = diff(b, a),
             l = grenz(a, o),
@@ -346,6 +349,7 @@ window.IMSMess = (() => {
             k: n,
             kn,
             s: a,
+            s0: a0,
             i: b,
             d: df,
             p: a ? (df / a) * 100 : null,
@@ -686,7 +690,7 @@ window.IMSMess = (() => {
   }
   // Passt der Unterschied zu genau einem Blech des Satzes?
   function blechTipp(E, v) {
-    const p = (E.o.plan || []).find(p => nahe(v.s, p.t)),
+    const p = window.IMSAna.imPlan(E.o.plan, v.s, Math.max(v.s * 0.005, 0.5)),
       B = E.o.satz || [];
     if (!p || !B.length) return '';
     const a = Math.abs(v.d),
@@ -1138,7 +1142,8 @@ window.IMSMess = (() => {
         );
     }
     // Sicherheitsnetz: Liegt etwas außerhalb, sagt die App nie „nichts Auffälliges“
-    if (E.aus && !A.some(a => a.st === 'warn')) {
+    // Hinweise zum Plan oder zum Messbereich erklären keine Abweichung und zählen hier nicht als Ursache
+    if (E.aus && !A.some(a => a.st === 'warn' && !/^(bereich|luecke|anzahl|wdh|plan|planfalsch|loch|leer|aufl)$/.test(a.id))) {
       const L = M.filter(m => m.aus),
         K = [...new Set(L.map(m => m.k))],
         D = [...new Set(L.map(m => m.s))].sort((a, b) => a - b);
@@ -1726,6 +1731,85 @@ window.IMSMess = (() => {
       }
       return O;
     }
+    // Diagramme für die interne Auswertung: je Fehlerart eines
+    const flach = (a, y, c, da) => ({
+      k: 'l',
+      p: [
+        [a.L, a.Y(y)],
+        [w - a.R, a.Y(y)]
+      ],
+      c,
+      w: da ? 1.2 : 2.2,
+      da
+    });
+    if (art === 'null' || art === 'versatz') {
+      const um_ = art === 'null',
+        Z = E.Z.filter(z => z.p != null && z.s > 0),
+        W = z => (um_ ? z.d : z.p);
+      if (Z.length < 2) return null;
+      const v = med(Z.map(W)),
+        l = um_ ? Z[0].l || 0 : med(S.map(s => lp(s) || 0)),
+        mx = Math.max(l, ...Z.map(z => Math.abs(W(z)))) * 1.15 || 0.1,
+        a = achsen(w, h, { x0: S[0], x1: S[S.length - 1], y0: -mx, y1: mx, xl: T('Soll in µm', 'Nominal in µm'), xt: sx(S, en) }),
+        O = [...a.O];
+      if (l && !um_) O.push(flach(a, l, 'ok', 1), flach(a, -l, 'ok', 1));
+      O.push({ ...flach(a, v, 'c2'), da: 1, w: 1.6 }, { k: 'l', p: Z.map(z => [a.X(z.s), a.Y(W(z))]), c: 'c1', w: 2 });
+      for (const z of Z)
+        O.push({ k: 'c', x: a.X(z.s), y: a.Y(W(z)), r: 3.8, c: 'c1', au: z.aus, t: 'Soll ' + um(z.s) + ' µm\n' + (um_ ? sg(z.d, 2) + ' µm' : sg(z.p, 3) + ' %') });
+      return O;
+    }
+    if (art === 'ausr') {
+      const P = E.G.filter(g => g.n > 1 && g.s > 0 && g.l && zeig(g.k)).flatMap(g => {
+        const q = med(g.L.map(m => m.i));
+        return g.L.map(m => ({ m, y: ((m.i - q) / g.s) * 100 }));
+      });
+      if (P.length < 4) return null;
+      const l = med(S.map(s => lp(s) || 0)),
+        mx = Math.max(l, ...P.map(q => Math.abs(q.y))) * 1.15 || 0.1,
+        a = achsen(w, h, { x0: S[0], x1: S[S.length - 1], y0: -mx, y1: mx, xl: T('Soll in µm', 'Nominal in µm'), xt: sx(S, en) }),
+        O = [...a.O];
+      if (l) O.push(flach(a, l, 'ok', 1), flach(a, -l, 'ok', 1));
+      for (const q of P.length > 1500 ? P.filter(q => q.m.out || Math.abs(q.y) > l / 2) : P)
+        O.push({ k: 'c', x: a.X(q.m.s), y: a.Y(q.y), r: q.m.out ? 5 : viel ? 2.2 : 3.4, c: c(q.m.k), au: !!q.m.out, t: q.m.k + '\nSoll ' + um(q.m.s) + ' µm\n' + sg(q.y, 3) + ' % zur Mitte' });
+      return O;
+    }
+    if (art === 'streu') {
+      const L = E.KN.filter(zeig)
+        .map(k => {
+          const g = E.G.filter(x => x.k === k && x.sd != null && x.s > 0),
+            n = g.reduce((s, x) => s + x.n - 1, 0);
+          return n ? { k, kn: E.N.get(k), v: Math.sqrt(g.reduce((s, x) => s + ((x.sd / x.s) * 100) ** 2 * (x.n - 1), 0) / n) } : null;
+        })
+        .filter(Boolean);
+      if (!L.length) return null;
+      const l = (med(S.map(s => lp(s) || 0)) || 0) / 2,
+        x0 = Math.min(...L.map(q => q.kn)),
+        x1 = Math.max(...L.map(q => q.kn)),
+        st = [1, 2, 4, 5, 8, 10, 16, 20, 25, 50, 100].find(q => (x1 - x0) / q <= (w > 500 ? 12 : 7)) || 200,
+        xt = [];
+      for (let i = x0; i <= x1; i += st) xt.push([i, String(i)]);
+      const a = achsen(w, h, { x0: x0 - 0.6, x1: x1 + 0.6, y0: 0, y1: Math.max(l, ...L.map(q => q.v)) * 1.2 || 0.1, xl: T('Kanal', 'Channel'), xt }),
+        O = [...a.O],
+        bw = Math.min(46, (a.X(x0 + 1) - a.X(x0)) * 0.7);
+      for (const q of L) O.push({ k: 'r', x: a.X(q.kn) - bw / 2, y: a.Y(q.v), w: bw, h: Math.max(0.6, a.Y(0) - a.Y(q.v)), c: l && q.v > l ? 'c2' : 'c1', t: q.k + '\nStreuung ' + f(q.v, 3) + ' %' });
+      if (l) O.push(flach(a, l, 'ok', 1));
+      return O;
+    }
+    // Fehler der Bleche und Schmutz zwischen ihnen wachsen mit der Zahl der Bleche im Stapel
+    if (art === 'stapel') {
+      const P = E.Z.filter(z => z.s > 0)
+        .map(z => ({ z, p: window.IMSAna.imPlan(E.o.plan, z.s, Math.max(0.05, z.s * 1e-3)) }))
+        .filter(q => q.p && q.p.b && q.p.b.length);
+      if (P.length < 3) return null;
+      const n = Math.max(...P.map(q => q.p.b.length)),
+        mx = Math.max(...P.map(q => Math.abs(q.z.p)), med(S.map(s => lp(s) || 0)) || 0) * 1.15 || 0.1,
+        l = med(S.map(s => lp(s) || 0)),
+        a = achsen(w, h, { x0: 0.5, x1: n + 0.5, y0: -mx, y1: mx, xl: T('Zahl der Bleche im Stapel', 'Number of plates in the stack'), xt: [...Array(n)].map((_, i) => [i + 1, String(i + 1)]) }),
+        O = [...a.O];
+      if (l) O.push(flach(a, l, 'ok', 1), flach(a, -l, 'ok', 1));
+      for (const q of P) O.push({ k: 'c', x: a.X(q.p.b.length), y: a.Y(q.z.p), r: 4, c: 'c1', au: q.z.aus, t: us(q.z.s) + ' µm\n' + q.p.b.length + (q.p.b.length === 1 ? ' Blech' : ' Bleche') + '\n' + sg(q.z.p, 3) + ' %' });
+      return O;
+    }
     return null;
   }
   function bildSys(L, w, h, en) {
@@ -1880,6 +1964,9 @@ window.IMSMess = (() => {
       return S.map((s, i) => ['r' + (S.length === 1 ? 4 : Math.round((i / (S.length - 1)) * 5)), sx([s], en)[0][1] + ' µm']).concat(
         E.multi ? [['feld', T('Mitte', 'Centre')]] : []
       );
+    if (/^(null|versatz)$/.test(art)) return [['c1', E.KN.length > 1 ? (E.multi ? T('Mittendicke', 'Centre thickness') : T('Mittel aller Kammern', 'Mean of all chambers')) : kn(E.KN[0])], ['c2', T('gemeinsamer Anteil', 'common part')]];
+    if (art === 'streu') return [['c1', T('Streuung bei Wiederholung', 'Scatter on repetition')], ['ok', T('halbe Toleranz', 'half the tolerance')]];
+    if (art === 'stapel') return [['c1', T('je Stapel', 'per stack')], ['ok', T('Toleranz', 'Tolerance')]];
     const L = viel
       ? [
           ['c0', T('alle ', 'all ') + E.KN.length + T(' Kanäle', ' channels')],
@@ -1888,6 +1975,7 @@ window.IMSMess = (() => {
       : E.KN.map((k, i) => ['c' + (i + 1), kn(k)]);
     if (art === 'dicke' && viel && E.multi) L.push(['c1', T('Mittendicke', 'Centre thickness')]);
     if (art === 'dicke' && E.aus) L.push(['au', T('außerhalb', 'outside')]);
+    if (art === 'ausr' && E.M.some(m => m.out)) L.push(['au', T('Ausreißer', 'outlier')]);
     if (art === 'folge' && E.drift) L.push(['ink', 'Trend']);
     return L;
   }
@@ -2128,7 +2216,7 @@ window.IMSMess = (() => {
           W: [
             [1, 1, 28],
             [2, 2, 30],
-            [3, 12, 25]
+            [3, 16, 25]
           ],
           quer: true,
           ch
@@ -2758,9 +2846,72 @@ window.IMSMess = (() => {
             mut
           );
       }
+      if (x.gt) text(x.gt, 9.5, A, ink, 6);
+      if (o.kunde && x.funde && x.funde.length) {
+        h(T('Hinweise zur Messung', 'Notes on the measurement'));
+        for (const q of x.funde) text(q, 9.5, A, ink, 2);
+        y -= 6;
+      }
       if (!o.kunde) {
-        dia('Abstand zur Ausgleichsgeraden in µm', bi('linear', E, 160), legende('linear', E), 160);
-        dia('Reihenfolge: Abstand zum Mittel derselben Dicke in %', bi('folge', E, 160), legende('folge', E), 160);
+        // Jeder Prüfpunkt mit Diagramm, auch wenn alles unauffällig ist
+        const PP = x.PP || [],
+          FB = { ok: [gr, 'unauffällig'], auff: [rot, 'auffällig'], mag: [C('9a5b00'), 'möglich'], nein: [mut, 'nicht prüfbar'] },
+          DT = {
+            folge: 'Drift: Abstand zum Mittel derselben Dicke in %, nach der Zeit',
+            linear: 'Kennlinie: Abstand zur Ausgleichsgeraden in µm',
+            null: 'Nullpunkt: Abweichung in µm über der Dicke',
+            versatz: 'Versatz: Abweichung in % über der Dicke',
+            kanal: 'Kanäle untereinander: Abweichung je Kanal in %',
+            ausr: 'Ausreißer: Abstand jeder Messung zur Mitte ihrer Wiederholungen in %',
+            streu: 'Streuung bei Wiederholung je Kanal in %',
+            stapel: 'Stapel: Abweichung in % nach Zahl der Bleche'
+          },
+          LS2 = {
+            folge: 'Steigt oder fällt die Linie, wandern die Werte während der Messung.',
+            linear: 'Ein Bogen heißt: Die Kennlinie ist krumm. Zacken ohne Muster sind normale Streuung.',
+            null: 'Liegen alle Punkte gleich weit neben null, ist der Nullpunkt verschoben.',
+            versatz: 'Liegen alle Punkte um denselben Prozentsatz daneben, stimmt der Abgleich nicht oder der ganze Blechsatz.',
+            kanal: 'Eine Linie, die bei einem Kanal bei allen Dicken ausschlägt, zeigt einen verschobenen Kanal.',
+            ausr: 'Ein einzelner Punkt weit weg von den anderen ist ein Ausreißer.',
+            streu: 'Ein Balken über der gestrichelten Linie heißt: Dieser Kanal ist unruhig.',
+            stapel: 'Wächst die Abweichung mit der Zahl der Bleche, liegt es an Blechen, Schmutz oder Luft im Stapel.'
+          };
+        if (PP.length) {
+          h('Alle Prüfpunkte im Überblick');
+          for (const q of PP) {
+            const Z = wrap(q.t, A, 9, 285);
+            need(Z.length * 12 + 6);
+            S(q.n, 50, y - 10, 9.5, B);
+            pg.drawCircle({ x: 178, y: y - 7, size: 3.4, color: FB[q.st][0] });
+            S(FB[q.st][1], 186, y - 10, 9.5, A, FB[q.st][0]);
+            Z.forEach((l, i) => S(l, 260, y - 10 - i * 12, 9));
+            y -= Math.max(1, Z.length) * 12 + 5;
+            pg.drawLine({ start: { x: 50, y }, end: { x: 545, y }, thickness: 0.4, color: li });
+          }
+          y -= 10;
+          if (x.un) text(x.un, 9.5, A, ink, 6);
+          for (const q of PP) {
+            const O = bi(q.art, E, 150);
+            if (!O) continue;
+            need(222);
+            S(DT[q.art], 50, y - 11, 11, B);
+            S(FB[q.st][1], 545, y - 11, 9.5, B, FB[q.st][0], true);
+            y -= 18;
+            mal(O, 150, 640, (150 * 640) / 495);
+            leg(legende(q.art, E));
+            text(LS2[q.art], 8.5, A, mut, 8);
+          }
+          for (const q of PP) if (!bi(q.art, E, 150) && q.st !== 'nein') text(q.n + ': Für ein Diagramm reichen die Messungen nicht.', 8.5, A, mut, 2);
+        } else {
+          dia('Abstand zur Ausgleichsgeraden in µm', bi('linear', E, 160), legende('linear', E), 160);
+          dia('Reihenfolge: Abstand zum Mittel derselben Dicke in %', bi('folge', E, 160), legende('folge', E), 160);
+        }
+        if (x.tests)
+          for (const t of x.tests) {
+            h(t.t);
+            text(t.w, 9.5, A, ink, 4);
+            if (t.R) tab(t.K, t.R, t.b);
+          }
         if (E.P.length) {
           h('Auffälligkeiten und Tests');
           E.P.forEach((q, j) => {
@@ -2770,7 +2921,7 @@ window.IMSMess = (() => {
         }
         if (x.plan && x.plan.length) {
           h('Stapelung der Bleche');
-          x.plan.forEach((q, j) => text(j + 1 + '. ' + us(q.t) + ' µm: ' + q.b.join(' + '), 9, A, ink, 1));
+          x.plan.forEach((q, j) => text(j + 1 + '. ' + us(q.t) + ' µm: ' + q.b.join(' + ') + (q.ko ? ' (Kontrolle)' : ''), 9, A, ink, 1));
         }
       }
       if (E.W.length)

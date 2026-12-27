@@ -76,7 +76,7 @@ window.IMSGuete = (() => {
   // Unsicherheit der Dicke. c: {bl: Genauigkeit in % (k = 2), um: µm je Blech (k = 2), plan: [{t,b}]}
   // Mit µm je Blech werden die Anteile eines Stapels quadratisch addiert, mit Prozent gilt der Wert für den ganzen Stapel
   function unsicher(E, c) {
-    const cert = c.um > 0 || c.bl > 0,
+    const cert = c.um > 0 || c.bl > 0 || !!c.ue,
       wh = E.G.filter(x => x.sd != null && x.s > 0),
       dfA = wh.reduce((t, x) => t + x.n - 1, 0),
       alle = wh.length ? Math.sqrt(wh.reduce((t, x) => t + ((x.sd / x.s) * 100) ** 2 * (x.n - 1), 0) / wh.reduce((t, x) => t + x.n - 1, 0)) : 0;
@@ -92,9 +92,10 @@ window.IMSGuete = (() => {
           df && df < 5 ? (alle * z.s) / 100 : 0
         ),
         uw = s / Math.sqrt(n),
-        p = (c.plan || []).find(p => Math.abs(p.t - z.s) <= Math.max(z.s * 0.005, 0.5)),
+        p = window.IMSAna.imPlan(c.plan, z.s, Math.max(z.s * 0.005, 0.5)),
         nb = p && p.b && p.b.length ? p.b.length : 1,
-        ub = c.um > 0 ? (c.um / 2) * Math.sqrt(nb) : ((c.bl || 0) * z.s) / 200,
+        // Gewichtete Bleche haben jedes ihre eigene Genauigkeit
+        ub = c.ue && p && p.b ? Math.hypot(Math.sqrt(p.b.reduce((t, b) => t + ((c.ue.get(b) || 0) / 2) ** 2, 0)), ((c.ug || 0) * z.s) / 200) : c.um > 0 ? (c.um / 2) * Math.sqrt(nb) : ((c.bl || 0) * z.s) / 200,
         ua = Math.min(...g.flatMap(x => x.L.map(m => m.st))) / Math.sqrt(12),
         u = Math.sqrt(uw * uw + ub * ub + ua * ua),
         // Freiheitsgrade nach Welch-Satterthwaite: nur die Streuung stammt aus wenigen Messungen
@@ -102,7 +103,9 @@ window.IMSGuete = (() => {
         // Bei sehr wenigen Wiederholungen (alle Dicken zusammen) den Streuanteil allein mit seinem vollen Faktor rechnen, sonst täuschen zwei zufällig gleiche Werte
         U = Math.max(faktor(v) * u, df && df < 5 ? Math.hypot(faktor(dfA) * uw, 2 * ub, 2 * ua) : 0),
         k = u > 0 ? U / u : 2,
-        a = Math.abs(z.d);
+        a = Math.abs(z.d),
+        // Nur Streuung und Anzeige, ohne die Genauigkeit der Bleche
+        U0 = Math.hypot((df ? faktor(df) : 2) * uw, 2 * ua);
       return {
         s: z.s,
         d: z.d,
@@ -112,12 +115,15 @@ window.IMSGuete = (() => {
         n: nb,
         ohne: !df,
         teile: { streu: uw, blech: ub, anzeige: ua },
+        ruhig: !!(cert && z.l && df && a + U0 <= z.l),
         // Ohne Wiederholung ist die Streuung unbekannt: dann kein Urteil zur Sicherheit
         e: !cert || !z.l || !df ? '' : a + U <= z.l ? 'gut' : a - U > z.l ? 'aus' : 'grenz'
       };
     });
   }
   // Ein Urteil für alle Dicken: das schlechteste
+  // Die Anlage misst ruhig in der Toleranz, nur die Bleche sind nicht genau genug bekannt
+  const nurBlech = U => U.length > 0 && urteil(U) === 'grenz' && U.every(u => u.ruhig);
   const urteil = U => (U.some(u => u.e === 'aus') ? 'aus' : U.some(u => u.e === 'grenz') ? 'grenz' : U.length && U.every(u => u.e === 'gut') ? 'gut' : '');
   // ---------- Woher kommt die Streuung? Anteile von Kanal, Dicke (Stapel), Kennlinie je Kanal und Wiederholung ----------
   function quellen(E) {
@@ -370,5 +376,5 @@ window.IMSGuete = (() => {
     z.setUTCMonth(z.getUTCMonth() + (mon > 0 ? +mon : 12));
     return { ok: tag < +z + TAG && tag >= a, bis: +z, vor: tag < a };
   }
-  return { nummer, gueltig, gerade, linear, faktor, unsicher, urteil, quellen, drehtest, drifttest, rauschen, quer, messzeit, strahler, trend, nach, ISO };
+  return { nummer, gueltig, gerade, linear, faktor, unsicher, urteil, nurBlech, quellen, drehtest, drifttest, rauschen, quer, messzeit, strahler, trend, nach, ISO };
 })();
