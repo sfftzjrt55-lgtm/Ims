@@ -620,8 +620,8 @@ if (MW) {
 
 // ---------- Anleitung: liegt als fertige Seite mit Bildern im Ordner „anleitung“, dazu als PDF ----------
 const AN_SUM = {
-    de: 'sha384-uQtZDmtHUBiIf/sskONHWSyNkzqLnQSDRaCoRHDuDgkZRfZRzXyYvp7ooeuWrG0h',
-    en: 'sha384-OK68Gcq7T7LEdfSRrmfZMy/MGELa8c2nvUSEA9xqwEc3UwXzaHOKvKymUpcg7JwP'
+    de: 'sha384-QVtpFyGU9+SqkyDTHGuP6MrscrvGlCa3mSPgFN3wiQCXUf6aO5LOI0u8i+QbdrzP',
+    en: 'sha384-PbwPwcz6X3U+3ZGgK7RWvFqyEUPunIIKmn2IS+Qbgrcpzi4LfR/dS+Dowc2jrA03'
   },
   AN_D = IMSSprache.en ? 'anleitung/en/' : 'anleitung/';
 let anT = [],
