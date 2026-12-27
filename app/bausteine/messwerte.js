@@ -2579,9 +2579,11 @@ window.IMSMessUI = (() => {
       }
     }
     if (D.lw) {
-      const L = X.Q.filter(q => q.sy === m.ak && !q.hand && !/^[gdw]$/.test(q.c.ph || ''));
+      // Drift-Test und Drehtest gehören zu dieser Messung. Blieben sie liegen, würden sie mit der nächsten Messung vermischt
+      const L = X.Q.filter(q => q.sy === m.ak && !q.hand && q.c.ph !== 'w'),
+        zus = L.some(q => /^[gd]$/.test(q.c.ph || ''));
       if (
-        (await H.ask('Messdateien entfernen?', `<p>${viel(L.length, 'Datei wird', 'Dateien werden')} aus dem Bericht entfernt.</p>`, [
+        (await H.ask('Messdateien entfernen?', `<p>${viel(L.length, 'Datei wird', 'Dateien werden')} aus dem Bericht entfernt.</p>${zus ? '<p class="mut">Drift-Test und Drehtest gehören zu dieser Messung und werden mit entfernt.</p>' : ''}`, [
           ['x', 'Behalten', 'pri'],
           ['ok', 'Entfernen']
         ])) !== 'ok'
