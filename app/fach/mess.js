@@ -872,9 +872,12 @@ window.IMSMess = (() => {
           sxy += x * y;
           syy += y * y;
           n++;
-          const k = kd.get(m.k) || [0, 0];
+          const k = kd.get(m.k) || [0, 0, 0, -1, null];
           k[0] += x * x;
           k[1] += x * y;
+          k[2] += y * y;
+          k[3] += k[4] === L ? 1 : 0;
+          k[4] = L;
           kd.set(m.k, k);
         }
       }
@@ -896,7 +899,8 @@ window.IMSMess = (() => {
             'Der Wert bleibt stehen: Der Stapel lag anders. Bleche reinigen und bündig neu auflegen.'
           );
         else if (viele) {
-          const L = [...kd].filter(([, [x, y]]) => x > 0 && Math.abs(y / x - b) > lp).map(q => q[0]);
+          // Ein Kanal wandert nur dann, wenn sich seine Richtung klar von seiner eigenen Unruhe abhebt
+          const L = [...kd].filter(([, [x, y, z, f]]) => x > 0 && Math.abs(y / x - b) > Math.max(lp, f > 0 ? 3.5 * Math.sqrt(Math.max(0, z - (y * y) / x) / f / x) : 0)).map(q => q[0]);
           if (L.length && L.length < KN.length / 3)
             add(
               'warn',
