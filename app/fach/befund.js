@@ -195,7 +195,7 @@ window.IMSBefund = (() => {
       const m = z.map(q => q.p).sort((a, b) => a - b)[z.length >> 1],
         // Erklärt eine andere Ursache alles, ist der Versatz nur ihre Folge
         ve = ur('abgl').length || (ids.has('versatz') && !allein);
-      add('versatz', 'Versatz', 'versatz', ve ? (T && T.zwei ? 'auff' : 'mag') : 'ok', 'Im Mittel liegen die Dicken ' + sg(m, 3) + ' % neben dem Soll.' + (ve && !(T && T.zwei) ? ' Ob es der Abgleich oder der Blechsatz ist, zeigt ein zweiter Blechsatz.' : ''));
+      add('versatz', 'Versatz', 'versatz', ve ? (T && T.zwei ? 'auff' : 'mag') : 'ok', 'Im Mittel liegen die Dicken ' + sg(m, 3) + ' % neben dem Soll.' + (ve && !(T && T.zwei) ? ' Ob es der Abgleich oder der Blechsatz ist, zeigt ein zweiter Blechsatz.' : !ve && ids.has('drift') ? ' Das kommt von der Drift.' : ''));
     }
     // Kanäle
     if (E.KN.length < 2) add('kanal', 'Kanäle untereinander', 'kanal', 'nein', 'Es gibt nur einen Kanal.');
@@ -216,7 +216,7 @@ window.IMSBefund = (() => {
         q = hatP(/^streu$/),
         na = E.G.every(g => g.n < 3);
       add('ausr', 'Ausreißer', 'ausr', p ? 'auff' : 'ok', p ? p.w : 'Kein einzelner Wert fällt aus der Reihe.' + (na ? ' Bei zwei Wiederholungen sind nur große Sprünge erkennbar.' : ''));
-      add('streu', 'Streuung', 'streu', q ? 'auff' : 'ok', q ? q.t + '.' : E.sd ? 'Größte Streuung ' + f(E.sd.v, 3) + ' % bei ' + E.sd.g.k + ', ' + us(E.sd.g.s) + ' µm.' : '');
+      add('streu', 'Streuung', 'streu', q ? 'auff' : 'ok', q ? q.t + '.' : E.sd ? 'Größte Streuung ' + f(E.sd.v, 3) + ' % bei ' + E.sd.g.k + ', ' + us(E.sd.g.s) + ' µm.' + (ids.has('drift') ? ' Das kommt von der Drift.' : '') : '');
     }
     // Stapel und Bleche
     const bl = hatP(/^(blech|stapel|sollblech|satz)/),

@@ -4338,4 +4338,5 @@ Messdatei entfernen	Remove measurement file
 1 Datei wird aus dem Bericht entfernt.	1 file will be removed from the report.
 {0} Blech ist dicker als dein Messbereich und bleibt ohne Wichtung: {1}	{0} plate is thicker than your measuring range and stays unweighted: {1}
 {0} Bleche sind dicker als dein Messbereich und bleiben ohne Wichtung: {1}	{0} plates are thicker than your measuring range and stay unweighted: {1}
-Drift-Test und Drehtest gehören zu dieser Messung und werden mit entfernt.	The drift test and rotation test belong to this measurement and are removed with it.`;
+Drift-Test und Drehtest gehören zu dieser Messung und werden mit entfernt.	The drift test and rotation test belong to this measurement and are removed with it.
+Das kommt von der Drift.	This comes from the drift.`;
