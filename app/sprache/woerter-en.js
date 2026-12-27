@@ -4333,4 +4333,6 @@ Vor allem Blech {0} ist wahrscheinlich etwa {1} µm dünner als eingetragen	Abov
 Vor allem Blech {0} ist wahrscheinlich etwa {1} µm dicker als eingetragen	Above all, plate {0} is probably about {1} µm thicker than entered
 Auch andere Bleche weichen von ihrer eingetragenen Dicke ab. Für die Anlage spricht nichts.	Other plates also deviate from their entered thickness. Nothing points to the system.
 Alle Bleche reinigen, dann den Blechsatz wichten.	Clean all plates, then weight the plate set.
-Mehr Sicherheit gibt nur ein Blechsatz mit genauerem Zertifikat.	Only a plate set with a more accurate certificate gives more certainty.`;
+Mehr Sicherheit gibt nur ein Blechsatz mit genauerem Zertifikat.	Only a plate set with a more accurate certificate gives more certainty.
+Messdatei entfernen	Remove measurement file
+1 Datei wird aus dem Bericht entfernt.	1 file will be removed from the report.`;

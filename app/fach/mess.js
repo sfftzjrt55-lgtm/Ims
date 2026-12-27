@@ -1130,7 +1130,12 @@ window.IMSMess = (() => {
           q[1] += v.length - 1;
           rk.set(g.k, q);
         }
-      const L = [...rk].filter(([, q]) => q[1] >= 3 && Math.sqrt(q[0] / q[1]) > (q[1] < 8 ? 0.62 : 0.5)).map(q => q[0]);
+      // Bei wenigen Messungen fällt ein unruhiger Kanal eher im Vergleich mit den anderen auf als an der Toleranz
+      const sk = new Map([...rk].map(([k, q]) => [k, Math.sqrt(q[0] / q[1])])),
+        ruhe = k => med([...sk].filter(([j]) => j !== k).map(q => q[1])),
+        L = [...rk]
+          .filter(([k, q]) => q[1] >= 3 && (sk.get(k) > (q[1] < 8 ? 0.62 : 0.5) || (E.aus && sk.size > 1 && sk.get(k) > 0.3 && sk.get(k) > 3.5 * ruhe(k) && !M.some(m => m.aus && m.k !== k))))
+          .map(q => q[0]);
       if (L.length)
         add(
           'warn',

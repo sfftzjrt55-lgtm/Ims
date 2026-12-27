@@ -1209,7 +1209,7 @@ window.IMSMessUI = (() => {
         : mp
           ? `<label class="drop${Q.length ? '' : ' main'}">${D.length ? 'Weitere Messdateien laden' : 'Messdateien laden (CSV, TXT, Excel, ZIP)'}<small>Eine Datei je Kanal oder alle Kanäle in einer Datei</small><input type="file" id="mwU" multiple accept=".csv,.txt,.tsv,.xlsx,.xlsm,.zip,text/csv,text/plain"></label>`
           : ''
-    }<div class="msg" id="mwUm" role="status">${esc(msg)}</div>${erkannt}${mp && !vn ? chk : ''}${mp ? `${vn && !vo && (zt || y.ab) ? `<div class="rf"><div><label for="mwAd">Abgleich am</label><input id="mwAd" type="date" value="${ta.slice(0, 10)}"></div><div><label for="mwAu">um</label><input id="mwAu" type="time" value="${ta.slice(11, 16)}"></div></div><p class="mut">Nur ausfüllen, wenn beide Reihen in denselben Dateien stehen.</p>` : ''}` : ''}${ims ? `<details data-o="fl" class="mwfl"><summary>${D.length} Dateien geladen, je Kanal eine</summary>${D.map(eins).join('')}</details>` : D.map(eins).join('')}${D.length > 1 ? `<button class="ghost sm" data-lw="1">Alle ${D.length} Dateien${L > 1 ? ' dieses Systems' : ''} entfernen</button>` : ''}`;
+    }<div class="msg" id="mwUm" role="status">${esc(msg)}</div>${erkannt}${mp && !vn ? chk : ''}${mp ? `${vn && !vo && (zt || y.ab) ? `<div class="rf"><div><label for="mwAd">Abgleich am</label><input id="mwAd" type="date" value="${ta.slice(0, 10)}"></div><div><label for="mwAu">um</label><input id="mwAu" type="time" value="${ta.slice(11, 16)}"></div></div><p class="mut">Nur ausfüllen, wenn beide Reihen in denselben Dateien stehen.</p>` : ''}` : ''}${ims ? `<details data-o="fl" class="mwfl"><summary>${D.length} Dateien geladen, je Kanal eine</summary>${D.map(eins).join('')}</details>` : D.map(eins).join('')}${D.length ? `<button class="ghost sm" data-lw="1">${D.length > 1 ? `Alle ${D.length} Dateien${L > 1 ? ' dieses Systems' : ''} entfernen` : 'Messdatei entfernen'}</button>` : ''}`;
   }
   function einst(m, { y, E, i }) {
     const v = X.L.length > 1,
@@ -1512,7 +1512,7 @@ window.IMSMessUI = (() => {
     DT = { kanal: ['der Fehler liegt am Kanal', 'the error is caused by the channel'], blech: ['der Fehler liegt am Blech', 'the error is caused by the plate'] };
   // Auffälliges für den Kunden: Die Antwort gilt nur für genau diese Funde. Ändert sich etwas, fragt die App neu
   const fundL = R => R.L.filter(x => x.E.M.length).flatMap(x => BE.funde(x).map(q => ({ ...q, sys: R.L.length > 1 ? x.n : '' }))),
-    fundKey = R => JSON.stringify(fundL(R).map(q => [q.sys, q.n, q.st])),
+    fundKey = R => JSON.stringify(fundL(R).map(q => [q.sys, q.n, q.st, q.t])),
     mitFund = R => {
       const q = (R.m || {}).mit;
       return !!q && q.v === 1 && q.k === fundKey(R);
