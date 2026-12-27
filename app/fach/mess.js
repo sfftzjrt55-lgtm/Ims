@@ -1102,6 +1102,7 @@ window.IMSMess = (() => {
           'Immer fast derselbe Wert: Kennlinie. Kanal mit mindestens fünf Dicken neu kalibrieren.',
           'Die Werte springen: Messzeit verlängern, Kabel und Detektor prüfen.'
         );
+      if (u.length) A[A.length - 1].kan = u;
     }
     if (E.ims && KN.length > 1 && E.n <= 1024) {
       const l = [];
@@ -1140,6 +1141,9 @@ window.IMSMess = (() => {
           'Die Streuung wird deutlich kleiner: Messzeit verlängern und das Fenster auf Schmutz prüfen.',
           'Die Streuung bleibt: Kontakt, Kabel und Elektronik prüfen.'
         );
+      // Streut ein Kanal stark, ist sein unregelmäßiges Verhalten über der Dicke nur die Folge davon
+      const w = A.findIndex(a => a.id === 'ukanal');
+      if (L.length && w >= 0 && A[w].kan.every(k => L.includes(k))) A.splice(w, 1);
     }
     // Sicherheitsnetz: Liegt etwas außerhalb, sagt die App nie „nichts Auffälliges“
     // Hinweise zum Plan oder zum Messbereich erklären keine Abweichung und zählen hier nicht als Ursache

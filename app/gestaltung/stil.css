@@ -421,3 +421,4 @@ body.handschuh .seg button,body.handschuh .fzv button,body.handschuh #plG~button
 #kpFu ul{margin:6px 0 10px;padding-left:20px}#kpFu .seg button{min-height:44px;white-space:normal}
 @media(max-width:480px){.gr .seg button{padding:0 5px;white-space:normal}#mwT .seg button{padding:0 9px}}
 @media(max-width:699px){.view[data-view=mw] .seg button:has(small){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;padding:6px 4px}.view[data-view=mw] .seg button small{margin:0;font-size:12px;line-height:1.15;overflow-wrap:anywhere;hyphens:auto}.lpl .now+h3,.lpl .now+h2,.lpl h3{margin-top:18px}}
+.lpl .wgn{margin:12px 0;padding:10px 14px;border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:10px;color:var(--bad);font-weight:600;overflow-wrap:break-word}

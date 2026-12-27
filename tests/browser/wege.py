@@ -61,7 +61,7 @@ async def main():
             await g.set_input_files('#dfF', [F('R_K1.csv', ims(1, S=(4500, 3750, 3000, 2250, 1700, 1250, 850, 500), w=1, start=16, weg=lambda i, n, s: .3 * (n + i) / (n - 1)))]); await W(1500); t = await text('#dfE')
             ok('Es ist Drift' in t and '+0,6' in t, wo + 'Drift-Test nennt Drift', t[:300]); await J("closeFull()"); await W(400)
             ok('von 500 bis 4500' in await text('#mwE'), wo + 'Rückweg zählt nicht zum Ergebnis'); ok('Drift-Test ansehen' in await text('#mwE'), wo + 'Ergebnis bleibt abrufbar')
-            await J("document.querySelector('[data-m=txt]').click()"); await W(900); await J("()=>{const b=$('dlg').hidden?null:document.querySelector('#dlgIn .pri');b&&b.click()}"); await W(500)
+            await J("document.querySelector('[data-m=txt]').click()"); await W(900); ok('Soll das mit in den Bericht' in await text('#dlg'), wo + 'Frage vor dem Bericht'); await J("()=>[...document.querySelectorAll('#dlgIn button')].find(b=>/Ja, mit/.test(b.innerText))?.click()"); await W(700)
             ok(await J("S.points.some(p=>(A(p.id).text||'').includes('Drift-Test: die Anzeige wandert'))"), wo + 'Drift-Test im Bericht')
             # Gesunde Messung: kein Zusatztest
             await leer(); await lade(F('M_K1.csv', ims(1, w=1, seed=4))); await tab('erg'); ok('Drift-Test' not in await text('#mwE'), wo + 'Drift-Test nur bei Anlass')
