@@ -144,6 +144,13 @@ window.IMSPruef = (() => {
       if (L.length !== z.n || !nah(z.m, L.reduce((a, x) => a + x[1], 0) / L.length, 1e-8))
         fehl('Soll ' + de(z.s, 2) + ' µm: ' + (E.multi ? 'Mittendicke' : 'Dicke') + ' stimmt nicht überein');
     }
+    if (E.multi)
+      for (const z of E.ZA) {
+        const L = [...M2.values()].filter(x => x[0] === z.s);
+        n++;
+        if (L.length !== z.n || !nah(z.m, L.reduce((a, x) => a + x[1], 0) / L.length, 1e-8))
+          fehl('Soll ' + de(z.s, 2) + ' µm: Dicke über alle Kanäle stimmt nicht überein');
+      }
     if (aus !== E.aus && !R.length) fehl('Zahl der Messungen außerhalb der Toleranz stimmt nicht überein');
     if (E.w && gross != null) {
       const w = E.w.l ? Math.abs(E.w.d) / E.w.l : Math.abs(E.w.p || 0) * 1e-6;

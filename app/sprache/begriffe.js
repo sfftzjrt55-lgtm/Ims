@@ -23,6 +23,11 @@ window.IMSBegriffe = (() => {
       'Mittelwert der Kanäle in der Mitte des Bandes. Bei Multikanalern ist das der Wert, der meistens zugesagt ist.',
       'Bei 40 Kanälen zum Beispiel Kanal 14 bis 26.'
     ],
+    alle: [
+      'Dicke über alle Kanäle',
+      'Mittelwert aller Kanäle über die ganze Breite. Jeder Kanal zählt gleich viel. Weicht er deutlich von der Mittendicke ab, misst die Anlage in der Mitte anders als am Rand.',
+      'Mitte +0,050 %, alle Kanäle +0,012 %: In der Mitte zeigt die Anlage etwas mehr an.'
+    ],
     lin: [
       'Linearität',
       'Zeigt, ob die Anlage bei dünnen und dicken Blechen gleich gut misst. Die App legt eine Gerade durch alle Mittelwerte. „Vom Endwert“ ist der größte Abstand zu dieser Geraden, in Prozent der größten Dicke. „Vom Messwert“ bezieht den Abstand auf die gemessene Dicke selbst. Das ist strenger und zeigt Fehler bei dünnen Blechen.',

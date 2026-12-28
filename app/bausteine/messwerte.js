@@ -759,6 +759,7 @@ window.IMSMessUI = (() => {
       u = grenz ? ['prüf', 'In der Toleranz, aber grenzwertig'] : MW.urteil(E),
       kf = (t, w, s, c, k) => `<div class="${c || ''}"><small>${t}${k ? hq(k) : ''}</small><b>${w}</b><span>${s}</span></div>`,
       zd = E.Z.filter(z => z.p != null).reduce((p, z) => (!p || Math.abs(z.p) > Math.abs(p.p) ? z : p), null),
+      zq = E.ZA.filter(z => z.p != null).reduce((p, z) => (!p || Math.abs(z.p) > Math.abs(p.p) ? z : p), null),
       mehr = X.L.filter(x => x.E.M.length).length > 1;
     $('mwE').innerHTML =
       `<div class="mwu ${u[0]}">${hak(u[0])}<div><h2>${esc(u[1])}</h2><p class="mut">${E.M.length ? `${n ? esc(n) + ': ' : ''}${viel(E.KN.length, 'Kanal', 'Kanäle')}, ${viel(E.SW.length, 'Dicke', 'Dicken')} von ${us(E.SW[0])} bis ${us(E.SW[E.SW.length - 1])} µm, Toleranz ${esc(MW.tolTxt(E.o))}${nurV ? '. Stand vor dem Abgleich' : B ? '. Stand nach dem Abgleich' : ''}${hand ? '. Vorläufig, von Hand eingetragen' : ''}` : mp ? 'Plane zuerst die Messung oder lade gleich die Messdateien der Anlage.' : S().did ? 'Dieses Dokument hat keinen Punkt für Messwerte. Öffne einen IBN-, Service- oder Wartungsauftrag.' : 'Beginne zuerst einen Auftrag. Die Messwerte gehören zu seinem Bericht.'}</p></div></div>${
@@ -789,7 +790,7 @@ window.IMSMessUI = (() => {
   }${E.F.map(x => `<p class="note">${esc(x)}. Bitte unter „Dateien“ prüfen.</p>`).join('')}
   ${
     E.M.length
-      ? `${kennwerte([E.KN.length > 1 && zd ? kf(E.multi ? 'Mittendicke' : 'Dicke', sg(zd.p, 3) + ' %', (E.multi ? 'Kanal ' + E.mv + ' bis ' + E.mb + ', ' : 'über alle Kammern, ') + 'bei ' + us(zd.s) + ' µm', E.Z.some(z => z.aus) ? 'rot' : '', E.multi ? 'mitte' : 'soll') : '', kf('Größte Abweichung', E.w.p == null ? sg(E.w.d, 2) + ' µm' : sg(E.w.p, 3) + ' %', esc(E.w.k) + ', Soll ' + us(E.w.s) + ' µm', E.w.aus ? 'rot' : '', 'abw'), kf('Linearität vom Messwert', E.lg ? f(E.lg.mx, 3) + ' %' : '–', E.lg ? esc(E.lg.k) + ', bei ' + us(E.lg.s) + ' µm' : 'braucht drei Dicken', '', 'lin')], [unKf(akt(), kf), kf('Linearität vom Endwert', E.lw ? f(E.lw.l.nlp, 3) + ' %' : '–', E.lw ? esc(E.lw.k) + ', bezogen auf die dickste Dicke' : 'braucht drei Dicken', '', 'lin'), kf('Größte Streuung', E.sd ? f(E.sd.v, 3) + ' %' : '–', E.sd ? esc(E.sd.g.k) + ', Soll ' + us(E.sd.g.s) + ' µm' : 'braucht Wiederholungen', '', 'streu')])}
+      ? `${kennwerte([E.KN.length > 1 && zd ? kf(E.multi ? 'Mittendicke' : 'Dicke', sg(zd.p, 3) + ' %', (E.multi ? 'Kanal ' + E.mv + ' bis ' + E.mb + ', ' : 'über alle Kammern, ') + 'bei ' + us(zd.s) + ' µm', E.Z.some(z => z.aus) ? 'rot' : '', E.multi ? 'mitte' : 'soll') : '', E.multi && E.KN.length > 1 && zq ? kf('Alle Kanäle', sg(zq.p, 3) + ' %', 'Mittel aus ' + zq.n + ', bei ' + us(zq.s) + ' µm', E.ZA.some(z => z.aus) ? 'rot' : '', 'alle') : '', kf('Größte Abweichung', E.w.p == null ? sg(E.w.d, 2) + ' µm' : sg(E.w.p, 3) + ' %', esc(E.w.k) + ', Soll ' + us(E.w.s) + ' µm', E.w.aus ? 'rot' : '', 'abw'), kf('Linearität vom Messwert', E.lg ? f(E.lg.mx, 3) + ' %' : '–', E.lg ? esc(E.lg.k) + ', bei ' + us(E.lg.s) + ' µm' : 'braucht drei Dicken', '', 'lin')], [unKf(akt(), kf), kf('Linearität vom Endwert', E.lw ? f(E.lw.l.nlp, 3) + ' %' : '–', E.lw ? esc(E.lw.k) + ', bezogen auf die dickste Dicke' : 'braucht drei Dicken', '', 'lin'), kf('Größte Streuung', E.sd ? f(E.sd.v, 3) + ' %' : '–', E.sd ? esc(E.sd.g.k) + ', Soll ' + us(E.sd.g.s) + ' µm' : 'braucht Wiederholungen', '', 'streu')])}
   ${X.L.some(x => x.E.aus) ? `<div class="mas${(X.m.mas || '').trim() ? '' : ' fe'}"><label for="mwMas">Begründung oder Maßnahme</label><textarea id="mwMas" rows="2" maxlength="600" placeholder="zum Beispiel: Kanal 3 neu abgeglichen">${esc(X.m.mas || '')}</textarea><p class="mut">Pflicht, solange Messwerte außerhalb liegen. Der Text kommt mit in den Bericht.</p></div>` : ''}<div class="mwz"><button class="pri" data-m="txt">${mehr ? 'Alle Ergebnisse' : 'Ergebnis'} in den Bericht</button><button data-m="pdf">PDF für den Kunden</button><button data-m="xl">Tabelle in Excel</button></div><details class="mwm" data-o="mehr"><summary>Weitere Ausgaben und Hilfe</summary><div class="mwz2"><button data-m="int">Komplette Auswertung, nur intern</button><button data-m="acc">Accuracy-Tabelle füllen (.xlsm)</button><button data-h="alle">Fachbegriffe kurz erklärt</button></div></details>`
       : ''
   }<div class="msg" id="mwM" role="status"></div>${pruefZeile({ C, hand })}`;
@@ -1027,6 +1028,16 @@ window.IMSMessUI = (() => {
       'Jeder Punkt ist eine Messung. Die Linie verbindet die Mittelwerte, die grüne Fläche ist die Toleranz.',
       'Abweichung vom Sollwert in %'
     ],
+    alle: [
+      'Alle Kanäle',
+      'Die kräftige Linie ist der Mittelwert über alle Kanäle, jeder zählt gleich viel. Die Fläche reicht vom kleinsten bis zum größten Kanal.',
+      'Dicke über alle Kanäle: Abweichung in %'
+    ],
+    kammern: [
+      'Alle Kammern',
+      'Die kräftige Linie ist der Mittelwert über alle Kammern, jede zählt gleich viel. Die Fläche reicht von der kleinsten bis zur größten Kammer.',
+      'Dicke über alle Kammern: Abweichung in %'
+    ],
     kanal: ['Je Kanal', 'Jede Linie ist eine Dicke: hell ist dünn, dunkel ist dick.', 'Abweichung je Kanal in %'],
     farbe: [
       'Farbtafel',
@@ -1048,6 +1059,17 @@ window.IMSMessUI = (() => {
           k => `<button data-kv="${esc(k)}" aria-pressed="${!versteckt.has(k)}">${esc(k)}</button>`
         ).join('')}${versteckt.size ? '<button class="ghost" data-kv="*">Alle</button>' : ''}</div>${E.KN.length > 24 ? '</details>' : ''}`
       : '';
+  // Auswertung zum Diagramm „Alle Kanäle“: Mittel aller Kanäle neben der Mittendicke
+  function alleTab(E) {
+    const L = E.ZA.filter(z => z.p != null),
+      u = L.filter(z => z.u != null).reduce((a, z) => (!a || Math.abs(z.u) > Math.abs(a.u) ? z : a), null),
+      li = q => (q && q.nlp != null ? f(q.nlp, 3) + ' %' : 'braucht drei Dicken');
+    return `<div class="scroll mwx" tabindex="0" role="region" aria-label="${E.multi ? 'Dicke über alle Kanäle' : 'Dicke über alle Kammern'}"><table><thead><tr><th>Soll µm</th><th>Mittel µm</th><th>Alle %</th>${E.multi ? '<th>Mitte %</th><th>Mitte − alle %</th>' : ''}<th>Kleinster %</th><th>Größter %</th></tr></thead><tbody>${L.map(z => `<tr class="${z.aus ? 'aus' : ''}"><td>${us(z.s)}</td><td>${us(z.m)}</td><td class="w">${sg(z.p, 3)}</td>${E.multi ? `<td>${z.mp == null ? '–' : sg(z.mp, 3)}</td><td>${z.u == null ? '–' : sg(z.u, 3)}</td>` : ''}<td>${sg(z.lo, 3)}</td><td>${sg(z.hi, 3)}</td></tr>`).join('')}</tbody></table></div>${
+      E.multi && u
+        ? `<p>${Math.abs(u.u) < 0.0005 ? 'Mitte und alle Kanäle zeigen dieselbe Dicke.' : `Größter Unterschied zwischen Mitte und allen Kanälen: ${sg(u.u, 3)} % bei ${us(u.s)} µm.`} Linearitätsfehler: Mittendicke ${li(E.zl)}, alle Kanäle ${li(E.za)}.</p><p class="mut">Für das Urteil zählt weiter jede einzelne Messung.</p>`
+        : `<p>Linearitätsfehler über alle Kammern: ${li(E.za)}.</p>`
+    }`;
+  }
   function diagramm({ E, V, B }) {
     const b = $('mwD');
     b.hidden = !E.M.length;
@@ -1058,11 +1080,13 @@ window.IMSMessUI = (() => {
     const [w, h] = mass(),
       C = B ? MW.vergl(E, B) : null,
       v = dia !== 'dicke' ? null : C && C.D.length > 1 ? C : V && V.D.length > 1 && offen.has('vor') ? V : null,
-      da = Object.keys(DN).filter(k => MW.bild(k, E, w, h));
+      da = Object.keys(DN).filter(k => k !== 'kammern' && MW.bild(k, E, w, h));
     if (!da.includes(dia)) dia = da[0] || 'dicke';
-    const sys = X.L.filter(x => x.E.Z.length),
+    // Beim Dickenmesser heißen die Kanäle Kammern
+    const dn = (k, i) => (k === 'alle' && !E.multi ? DN.kammern : DN[k])[i],
+      sys = X.L.filter(x => x.E.Z.length),
       O = dia === 'sys' ? null : MW.bild(dia, E, w, h, false, v, mark, versteckt);
-    b.innerHTML = `<h2>${DN[dia][2]}${{ farbe: hq('farb'), linear: hq('lin'), folge: hq('drift') }[dia] || ''}</h2>${da.length > 1 ? `<div class="seg mws" role="group" aria-label="Diagramm">${da.map(k => `<button data-g="${k}" aria-pressed="${k === dia}">${DN[k][0]}</button>`).join('')}</div>` : ''}<p class="mwl">${MW.legende(
+    b.innerHTML = `<h2>${dn(dia, 2)}${{ alle: E.multi ? hq('alle') : '', farbe: hq('farb'), linear: hq('lin'), folge: hq('drift') }[dia] || ''}</h2>${da.length > 1 ? `<div class="seg mws" role="group" aria-label="Diagramm">${da.map(k => `<button data-g="${k}" aria-pressed="${k === dia}">${dn(k, 0)}</button>`).join('')}</div>` : ''}<p class="mwl">${MW.legende(
       dia,
       E
     )
@@ -1072,7 +1096,7 @@ window.IMSMessUI = (() => {
       )
       .join(
         ''
-      )}${v ? '<span><i style="background:var(--mw-alt)"></i>' + (C && v === C ? 'vor dem Abgleich' : 'vorher') + '</span>' : ''}</p>${kvRow(E)}<div class="mwp">${MW.svg(O, w, h, DN[dia][2])}<div class="mwt" hidden></div></div>${mark ? `<p class="mwh"><span><b>Markiert:</b> ${esc(mark.t.split('\n').join(', '))}</span><button class="sm" data-mx="1">Aufheben</button></p>` : ''}<p class="mut">${DN[dia][1]}</p>${
+      )}${v ? '<span><i style="background:var(--mw-alt)"></i>' + (C && v === C ? 'vor dem Abgleich' : 'vorher') + '</span>' : ''}</p>${dia === 'alle' ? '' : kvRow(E)}<div class="mwp">${MW.svg(O, w, h, dn(dia, 2))}<div class="mwt" hidden></div></div>${mark ? `<p class="mwh"><span><b>Markiert:</b> ${esc(mark.t.split('\n').join(', '))}</span><button class="sm" data-mx="1">Aufheben</button></p>` : ''}<p class="mut">${dn(dia, 1)}</p>${dia === 'alle' ? alleTab(E) : ''}${
       sys.length > 1
         ? `<h2 style="margin-top:22px">Alle Systeme im Vergleich</h2><p class="mwl">${sys.map((x, i) => `<span><i style="background:var(--mw-s${i % 6})"></i>${esc(x.n)}</span>`).join('')}</p><div class="mwp">${MW.svg(MW.bildSys(sys, w, h), w, h, 'Dicke aller Systeme')}<div class="mwt" hidden></div></div>${MW.strassen(
             sys
@@ -1623,6 +1647,7 @@ window.IMSMessUI = (() => {
             });
           for (const [a, t] of [
             ['dicke', T('Abweichung vom Sollwert in %', 'Deviation from nominal in %')],
+            ...(v ? [['alle', E.multi ? T('Dicke über alle Kanäle und Mittendicke in %', 'Thickness over all channels and centre thickness in %') : T('Dicke über alle Kammern in %', 'Thickness over all chambers in %')]] : []),
             ...(v ? [['kanal', T('Abweichung je Kanal in %', 'Deviation per channel in %')]] : [])
           ]) {
             const v2 = a === 'dicke' && C && C.D.length > 1 ? C : null,

@@ -4339,4 +4339,30 @@ Messdatei entfernen	Remove measurement file
 {0} Blech ist dicker als dein Messbereich und bleibt ohne Wichtung: {1}	{0} plate is thicker than your measuring range and stays unweighted: {1}
 {0} Bleche sind dicker als dein Messbereich und bleiben ohne Wichtung: {1}	{0} plates are thicker than your measuring range and stay unweighted: {1}
 Drift-Test und Drehtest gehören zu dieser Messung und werden mit entfernt.	The drift test and rotation test belong to this measurement and are removed with it.
-Das kommt von der Drift.	This comes from the drift.`;
+Das kommt von der Drift.	This comes from the drift.
+Alle Kanäle	All channels
+Alle Kammern	All chambers
+Dicke über alle Kanäle	Thickness over all channels
+Dicke über alle Kanäle: Abweichung in %	Thickness over all channels: deviation in %
+Dicke über alle Kammern: Abweichung in %	Thickness over all chambers: deviation in %
+Die kräftige Linie ist der Mittelwert über alle Kanäle, jeder zählt gleich viel. Die Fläche reicht vom kleinsten bis zum größten Kanal.	The bold line is the mean of all channels, each counts equally. The area runs from the lowest to the highest channel.
+Die kräftige Linie ist der Mittelwert über alle Kammern, jede zählt gleich viel. Die Fläche reicht von der kleinsten bis zur größten Kammer.	The bold line is the mean of all chambers, each counts equally. The area runs from the lowest to the highest chamber.
+Mittelwert aller Kanäle über die ganze Breite. Jeder Kanal zählt gleich viel. Weicht er deutlich von der Mittendicke ab, misst die Anlage in der Mitte anders als am Rand.	Mean of all channels over the full width. Each channel counts equally. If it differs clearly from the centre thickness, the gauge measures differently in the centre than at the edge.
+Mitte +0,050 %, alle Kanäle +0,012 %: In der Mitte zeigt die Anlage etwas mehr an.	Centre +0.050 %, all channels +0.012 %: the gauge reads slightly more in the centre.
+Mittel aus {0}, bei {1} µm	Mean of {0}, at {1} µm
+Mittel aller {0} Kanäle	Mean of all {0} channels
+Mittel aller Kammern	Mean of all chambers
+Mittendicke, Kanal {0} bis {1}	Centre thickness, channels {0} to {1}
+kleinster bis größter Kanal	lowest to highest channel
+kleinste bis größte Kammer	lowest to highest chamber
+Mittel außerhalb	mean outside
+Mittel µm	Mean µm
+Alle %	All %
+Mitte %	Centre %
+Mitte − alle %	Centre − all %
+Kleinster %	Lowest %
+Größter %	Highest %
+Mitte und alle Kanäle zeigen dieselbe Dicke. Linearitätsfehler: Mittendicke {0}, alle Kanäle {1}.	Centre and all channels show the same thickness. Linearity error: centre thickness {0}, all channels {1}.
+Größter Unterschied zwischen Mitte und allen Kanälen: {0} % bei {1} µm. Linearitätsfehler: Mittendicke {2}, alle Kanäle {3}.	Largest difference between centre and all channels: {0} % at {1} µm. Linearity error: centre thickness {2}, all channels {3}.
+Linearitätsfehler über alle Kammern: {0}.	Linearity error over all chambers: {0}.
+Für das Urteil zählt weiter jede einzelne Messung.	The verdict still depends on every single reading.`;

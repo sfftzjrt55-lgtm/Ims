@@ -490,7 +490,34 @@ window.IMSMess = (() => {
           kn: A.length
         };
       }).filter(Boolean),
-      zl = AN.linear(Z.map(z => [z.s, z.m]));
+      zl = AN.linear(Z.map(z => [z.s, z.m])),
+      // Dicke über alle Kanäle: Mittelwert der Kanalmittel, jeder Kanal zählt gleich viel. Beim Dickenmesser ist das dasselbe wie Z
+      ZA = !multi
+        ? Z
+        : SW.map(s => {
+            const g = G.filter(x => x.s === s);
+            if (!g.length) return null;
+            const m = mean(g.map(x => x.m)),
+              d = diff(m, s),
+              l = grenz(s, o),
+              p = s ? (d / s) * 100 : null,
+              q = Z.find(z => z.s === s);
+            return {
+              s,
+              m,
+              d,
+              p,
+              l,
+              aus: l != null && Math.abs(d) > l + 1e-6,
+              n: g.length,
+              lo: Math.min(...g.map(x => x.p ?? 0)),
+              hi: Math.max(...g.map(x => x.p ?? 0)),
+              // Mitte gegen alle Kanäle, in % vom Soll
+              mp: q ? q.p : null,
+              u: q && q.p != null ? q.p - p : null
+            };
+          }).filter(Boolean),
+      za = multi ? AN.linear(ZA.map(z => [z.s, z.m])) : zl;
     const w = M.length ? M.reduce((t, m) => (rel(m) > rel(t) ? m : t)) : null,
       lw = KA.filter(k => k.l && k.l.nlp != null).reduce((t, k) => (!t || k.l.nlp > t.l.nlp ? k : t), null),
       sd = G.filter(g => g.sd != null && g.s).reduce((t, g) => {
@@ -510,6 +537,8 @@ window.IMSMess = (() => {
       SW,
       Z,
       zl,
+      ZA,
+      za,
       w,
       lw,
       sd,
@@ -1378,6 +1407,18 @@ window.IMSMess = (() => {
             G(z.p) +
             '.'
         );
+      if (E.multi && z) {
+        const g = E.ZA.filter(z => z.p != null).reduce((a, z) => (!a || Math.abs(z.p) > Math.abs(a.p) ? z : a), null);
+        o.push(
+          T('Dicke über alle ', 'Thickness over all ') +
+            E.KN.length +
+            T(' Kanäle: ', ' channels: ') +
+            (g.l ? (E.ZA.some(z => z.aus) ? T('außerhalb der Toleranz, ', 'outside the tolerance, ') : T('innerhalb der Toleranz, ', 'within the tolerance, ')) : '') +
+            T('größte Abweichung ', 'largest deviation ') +
+            G(g.p) +
+            '.'
+        );
+      }
     }
     if (E.lw)
       o.push(
@@ -1530,6 +1571,51 @@ window.IMSMess = (() => {
             t: m.k + '\nSoll ' + um(m.s) + ' µm\nIst ' + um(m.i) + ' µm\n' + sg(m.p, 3) + ' %'
           });
       if (HL && HL.p != null && HL.s >= x0 - 1e-6 && HL.s <= x1 + 1e-6) O.push(...ziel(a.X(HL.s), a.Y(HL.p), HL.t));
+      return O;
+    }
+    if (art === 'alle') {
+      // Dicke über alle Kanäle, dazu die Mittendicke und die Spanne vom kleinsten bis zum größten Kanal
+      const P = E.ZA.filter(z => z.p != null && z.s > 0);
+      if (E.KN.length < 2 || !P.length) return null;
+      const x0 = P[0].s,
+        x1 = P[P.length - 1].s,
+        lt = z => (z.l && z.s ? (z.l / z.s) * 100 : 0),
+        mx = Math.max((med(P.map(lt)) || 0) * 1.25, ...P.map(z => Math.max(Math.abs(z.lo), Math.abs(z.hi)))) * 1.15 || 0.1,
+        a = achsen(w, h, { x0, x1, y0: -mx, y1: mx, xl: T('Soll in µm', 'Nominal in µm'), xt: sx(P.map(z => z.s), en) }),
+        O = [],
+        // Beide Werte im Hinweis: Mitte und alle Kanäle liegen im Diagramm oft übereinander
+        ti = z =>
+          T('Soll ', 'Nominal ') +
+          um(z.s) +
+          ' µm\n' +
+          (E.multi ? T('Alle Kanäle ', 'All channels ') : T('Alle Kammern ', 'All chambers ')) +
+          sg(z.p, 3) +
+          ' %' +
+          (z.mp != null ? T('\nMittendicke ', '\nCentre thickness ') + sg(z.mp, 3) + ' %' : ''),
+        pk = (z, p, c, r, au) => ({ k: 'c', x: a.X(z.s), y: a.Y(p), r, c, au, t: ti(z) });
+      if (P.length > 1)
+        O.push({ k: 'p', p: [...P.map(z => [a.X(z.s), a.Y(z.hi)]), ...P.slice().reverse().map(z => [a.X(z.s), a.Y(z.lo)])], c: 'feld' });
+      else O.push({ k: 'l', p: [[a.X(x0), a.Y(P[0].lo)], [a.X(x0), a.Y(P[0].hi)]], c: 'c0', w: 6 });
+      O.push(...a.O);
+      if (lt(P[0])) {
+        const gl = P.every(z => Math.abs(lt(z) - lt(P[0])) < 1e-9),
+          B = x1 > x0 && !gl ? [...Array(121)].map((_, i) => x0 + ((x1 - x0) * i) / 120) : [];
+        for (const v of [1, -1])
+          O.push({
+            k: 'l',
+            p: B.length ? B.map(s => [a.X(s), a.Y(v * Math.min(mx, lp(s)))]) : [[a.L, a.Y(v * lt(P[0]))], [w - a.R, a.Y(v * lt(P[0]))]],
+            c: 'ok',
+            w: 1.2,
+            da: 1
+          });
+      }
+      O.push({ k: 'l', p: P.map(z => [a.X(z.s), a.Y(z.p)]), c: 'c2', w: 3.2 });
+      for (const z of P) O.push(pk(z, z.p, 'c2', 4.4, z.aus));
+      if (E.multi) {
+        const M = P.filter(z => z.mp != null);
+        O.push({ k: 'l', p: M.map(z => [a.X(z.s), a.Y(z.mp)]), c: 'c1', w: 1.6, da: 1 });
+        for (const z of M) O.push(pk(z, z.mp, 'c1', 2.2, false));
+      }
       return O;
     }
     if (art === 'kanal') {
@@ -1973,6 +2059,14 @@ window.IMSMess = (() => {
         ['d6', T('zu dick, außerhalb', 'too thick, outside')],
         ...(E.aus ? [['au', T('mindestens eine Messung außerhalb', 'at least one reading outside')]] : [])
       ];
+    if (art === 'alle')
+      return [
+        ['c2', E.multi ? T('Mittel aller ', 'Mean of all ') + E.KN.length + T(' Kanäle', ' channels') : T('Mittel aller Kammern', 'Mean of all chambers')],
+        ...(E.multi ? [['c1', T('Mittendicke, Kanal ', 'Centre thickness, channels ') + E.mv + T(' bis ', ' to ') + E.mb]] : []),
+        ['feld', E.multi ? T('kleinster bis größter Kanal', 'lowest to highest channel') : T('kleinste bis größte Kammer', 'lowest to highest chamber')],
+        ['ok', T('Toleranz', 'Tolerance')],
+        ...(E.ZA.some(z => z.aus) ? [['au', T('Mittel außerhalb', 'mean outside')]] : [])
+      ];
     if (art === 'kanal')
       return S.map((s, i) => ['r' + (S.length === 1 ? 4 : Math.round((i / (S.length - 1)) * 5)), sx([s], en)[0][1] + ' µm']).concat(
         E.multi ? [['feld', T('Mitte', 'Centre')]] : []
@@ -2067,11 +2161,12 @@ window.IMSMess = (() => {
         'Abweichung (%)',
         'Toleranz (µm)',
         'Kleinster Kanal (%)',
-        'Größter Kanal (%)'
+        'Größter Kanal (%)',
+        ...(E.multi ? ['Alle Kanäle, Mittel (µm)', 'Alle Kanäle, Abweichung (%)', 'Mitte minus alle (%)'] : [])
       ])
     );
     const z0 = R1.length + 1;
-    E.Z.forEach(q => R1.push([di(q.s), di(q.m), z(q.d, 2, q.aus), z(q.p, 3, q.aus), z(q.l, 2), z(q.lo, 3), z(q.hi, 3)]));
+    E.Z.forEach(q => R1.push([di(q.s), di(q.m), z(q.d, 2, q.aus), z(q.p, 3, q.aus), z(q.l, 2), z(q.lo, 3), z(q.hi, 3), ...(E.multi ? (a => [di(a.m), z(a.p, 3, a.aus), z(a.u, 3)])(E.ZA.find(a => a.s === q.s)) : [])]));
     const z1 = R1.length,
       hatT = E.KA.some(k => k.bt != null);
     R1.push(
@@ -2215,10 +2310,11 @@ window.IMSMess = (() => {
         S: [
           ['D', E.multi ? 'Mittendicke' : 'Dicke', 'p'],
           ['F', 'Kleinster Kanal', 'lo'],
-          ['G', 'Größter Kanal', 'hi']
+          ['G', 'Größter Kanal', 'hi'],
+          ['I', 'Alle Kanäle', 'ap']
         ]
-          .slice(0, E.KN.length > 1 ? 3 : 1)
-          .map(([q, n, k]) => ({ n, r: `'Übersicht'!$${q}$${z0}:$${q}$${z1}`, v: E.Z.map(y => y[k]) })),
+          .slice(0, E.multi ? 4 : E.KN.length > 1 ? 3 : 1)
+          .map(([q, n, k]) => ({ n, r: `'Übersicht'!$${q}$${z0}:$${q}$${z1}`, v: E.Z.map(y => (k === 'ap' ? E.ZA.find(a => a.s === y.s).p : y[k])) })),
         at: [13, 1]
       });
     B.push(
@@ -2816,6 +2912,30 @@ window.IMSMess = (() => {
           E.Z.map(z => [N(z.s, 2), N(z.m, 2), G(z.d, 2), G(z.p, 3), z.l ? '±' + N(z.l, 2) : '-', z.ka + T(' von ', ' of ') + z.kn]),
           [80, 83, 83, 83, 83, 83],
           (r, c) => (c === 3 && E.Z[r].aus) || (c === 5 && E.Z[r].ka > 0)
+        );
+        if (E.multi) {
+          need(60 + E.ZA.length * 15);
+          S(T('Dicke über alle Kanäle', 'Thickness over all channels'), 50, y - 11, 11, B);
+          y -= 18;
+          tab(
+            [
+              T('Soll (µm)', 'Nominal (µm)'),
+              T('Mittel (µm)', 'Mean (µm)'),
+              T('Alle Kanäle (%)', 'All channels (%)'),
+              T('Mittendicke (%)', 'Centre (%)'),
+              T('Mitte - alle (%)', 'Centre - all (%)'),
+              T('Kanäle', 'Channels')
+            ],
+            E.ZA.map(z => [N(z.s, 2), N(z.m, 2), G(z.p, 3), z.mp == null ? '-' : G(z.mp, 3), z.u == null ? '-' : G(z.u, 3), z.n]),
+            [80, 83, 83, 83, 83, 83],
+            (r, c) => c === 2 && E.ZA[r].aus
+          );
+        }
+        dia(
+          E.multi ? T('Dicke über alle Kanäle und Mittendicke, Abweichung in %', 'Thickness over all channels and centre thickness, deviation in %') : T('Dicke über alle Kammern, Abweichung in %', 'Thickness over all chambers, deviation in %'),
+          bi('alle', E, 180),
+          legende('alle', E, en),
+          180
         );
         dia(
           T('Alle Kanäle bei jeder Dicke, Abweichung in %', 'All channels at each thickness, deviation in %'),

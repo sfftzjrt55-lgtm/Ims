@@ -5,6 +5,12 @@ window.IMSNeues = (() => {
   'use strict';
   const V = [
     [
+      '2.43',
+      '28.12.2026',
+      ['Neue Auswertung „Alle Kanäle“: Du siehst die Dicke über alle Kanäle neben der Mittendicke, mit Diagramm und Tabelle.', 'Das neue Diagramm zeigt auch, wie weit der kleinste und der größte Kanal auseinanderliegen.', 'Beim Dickenmesser gibt es dasselbe Diagramm über alle Kammern.', 'Die Auswertung steht auch im PDF, in Excel und im Bericht. Für das Urteil zählt weiter jede einzelne Messung.'],
+      ['New evaluation “All channels”: you see the thickness over all channels next to the centre thickness, with chart and table.', 'The new chart also shows how far apart the lowest and highest channels are.', 'For a thickness gauge there is the same chart over all chambers.', 'The evaluation is also in the PDF, in Excel and in the report. The verdict still depends on every single reading.']
+    ],
+    [
       '2.42',
       '27.12.2026',
       ['Wichten: Du wählst, ob alle Bleche oder nur die aus dem Messplan gewichtet werden. Alle Bleche sind genauer.', 'Suche nach der Ursache: Die App berücksichtigt jetzt, dass jedes Blech ein wenig ungenau ist. Ein falsches Blech und ein falscher zweiter Blechsatz werden viel sicherer erkannt.', 'Bleche mit fast gleicher Dicke werden nicht mehr verwechselt.', 'Die Suche nach der Ursache läuft auch, wenn der Messbereich nicht ganz geprüft wurde.', 'Misst die Anlage ruhig in der Toleranz, steht das Ergebnis auf Grün. Sind nur die Bleche nicht genau genug bekannt, sagt die App das getrennt.', 'Der Plan zum Wichten enthält jedes Blech, das in den Messbereich passt.', 'Ein unruhiger Kanal wird auch bei wenigen Messungen erkannt und nicht mehr mit einem wandernden Kanal verwechselt.', 'Deine interne Auswertung sagt dazu, wenn Streuung und Versatz nur von einer Drift kommen.', 'Entfernst du die Messdateien, gehen Drift-Test und Drehtest mit. Sie vermischen sich nicht mehr mit der nächsten Messung.', 'Pläne für sehr große Blechsätze sind sofort fertig.'],
