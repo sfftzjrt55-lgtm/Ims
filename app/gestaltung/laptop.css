@@ -280,8 +280,8 @@ body[data-view=out] .view[data-view=out]{grid-template-columns:minmax(340px,380p
 body[data-view=mw] .view[data-view=mw]{grid-template-columns:minmax(0,1.4fr) minmax(280px,1fr);gap:14px}
 #nxCard{padding:18px 18px 16px}#nxCard>.pri{min-width:190px;padding:0 18px}
 .mwz .pri,.mwz button{padding:0 14px}
-.weg .lang{display:none}body.schreib .tabbar .navsec{font-size:0;padding:4px 0 0}
+.weg .lang{display:none}body.schreib[data-view=fill] .tabbar .navsec{font-size:0;padding:4px 0 0}
 #zmCal{gap:4px}#zmCal button{padding:6px 5px}#zmCal small{font-size:11px}
 }
 @media (max-width:1330px){#zmCal small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}}
-@media (max-height:760px){.tabbar{padding-top:58px;padding-bottom:200px;gap:0}.tabbar::before{top:21px}.tabbar::after{top:14px}.tabbar button{min-height:28px}.tabbar .navsec{padding:2px 14px 0;margin:2px 0 0;font-size:0}}
+@media (max-height:820px){.tabbar{padding-top:58px;padding-bottom:200px;gap:0}.tabbar::before{top:21px}.tabbar::after{top:14px}.tabbar button{min-height:28px}.tabbar .navsec{padding:2px 14px 0;margin:2px 0 0;font-size:0}}
