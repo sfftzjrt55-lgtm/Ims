@@ -265,3 +265,23 @@ body[data-view=doc] .view[data-view=doc] .dochead{background:var(--card);border:
 body[data-view=out] #datCard{grid-area:2/1;margin:0!important}body[data-view=out] #etCard{grid-area:3/1}body[data-view=out] #outPrev{grid-area:1/2/5/3}body[data-view=out] .view[data-view=out]{grid-template-rows:auto auto auto 1fr}
 #side{top:636px}.tabbar{padding-bottom:216px}
 @media (max-height:860px){#side{display:none}.tabbar{padding-top:72px}.tabbar button{min-height:33px}.tabbar .navsec{padding-top:5px}}
+
+/* 2.44: kleinere Laptop-Fenster von 1000 bis 1149 Punkten: gleiche Aufteilung, schmaleres Menü, Dokument auf eigener Seite */
+@media (max-width:1149px){
+:root{--seite:204px;--luft:18px}
+.tabbar{padding-left:8px;padding-right:8px}#side,#sideU{padding-left:8px;padding-right:8px}
+body.has:not(.schreib) .view[data-view=fill]>section:not(#nxCard),body.has:not(.schreib) .view[data-view=fill]>section:is(#heuteCard,#altCard){float:none;width:auto}
+body.schreib[data-view=fill] .app{grid-template-columns:210px minmax(0,1fr)}
+body.schreib[data-view=fill] .view[data-view=doc]{display:none}
+body.schreib[data-view=fill] #toDoc:not([hidden]){display:inline-flex}
+body[data-view=time] .view[data-view=time]{grid-template-columns:minmax(300px,340px) minmax(0,1fr)}
+body[data-view=rk] .view[data-view=rk]{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+body[data-view=out] .view[data-view=out]{grid-template-columns:minmax(340px,380px) minmax(0,1fr);gap:14px}
+body[data-view=mw] .view[data-view=mw]{grid-template-columns:minmax(0,1.4fr) minmax(280px,1fr);gap:14px}
+#nxCard{padding:18px 18px 16px}#nxCard>.pri{min-width:190px;padding:0 18px}
+.mwz .pri,.mwz button{padding:0 14px}
+.weg .lang{display:none}body.schreib .tabbar .navsec{font-size:0;padding:4px 0 0}
+#zmCal{gap:4px}#zmCal button{padding:6px 5px}#zmCal small{font-size:11px}
+}
+@media (max-width:1330px){#zmCal small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}}
+@media (max-height:760px){.tabbar{padding-top:58px;padding-bottom:200px;gap:0}.tabbar::before{top:21px}.tabbar::after{top:14px}.tabbar button{min-height:28px}.tabbar .navsec{padding:2px 14px 0;margin:2px 0 0;font-size:0}}

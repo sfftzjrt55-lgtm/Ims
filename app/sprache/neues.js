@@ -5,6 +5,12 @@ window.IMSNeues = (() => {
   'use strict';
   const V = [
     [
+      '2.44',
+      '28.12.2026',
+      ['Diktat: Das Sprachmodell lässt sich wieder auf jedem Gerät laden.', 'Die Suche am Handy ist nicht mehr verdeckt, im Werksmodus überlappt nichts mehr.', 'Messwerte: Ab neun Kanälen sind die Kanalknöpfe eingeklappt, das Diagramm ist sofort zu sehen. Eine falsch zugeordnete Spalte lässt die Diagramme nicht mehr leer.', 'Eine Messdatei ohne zugeordnete Einheit zählt erst mit, wenn du sie zuordnest.', 'Reisekosten: „Fertig“ sagt, was noch fehlt, und springt dorthin.', 'Die Laptop-Ansicht gibt es jetzt auch in kleineren Fenstern. Im Querformat am Handy ist beim Schreiben mehr Platz.'],
+      ['Dictation: the speech model can be loaded on every device again.', 'The search on the phone is no longer covered, and nothing overlaps in workshop mode.', 'Measurements: from nine channels on, the channel buttons are folded away and the chart is visible at once. A wrongly assigned column no longer leaves the charts empty.', 'A measurement file without an assigned unit only counts once you assign it.', 'Travel expenses: “Done” tells you what is missing and takes you there.', 'The laptop layout is now available in smaller windows too. In landscape on the phone there is more room for writing.']
+    ],
+    [
       '2.43',
       '28.12.2026',
       ['Neue Auswertung „Alle Kanäle“: Du siehst die Dicke über alle Kanäle neben der Mittendicke, mit Diagramm und Tabelle.', 'Das neue Diagramm zeigt auch, wie weit der kleinste und der größte Kanal auseinanderliegen.', 'Beim Dickenmesser gibt es dasselbe Diagramm über alle Kammern.', 'Die Auswertung steht auch im PDF, in Excel und im Bericht. Für das Urteil zählt weiter jede einzelne Messung.'],

@@ -194,7 +194,7 @@ $('heuteCard').addEventListener('focusout', e => {
   if (e.target.dataset.rz) ZT.genau(e.target.value);
 });
 // ---------- Laptop: Menü mit Aufträgen, Seitentitel, Tastatur und Dateien per Maus ----------
-const LAP = matchMedia('(min-width:1150px) and (min-height:560px) and (hover:hover) and (pointer:fine)'),
+const LAP = matchMedia('(min-width:1000px) and (min-height:560px) and (hover:hover) and (pointer:fine)'),
   TI = {
     time: ['Zeiten', 'Stempeln, nachtragen und unterschreiben lassen'],
     mw: ['Messwerte', 'Jede Messung geprüft, mit Linearität und Tabelle'],

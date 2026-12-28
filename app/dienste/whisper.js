@@ -10,9 +10,9 @@
     engine: [
       {
         n: 'app/dienste/whisper-worker.js',
-        size: 3092,
-        sha: '7138ba4cfe904dbece5e25fddb7522da9a442ea2b365eed877f9ef63de51208b',
-        parts: [{ size: 3092, sha: '7138ba4cfe904dbece5e25fddb7522da9a442ea2b365eed877f9ef63de51208b' }]
+        size: 3087,
+        sha: 'c19c8dcfc58f491e6543cf73b29a36cfcd67561b91903424898f9794e38c2551',
+        parts: [{ size: 3087, sha: 'c19c8dcfc58f491e6543cf73b29a36cfcd67561b91903424898f9794e38c2551' }]
       },
       {
         n: 'whisper/engine/transformers.min.js',

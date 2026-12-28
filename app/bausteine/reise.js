@@ -250,7 +250,7 @@ window.IMSReise = (() => {
     if (i.noTime) w.push('Noch keine Arbeitszeit erfasst, deshalb gleiche Anteile.');
     if (i.auto) w.push('Land aus dem Ort ergänzt, bitte kurz prüfen.');
     if (i.miss.some(k => /^l\d/.test(k) && r.ov[k] == null)) w.push('Land fehlt. Trag es unten vor dem Ort ein.');
-    return `<section class="card"><div class="mh"><h2>Aus dem Arbeitsnachweis</h2><button class="ghost sm" data-o="1">${openAuto || miss ? 'Fertig' : 'Ändern'}</button></div><ul class="fl">${L.map(([n, x]) => `<li class="on"><b style="color:inherit">${n}</b><span style="white-space:normal;text-align:right">${esc(x)}</span></li>`).join('')}</ul>${w.map(x => `<div class="note">${esc(x)}</div>`).join('')}
+    return `<section class="card"><div class="mh"><h2>Aus dem Arbeitsnachweis</h2><button class="ghost sm" data-o="1">${openAuto || miss ? 'Fertig' : 'Ändern'}</button></div><p class="msg w" id="rkMiss" role="alert" hidden></p><ul class="fl">${L.map(([n, x]) => `<li class="on"><b style="color:inherit">${n}</b><span style="white-space:normal;text-align:right">${esc(x)}</span></li>`).join('')}</ul>${w.map(x => `<div class="note">${esc(x)}</div>`).join('')}
   ${
     openAuto || miss
       ? `<div class="rf" style="margin-top:12px"><div><label for="rk_region">Reiseregion</label><select id="rk_region" data-f="region">${['Inland', 'Ausland'].map(x => `<option${x === v('region') ? ' selected' : ''}>${x}</option>`).join('')}</select></div>${inp(r, a, 'naechte', 'Übernachtungen', 'number')}${inp(r, a, 'grund', 'Grund der Reise', '', 'w')}${inp(r, a, 'kunde', 'Kunde', '', 'w')}
@@ -534,8 +534,23 @@ window.IMSReise = (() => {
         return render();
       }
       if (d.o) {
-        openAuto = !openAuto;
-        return render();
+        const c = ctx(),
+          fehlt = c ? c.a.info.miss.filter(k => c.r.ov[k] == null) : [];
+        openAuto = fehlt.length ? true : !openAuto;
+        render();
+        if (!fehlt.length) return;
+        // Solange Pflichtangaben fehlen, bleibt die Karte offen: sagen, was fehlt, und dorthin springen
+        const F = fehlt.map(k => $('rk_' + k)).filter(Boolean),
+          m = $('rkMiss'),
+          ziel = F[0] && F[0].closest('.rf>div');
+        if (!ziel) return;
+        ziel.before(m);
+        m.hidden = false;
+        m.textContent = 'Noch offen: ' + [...new Set(F.map(x => x.labels[0].firstChild.textContent.trim()))].join(', ');
+        m.scrollIntoView({ block: 'center' });
+        const e1 = [...ziel.querySelectorAll('input')].find(x => x.getClientRects().length);
+        if (e1) e1.focus({ preventScroll: true });
+        return;
       }
       const c = ctx();
       if (!c) return;

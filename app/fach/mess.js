@@ -286,6 +286,11 @@ window.IMSMess = (() => {
         F.push(q.name + (c.s < 0 ? ': Sollwert nicht erkannt' : ': kein Messkanal gewählt'));
         continue;
       }
+      if (c.eS === '' || c.eI === '') {
+        fehlS++;
+        F.push(q.name + ': Einheit nicht zugeordnet, zählt nicht zum Ergebnis');
+        continue;
+      }
       const eI = EH[c.eI] ?? 3,
         alt = e => (e === 'µm' ? 0.001 : 1),
         allein = c.k.length === 1 && Q.length > 1,
@@ -1459,7 +1464,7 @@ window.IMSMess = (() => {
     const O = [],
       X = x => L + (x1 === x0 ? 0.5 : (x - x0) / (x1 - x0)) * (w - L - R),
       Y = y => T + ((y1 - y) / (y1 - y0 || 1)) * (h - T - B),
-      st = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100].find(s => (y1 - y0) / s <= 7) || 200,
+      st = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100].find(s => (y1 - y0) / s <= 7) || [1, 2, 5, 10].map(q => q * 10 ** Math.floor(Math.log10((y1 - y0) / 7))).find(s => (y1 - y0) / s <= 7),
       n = dz ?? (st < 0.01 ? 3 : st < 0.1 ? 2 : st < 1 ? String(st).split('.')[1].length : 0);
     for (let v = Math.ceil(y0 / st - 1e-9) * st; v <= y1 + 1e-9; v += st) {
       const q = Math.abs(v) < st / 2;

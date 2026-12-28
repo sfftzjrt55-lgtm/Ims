@@ -1055,9 +1055,9 @@ window.IMSMessUI = (() => {
   // Kanäle ein- und ausblenden: nur die Ansicht. Die Messwerte und die gespeicherte Datei behalten alle Kanäle.
   const kvRow = E =>
     E.KN.length > 1
-      ? `${E.KN.length > 24 ? `<details class="mwm" data-o="kv"><summary>Kanäle ein- und ausblenden${versteckt.size ? ', ' + versteckt.size + ' ausgeblendet' : ''}</summary>` : ''}<div class="mwkv" role="group" aria-label="Kanäle ein- und ausblenden"><span class="mut">Kanäle:</span>${E.KN.map(
+      ? `${E.KN.length > 8 ? `<details class="mwm" data-o="kv"><summary>Kanäle ein- und ausblenden${versteckt.size ? ', ' + versteckt.size + ' ausgeblendet' : ''}</summary>` : ''}<div class="mwkv" role="group" aria-label="Kanäle ein- und ausblenden"><span class="mut">Kanäle:</span>${E.KN.map(
           k => `<button data-kv="${esc(k)}" aria-pressed="${!versteckt.has(k)}">${esc(k)}</button>`
-        ).join('')}${versteckt.size ? '<button class="ghost" data-kv="*">Alle</button>' : ''}</div>${E.KN.length > 24 ? '</details>' : ''}`
+        ).join('')}${versteckt.size ? '<button class="ghost" data-kv="*">Alle</button>' : ''}</div>${E.KN.length > 8 ? '</details>' : ''}`
       : '';
   // Auswertung zum Diagramm „Alle Kanäle“: Mittel aller Kanäle neben der Mittendicke
   function alleTab(E) {
@@ -1215,7 +1215,7 @@ window.IMSMessUI = (() => {
         const c = q.c,
           M = q.aus ? 0 : (X.L[i].E.M.concat(X.L[i].B ? X.L[i].B.M : [])).filter(m => m.f === q.id || m.q === q.name).length,
           gut = !q.aus && c.s >= 0 && c.k.length && c.eS && c.eI;
-        return [gut || q.aus ? 1 : 0, `<li><i class="mkr ${q.aus ? '' : gut ? 'ok' : 'gelb'}"></i><span><b>${esc(q.name)}</b><small>${q.aus ? 'wird nicht ausgewertet' : gut ? '' + (c.eS === 'mm' || c.eI === 'mm' ? 'mm in der Datei, umgerechnet in µm' : 'Soll und Messwert in µm') + (M ? ', ' + viel(M, 'Messung', 'Messungen') : '') : 'Spalten oder Einheit bitte unten zuordnen'}</small></span></li>`];
+        return [gut || q.aus ? 1 : 0, `<li><i class="mkr ${q.aus ? '' : gut ? 'ok' : 'gelb'}"></i><span><b>${esc(q.name)}</b><small>${q.aus ? 'wird nicht ausgewertet' : gut ? '' + (c.eS === 'mm' || c.eI === 'mm' ? 'mm in der Datei, umgerechnet in µm' : 'Soll und Messwert in µm') + (M ? ', ' + viel(M, 'Messung', 'Messungen') : '') : 'Spalten oder Einheit bitte unten zuordnen, die Datei zählt noch nicht mit'}</small></span></li>`];
       }),
       erkannt = erk.length ? `<h3>Erkannt</h3><ul class="ve">${erk.sort((a, b) => a[0] - b[0]).map(x => x[1]).join('')}</ul>` : '';
     const chk = `<label class="chk"><input type="checkbox" id="mwVn"${vn ? ' checked' : ''}><span>Vor und nach dem Abgleich gemessen<span class="mut">Zwei Messreihen getrennt auswerten und vergleichen.</span></span></label>`;

@@ -53,7 +53,7 @@ body:not(.still):not(.locked) .view.ein{animation:ein .22s cubic-bezier(.2,.7,.3
 #akL button{grid-template-columns:52px 1fr auto;gap:12px;padding:10px 4px}.akz{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:99px;padding:3px 10px;background:color-mix(in srgb,var(--ok) 13%,transparent);color:var(--ok);white-space:nowrap}.akz.w{background:color-mix(in srgb,#f39200 16%,transparent);color:var(--warn)}.akz.b{background:color-mix(in srgb,var(--bad) 13%,transparent);color:var(--bad)}
 /* Mehr: Gruppen */
 .gr+.gr{margin-top:28px!important}.gr>.card{margin:0!important}.gr>.card+.card{margin-top:10px!important}.gruppe{font-size:16px;font-weight:700;color:var(--ink);margin:0 4px 10px}
-@media not all and (min-width:1150px) and (min-height:560px) and (hover:hover) and (pointer:fine){
+@media not all and (min-width:1000px) and (min-height:560px) and (hover:hover) and (pointer:fine){
 :root{--tab:58px}
 body{--held:250px;position:relative;min-height:100dvh}
 body:not([data-view=fill]){--held:178px}
@@ -121,7 +121,7 @@ body.schreib[data-view=fill] #secStep{display:flex;flex-direction:column;min-hei
 .wegt{margin:12px 0 0;font-size:14px;color:var(--mut);text-align:center}.wegt b{color:var(--ink)}@media (min-width:700px){.wegt{display:none}}
 .akz{max-width:38vw}
 .ask2.miss span:first-child{display:flex;gap:8px;align-items:baseline}.ask2.miss span:first-child::before{flex:none;margin:0;background:#f39200}
-@media not all and (min-width:1150px) and (min-height:560px) and (hover:hover) and (pointer:fine){.gr:first-child .gruppe{color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.7)}}
+@media not all and (min-width:1000px) and (min-height:560px) and (hover:hover) and (pointer:fine){.gr:first-child .gruppe{color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.7)}}
 html.gross #secStep .nav{bottom:calc(61px + env(safe-area-inset-bottom))}.ttl :is(h1,h2){hyphens:auto}
 #rkBox>*+*{margin-top:12px}#rkBel:empty{display:none}.tmx{flex:none}.tmx button{flex:none}
 /* Messwerte: Systeme, Auffälligkeiten, Messplan, Tabelle */
@@ -197,7 +197,7 @@ body.werk.schreib #wegP{bottom:calc(var(--tab) + 104px + env(safe-area-inset-bot
 /* Messwerte */
 .mwz{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.mwz .pri{grid-column:1/-1;min-height:54px;font-size:18px}.mwz button{min-height:50px}.mwm{margin-top:6px}.mwm>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mw-c1);font-weight:600;list-style:none}.mwm>summary::-webkit-details-marker{display:none}.mwm>summary::after{content:"";width:8px;height:8px;margin-left:10px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}.mwm[open]>summary::after{transform:rotate(-135deg)}.mwz2{display:grid;gap:8px}.mwz2 button{min-height:48px}
 .mwk small{display:flex;align-items:center;justify-content:space-between;gap:4px}.mwk .hq{flex:0 0 20px;margin:0}
-@media not all and (min-width:1150px) and (min-height:560px) and (hover:hover) and (pointer:fine){#mwD .mws,#mwT>.seg{display:flex;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin-left:-4px;margin-right:-4px}#mwD .mws::-webkit-scrollbar,#mwT>.seg::-webkit-scrollbar{display:none}#mwD .mws button,#mwT>.seg button{flex:0 0 auto;padding:0 14px;white-space:nowrap}}
+@media not all and (min-width:1000px) and (min-height:560px) and (hover:hover) and (pointer:fine){#mwD .mws,#mwT>.seg{display:flex;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin-left:-4px;margin-right:-4px}#mwD .mws::-webkit-scrollbar,#mwT>.seg::-webkit-scrollbar{display:none}#mwD .mws button,#mwT>.seg button{flex:0 0 auto;padding:0 14px;white-space:nowrap}}
 .mws3{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:18px 0 0;padding:0}.mws3 button{display:flex;gap:12px;align-items:center;justify-content:flex-start;text-align:left;width:100%;background:var(--card2);border:0;border-radius:12px;padding:12px 14px;min-height:64px}.mws3 i{flex:0 0 30px;height:30px;display:grid;place-items:center;border-radius:50%;background:var(--card);font-style:normal;font-weight:700;border:1.5px solid var(--line)}.mws3 .da i{background:var(--mw-c1);border-color:var(--mw-c1);color:var(--card)}.mws3 b,.mws3 small{display:block}.mws3 small{font-size:14px;color:var(--mut)}
 #zFin .pri,.view[data-view=time] .acts .pri{background:var(--card2);border-color:var(--line);color:var(--ink)}
 
@@ -355,7 +355,7 @@ body:not([data-view=fill]) .appbar{background:#03233d}body:not([data-view=fill])
 }
 .view[data-view=time] #zErin{margin-top:10px}
 #zSafe.open .scf{display:grid;grid-template-columns:auto 1fr;gap:8px}#zSafe.open .scf button{margin:0!important}#zSafe.open .scf [data-c=all]{grid-column:1/-1}#zSafe.open .scf [data-c=later]{grid-row:2;grid-column:1;width:auto!important}
-@media not all and (min-width:1150px) and (min-height:560px) and (hover:hover) and (pointer:fine){
+@media not all and (min-width:1000px) and (min-height:560px) and (hover:hover) and (pointer:fine){
 /* Die Uhr ist auf Heute nur noch eine schmale Leiste */
 #heuteCard{--mut:#a5c0d5;--ink:#fff;color:#fff;background:linear-gradient(160deg,#0a5288,#00345b);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:12px 16px;margin-top:12px}#heuteCard[hidden]{display:none}
 #heuteCard>.mh{display:none}#heuteCard>p{margin:0;font-size:14px;overflow-wrap:anywhere}#heuteCard .hz{font-size:18px;color:#fff}
@@ -409,7 +409,7 @@ button:not(.hq,.gbar,.li,.dtx),summary,select,.rf input,.rf select,.rq input,.rq
 .iconbtn,.kzm button,.ttl button{width:44px}.mwx th button{display:inline-flex;align-items:center}.mwkv button{padding:3px 14px}
 body.handschuh .seg button,body.handschuh .fzv button,body.handschuh #plG~button,body.handschuh .mwkv button,body.handschuh [data-yn]{min-height:60px!important;font-size:17px}
 }
-@media not all and (min-width:1150px) and (min-height:560px) and (hover:hover) and (pointer:fine){#mwD .mws,#mwT>.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));overflow:visible;margin-left:0;margin-right:0}#mwD .mws button,#mwT>.seg button{padding:0 6px;white-space:normal;line-height:1.15}}
+@media not all and (min-width:1000px) and (min-height:560px) and (hover:hover) and (pointer:fine){#mwD .mws,#mwT>.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));overflow:visible;margin-left:0;margin-right:0}#mwD .mws button,#mwT>.seg button{padding:0 6px;white-space:normal;line-height:1.15}}
 .mwk.k3{grid-template-columns:repeat(3,1fr)}@media(max-width:699px){.mwk.k3{grid-template-columns:1fr 1fr}.mwk.k3>:last-child:nth-child(odd){grid-column:1/-1}}.kwm{margin:0 0 14px}.kwm .mwk{margin:10px 0 0}
 @media(max-width:699px){.view[data-view=mw] .seg button,#tlT button,.seg button:has(small){white-space:normal;line-height:1.15;padding:4px 6px}body.handschuh .tabbar button{font-size:clamp(11px,3.4vw,14px);padding-left:1px;padding-right:1px}}
 /* Messplan 2.41: Genauigkeit der Bleche, zwei Blechsätze, Wichten */
@@ -422,3 +422,12 @@ body.handschuh .seg button,body.handschuh .fzv button,body.handschuh #plG~button
 @media(max-width:480px){.gr .seg button{padding:0 5px;white-space:normal}#mwT .seg button{padding:0 9px}}
 @media(max-width:699px){.view[data-view=mw] .seg button:has(small){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;padding:6px 4px}.view[data-view=mw] .seg button small{margin:0;font-size:12px;line-height:1.15;overflow-wrap:anywhere;hyphens:auto}.lpl .now+h3,.lpl .now+h2,.lpl h3{margin-top:18px}}
 .lpl .wgn{margin:12px 0;padding:10px 14px;border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:10px;color:var(--bad);font-weight:600;overflow-wrap:break-word}
+/* ---------- Vorschlag 2.44: kleine Korrekturen ---------- */
+@media not all and (min-width:1000px) and (min-height:560px) and (hover:hover) and (pointer:fine){
+body.werk.schreib .fh{flex-wrap:wrap;gap:8px}body.werk.schreib .fh #bWerk{order:3;flex:1 0 100%;min-height:44px}
+body.werk.schreib :is(.nio .drop,.nio button,#fileBox .drop){font-size:17px}
+body.sucht .appbar{visibility:hidden}
+#plG .gr.neu{height:66px}#plG .gr.neu em{white-space:normal;max-width:calc(100vw - var(--lb) - 60px);line-height:1.25;padding:6px 10px;font-size:14px}
+}
+@media (max-width:374px){.weg button{font-size:11px;letter-spacing:-.02em}.weg{margin-inline:-6px}}
+@media (max-height:500px) and (orientation:landscape) and (pointer:coarse){body.schreib{--tab:0px}body.schreib .tabbar{display:none}body.schreib .appbar{padding-block:2px}}

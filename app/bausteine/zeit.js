@@ -2706,7 +2706,7 @@ Iran:isfahan,ahvaz,mobarakeh`;
           tr = tr || isTravel(d);
         }
         const l = L.length && landOf(L[0][0]);
-        c += `<button class="${f ? 'ft ' : ''}${w === 0 || w === 6 ? 'we ' : ''}${k === ymd(new Date()) ? 'hh ' : ''}${L.length ? (tr ? 'r' : 'a') : ''}"${L.length ? ` data-e="${esc(L[0][0].id)}" data-d="${L[0][3]}"` : ' disabled'} title="${esc([deD(k), f, ...L.map(x => x[0].name)].filter(Boolean).join(', '))}"><i>${i}</i>${L.length ? `<strong>${hm(q)}</strong><small>${tr ? 'Reise' : 'Arbeit'}${l && !l.in ? ', Ausland' : ''}</small>` : f ? `<small>${esc(f)}</small>` : ''}</button>`;
+        c += `<button class="${f ? 'ft ' : ''}${w === 0 || w === 6 ? 'we ' : ''}${k === ymd(new Date()) ? 'hh ' : ''}${L.length ? (tr ? 'r' : 'a') : ''}"${L.length ? ` data-e="${esc(L[0][0].id)}" data-d="${L[0][3]}"` : ' disabled'} title="${esc([deD(k), f, ...L.map(x => x[0].name)].filter(Boolean).join(', '))}"><i>${i}</i>${L.length ? `<strong>${hm(q)}</strong><small>${tr ? 'Reise' : 'Arbeit'}${l && !l.in ? ', Ausland' : ''}</small>` : f ? `<small>${esc(f).replace('Weihnachtstag', 'Weihnachts\u00adtag')}</small>` : ''}</button>`;
       }
       $('zmCal').innerHTML = c;
     }

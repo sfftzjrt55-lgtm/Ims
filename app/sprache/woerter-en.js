@@ -1798,7 +1798,7 @@ An	Out
 · erledigt	· done
 · Unterlagen da	· files available
 {2} bis {3} · {4}{5}	{2} to {3} · {4}{5}
-Noch nichts geplant. Ziehe hier über die Tage oder tippe auf „Einsatz eintragen“.	Nothing planned yet. Drag across the days here or tap “Enter job”.
+Noch nichts geplant. Ziehe hier über die Tage oder tippe auf „Eintragen“.	Nothing planned yet. Drag across the days here or tap “Enter”.
 ＋ Eintragen	＋ Enter
 {0}: {1} Inland, {2} Ausland, {3} geplant	{0}: {1} Germany, {2} abroad, {3} planned
 Land fehlt	Country missing
@@ -4365,4 +4365,7 @@ Größter %	Highest %
 Mitte und alle Kanäle zeigen dieselbe Dicke. Linearitätsfehler: Mittendicke {0}, alle Kanäle {1}.	Centre and all channels show the same thickness. Linearity error: centre thickness {0}, all channels {1}.
 Größter Unterschied zwischen Mitte und allen Kanälen: {0} % bei {1} µm. Linearitätsfehler: Mittendicke {2}, alle Kanäle {3}.	Largest difference between centre and all channels: {0} % at {1} µm. Linearity error: centre thickness {2}, all channels {3}.
 Linearitätsfehler über alle Kammern: {0}.	Linearity error over all chambers: {0}.
-Für das Urteil zählt weiter jede einzelne Messung.	The verdict still depends on every single reading.`;
+Für das Urteil zählt weiter jede einzelne Messung.	The verdict still depends on every single reading.
+{0}: Einheit nicht zugeordnet, zählt nicht zum Ergebnis	{0}: unit not assigned, not included in the result
+Spalten oder Einheit bitte unten zuordnen, die Datei zählt noch nicht mit	please assign columns or unit below, the file does not count yet
+Noch offen: {0}	Still open: {0}`;

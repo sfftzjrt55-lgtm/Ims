@@ -707,7 +707,7 @@ window.IMSPlan = (() => {
       })
       .join(
         ''
-      )}${R.map(zeile).join('')}<div class="gr neu"><div class="gl"><button id="plN2" class="ghost sm">＋ Eintragen</button></div><div class="gt" data-neu="1">${R.length ? '' : '<em>Noch nichts geplant. Ziehe hier über die Tage oder tippe auf „Einsatz eintragen“.</em>'}</div></div></div></div>`;
+      )}${R.map(zeile).join('')}<div class="gr neu"><div class="gl"><button id="plN2" class="ghost sm">＋ Eintragen</button></div><div class="gt" data-neu="1">${R.length ? '' : '<em>Noch nichts geplant. Ziehe hier über die Tage oder tippe auf „Eintragen“.</em>'}</div></div></div></div>`;
     box._dw = dw;
     box._A = A;
     if (pos == null) {
